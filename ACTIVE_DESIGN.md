@@ -249,8 +249,8 @@ is what runs them, `devtools/tests/test_changed_map.py` holding the two in agree
 bullet's statement of what `just test-changed` selects stays true.
 
 The observations a coder checks the deletions against: `tests/install/test_checkout.py` holds the
-git-refusal cases and no stray test, and `devtools/scripts/test-changed.sh` names no
-`all_surfaces` array.
+git-refusal cases and no stray test, and `devtools/scripts/test-changed.sh`'s `all_surfaces` is a
+derived view of the map — built empty and appended from the rows at run time, no hand-kept literal.
 
 ### [Subsystem Map](PROJECT_DOCS/ARCHITECTURE/subsystem-map.md#subsystem-map)
 
