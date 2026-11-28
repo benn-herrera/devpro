@@ -21,7 +21,7 @@ From the accepted design [`ACTIVE_DESIGN.md`](ACTIVE_DESIGN.md) (undiced). Owner
 | P3 | landed: f54346e2 (the stray test and its helpers deleted, imports grep-verified unused; the all_surfaces literal replaced by the derivation over the map's rows — row order, ALL skipped, deduped, bash-3.2 `set -u` safe, the target caught the first form; the CONVENTIONS pair applied; test-changed selected the seven surfaces in the derived order). The design's observation wording corrected to match: the name survives as the derived variable | expert | persistent | usability review and architect revision applied |
 | P4 | landed: 9b7e88fd (the ticket as scoped, both stale references named, one outcome — re-point; done-line clean: roadmap 17 tickets 0 problems, links 475/0, docs 151/0) | mechanical | persistent | usability review and architect revision applied |
 | P5 | landed: e2d35012's panel returned — four seats' reviews synthesized into `ACTIVE_PLAN_REVIEW.md` (7 root-cause findings R1–R7, notes and roadmap candidates recorded; theCritical R1 and the harness-scope R2 carry the weight) | expert | persistent | usability review and architect revision applied |
-| B1 | drafted | expert | persistent | drafting ticket; drafted from the review document once P5 lands |
+| B1 | in progress: dispatch ses_ddcab1b66ffeNXNAeNvYC1HboZ drafting the items from ACTIVE_PLAN_REVIEW.md | expert | persistent | drafting ticket; drafted from the review document once P5 landed |
 
 ## P1 — The install modules move into `devpro/install/`
 
