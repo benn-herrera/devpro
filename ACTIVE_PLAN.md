@@ -16,7 +16,7 @@ From the accepted design [`ACTIVE_DESIGN.md`](ACTIVE_DESIGN.md) (undiced). Owner
 
 | Package | State | Rating | Lifetime | Note |
 |---|---|---|---|---|
-| P1 | in progress: dispatch ses_dde808908ffeS2duwOJnrSjgvp on the step-down model | mechanical | shipped | usability review and architect revision applied |
+| P1 | in progress: first dispatch ses_dde808908ffeS2duwOJnrSjgvp on the step-down model timed out twice mid-run (work intact in tree, uncommitted); re-dispatched fresh as ses_dddc1c6f6ffe3DRv1uLRnZBmcR on the coder's own model — the step-down's two transport failures are the stated cause | mechanical | shipped | usability review and architect revision applied |
 | P2 | dispatchable | expert | shipped | usability review and architect revision applied; waits on P1 — run order (the retake reads P1's rendered drift) |
 | P3 | dispatchable | expert | persistent | usability review and architect revision applied; waits on P1 — run order (both edit `tests/install/test_checkout.py`) |
 | P4 | landed: 9b7e88fd (the ticket as scoped, both stale references named, one outcome — re-point; done-line clean: roadmap 17 tickets 0 problems, links 475/0, docs 151/0) | mechanical | persistent | usability review and architect revision applied |
