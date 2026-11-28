@@ -22,7 +22,7 @@ From the accepted design [`ACTIVE_DESIGN.md`](ACTIVE_DESIGN.md) (undiced). Owner
 | P4 | landed: 9b7e88fd (the ticket as scoped, both stale references named, one outcome — re-point; done-line clean: roadmap 17 tickets 0 problems, links 475/0, docs 151/0) | mechanical | persistent | usability review and architect revision applied |
 | P5 | landed: e2d35012's panel returned — four seats' reviews synthesized into `ACTIVE_PLAN_REVIEW.md` (7 root-cause findings R1–R7, notes and roadmap candidates recorded; theCritical R1 and the harness-scope R2 carry the weight) | expert | persistent | usability review and architect revision applied |
 | B1 | landed: 85921f8f (eight items drafted from the review document — B2–B9, one per root cause, the notes routed to a roadmap ticket; check-plan clean at 14) | expert | persistent | drafting ticket; drafted from the review document once P5 landed |
-| B2 | dispatchable | expert | shipped | closes R1 (corrected) — the contract runner's re-entrance, the discriminating test, `resumed()`'s docstring |
+| B2 | landed: 6a188a7a (runner store scoped per run, resume record written and verified, all done-line targets pass) | expert | shipped | closes R1 (corrected) |
 | B3 | dispatchable | expert | shipped | closes R2 — the resume record's harness scope decided: opencode |
 | B4 | dispatchable | mechanical | persistent | closes R3 — one contract assertion holds the resume event name |
 | B5 | dispatchable | mechanical | shipped | closes R4 — the pre-move spellings; `render-diff` cannot see the stamp (masked), no retake |
