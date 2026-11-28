@@ -29,8 +29,10 @@ mitigation ("only changed stores rescanned") is the defect.
 digest caches `open()`'s read only — a store's digest is adopted where the pass *decided* (a
 discovery written, or the store already closed). Stores skipped because the map names their child
 stay unstamped. Mechanism change: leaf and code together — the leaf sentence and the design's
-mitigation fact correct with it. The code half ran as an expedited fix pass under this finding
-(its commit is the item's evidence); the leaf and design-fact half is a burndown item.
+mitigation fact correct with it. The code half ran as an expedited fix pass under this finding —
+commit `48e235ef`, failing-before verified against `HEAD`'s `profiler.ts` (the probed sequence:
+tick-1 named, tick-2 omitted, tick-3 discovers — without the fix, tick 3 writes nothing); the leaf
+and design-fact half is a burndown item.
 
 ## Warnings
 
