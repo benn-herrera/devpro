@@ -25,7 +25,7 @@ From the accepted design [`ACTIVE_DESIGN.md`](ACTIVE_DESIGN.md) (undiced). Owner
 | B2 | landed: 6a188a7a (runner store scoped per run, resume record written and verified, all done-line targets pass) | expert | shipped | closes R1 (corrected) |
 | B3 | landed: 03b4d296 (SPEC + ARCHITECTURE sentences scoped to opencode, claude-branch reopen retired, test_stores assertion re-pointed; all done-line targets pass; deltas-applied 3 drifted as predicted) | expert | shipped | closes R2 — the resume record's harness scope decided: opencode |
 | B4 | landed: 5263d677 (contract test reads both constants and fails on divergence, probe-verified non-vacuous; CONVENTIONS one-text rule widened; done-line targets pass) | mechanical | persistent | closes R3 — one contract assertion holds the resume event name |
-| B5 | dispatchable | mechanical | shipped | closes R4 — the pre-move spellings; `render-diff` cannot see the stamp (masked), no retake |
+| B5 | in progress: dispatch ses_ddc8d20fbffeMDPAxIXd4C3E5j on the step-down model | mechanical | shipped | closes R4 — the pre-move spellings; `render-diff` cannot see the stamp (masked), no retake |
 | B6 | dispatchable | mechanical | persistent | closes R5 — the stale-reference ticket widened, the vacuous test retired |
 | B7 | dispatchable | mechanical | persistent | closes R6 — the real-tree-case leaf's citation and rule |
 | B8 | dispatchable | mechanical | persistent | closes R7 — the surface-names docstring stated both places |
