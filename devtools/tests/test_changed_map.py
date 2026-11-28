@@ -3,9 +3,9 @@
 The map's resolution is first match: a path takes its surfaces from the first row whose
 prefix matches it, and a broader row standing below a specific one is shadowed — dead text.
 The defect this suite pins: an unordered row never runs, so the surface it names goes
-untested for every path it was written for. The map is the one home of the surface names;
-test.sh's case statement is what runs them, and this suite holds the two in agreement — a
-row naming any name test.sh has no arm for is a surface the runner cannot run.
+untested for every path it was written for. test.sh's case statement defines the surface
+names; the map assigns paths to them, and this suite holds the two in agreement — a row
+naming any name test.sh has no arm for is a surface the runner cannot run.
 """
 
 import re
