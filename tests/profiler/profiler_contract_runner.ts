@@ -5,8 +5,8 @@
 // Stdin: JSON {directory}: a directory the run writes its own root under, its store in that root's
 // `.devpro-temp/.profiler-opencode/` — a root per run, so a second run re-reads nothing the first wrote.
 // Stdout: JSON {records} — the records the shipped `profiler.ts` wrote through a stub plugin context:
-// a completed call, a failed one, a skill call, a subagent dispatch in each of the result shapes the
-// read covers — the id in the result's `metadata`, its `output`, or at its top level — one whose
+// a completed call, a failed one, a skill call, a subagent dispatch whose result names the child's
+// id at its top level — the one home the capture's floor reports — one whose
 // top-level id is not a string, and the session's idle —
 // then a second session's completed call, made with no `model.request` fired for it — then a
 // dispatched child's own idle records, its request's agent and model stamped on each, a session whose
@@ -92,36 +92,20 @@ await fire("execute.after", {
   result: { content: [{ type: "text", text: "loaded" }] },
 })
 
-// the output shape: the child's id is `output.sessionID`, and nowhere else.
+// The one shape the capture's floor reports: the child's id at the result's top level, `output` a
+// bare string carrying none.
 await fire("execute.before", call("call_4", "subagent", dispatch("devpro-python-coder")))
 await fire("execute.after", {
   ...call("call_4", "subagent", dispatch("devpro-python-coder")),
   status: "completed",
-  result: { output: { sessionID: "ses_output", status: "running" } },
+  result: { sessionID: "ses_output", status: "running", output: "The subagent is working..." },
 })
 
-// the metadata shape: the id rides `metadata.sessionID`, a bare `output` string refusing the
-// output's read.
-await fire("execute.before", call("call_5", "subagent", dispatch("devpro-go-coder")))
+// A top-level id the host did not report as a string: the guard refuses it, and no read follows —
+// the floor reports one home, and a non-string there is no child.
+await fire("execute.before", call("call_5", "subagent", dispatch("devpro-typescript-coder")))
 await fire("execute.after", {
-  ...call("call_5", "subagent", dispatch("devpro-go-coder")),
-  status: "completed",
-  result: { output: "ses_floor", metadata: { sessionID: "ses_floor" } },
-})
-
-// the top-level shape: the id at the result's top level, `output` a bare string carrying none.
-await fire("execute.before", call("call_6", "subagent", dispatch("devpro-rust-coder")))
-await fire("execute.after", {
-  ...call("call_6", "subagent", dispatch("devpro-rust-coder")),
-  status: "completed",
-  result: { sessionID: "ses_top", status: "running", output: "The subagent is working..." },
-})
-
-// A top-level id the host did not report as a string: the guard refuses it, and the read falls
-// through to the output's id, the next place the host reports one.
-await fire("execute.before", call("call_7", "subagent", dispatch("devpro-typescript-coder")))
-await fire("execute.after", {
-  ...call("call_7", "subagent", dispatch("devpro-typescript-coder")),
+  ...call("call_5", "subagent", dispatch("devpro-typescript-coder")),
   status: "completed",
   result: { sessionID: 5, output: { sessionID: "ses_guard", status: "running" } },
 })
@@ -199,7 +183,7 @@ await fire("execute.before", call("call_12", "subagent", dispatch("devpro-python
 await fire("execute.after", {
   ...call("call_12", "subagent", dispatch("devpro-python-coder")),
   status: "completed",
-  result: { output: { sessionID: "ses_output", status: "running" } },
+  result: { sessionID: "ses_output", output: "The subagent is working..." },
 })
 await fire("experimental.idle", { sessionID: "ses_output", background: [] })
 

@@ -17,10 +17,10 @@ profiler), to the install directory as a harness resource (Renders
 and copies); a user-level install copies the entry and the guardrail resource beside it.
 
 The entry's host requirement is SPEC's (SPEC.md, Deployed Surfaces, Shipped files). The floor is a
-behavioral one: the `subagent` tool defaults to the foreground below the capture's floor, so `execute.after`
-fires at the child's completion, behind the idle hook — a parent gets two completion nudges and
-none at the dispatch. From the capture's floor the call returns at once and the child runs in the background,
-which makes the call's return the dispatch moment.
+behavioral one: from the capture's floor the `subagent` call returns at once and the child runs in
+the background, which makes the call's return the dispatch moment — below it the call fired at the
+child's completion, behind the idle hook, a parent getting two completion nudges and none at the
+dispatch.
 
 **The opencode API it uses.** It imports `Plugin` from `@opencode/plugin` and exports
 `Plugin.define({ id, setup })`. That is the entry's only package import, and it stays that way: the

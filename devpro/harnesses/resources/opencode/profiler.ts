@@ -8,9 +8,8 @@
 // because the same render reads both, and the masking is its masking: this file is that record rebuilt
 // against opencode's hook surface, which reports different things than claude's hooks do.
 // The floor is behavioral: the child's session id, which the dispatch's tie to its child is read from,
-// is the result's `sessionID`, its `output.sessionID`, or its `metadata.sessionID` — the field's home
-// moving across the host's releases — read in that order, newest home first, and the read covers all
-// three. These reads are observed, shipped behavior: the host's
+// is the result's `sessionID` — the one home the capture's floor reports it at, read under the host's
+// own string guard. These reads are observed, shipped behavior: the host's
 // published declarations are narrower than what its runtime reports, a gap in the opencode doc.
 //
 // `execute.before` carries no result, so it is where a call's start is taken; `execute.after` is where
@@ -155,8 +154,8 @@ function errorText(error: unknown): string {
 const REMARKS = new Set(["todowrite"])
 // The tools that start a subagent context, and the tool the devpro profiler records them as: the tree draws claude's
 // `Agent` call by default, so opencode's subagent dispatch must carry that name to be drawn at all.
-// Both of the host's spellings are here: `task` is the name the capture's floor still uses, and
-// `subagent` the one it is renamed to later.
+// Both of the host's spellings are here: `task` the name the host used before the rename, `subagent`
+// the one the capture's floor names — both carried, so a host still accepting the old name captures too.
 const SUBAGENT_TOOLS: Record<string, string> = { task: "Agent", subagent: "Agent" }
 const KIND_ARGS: Record<string, string[]> = {
   task: ["subagent_type", "agent"],
@@ -233,18 +232,14 @@ function resultOf(call: Finished): string | undefined {
   return clip(mask(firstLine(textOf)), RESULT_LIMIT) || undefined
 }
 
-// childSessionOf is the session a subagent call dispatched: the result's `sessionID` first, then its
-// `output.sessionID`, then its `metadata.sessionID` — the field's home moving across the host's
-// releases, newest home first — each read
-// under the host's own string guard, so a non-string at one place falls through to the next. Each
+// childSessionOf is the session a subagent call dispatched: the result's `sessionID` — the one home
+// the capture's floor reports it at — read
+// under the host's own string guard, so a non-string there is no child. Each
 // opencode session owns its own trace file, so this id names the child's page and its row in the
-// index, never a context in the parent's file. A result carrying none of the three — a bare output
+// index, never a context in the parent's file. A result carrying none — a bare output
 // string among them, and a result with none — is a valid no-child state, and the record keeps `null`.
 function childSessionOf(result: unknown): string | undefined {
-  const carried = isRecord(result) ? result : {}
-  const output = isRecord(carried.output) ? carried.output : {}
-  const metadata = isRecord(carried.metadata) ? carried.metadata : {}
-  return [carried.sessionID, output.sessionID, metadata.sessionID].find((id): id is string => typeof id === "string")
+  return isRecord(result) && typeof result.sessionID === "string" ? result.sessionID : undefined
 }
 
 // childAgentTypeOf is the kind of subagent a parent call started, the response's `agentType` first as
@@ -334,8 +329,8 @@ function callRecord(call: Finished, start: number, end: number, sessionStamp: St
     name: nameOf(raw, input) ?? (subagent ? DEFAULT_AGENT : tool),
     duration_ms: end - start,
     ok: call.status === "completed",
-    // A subagent call starts its child's context, and the host names that child's session in the
-    // result's output, or in its `metadata`: the id goes in the slot the render groups children by.
+    // A subagent call starts its child's context, and the host names that child's session at the
+    // result's top level: the id goes in the slot the render groups children by.
     child_agent_id: subagent ? (childSessionOf(result) ?? null) : null,
     child_agent_type: subagent ? (childAgentTypeOf(raw, input, result) ?? DEFAULT_AGENT) : null,
     // A subagent call starts its child and returns at once — so from the floor it is a background run,

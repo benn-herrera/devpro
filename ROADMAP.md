@@ -152,23 +152,23 @@ there; the run fails or falls back to opencode's free models. Whether the compos
 
 ## Testing
 
-### The opencode capture's host-shape reads are verified by live dispatch alone
+### The opencode capture's host-shape read is verified by live dispatch alone
 
-`devpro/harnesses/resources/opencode/profiler.ts` reads a dispatch's child session from three places
-in the result — its `metadata.sessionID`, its `output.sessionID`, and its top-level `sessionID`,
-newest home first — and the code's own comment calls these reads observed,
+`devpro/harnesses/resources/opencode/profiler.ts` reads a dispatch's child session from the result's
+top-level `sessionID` — the one home the capture's floor reports — and the code's own comment calls
+the read observed,
 shipped behavior: the host's published declarations are narrower than what its runtime reports.
-Since the capture's stand-in runner was retired (`f1c226a`), that observation has been the reads'
+Since the capture's stand-in runner was retired (`f1c226a`), that observation has been the read's
 only evidence, and nothing holds it. `tests/profiler_contract_runner.ts` drives the record
-construction over the three shapes, but its shapes are inputs it authors: it pins what the capture
-builds from a given result and says nothing about what the host reports, so a release that moves a
+construction over the shape, but its shape is an input it authors: it pins what the capture
+builds from a given result and says nothing about what the host reports, so a release that moves the
 read's location, or drops it, leaves the capture failing live with the runner green.
 
 The ticket is the live evidence, restored as a recurring understanding rather than a one-time record:
 an opencode dispatch on each covered release that fires a subagent call, the child's id observed in
 the result the hook receives, and the observation dated and recorded where the harness-profiler
-leaf's account of the capture cites it. Which of the three the current releases still report, and
-whether the floor's range still needs all three, is what the dispatch answers.
+leaf's account of the capture cites it. That the top level is still where the current releases report
+it, and that the floor still earns itself there, is what the dispatch answers.
 
 ### The double-delivery check fills only the claude family under the claude harness
 

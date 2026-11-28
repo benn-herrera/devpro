@@ -11,6 +11,6 @@ and names no version of the moment: the host declarations' version has one home,
 and the tests that mean it say the capture's floor, naming host shapes, not releases: the child's
 session id read from the result's `metadata.sessionID`, then `output.sessionID`, then the top-level
 `sessionID`, newest home first. The floor's earning observation and the observations' vintage stand
-here: `profiler.ts`'s floor is 2.3.0, where the `subagent` call is named `task` in the tool table and
-the child's session id is read at `result.metadata.sessionID`; the resources' observations stand on
-hosts of the 2.3 and 2.4 lines, latest 2.4.2.
+here: `profiler.ts`'s floor is 2.4.2, where the host serves the session status the capture's
+reconciliation reads and the child's session id is read at the result's top level; the resources'
+observations stand on hosts of the 2.4 line, latest 2.4.2.

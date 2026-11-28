@@ -512,8 +512,8 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
     """The shipped `profiler.ts` through a stub plugin context: a completed call, a failed one, a
     skill call and subagent dispatches each append their record. The failed call's text is its
     `Tool.Error`'s message, the skill and subagent carry the host's own names, and a dispatch's child
-    session is the one its result names — in its `output`, its `metadata`, or at its top level, each
-    of which the floor covers — with a
+    session is the one its result names — at the result's top level, the one home the capture's floor
+    reports — with a
     top-level id that is not a string refused, the read falling through to the output's id. Each
     session's idle appends its lifecycle record, the signal's keys on it whether or not the host named
     them; a dispatch's return carries `background: true`, every other call `false`.
@@ -536,8 +536,6 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
         ("shell", "rm -rf /"),
         ("Skill", "profiler"),
         ("Agent", "devpro-python-coder"),
-        ("Agent", "devpro-go-coder"),
-        ("Agent", "devpro-rust-coder"),
         ("Agent", "devpro-typescript-coder"),
     ]
     # The completed and failed texts, the failure's being the host's error object's message.
@@ -546,20 +544,17 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
     assert calls[2]["result"] == "loaded"
     # A subagent dispatch: the child's id the result names, and the kind its input names.
     assert (calls[3]["child_agent_id"], calls[3]["child_agent_type"]) == ("ses_output", "devpro-python-coder")
-    # the metadata shape: the id rides the result's metadata, so the metadata is what names this child.
-    assert (calls[4]["child_agent_id"], calls[4]["child_agent_type"]) == ("ses_floor", "devpro-go-coder")
-    # the top-level shape: the id at the result's top level alone, `output` a bare string carrying none.
-    assert (calls[5]["child_agent_id"], calls[5]["child_agent_type"]) == ("ses_top", "devpro-rust-coder")
-    # The top-level id is not a string: the guard refuses it and the read falls through to the output.
-    assert (calls[6]["child_agent_id"], calls[6]["child_agent_type"]) == ("ses_guard", "devpro-typescript-coder")
+    # The top-level id is not a string: the guard refuses it, and no read follows — the floor reports
+    # one home, and a non-string there is no child.
+    assert (calls[4]["child_agent_id"], calls[4]["child_agent_type"]) == (None, "devpro-typescript-coder")
     # A dispatch returns at once and its child runs in the background; any other call runs in its own
     # session's foreground. The dispatch rows carry no joined field: the join is the render's, at read.
-    assert [record["background"] for record in calls] == [False, False, False, True, True, True, True]
+    assert [record["background"] for record in calls] == [False, False, False, True, True]
     assert {record["event"] for record in records if record.get("event")} == {"experimental.idle", "resume"}
     # The model: the one request `ses_capture` fired, `providerID/id`, on every call the session made
     # after it; `null` on a call in a session that fired none.
     fired = "wafer.ai/GLM-5.3-Flash"
-    assert [record["model"] for record in calls] == [fired] * 7
+    assert [record["model"] for record in calls] == [fired] * 5
     [modelless] = [record for record in records if record.get("session") == "ses_modelless"]
     assert modelless["model"] is None
     # The child's own idles: the agent and the model its call request named are stamped on each, and
@@ -610,7 +605,7 @@ def test_a_second_runner_run_over_one_directory_writes_its_own_dispatches(tmp_pa
     for record in second:
         del record["at"]
     assert second == first
-    assert [record["tool"] for record in second if record.get("tool") == "Agent"] == ["Agent"] * 4
+    assert [record["tool"] for record in second if record.get("tool") == "Agent"] == ["Agent"] * 2
     assert [record["session"] for record in second if record.get("event") == "resume"] == ["ses_output"]
 
 
