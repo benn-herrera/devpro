@@ -9,29 +9,34 @@ ID per defect, naming every seat that reported it. The burndown items cite these
 
 ## Findings
 
-### R1 — `resumed()`'s eligibility test is a path check, not a records check
+### R1 — the contract runner is not re-entrant over its own store; `resumed()`'s docstring misdescribes its body
 
-*Seats: typescript (Critical).*
+*Seats: typescript (Critical). Corrected at the burndown's review: the panel's directory-existence
+framing was wrong against the code, and the live misclassification it reported does not stand.*
 
-`profiler.ts`'s `resumed()` decides on `existsSync(sessionFile(root, child))` — whether a store
-*path* exists, which is true precisely when the store *directory* exists, and the directory is
-created by the project's first dispatch acknowledgment for every later child. The design's words
-are "where the child's id already names records in the stores" — a condition the implementation
-never reads. Consequences, probed: for any ordinary project's second dispatch, a genuinely new
-child's acknowledgment is misclassified as a resume — no dispatch record is written (the parent's
-call vanishes from its store; `read.py` opens no dispatch; nothing reaches the board or the tree),
-the resume record would reopen a *sibling's* dispatch, and `sessionStamp` returns `UNSTAMPED` for a
-brand-new store. The contract runner's own store creation masks the condition — the saved defect
-run is red because the *old runner* lacked the follow-up case, not because the old `resumed()`
-would have failed it — and the runner re-run over the same directory reclassifies its own first
-acknowledgment (three `resume` records for one follow-up, probed). Two docstring claims ride on the
-same root: `resumed()`'s first sentence is false, and `test_capture.py:603-604`'s "the runner
-writes no store the case reads" reads against its own case.
+`sessionFile` (`profiler.ts:414-416`) is a per-child path — `<store>/<child>.jsonl` — not the store
+directory, so `resumed()`'s `existsSync(sessionFile(root, child))` (`:629`) is true only where *that
+child's* own store file exists. A genuinely new child — one whose own `.jsonl` has never been
+written — answers `false`, and the live second-dispatch path (a distinct child with no store)
+classifies correctly. The panel's framing — the directory "created by the project's first dispatch
+acknowledgment for every later child" — is false against this code, and the consequences probed on
+it (the parent's call vanishing from its store, the sibling's dispatch reopened, `sessionStamp`
+answering `UNSTAMPED`) do not stand.
 
-Fix: `resumed()`'s body decides by the child's own records (the store's listing holds a file named
-for the child, or its records name the child); the discriminating test — a fresh root, two
-acknowledged dispatches with distinct children, each acknowledgment writing the parent's dispatch
-record; the two docstrings restated.
+The surviving defects, probed: the contract runner re-run over a directory holding a prior store
+reclassifies its own first acknowledgments — a second run over one directory wrote three `resume`
+records for one follow-up, four children (`ses_floor`, `ses_top`, `ses_guard`, `ses_output`)
+reclassified, and zero `Agent` dispatch records where the first run wrote four — so the runner is
+not re-entrant; the discriminating test this finding named ("a fresh root, two acknowledged
+dispatches with distinct children") passes against the current code and pins nothing; and
+`resumed()`'s docstring's first sentence is false as a description of the body, which reads the
+child's own store file's existence and never the records the id names. `test_capture.py:603`'s
+"the runner writes no store the case reads" is true for its test today (the runner builds a store;
+the test reads `out["records"]`) — no defect.
+
+Fix: the runner's store scoped to a fresh root per run, the reason stated; the discriminating test —
+the runner driven twice over one directory, asserting the second run's first acknowledgment still
+writes its dispatch record; `resumed()`'s docstring restated to the check the body makes.
 
 ### R2 — the resume record's harness scope is unsettled: SPEC harness-generic, producer opencode-only
 

@@ -22,14 +22,14 @@ From the accepted design [`ACTIVE_DESIGN.md`](ACTIVE_DESIGN.md) (undiced). Owner
 | P4 | landed: 9b7e88fd (the ticket as scoped, both stale references named, one outcome — re-point; done-line clean: roadmap 17 tickets 0 problems, links 475/0, docs 151/0) | mechanical | persistent | usability review and architect revision applied |
 | P5 | landed: e2d35012's panel returned — four seats' reviews synthesized into `ACTIVE_PLAN_REVIEW.md` (7 root-cause findings R1–R7, notes and roadmap candidates recorded; theCritical R1 and the harness-scope R2 carry the weight) | expert | persistent | usability review and architect revision applied |
 | B1 | landed: 85921f8f (eight items drafted from the review document — B2–B9, one per root cause, the notes routed to a roadmap ticket; check-plan clean at 14) | expert | persistent | drafting ticket; drafted from the review document once P5 landed |
-| B2 | drafted | expert | shipped | closes R1 — `resumed()`'s eligibility is a records check |
-| B3 | drafted | expert | shipped | closes R2 — the resume record's harness scope decided: opencode |
-| B4 | drafted | mechanical | persistent | closes R3 — one contract assertion holds the resume event name |
-| B5 | drafted | mechanical | shipped | closes R4 — the pre-move spellings and the reference retake |
-| B6 | drafted | mechanical | persistent | closes R5 — the stale-reference ticket widened, the vacuous test retired |
-| B7 | drafted | mechanical | persistent | closes R6 — the real-tree-case leaf's citation and rule |
-| B8 | drafted | mechanical | persistent | closes R7 — the surface-names docstring stated both places |
-| B9 | drafted | mechanical | persistent | files the review's roadmap-candidate notes to ROADMAP.md |
+| B2 | dispatchable | expert | shipped | closes R1 (corrected) — the contract runner's re-entrance, the discriminating test, `resumed()`'s docstring |
+| B3 | dispatchable | expert | shipped | closes R2 — the resume record's harness scope decided: opencode |
+| B4 | dispatchable | mechanical | persistent | closes R3 — one contract assertion holds the resume event name |
+| B5 | dispatchable | mechanical | shipped | closes R4 — the pre-move spellings; `render-diff` cannot see the stamp (masked), no retake |
+| B6 | dispatchable | mechanical | persistent | closes R5 — the stale-reference ticket widened, the vacuous test retired |
+| B7 | dispatchable | mechanical | persistent | closes R6 — the real-tree-case leaf's citation and rule |
+| B8 | dispatchable | mechanical | persistent | closes R7 — the surface-names docstring stated both places |
+| B9 | dispatchable | mechanical | persistent | files the review's roadmap-candidate notes to ROADMAP.md |
 
 ## P1 — The install modules move into `devpro/install/`
 
@@ -154,22 +154,56 @@ this plan: they go to `ROADMAP.md`, filed by B9, not into these items.
 
 The section's items below, drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review landed.
 
-### B2 — `resumed()`'s eligibility test is a records check
+### B2 — the contract runner's re-entrance, and `resumed()`'s docstring
 
-Closes R1 (typescript, Critical). Lifetime: shipped.
+Closes R1 (typescript, Critical — corrected account: the live classification is right; the runner's
+re-entrance, the missing discriminating test and the docstring survive). Lifetime: shipped.
 
-**Scope (files, symbols).** `devpro/harnesses/resources/opencode/profiler.ts` — `resumed()` (`:626-629`) and its docstring (`:621-625`); `tests/profiler/profiler_contract_runner.ts` — one new case; `tests/profiler/test_capture.py` — one new test driving it, and the docstring sentence at `:603` restated. Nothing else: the read side is B3's.
+**Scope (files, symbols).** `tests/profiler/profiler_contract_runner.ts` — each run's store scoped
+to a fresh root, the reason stated. `devpro/harnesses/resources/opencode/profiler.ts` — `resumed()`'s
+docstring (`:621-625`) restated to the check the body makes; the body unchanged. `tests/profiler/test_capture.py`
+— one new test driving the runner twice over one directory. No `read.py` change: the store the
+second test leaves is the capture's, which B3's read consumes.
 
 **Facts, each with its command and its answer.**
 
-- `sed -n '621,629p' devpro/harnesses/resources/opencode/profiler.ts` → the docstring's first sentence reads "resumed is the child a call resumed: a subagent call's child, where it already stands as a dispatch in the stores", and the body decides on `existsSync(sessionFile(root, child))` (`:629`) — a path check: the store *file* for the child's id, never the records the id names.
-- The design's words, applied at `ACTIVE_DESIGN.md:56` and `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md:31`: "where the child's id already names records in the stores".
-- `grep -n "writes no store" tests/profiler/test_capture.py` → `:603` — the follow-up case's docstring claims "The runner writes no store the case reads", and the discriminating case does build one.
-- The seat's probed consequences, per the review: a genuinely new child's acknowledgment is misclassified as a resume — no dispatch record is written (the parent's call vanishes from its store), the resume record would reopen a sibling's dispatch, and `sessionStamp` answers `UNSTAMPED` for a brand-new store; the contract runner re-run over one directory reclassified its own first acknowledgment.
+- `sed -n '414,416p' devpro/harnesses/resources/opencode/profiler.ts` → `sessionFile` returns
+  `<store>/<child>.jsonl` — a per-child file, so `existsSync(sessionFile(root, child))` (`:629`) is
+  true only where *that child's* own store file exists. A genuinely new child answers `false`, and
+  the live second-dispatch path (a distinct child, no store) classifies correctly; the review R1's
+  directory framing was wrong, and its corrected account stands in `ACTIVE_PLAN_REVIEW.md`.
+- `sed -n '621,629p' devpro/harnesses/resources/opencode/profiler.ts` → the docstring's first
+  sentence reads "resumed is the child a call resumed: a subagent call's child, where it already
+  stands as a dispatch in the stores", while the body decides on the child's own store file's
+  existence alone — the records the id names are never read. The design's words, applied at
+  `ACTIVE_DESIGN.md:56` and `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md:31`
+  ("where the child's id already names records in the stores"), are what the docstring must state
+  the body as reading.
+- The runner's re-run probe: first run over a fresh directory — 18 records, one `resume` event,
+  four `Agent` dispatch records; second run over the same directory — three `resume` records for
+  `ses_output`, four children (`ses_floor`, `ses_top`, `ses_guard`, `ses_output`) reclassified, and
+  no `Agent` dispatch record written. The runner is not re-entrant.
+- `grep -n "writes no store" tests/profiler/test_capture.py` → `:603` — true for its test today
+  (the runner builds a store; the test reads `out["records"]`). No defect, no restate: recorded so
+  no executor edits a correct sentence.
 
-**Steps.** `resumed()`'s body decides by the child's own records, per the review's fix; the two docstrings restated to what the body reads. The new runner case, the typescript seat's sketch: a fresh root, two acknowledged dispatches with distinct children, each acknowledgment writing the parent's dispatch record. The new test, beside `test_the_capture_builds_its_record_over_host_shape_inputs` (`test_capture.py:511`), asserts over `out["records"]`. `clauses.TEST_PRECONDITION`: the defect — a genuinely new child's acknowledgment is classified as a resume, so the records hold one dispatch record and one resume record where two dispatch records stand; the run fails before the fix, passes after.
+**Steps.** Scope the runner's store root to a fresh store per run — keyed to the run, or cleared
+first, the runner's choice — with the reason stated beside it: `resumed()` decides on the child's
+own store file's existence, so a store a prior run left reclassifies this run's own first
+acknowledgments. Restate `resumed()`'s docstring to that check. The new test, beside
+`test_the_capture_builds_its_record_over_host_shape_inputs` (`test_capture.py:511`): drive the
+runner twice over one directory; assert the second run's records hold the dispatch record its own
+first acknowledgment writes. `clauses.TEST_PRECONDITION`: the defect — the runner re-run over one
+directory reclassifies its own first acknowledgment, so the second run's records hold a `resume`
+record where the dispatch record stands; the run fails before the scoping, passes after.
 
-**Done-line.** `just test profiler` + `just lint` (the root tsconfig type-checks the resource) + `just sweep-python` (the restated test docstring) + `just render latest` + `just render-diff` — before the retake: the drift is the resource the reference slots graft (`rendered/reference-*/…profiler.ts`); anything beyond this package's rendered change is reported, not absorbed + `just retake-reference` + `just render-diff` (clean).
+**Done-line.** `just test profiler` + `just lint` + `just sweep-python` (the restated docstring) +
+`just render latest` + `just render-diff` — before the retake: the drift is the restated docstring
+in the grafted resource (`rendered/reference-*/…profiler.ts`); anything beyond this package's
+rendered change is reported, not absorbed + `just retake-reference` + `just render-diff` (clean).
+The runner case is type-checked by no tsconfig program (`tests/tsconfig.json` includes
+`opencode_entry_runner.ts` alone — B9's ticket owns the gap); `just lint` type-checks the resource
+alone.
 
 **Commit.** One commit; explicit paths `devpro/harnesses/resources/opencode/profiler.ts tests/profiler/profiler_contract_runner.ts tests/profiler/test_capture.py`; the attribution line the Kickoff states.
 
@@ -179,7 +213,18 @@ Closes R2 (prompt-engineer HIGH, architect Warning, python Note). Lifetime: ship
 
 **Decision.** Scope, not produce: the SPEC sentence and the ARCHITECTURE resume sentences gain the opencode qualifier, and the unreachable claude reopen branch is retired — until a claude producer exists. Consequence: SPEC no longer promises an outcome claude does not deliver; the claude read keeps the `SubagentStop` close alone. Declined: adding a claude producer — the claude read branch would render duplicate cards, the exact defect the design closed for opencode, and no live claude run writes a resume record.
 
-**Scope (files, symbols).** `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md` — the resume sentence (`:6-7`); `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md` — the resume sentences (`:13`, `:19` the close rule, `:22` the ordering sentence); `devpro/profiler/read.py` — the claude reopen branch in `_ended` (`:239-244`) retired, its docstring (`:221-224`) restated, and `_reopened` (`:248`) retuned as the review's fold note directs (the moment-returning shape to a boolean helper) where the retirement leaves it; `tests/profiler/test_stores.py` — `test_a_resumed_child_reopens_its_dispatch`'s third assertion (`:208`) re-pointed.
+**Scope (files, symbols).** `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md` — the
+`A follow-up that resumes a dispatched child records the child's next run's start` sentence (`:7`),
+gaining the opencode qualifier; `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md` —
+the resume sentences, each named by its words: the `A resume record — a follow-up's opening of the
+child's next run` sentence (`:13-15`), the close rule's `until a resume record opens its next run`
+clause (`:19`), and the ordering sentence's `a resume reopening the dispatch without re-ranking it`
+clause (`:22`); `devpro/profiler/read.py` — the claude reopen branch in `_ended` (`:239-244`)
+retired, its docstring (`:221-224`) restated. `_reopened` is not touched: it is used by both
+`_ended` call sites (`read.py:234`, `:241`), and after the retirement it still returns the moment
+its surviving caller compares against the opening `at` (`read.py:235`) — the review's boolean-helper
+note is a style note no observation here can fail on, dropped. `tests/profiler/test_stores.py` —
+`test_a_resumed_child_reopens_its_dispatch`'s third assertion (`:208`) re-pointed.
 
 **Facts, each with its command and its answer.**
 
@@ -188,9 +233,9 @@ Closes R2 (prompt-engineer HIGH, architect Warning, python Note). Lifetime: ship
 - The seat's probe: the reopen test's third assertion (`:208`) passes with `_reopened` stubbed to return nothing — it pins nothing about the resumed run's close.
 - `grep -n "resume" tests/profiler/test_stores.py` → the opencode case alone — no test builds a claude resume, so retiring the branch breaks no pinned behavior.
 
-**Steps.** Scope the doc sentences to opencode; retire the branch, keeping the stop's own end; re-point the third assertion so it fails where `_reopened` is stubbed out; retune `_reopened` per the note.
+**Steps.** Scope the doc sentences to opencode; retire the branch, keeping the stop's own end; re-point the third assertion so it fails where `_reopened` is stubbed out.
 
-**Done-line.** `just test` (the gate — the read side's tests live in its `tests` dir) + `just lint` + `just sweep-python` + `just check-links` (the two doc leaves) + `just dev-check-design-deltas-applied` — **expected to report misses**: the pairs whose target sentences this item scopes (the SPEC the-agents-column pair, the ARCHITECTURE the-agents-column pairs) read as drifted because the item amends their applied text deliberately; the run's only misses are those named pairs, and the drift resolves at the plan's landing, where the design is deleted.
+**Done-line.** `just test` (the gate — the read side's tests live in its `tests` dir) + `just lint` + `just sweep-python` + `just check-links` (the two doc leaves) + `just dev-check-design-deltas-applied` — this run **exits 1, the plan-named breakage**: its summary line reports `drifted` (the runner's word — never "misses") and its pair lines must name exactly the pairs whose target sentences this item scopes — the SPEC the-agents-column pair and the ARCHITECTURE the-agents-column pairs — each `drifted` because the item amends its applied text deliberately; the failure is the item's stated change, shown by the diff. Any pair line beyond those names an unaccounted breakage — report it, do not proceed. The drift resolves at the plan's landing, where `ACTIVE_DESIGN.md` is deleted in the landing commit; that resolution is the plan's, named here, not this item's work.
 
 **Commit.** One commit; explicit paths `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md devpro/profiler/read.py tests/profiler/test_stores.py`; the attribution line the Kickoff states.
 
@@ -198,7 +243,7 @@ Closes R2 (prompt-engineer HIGH, architect Warning, python Note). Lifetime: ship
 
 Closes R3 (python Warning, typescript contract gap). Lifetime: persistent.
 
-**Scope (files, symbols).** `tests/profiler/test_stamp.py` — one contract test beside `test_the_two_masks_redact_alike` (`:20`); `PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-sentence-two-resources-carry-is-one-text.md` — the widening applied.
+**Scope (files, symbols).** `tests/profiler/test_stamp.py` — one contract test beside `test_the_two_masks_redact_alike` (`:20`); `PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-sentence-two-resources-carry-is-one-text.md` — the widening applied, as a new paragraph **after the leaf's third paragraph (`:17-20`)**: B6 re-points `:13` in the second paragraph, so either order lands the same leaf and the edits do not collide.
 
 **Facts, each with its command and its answer.**
 
@@ -216,17 +261,17 @@ Closes R3 (python Warning, typescript contract gap). Lifetime: persistent.
 
 Closes R4 (architect Warning, python Warning). Lifetime: shipped.
 
-**Scope (files, symbols).** `devpro/install/install.py` — the wrapper origin stamp (`:622`); `PROJECT_DOCS/ARCHITECTURE/packaging.md` — the install-module spellings (`:62`, `:65`); the reference retake the stamp change requires.
+**Scope (files, symbols).** `devpro/install/install.py` — the wrapper origin stamp (`:622`); `PROJECT_DOCS/ARCHITECTURE/packaging.md` — the install-module spellings (`:62`, `:65`). No reference retake: `render-diff` cannot observe this change at all — `devtools/render_diff.py` (`body()`) replaces the `!INSTALLED! from <origin>` banner line with the constant `# !BANNER!` before comparing, so the stamp line this item changes is exactly the line `render-diff` erases. The stamp reaches the `reference-*` slots at the next `just retake-reference` a content change is accepted for — not this item's work.
 
 **Facts, each with its command and its answer.**
 
 - `sed -n '622p' devpro/install/install.py` → `_write_created(wrapper, stamped(wrapper_data, origin=f"{PACKAGE_ROOT.name}/install.py"), mode=0o777)` — a format string the design's reference search and the doc closing search cannot reach; every installed wrapper carries `!INSTALLED! from devpro/install.py`.
-- `grep -rln 'from devpro/install.py' rendered/` → 7 slots (`reference-claude`, `reference-gemma`, `reference-mage`, `reference-opencode`, `latest`, `pe-postplan`, `pr-pe-review`) — the retake is required, the drift is the stamp line.
+- `grep -rln 'from devpro/install.py' rendered/` → 7 slots (`reference-claude`, `reference-gemma`, `reference-mage`, `reference-opencode`, `latest`, `pe-postplan`, `pr-pe-review`) — the old spelling sits in every slot holding a wrapper. But **no drift stands today**: `render-diff`'s default pair is `reference-claude` vs `latest`, and `PYTHONPATH=. RENDERED_DIR=rendered python3 -m devtools.render_diff reference-claude latest` → exit 0, no output — the stamp line is identical in both slots, and both already hold the P1 move. A clean `render-diff` is not a verdict on this stamp: the mask above erases the line.
 - `grep -n "install_base" PROJECT_DOCS/ARCHITECTURE/packaging.md` → `:62` (`install_base.checkout_root`) and `:65` (`install_base.py` alone) — the modules' homes are `devpro/install/install_base.py` since P1.
 
-**Steps.** The origin spelled to the moved home — `f"{PACKAGE_ROOT.name}/install/install.py"`; the leaf's names re-pointed to the moved spellings; the retake sequence run.
+**Steps.** The origin spelled to the moved home — `f"{PACKAGE_ROOT.name}/install/install.py"`; the leaf's two sites re-pointed, the replacement sentences verbatim: `:62` becomes "`devpro/install/install_base.py`'s `checkout_root` tests for it without running a subprocess, and `REPO_ROOT` is that parent, or `None` outside a checkout.", and `:65` becomes "`PACKAGE_ROOT` and `REPO_ROOT` are defined in `devpro/install/install_base.py` alone."; then `just render latest` re-renders `latest` with the new stamp.
 
-**Done-line.** `just test devpro` (the install surface) + `just test wheel` (the shipped stamp) + `just lint` + `just render latest` + `just render-diff` — before the retake: the drift is the stamp line in the wrapper slots; anything more is reported, not absorbed + `just retake-reference` + `just render-diff` (clean).
+**Done-line.** `just test devpro` (the install surface) + `just test wheel` (the shipped stamp) + `just lint` + `just render latest` + `grep -rn 'INSTALLED from' rendered/latest rendered/reference-*` — the observation: `install/install.py` in `latest`, the `reference-*` slots still at the old spelling — **the expected retake drift, not a defect of this package**; anything beyond this package's rendered change is reported, not absorbed. `render-diff` runs are not this item's evidence: the mask erases the stamp line.
 
 **Commit.** One commit; explicit paths `devpro/install/install.py PROJECT_DOCS/ARCHITECTURE/packaging.md`; the attribution line the Kickoff states.
 
@@ -234,13 +279,13 @@ Closes R4 (architect Warning, python Warning). Lifetime: shipped.
 
 Closes R5 (architect Warning, python Note, prompt-engineer LOW). Lifetime: persistent.
 
-**Scope (files, symbols).** `ROADMAP.md` — the `## Bugs` ticket `### Stale test references in Why There Is No Verification Verb` widened to its class; the `## Testing` ticket `### The repo-root include-line test names a defect the install no longer has` removed, its work taken up here. `tests/install/test_runner_file.py` — `test_an_install_whose_project_is_this_repository_writes_the_devpro_include_line` (`:176-186`, its `usefixtures` decorator at `:175`) deleted.
+**Scope (files, symbols).** `ROADMAP.md` — the `## Bugs` ticket `### Stale test references in Why There Is No Verification Verb` widened to its class; the `## Testing` ticket `### The repo-root include-line test names a defect the install no longer has` removed, its work taken up here. `tests/install/test_runner_file.py` — the test `test_an_install_whose_project_is_this_repository_writes_the_devpro_include_line`, with its `usefixtures` decorator, deleted (facts are recorded by the test's name, never by line numbers; the fact line below carries the location as its verification).
 
 **Facts, each with its command and its answer.**
 
-- `git grep -n 'test_devpro' -- PROJECT_DOCS ROADMAP.md` → the ticket's two (`why-there-is-no-verification-verb.md:30,34`) plus: `packaging.md:31`; `rendering/structural-rules.md:27,34`; `composed-text-is-never-rescanned.md:6`, whose named test is now `tests/render/test_families.py:358` (`sed -n '355,360p' tests/render/test_families.py`); `clause-paragraphs.md:11`; `ROADMAP.md:131,187`; and `harness-profiler/the-operational-context-stamp.md:43` with `code-definitions-and-install/a-sentence-two-resources-carry-is-one-text.md:13` naming `tests/test_devpro_profiler.py` — absent like the others (`ls tests/test_devpro_profiler.py` → absent). The widened ticket names every site the search returns.
+- `git grep -n 'test_devpro' -- PROJECT_DOCS ROADMAP.md` → the ticket's two (`why-there-is-no-verification-verb.md:30,34`) plus: `packaging.md:31`; `rendering/structural-rules.md:27,34`; `composed-text-is-never-rescanned.md:6`, whose named test is now `tests/render/test_families.py:358` (`sed -n '355,360p' tests/render/test_families.py`); `clause-paragraphs.md:11`; `ROADMAP.md:131,187`; and `harness-profiler/the-operational-context-stamp.md:43` with `code-definitions-and-install/a-sentence-two-resources-carry-is-one-text.md:13` naming `tests/test_devpro_profiler.py` — absent like the others (`ls tests/test_devpro_profiler.py` → absent). The widened ticket names every site the search returns. The leaf edit's position: `:13` sits in the second paragraph — B4's widening appends after the third paragraph, so either order lands the same leaf.
 - `sed -n '30,34p' PROJECT_DOCS/ARCHITECTURE/why-there-is-no-verification-verb.md` → the leaf's property list. The widened ticket's re-point statement is checked by one observation sentence listing the home file names and a grep returning nothing — the current ticket's "nothing is dropped" gives the executor no observation: the leaf names six properties, the ticket homes for five, `tests/render/test_frontmatter.py` omitted.
-- `sed -n '176,186p' tests/install/test_runner_file.py` → the test; its patch target `devpro.install.install_base.REPO_ROOT` is inert post-move — `devpro/install/install.py:83` binds `REPO_ROOT` as its own import — and the include-line assertion duplicates the sibling cases (`test_runner_file.py:34`, `:201`). Ticket facts are recorded by the test's name, never by line numbers.
+- `sed -n '176,186p' tests/install/test_runner_file.py` → the test; its patch target `devpro.install.install_base.REPO_ROOT` is inert post-move — `devpro/install/install.py:83` binds `REPO_ROOT` as its own import — and the include-line assertion duplicates the sibling cases (`test_runner_file.py:34`, `:201`).
 
 **Steps.** Widen the Bugs ticket — every stale site, the search command and its answer, the six-home observation; delete the test in the commit stating no behaviour is left unexercised by it — the sibling cases hold it.
 
@@ -263,7 +308,7 @@ Closes R6 (prompt-engineer MEDIUM ×2, architect Note). Lifetime: persistent.
 
 **Steps.** Cite `:48`, the `in_tree` assignment, matching `the-gates.md`'s spelling; narrow the rule as the decision states.
 
-**Done-line.** `just check-links` + `just dev-check-design-deltas-applied` — **expected to report one miss**: the real-tree-case leaf is P3's pair target, and the item amends its applied text deliberately; the run's only miss is that pair, and the drift resolves at the plan's landing, where the design is deleted.
+**Done-line.** `just check-links` + `just dev-check-design-deltas-applied` — the second run **exits 1, the plan-named breakage**: its summary line reports `drifted: 1` and its pair line names exactly the real-tree-case leaf, P3's pair target — `drifted` because the item amends its applied text deliberately; the failure is the item's stated change, shown by the diff. Any pair line beyond that one names an unaccounted breakage — report it, do not proceed. The drift resolves at the plan's landing, where `ACTIVE_DESIGN.md` is deleted in the landing commit; that resolution is the plan's, named here, not this item's work.
 
 **Commit.** One commit; explicit path `PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-repository-wide-check-runs-a-real-tree-case.md`; the attribution line the Kickoff states.
 
@@ -291,7 +336,7 @@ Files the review's notes and watch items to `ROADMAP.md`; closes no finding. Lif
 
 **Facts, each with its command and its answer.**
 
-- The `clip()` drift — the review's Node probe reports `profiler.ts:118` emitting `limit` code points against `values.py`'s `limit + 1`. The re-probe at drafting: `python3 -c "from devpro.profiler.values import clip; print(clip('abcdefghij', 5))"` → `abcd…` (5 code points), and the same one-liner over the TS `clip` body → `abcd…` (5 code points) — the divergence does not reproduce at `profiler.ts:118` against `values.py:131`. The ticket records the note and the re-probe, to be settled by a probe that shows the drift or closed as unfounded.
+- The `clip()` drift — filed **settled: unfounded by probe, reopenable**. The review's Node probe claimed `profiler.ts:118` emitting `limit` code points against `values.py`'s `limit + 1`; there is no `limit + 1` in the source — `values.py:131` reads `text[: max(limit - 1, 0)] + ELLIPSIS`, and the TS body (`profiler.ts:116-119`) cuts to the same `limit - 1` plus ellipsis. The re-probe at drafting: `python3 -c "from devpro.profiler.values import clip; print(clip('abcdefghij', 5))"` → `abcd…` (5 code points), and the same one-liner over the TS `clip` body → `abcd…` (5 code points) — the two agree. The ticket records the note and the re-probe as **closed**: unfounded at `profiler.ts:116-119` vs `values.py:131`; reopened only if a probe shows a divergence.
 - The never-idling read — `sed -n '221,244p' devpro/profiler/read.py` → `_ended` adds ids only where a closing record stands; a child whose store never holds one keeps its dispatch running indefinitely — the read's assumption, recorded visible.
 - The tsconfig gap — `cat tests/tsconfig.json` → `"include": ["opencode_entry_runner.ts"]` — no tsconfig program type-checks `tests/profiler/profiler_contract_runner.ts` (`just lint-runner-typescript` reads this file alone).
 
