@@ -353,9 +353,9 @@ approved can run as approved.
   a fan-out's cost shows only once it is spent.
 - At the dispatch's return, a dispatch of a plan package names the package, sets its `State` cell — the
   value the state *Plan status* defines for a dispatch — and writes its dispatch note into the row:
-  the capture's record of the dispatch is the identifier's source — never inferred; the writer is the
-  dispatching session, whose row it is; no dispatched agent edits a plan's Status table — not on a
-  package's dispatch, not in a revision, not in a review — the dispatching session writes every row.
+  the capture's record of the dispatch is the identifier's source — never inferred. The writer is the
+  dispatching session, whose row it is. No dispatched agent edits a plan's Status table — not on a
+  package's dispatch, not in a revision, not in a review; the dispatching session writes every row.
   *Purpose:* the board is read mid-run for what is under way, and a cell set at landing answers
   after the fact.
 - Read an agent's definition before briefing it, if you have not read it this session. *Purpose:*
@@ -363,9 +363,9 @@ approved can run as approved.
 - A brief adds the task's facts to the agent's definition; it never widens or replaces the question
   the definition gives the agent. *Purpose:* the agent keeps the discipline it was built for.
 - Every brief carries the reminder: the plan's Status table belongs to the dispatching session
-  exclusively — the agent never sets, moves or corrects a row, whatever its dispatch does to the
-  tree. *Purpose:* the board's every cell is written from one seat, so a mid-run read of it is the
-  coordinator's claim and no agent's.
+  exclusively — the agent never edits it, whatever its dispatch does to the tree. *Purpose:* the
+  next row the dispatching session writes would silently revert an agent's edit, so the board's
+  every cell must be one seat's claim.
 - A brief removing a concern the user ruled out says to delete every site that handles it and
   offers no category of site to keep; a site survives only where the agent shows it is not about
   that concern. A brief never poses as a problem to design what a standard answer settles.
