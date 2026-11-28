@@ -27,7 +27,7 @@ From the accepted design [`ACTIVE_DESIGN.md`](ACTIVE_DESIGN.md) (undiced). Owner
 | B4 | landed: 5263d677 (contract test reads both constants and fails on divergence, probe-verified non-vacuous; CONVENTIONS one-text rule widened; done-line targets pass) | mechanical | persistent | closes R3 — one contract assertion holds the resume event name |
 | B5 | landed: 0fd6413f (origin stamp corrected to devpro/install/install.py, packaging.md re-pointed; all done-line targets pass; the literal grep's empty result is a pattern artifact of the `!` in the banner — the intended observation confirmed from the real banner) | mechanical | shipped | closes R4 — the pre-move spellings; `render-diff` cannot see the stamp (masked), no retake |
 | B6 | landed: 0c378248 (ticket widened to every search site with self-reference stability, the vacuous repo-root test retired, the superseded Testing ticket removed; done-line targets pass) | mechanical | persistent | closes R5 — the stale-reference ticket widened, the vacuous test retired |
-| B7 | dispatchable | mechanical | persistent | closes R6 — the real-tree-case leaf's citation and rule |
+| B7 | in progress: dispatch ses_ddc692a71ffeTOB39lcDmChxoC on the step-down model | mechanical | persistent | closes R6 — the real-tree-case leaf's citation and rule |
 | B8 | dispatchable | mechanical | persistent | closes R7 — the surface-names docstring stated both places |
 | B9 | dispatchable | mechanical | persistent | files the review's roadmap-candidate notes to ROADMAP.md |
 
