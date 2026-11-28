@@ -3,8 +3,9 @@
 The map's resolution is first match: a path takes its surfaces from the first row whose
 prefix matches it, and a broader row standing below a specific one is shadowed — dead text.
 The defect this suite pins: an unordered row never runs, so the surface it names goes
-untested for every path it was written for. The surface names themselves carry one source,
-test.sh's case statement; a row naming any other is a surface the runner has no arm for.
+untested for every path it was written for. The map is the one home of the surface names;
+test.sh's case statement is what runs them, and this suite holds the two in agreement — a
+row naming any name test.sh has no arm for is a surface the runner cannot run.
 """
 
 import re
@@ -14,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _surfaces() -> set[str]:
-    """The surface names test.sh's case statement defines, plus the map's ALL keyword: the runner's
-    arm names are the one source, so a surface is added in test.sh alone."""
+    """The surface names test.sh's case statement defines, plus the map's ALL keyword: the map
+    names the surfaces and test.sh runs them, so this is the set the map's rows are held to."""
     test_sh = (ROOT / "devtools/scripts/test.sh").read_text(encoding="utf-8")
     case_block = re.search(r'case "\$\{surface\}" in\n(.*?)^esac', test_sh, re.S | re.M)
     assert case_block is not None, "test.sh carries no case statement over the surface"

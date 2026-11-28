@@ -24,8 +24,18 @@ set -euo pipefail
 
 cd "${PROJECT_ROOT}"
 base="${1}"
-all_surfaces=(devpro profiler kanban render dupe_sweep docs wheel)
 rows="${TEST_SURFACE_MAP}"
+# The surface list is the map's own rows, in their order, ALL excluded — it is the runner rows'
+# wildcard, not a surface — and each name once, at its first occurrence.
+all_surfaces=()
+while read -r prefix surface; do
+    [[ -n "${prefix}" ]] || continue
+    for each in ${surface}; do
+        [[ "${each}" == ALL ]] && continue
+        [[ " ${all_surfaces[*]:-} " == *" ${each} "* ]] && continue
+        all_surfaces+=("${each}")
+    done
+done <<< "${rows}"
 
 changed=()
 # -z: NUL-separated, unquoted paths; a rename or copy entry (R/C in either
