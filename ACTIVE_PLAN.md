@@ -10,7 +10,7 @@ dispatch. The owner's two skill-text fixes (the design's `## Drafts`) ride the p
 | Package | State | Rating | Lifetime | Done-line |
 | --- | --- | --- | --- | --- |
 | P1 | landed: `c7090990` | mechanical | persistent | `just dev-check-design-deltas-applied`, `just dev-check-links` |
-| P2 | in progress: dispatch running on its own model | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| P2 | landed: `063128fd` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | P5 | landed: `4ba60bcb` | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links` |
 | P3 | dispatchable | expert | persistent | `just dev-check-links` |
 | P4 | dispatchable: the body holds the placeholder until the review lands | expert | persistent | `just dev-check-plan` |
