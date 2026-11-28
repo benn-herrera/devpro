@@ -5,6 +5,18 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Bugs
 
+### Stale test references in Why There Is No Verification Verb
+
+`PROJECT_DOCS/ARCHITECTURE/why-there-is-no-verification-verb.md` names two test files that do not exist:
+`:30` names `tests/test_devpro.py`, `:34` names `tests/test_devpro_install.py`. `ls
+tests/test_devpro.py tests/test_devpro_install.py` → both absent; `git grep -l
+'test_devpro_install' -- tests devpro devtools` → nothing. The cases those sentences name live
+elsewhere today: the render-side property cases (frontmatter, placeholders, refusals, structural
+rules, tuning text) in `tests/render/` and `tests/install/test_tuning_table.py`; the install and
+agents-file cases in `tests/install/` (`tests/install/test_agents_file.py` among them) and
+`tests/test_opencode_entry.py`. Re-point both sentences to the tests that now hold the cases they
+name — the tree supports it, the homes above exist, nothing is dropped.
+
 ## Features
 
 ### Antigravity TUI harness support
