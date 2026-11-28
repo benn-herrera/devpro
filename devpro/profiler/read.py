@@ -44,6 +44,9 @@ IDLE = "experimental.idle"
 # The event a follow-up writes into the child's store when it reopens the child's run: the child's
 # next episode's opening. It is no closing record, and it reopens the dispatch its `session` names.
 RESUME = "resume"
+# The event the capture writes into the child's store where the host's active map no longer lists it:
+# the close the session status states, and no tool. `profiler.ts`'s `ENDED`.
+ENDED = "ended"
 
 
 def child_episodes(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
@@ -56,12 +59,21 @@ def child_episodes(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
     another episode whose idle is later. An idle seen with background work listed is no episode's end,
     so it is not kept — unless the store holds no record after it: a session whose last record is an
     idle has ended, the background it listed never woke, and that idle ends the child whatever it
-    listed. The `background` field is the capture's own: claude stamps a bool and opencode a count,
-    and both read as none held where falsy — `0`, `False` and a record naming neither alike."""
+    listed. A resume after the idle is the one record that reopens the child, so it is no end. The
+    `background` field is the capture's own: claude stamps a bool and opencode a count, and both read as
+    none held where falsy — `0`, `False` and a record naming neither alike.
+
+    The `ENDED` record the capture writes is an episode's end too: the close the host's active map
+    stated. It is read after the empty-background idles, and a store's close stands as that store's
+    last record — a closed child writes no second close — so an idle before it is superseded."""
     episodes: dict[tuple[str | None, str], Json] = {}
     for session in sessions:
         for record in session["records"]:
             if record.get("event") == IDLE and record.get("session") and not record.get("background"):
+                episodes[(record.get("harness"), str(record["session"]))] = record
+    for session in sessions:
+        for record in session["records"]:
+            if record.get("event") == ENDED and record.get("session"):
                 episodes[(record.get("harness"), str(record["session"]))] = record
     for session in sessions:
         records = session["records"]
@@ -147,15 +159,31 @@ def running_dispatches(directory: Path | str) -> list[Dispatch]:
 def _opened(sessions: list[Json], episodes: dict[tuple[str | None, str], Json]) -> list[Dispatch]:
     """Every dispatch the sessions' records open, in the order their opening records stand in the read,
     each read against the child's own records through `_children` and `episodes` — the read boundary's
-    one build of each map."""
+    one build of each map.
+
+    One dispatch per key: a child the capture acknowledged twice — a follow-up's second acknowledgment
+    standing in a store written before the resume-record capture — is one dispatch, and its `at` the
+    earliest acknowledgment's, ties kept in the read's order. The collapse is keyed on the harness with
+    the child id, as `_children` and `episodes` key theirs."""
     children = _children(sessions)
-    opened: list[Dispatch] = []
+    opened: dict[tuple[str | None, str], Dispatch] = {}
     for session in sessions:
         for record in session["records"]:
             dispatch = _dispatched(record, children, episodes)
-            if dispatch is not None:
-                opened.append(dispatch)
-    return opened
+            if dispatch is None:
+                continue
+            key = (record.get("harness"), dispatch.id)
+            held = opened.get(key)
+            if held is None or _earlier(dispatch.at, held.at):
+                opened[key] = dispatch
+    return list(opened.values())
+
+
+def _earlier(at: str, than: str) -> bool:
+    """Whether one record's `at` stands before another's, a record whose `at` does not read as a moment
+    never standing earlier — the ties keep the read's order, and the first acknowledgment read wins."""
+    moment, other = _epoch_ms(at), _epoch_ms(than)
+    return moment is not None and other is not None and moment < other
 
 
 def _children(sessions: list[Json]) -> dict[tuple[str | None, str], list[Json]]:
@@ -220,9 +248,10 @@ def _dispatched(
 
 def _ended(sessions: list[Json]) -> set[str]:
     """The ids of the dispatches a closing record ends, where no resume record stands later: opencode's
-    child idled with an empty `background`, and claude's `SubagentStop`, its `agent_id` the child's id —
-    the opening `Agent` call's `child_agent_id`, the key the session page's stop join reads — so each
-    stop ends the dispatch it names.
+    child idled with an empty `background` or with its store's last record that idle, the capture's
+    `ENDED` record for a child the host's active map no longer lists, and claude's `SubagentStop`, its
+    `agent_id` the child's id — the opening `Agent` call's `child_agent_id`, the key the session page's
+    stop join reads — so each stop ends the dispatch it names.
 
     A resume record reopens the dispatch it names: a closing record older than a resume is no end of
     the run the resume opened, so the dispatch runs again until a closing record follows the latest

@@ -38,13 +38,23 @@ const run = join(input.directory, `.profiler-run-${crypto.randomUUID()}`)
 
 const hooks = new Map<string, Callback[]>()
 const add = (name: string, callback: Callback) => hooks.set(name, [...(hooks.get(name) ?? []), callback])
+// The host's session status, as `session.active` reports it: `{ [id]: { type } }` of the sessions the
+// host holds running. `active` stands for the map a run's idles read, and each case sets it before the
+// idle that reads it.
+let active: Record<string, { type: string }> = {}
 await profiler.default.setup({
   location: { project: { directory: run } },
   tool: { hook: async (name: string, callback: Callback) => void add(name, callback) },
-  session: { hook: async (name: string, callback: Callback) => void add(name, callback) },
+  session: {
+    hook: async (name: string, callback: Callback) => void add(name, callback),
+    active: async () => active,
+  },
 } as never)
 const fire = async (name: string, event: unknown) => {
   for (const callback of hooks.get(name) ?? []) await callback(event)
+  // The idle hook starts its reconciliation and returns; the run settles it before the next event, so a
+  // later read sees the close the status stated.
+  await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
 const session = "ses_capture"
@@ -187,10 +197,67 @@ await fire("execute.after", {
 })
 await fire("experimental.idle", { sessionID: "ses_output", background: [] })
 
+// The reconciliation's cases, over a parent that dispatches three children and then idles. `ses_ended`
+// is absent from the active map and its store holds a call: the idle writes its `ended` record. Its
+// store's last record is not the close — the child made a call after the dispatch — so only the status
+// read ends it. `ses_unstarted` is absent and holds no store: a child acknowledged and not yet started,
+// and no close is written. `ses_running` is present: a child still working, and no close.
+const reconciler = "ses_reconciler"
+await fire("execute.before", call("call_20", "subagent", dispatch("devpro-python-coder"), reconciler))
+await fire("execute.after", {
+  ...call("call_20", "subagent", dispatch("devpro-python-coder"), reconciler),
+  status: "completed",
+  result: { sessionID: "ses_ended", output: "The subagent is working..." },
+})
+await fire("execute.before", call("call_21", "subagent", dispatch("devpro-c-coder"), reconciler))
+await fire("execute.after", {
+  ...call("call_21", "subagent", dispatch("devpro-c-coder"), reconciler),
+  status: "completed",
+  result: { sessionID: "ses_unstarted", output: "The subagent is working..." },
+})
+await fire("execute.before", call("call_22", "subagent", dispatch("devpro-go-coder"), reconciler))
+await fire("execute.after", {
+  ...call("call_22", "subagent", dispatch("devpro-go-coder"), reconciler),
+  status: "completed",
+  result: { sessionID: "ses_running", output: "The subagent is working..." },
+})
+await fire("execute.before", call("call_23", "shell", { command: "make" }, "ses_ended"))
+await fire("execute.after", {
+  ...call("call_23", "shell", { command: "make" }, "ses_ended"),
+  status: "completed",
+  result: { output: "ok\n" },
+})
+await fire("execute.before", call("call_24", "shell", { command: "go build" }, "ses_running"))
+await fire("execute.after", {
+  ...call("call_24", "shell", { command: "go build" }, "ses_running"),
+  status: "completed",
+  result: { output: "" },
+})
+active = { ses_running: { type: "running" } }
+await fire("experimental.idle", {
+  sessionID: reconciler,
+  background: [
+    { kind: "subagent", sessionID: reconciler, childSessionID: "ses_ended", agent: "devpro-python-coder", description: "port" },
+    { kind: "subagent", sessionID: reconciler, childSessionID: "ses_running", agent: "devpro-go-coder", description: "port" },
+  ],
+})
+
+// The fourth case: the parent idles again after the close stands. `ses_ended` is still absent, and no
+// second `ended` record is written for it — the close is idempotent across the re-observation.
+await fire("experimental.idle", { sessionID: reconciler, background: [] })
+
 const records: Record<string, unknown>[] = []
-for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous", "ses_output"]) {
+for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous", "ses_output", "ses_reconciler"]) {
   const file = `${run}/.devpro-temp/.profiler-opencode/${id}.jsonl`
   const text = await Bun.file(file).text()
   records.push(...text.trim().split("\n").map((line: string) => JSON.parse(line)))
+}
+// The children the reconciliation read, whose stores may hold none — `ses_unstarted`'s.
+for (const id of ["ses_ended", "ses_unstarted", "ses_running"]) {
+  const file = `${run}/.devpro-temp/.profiler-opencode/${id}.jsonl`
+  if (Bun.file(file).size > 0) {
+    const text = await Bun.file(file).text()
+    records.push(...text.trim().split("\n").map((line: string) => JSON.parse(line)))
+  }
 }
 console.log(JSON.stringify({ records }))

@@ -50,6 +50,8 @@ type Started = Parameters<Parameters<typeof host.tool.hook<"execute.before">>[1]
 // `execute.before` carries no result and no status; `execute.after` carries one or the other, and
 // on a failed call its `error` is the host's `Tool.Error` object rather than a string.
 type Finished = Parameters<Parameters<typeof host.tool.hook<"execute.after">>[1]>[0]
+// The idle hook's event: the session that idled and the background work the host still held.
+type Idle = Parameters<Parameters<typeof host.session.hook<"experimental.idle">>[1]>[0]
 
 // The module's id, as `guardrail.ts` and this file take it: the plugin's, read synchronously from
 // `registry.json` because opencode takes an id before `setup` runs, and the install directory's name where
@@ -240,6 +242,31 @@ function resultOf(call: Finished): string | undefined {
 // string among them, and a result with none — is a valid no-child state, and the record keeps `null`.
 function childSessionOf(result: unknown): string | undefined {
   return isRecord(result) && typeof result.sessionID === "string" ? result.sessionID : undefined
+}
+
+// sessionsEnded is the sessions the host's active map does not list: the `session.active` read the
+// capture's reconciliation makes, `{ [id]: { type } }` of the sessions the host holds running, so a
+// child it does not name has no run in flight — the close the `experimental.idle` hook writes. The
+// read is the host's session status, which the plugin's declared `SessionDomain` carries no member for
+// (the declarations are narrower than the runtime, lines 11-13 above): the narrowing is this file's,
+// local, and the map's shape is checked as the guards above check theirs — a reply that is no record
+// ends nothing. A read that fails answers `null`, and the hook writes no close.
+// `SessionActive` at the pin is `{ type: "running" }`, so the map names its sessions and no verdict;
+// absence is the one end it states. Absence alone is no end: `open` keeps out the child whose store is
+// empty or already closed, so a child acknowledged and not yet started holds its dispatch open until it
+// writes a record, and a closed one writes no second close.
+async function sessionsEnded(ctx: Context, children: string[]): Promise<Set<string> | null> {
+  if (children.length === 0) return new Set()
+  const active = (ctx.session as unknown as { active?: () => Promise<unknown> }).active
+  if (typeof active !== "function") return null
+  let reply: unknown
+  try {
+    reply = await active.call(ctx.session)
+  } catch {
+    return null
+  }
+  if (!isRecord(reply)) return null
+  return new Set(children.filter((child) => !(child in reply)))
 }
 
 // childAgentTypeOf is the kind of subagent a parent call started, the response's `agentType` first as
@@ -609,6 +636,11 @@ function storeStamp(root: string, session: string): Stamp | null {
 // matches the idle's.
 const RESUME = "resume"
 
+// The record the capture writes where the idle event's status read names a child the host's active map
+// does not and the child's store holds records: the dispatch's close, an event and no tool, its
+// `session` the child's id, as the resume record is. `devpro/profiler/read.py` matches the name.
+const ENDED = "ended"
+
 // completedResult is the value a call carries: its result where it completed, and nothing where it
 // failed — a failed call carries the error instead.
 function completedResult(call: Finished): unknown {
@@ -810,31 +842,118 @@ export default Plugin.define({
     // model has stopped issuing requests.
     await ctx.session.hook("experimental.idle", (idle) => {
       silently(() => {
-        const prefix = `${String(idle.sessionID)}.`
-        for (const key of started.keys()) {
-          if (key.startsWith(prefix)) started.delete(key)
-        }
-        const reported = models.get(String(idle.sessionID))
-        const background = idle.background ?? []
-        if (background.length === 0) models.delete(String(idle.sessionID))
-        append(
-          root,
-          idle.sessionID,
-          // A listing the idle carries is reported by its count; one it does not, as `null` — the
-          // field is on the record either way, and the join reads a count's zero and a `null` alike.
-          eventRecord(
-            idle.sessionID,
-            "experimental.idle",
-            Date.now(),
-            {
-              background: Array.isArray(idle.background) ? background.length : null,
-              agent_type: reported?.agent ?? null,
-              model: reported?.model ?? null,
-            },
-            sessionStamp(root, String(idle.sessionID)),
-          ),
-        )
+        void reconcileIdle(ctx, root, idle)
       })
     })
   },
 })
+
+// reconcileIdle writes the idle record and the closes the idle's array names. The host's idle admission
+// awaits the hook's return, and a status read awaited inside it would hold the session's own
+// continuation open, so the hook starts this and returns; a failure raises out of neither.
+//
+// The closes are the host's ended children. For every session the `background` array names, and every
+// child the session acknowledged whose run an `ENDED` record has not closed, the capture reads the
+// host's active map once: a child the map does not list has ended, and the capture writes the `ENDED`
+// record into the store that id names — absence ends it. A child acknowledged and not yet started holds
+// no store and is never closed this way; one already closed is no candidate, so the rule is idempotent
+// across the idles that re-observe it. The child that ends drops from the count the idle record stamps:
+// the array minus the children this idle closed, which is what the dispatching session's
+// empty-background close reads.
+async function reconcileIdle(ctx: Context, root: string, idle: Idle): Promise<void> {
+  try {
+    await reconcile(ctx, root, idle)
+  } catch {}
+}
+
+async function reconcile(ctx: Context, root: string, idle: Idle): Promise<void> {
+  const session = String(idle.sessionID)
+  for (const key of started.keys()) {
+    if (key.startsWith(`${session}.`)) started.delete(key)
+  }
+  const reported = models.get(session)
+  const background = idle.background ?? []
+  const listed = background.map(backgroundSession).filter((child): child is string => child !== undefined)
+  if (background.length === 0) models.delete(session)
+  const dispatched = readStore(root, session)
+    .map((record) => textFrom(record.child_agent_id))
+    .filter((child) => child !== "")
+  const candidates = [...new Set([...listed, ...dispatched])].filter((child) => open(root, child))
+  const ended = await sessionsEnded(ctx, candidates)
+  // A read that failed, or answered no map, closes nothing: the record stamps the listing whole and
+  // the next idle reads again.
+  const closed = ended ?? new Set<string>()
+  const at = Date.now()
+  for (const child of candidates) {
+    if (!closed.has(child)) continue
+    append(
+      root,
+      child,
+      eventRecord(child, ENDED, at, { background: null, agent_type: null, model: null }, sessionStamp(root, child)),
+    )
+  }
+  append(
+    root,
+    idle.sessionID,
+    // A listing the idle carries is reported by its count; one it does not, as `null` — the field is on
+    // the record either way, and the join reads a count's zero and a `null` alike.
+    eventRecord(
+      idle.sessionID,
+      "experimental.idle",
+      at,
+      {
+        background: Array.isArray(idle.background)
+          ? background.length - listed.filter((child) => closed.has(child)).length
+          : null,
+        agent_type: reported?.agent ?? null,
+        model: reported?.model ?? null,
+      },
+      sessionStamp(root, session),
+    ),
+  )
+}
+
+// backgroundSession is the session an item of an idle's `background` array names, as the hook's own
+// declaration gives it: the session that owns the job, or — a subagent's — the session it runs.
+function backgroundSession(item: unknown): string | undefined {
+  if (!isRecord(item)) return undefined
+  return textFrom(item.childSessionID) || textFrom(item.sessionID) || undefined
+}
+
+// readStore is a session's store as its records stand, a torn line skipped: the reconciliation decides
+// on the same lines the file holds, without a second parse of what it wrote.
+function readStore(root: string, session: string): Record<string, unknown>[] {
+  let text: string
+  try {
+    text = readFileSync(sessionFile(root, session), "utf8")
+  } catch {
+    return []
+  }
+  const records: Record<string, unknown>[] = []
+  for (const line of text.split("\n")) {
+    try {
+      const record: unknown = JSON.parse(line)
+      if (isRecord(record)) records.push(record)
+    } catch {
+      continue
+    }
+  }
+  return records
+}
+
+// open is a child the reconciliation may still close this way: its store holds a record no close has
+// ended. A child with no store was acknowledged and never started — the absence of a session that has
+// written nothing is no end. A close after the child's latest resume ends it and no second close is
+// written, so the rule is idempotent across the idles that re-observe it; a resume the capture wrote
+// after a close reopens the run, as `devpro/profiler/read.py` reads the reopen.
+function open(root: string, child: string): boolean {
+  const records = readStore(root, child)
+  const last = records.reduce((at, record, index) => (isClose(record) ? index : at), -1)
+  const resumed = records.reduce((at, record, index) => (record.event === RESUME ? index : at), -1)
+  return records.length > 0 && (last === -1 || resumed > last)
+}
+
+// isClose is the record that ends a child's dispatch: the close this file writes.
+function isClose(record: Record<string, unknown>): boolean {
+  return record.event === ENDED
+}

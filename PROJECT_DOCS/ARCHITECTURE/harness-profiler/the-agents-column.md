@@ -8,16 +8,22 @@ stores, `.devpro-temp/.profiler-claude/` and `.devpro-temp/.profiler-opencode/`,
 A **dispatch** is identified by the id the capture records for the dispatched child: the child
 session's id under opencode, the child agent's id — `child_agent_id` — under claude. Under opencode
 the dispatch record — the
-acknowledgment `execute.after` observed ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)) — opens it, and the child's idle record with an empty
-`background` closes it — as does, for the child that idled with work listed and never woke, its
-store's last record being that idle. Under opencode a resume record — a follow-up's opening of the
-child's next run, written to the store the child's id names — reopens the dispatch it names, and the
-run it opens ends at the child's next empty-background idle as the first run did. Under claude the `Agent` tool-call record whose `child_agent_id` names the
-child opens it, and the `SubagentStop` event record closes it, its own `agent_id` the child's id
+acknowledgment `execute.after` observed ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)) — opens it. Under claude the `Agent` tool-call record whose `child_agent_id` names the
+child opens it. Under opencode a resume record — a follow-up's opening of the child's next run,
+written to the store the child's id names — reopens the dispatch it names, and the run it opens ends
+as the first run did. Its closes: the child's idle record with an empty `background` — the latest
+one the child's store holds, converging to the true end as episodes close — or that idle standing as
+the store's last record, the child that idled with work listed and never woke
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture));
+the capture's `ended` record for the child
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture));
+under claude the `SubagentStop` event record, its `agent_id` the child's id
 the opening call named — the key the session page's stop join reads: each stop ends the dispatch it
-names, and two dispatches of one session close at their own stops. A dispatch whose closing record
-is absent is running; one with both is done, until under opencode a resume record opens its next
-run.
+names, and two dispatches of one session close at their own stops. Where the records close nothing —
+a store written under no reconciliation, or one no further record reaches — the dispatching
+session's idle whose `background` count is empty ends the dispatch: the capture listed no
+outstanding background work of the session's there, so the run is over however it ended. A dispatch
+with no close is running.
 
 The panel derives the running set over the records the stores hold and orders it by the opening
 record's `at` — the dispatch's first opening, a resume under opencode reopening the dispatch without

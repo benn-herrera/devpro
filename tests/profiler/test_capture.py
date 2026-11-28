@@ -550,7 +550,7 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
     # A dispatch returns at once and its child runs in the background; any other call runs in its own
     # session's foreground. The dispatch rows carry no joined field: the join is the render's, at read.
     assert [record["background"] for record in calls] == [False, False, False, True, True]
-    assert {record["event"] for record in records if record.get("event")} == {"experimental.idle", "resume"}
+    assert {record["event"] for record in records if record.get("event")} == {"experimental.idle", "resume", "ended"}
     # The model: the one request `ses_capture` fired, `providerID/id`, on every call the session made
     # after it; `null` on a call in a session that fired none.
     fired = "wafer.ai/GLM-5.3-Flash"
@@ -599,13 +599,13 @@ def test_a_second_runner_run_over_one_directory_writes_its_own_dispatches(tmp_pa
     runner = _HERE / "profiler_contract_runner.ts"
     first = json.loads(_run_ts(runner, directory=project).stdout)["records"]
     second = json.loads(_run_ts(runner, directory=project).stdout)["records"]
-    # `at` is the wall clock the capture stamps, so the runs are compared without it.
-    for record in first:
+    # `at` and `duration_ms` are the wall clock the capture measures, so the runs are compared without
+    # them; an event record carries no duration.
+    for record in first + second:
         del record["at"]
-    for record in second:
-        del record["at"]
+        record.pop("duration_ms", None)
     assert second == first
-    assert [record["tool"] for record in second if record.get("tool") == "Agent"] == ["Agent"] * 2
+    assert [record["tool"] for record in second if record.get("child_agent_id") == "ses_output"] == ["Agent"]
     assert [record["session"] for record in second if record.get("event") == "resume"] == ["ses_output"]
 
 
@@ -630,3 +630,31 @@ def test_a_follow_up_to_a_dispatched_child_writes_the_resume_record(tmp_path: Pa
     assert dispatches[0]["tool"] == "Agent"
     [resume] = [record for record in records if record.get("event") == "resume"]
     assert (resume["session"], "tool" in resume) == ("ses_output", False)
+
+
+def test_the_capture_closes_the_child_the_hosts_active_map_omits(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a child whose end signal never came stayed as the
+    acknowledgment wrote it, while the capture could ask the host — the idle event's status read names
+    the child the active map omits, and the capture kept its store open and the dispatching session's
+    `background` count whole.
+
+    The runner's parent dispatches three children and idles. `ses_ended` is absent from the active map
+    and its store holds a call: the idle writes its `ended` record — an event and no tool, its
+    `session` the child's id — and drops it from the idle record's count, 2 to 1. `ses_running` is in
+    the map and no close is written; `ses_unstarted` holds no store and, absent, is no end. The parent's
+    second idle, the re-observation, writes no second `ended` record, and its count is empty. The child
+    with no store wrote none."""
+    project = tmp_path / "project"
+    project.mkdir()
+    records = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["records"]
+
+    ended = [record for record in records if record.get("event") == "ended"]
+    assert [(record["session"], "tool" in record) for record in ended] == [("ses_ended", False)]
+    reconciler = [record for record in records if record.get("session") == "ses_reconciler"]
+    idles = [record["background"] for record in reconciler if record.get("event") == "experimental.idle"]
+    # The first idle lists two children the host held; the one it ended drops off that count. The second
+    # idles with an empty listing, and the ended child is off no count there.
+    assert idles == [1, 0]
+    # The child the map named a close for holds a call and no close; the unstarted child wrote no store.
+    assert [record.get("event") for record in records if record.get("session") == "ses_running"] == [None]
+    assert not [record for record in records if record.get("session") == "ses_unstarted"]

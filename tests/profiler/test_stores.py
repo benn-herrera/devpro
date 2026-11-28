@@ -164,6 +164,82 @@ def test_an_opencode_dispatch_whose_child_idled_last_ends_at_that_idle(tmp_path:
     assert [dispatch.id for dispatch in running_dispatches(project)] == ["c1"]
 
 
+def test_a_child_acknowledged_twice_opens_one_dispatch(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the derivation opens one dispatch per acknowledgment
+    record, so a child the capture acknowledged twice — a follow-up's second acknowledgment standing in
+    a store written before the resume-record capture — derives two running cards for one dispatch,
+    identical in name, session, model and hue, where the leaf states a dispatch is identified by its
+    child's id.
+
+    One opencode parent store holds two acknowledgment records of one child, `c1`, at two distinct
+    `at`s, no resume record, no idle record; the child's store holds no closer. The one dispatch's card
+    is the earliest acknowledgment's `at`, the collapse's opening. Without the fix the read returns two
+    cards."""
+    project = tmp_path / "project"
+    store = project / ".devpro-temp" / ".profiler-opencode"
+    store.mkdir(parents=True)
+    opener = {
+        "v": 4,
+        "harness": "opencode",
+        "session": "s-parent",
+        "tool": "subagent",
+        "name": "devpro-coder",
+        "child_agent_id": "c1",
+        "ok": True,
+    }
+    (store / "s-parent.jsonl").write_text(
+        json.dumps({**opener, "at": "2026-01-01T00:00:02.000Z"})
+        + "\n"
+        + json.dumps({**opener, "at": "2026-01-01T00:00:00.000Z"})
+        + "\n",
+        encoding="utf-8",
+    )
+    (store / "c1.jsonl").write_text("", encoding="utf-8")
+
+    assert [(dispatch.id, dispatch.at) for dispatch in running_dispatches(project)] == [
+        ("c1", "2026-01-01T00:00:00.000Z")
+    ]
+
+
+def test_an_opencode_dispatch_ends_at_the_captures_ended_record(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the capture writes the `ended` record where the host's
+    active map no longer lists a child whose store holds records, and the read kept the dispatch
+    running — no close-set member read the record, so a child the host had ended showed as running.
+
+    An opencode dispatch's child holds a call and the capture's `ended` record, an event and no tool,
+    its `session` the child's id: the dispatch is ended, and a resume record after the close reopens it
+    — the read's reopen reaching a close as it reaches an idle's."""
+    project = tmp_path / "project"
+    store = project / ".devpro-temp" / ".profiler-opencode"
+    store.mkdir(parents=True)
+    opener = {
+        "v": 4,
+        "harness": "opencode",
+        "at": "2026-01-01T00:00:00.000Z",
+        "session": "s-parent",
+        "tool": "subagent",
+        "name": "devpro-coder",
+        "child_agent_id": "c1",
+        "ok": True,
+    }
+    (store / "s-parent.jsonl").write_text(json.dumps(opener) + "\n", encoding="utf-8")
+    call = {
+        "v": 4,
+        "harness": "opencode",
+        "at": "2026-01-01T00:00:01.000Z",
+        "session": "c1",
+        "tool": "shell",
+        "ok": True,
+    }
+    ended = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:02.000Z", "session": "c1", "event": "ended"}
+    (store / "c1.jsonl").write_text(json.dumps(call) + "\n" + json.dumps(ended) + "\n", encoding="utf-8")
+    assert running_dispatches(project) == []
+
+    resume = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:03.000Z", "session": "c1", "event": "resume"}
+    (store / "c1.jsonl").open("a", encoding="utf-8").write(json.dumps(resume) + "\n")
+    assert [dispatch.id for dispatch in running_dispatches(project)] == ["c1"]
+
+
 def test_a_resumed_child_reopens_its_dispatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a resumed child stays read as ended — the read holds
     the child's last idle final and never reopens the dispatch, so the board loses a running dispatch

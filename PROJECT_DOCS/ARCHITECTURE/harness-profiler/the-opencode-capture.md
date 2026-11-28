@@ -56,8 +56,19 @@ child whatever it listed, and no record follows to wake it; a resume record is t
 does. The
 idle record is an event and no tool, its `session` the child's id, appended to the store that id
 names — the child's own `.devpro-temp/.profiler-opencode/<session-id>.jsonl`, which the render
-reads beside the dispatch's. A child whose end signal never comes — killed, or still running — leaves
-the record as the acknowledgment wrote it, never marked running.
+reads beside the dispatch's. A child whose end signal never comes — killed — is not left without a close while the capture can
+still ask the host. At the idle event — the host's `experimental.idle` payload, whose `background`
+array lists the background work the session holds outstanding and which the capture stamps as the
+idle record's count — the capture consults the host's session status for every child that array
+names and no `ended` record yet closes, and where the status for a child is the `idle` one, the
+`SessionStatus` whose `type` is `idle` — the session's loop finished — it writes an `ended` record
+into the store that id names: an event whose name is `ended` and no tool, its `session` the child's
+id and its `harness` the store's, as the idle record's are, its `at` the moment the host's status was
+read — the render's duration join reads the child's idles alone. It drops the child from the array
+it counts, the stamped count the array minus the children the host has ended. A child whose store
+holds no close-set member and gains no `ended` record — a session the capture never writes again —
+reads as running, and the dispatching session's idle is what ends it
+([the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
 
 ## The stores stay flat
 
