@@ -41,11 +41,6 @@ the parts of that entry it implements. It does not restate them.
   edits. The surfaces are named directly, not through `just test-changed`: that target selects from
   whatever is uncommitted in the shared tree, so another session's edits would change its selection.
   No package takes a run before its work, and no package adds a testing step beyond its done-line.
-- **The parked recommendation leaves with P2.** `ROADMAP_DESIGNS/ARCHITECT_REFACTOR.md` is the
-  recommendation this design replaces. P2's commit deletes it, because P2 is the commit that
-  completes the work it recommended. No `ROADMAP.md` ticket points at it
-  (`git grep -n ARCHITECT_REFACTOR -- ROADMAP.md` → no output, exit 1), so no package edits
-  `ROADMAP.md` or runs `just dev-check-roadmap`.
 
 ## Status
 
@@ -140,7 +135,6 @@ this package removes from the architect.
   `## Seats` section, *Pre-output Reasoning*, *Initial Design Mode* (becoming *Project Skeleton
   Mode*), and *Review Dimensions*' *Testability* item.
 - `tests/render/conftest.py`: one key removed from `_CORPUS_JOIN_SITES`.
-- `ROADMAP_DESIGNS/ARCHITECT_REFACTOR.md`: deleted.
 
 **Facts.** All are `grep -n` over `devpro/definitions/agents/architect.py` unless a command says
 otherwise.
@@ -177,9 +171,6 @@ otherwise.
   `clauses.optional_ref` and `clauses.ref` placeholders in the new text count as the module's own
   text (`devtools/clause_join_sites.py`, the `PLACEHOLDER.fullmatch(piece)` test). No new site is
   listed.
-- Deleting `ROADMAP_DESIGNS/ARCHITECT_REFACTOR.md`:
-  `git grep -n 'ARCHITECT_REFACTOR' -- ':!ACTIVE_*' ':!ROADMAP_DESIGNS/ARCHITECT_REFACTOR_*'` → no
-  output, exit 1. No other tracked file cites it. Delete it with `git rm`.
 - Design-stated outcomes this package completes:
   `git grep -n -c -i 'initial design' -- devpro ':!ACTIVE_*' ':!ROADMAP_DESIGNS/ARCHITECT_REFACTOR_*'`
   → `devpro/definitions/agents/architect.py:7`, `devpro/definitions/skills/development.py:3`,
