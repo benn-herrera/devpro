@@ -354,8 +354,10 @@ approved can run as approved.
 - At the dispatch's return, a dispatch of a plan package names the package, sets its `State` cell — the
   value the state *Plan status* defines for a dispatch — and writes its dispatch note into the row:
   the capture's record of the dispatch is the identifier's source — never inferred; the writer is the
-  dispatching session, whose row it is; the child never writes it. *Purpose:* the board is read
-  mid-run for what is under way, and a cell set at landing answers after the fact.
+  dispatching session, whose row it is; no dispatched agent edits a plan's Status table — not on a
+  package's dispatch, not in a revision, not in a review — the dispatching session writes every row.
+  *Purpose:* the board is read mid-run for what is under way, and a cell set at landing answers
+  after the fact.
 - Read an agent's definition before briefing it, if you have not read it this session. *Purpose:*
   the brief adds to what the agent carries instead of contradicting or repeating it.
 - A brief adds the task's facts to the agent's definition; it never widens or replaces the question
