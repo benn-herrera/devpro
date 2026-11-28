@@ -10,7 +10,11 @@ package carries it.
 | --- | --- | --- | --- | --- |
 | B5 | landed: `1e098045` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | R1 | landed: synthesis in `ACTIVE_PLAN_REVIEW.md` from three seats' reviews | expert | persistent | `just dev-check-links` |
-| R2 | drafted | expert | persistent | `just dev-check-plan` |
+| R2 | in progress: B6–B9 drafted, the usability review over them pending | expert | persistent | `just dev-check-plan` |
+| B6 | drafted | mechanical | persistent | `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| B7 | drafted | expert | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
+| B8 | drafted | mechanical | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| B9 | drafted | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 
 ### B5 The resolver's home is the host: the plugin resolves, the board reads
 
@@ -153,17 +157,214 @@ Rating: expert. Lifetime: persistent.
 
 ## Post-plan burndown
 
-The items are drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands: work packages
-under this section, one per root-cause group, each with its own ID, status-table row, rating and
-one-commit close; the plan lands once the last item's row is `landed`.
+The items are drafted from `ACTIVE_PLAN_REVIEW.md`, the synthesis of the three seats' reviews of B5
+(`1e098045`): work packages under this section, one per root-cause group, each with its own ID,
+status-table row, rating and one-commit close; the plan lands once the last item's row is `landed`.
+All four items follow the expedited fix pass's commit — the code half of C-1 ran as that pass under
+the finding, landed as `48e235ef`; B6 states that hash as the code half's evidence, and B7, B8 and
+B9 edit the function, the comments and the line ranges it
+moves, so the items dispatch in this section's order. `dev-check-design` reads the two
+ARCHITECTURE pairs' historical froms `from not found` — the applied pairs' documented state, no
+item's to fix.
+
+Nothing drafts from the host-observation questions — the `session.active()` drop timing, the
+restart discover-everything question and the interval value's behavioural probe (N-7) — they need a
+host observation or the owner's word. Held with them, the standing owner items: the record coinages,
+the SPEC second-writer clause, the capture leaf's trigger sentence.
 
 ### R2 Post-plan burndown
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
-
-The work, in the rule's order: a `devpro-architect` dispatch drafting the section's items from
-`ACTIVE_PLAN_REVIEW.md` — work packages under this section, one per root-cause group, each with its
-own ID, status-table row, rating and one-commit close — then one `devpro-prompt-engineer` usability
-review over the drafted items together, the revision applied, and each item's row set by its state.
+The items B6–B9 are drafted above from `ACTIVE_PLAN_REVIEW.md`; the placeholder's condition is met,
+the review having landed. The ticket's remaining work: one `devpro-prompt-engineer` usability review
+over the drafted items together, the revision applied, and each item's row set by its state.
 
 Rating: expert. Lifetime: persistent.
+
+### B6 The digest skip's leaf and design-fact half (C-1)
+
+The finding: the scan's digest skip gated the map comparison on store changes — a child the map
+named at its last tick, or killed more than one `RESOLVE_MS` after its last store write, was never
+re-consulted, the ghost surviving until a host restart against the leaf's cadence bound
+(`the-opencode-capture.md:72-74`) and its own discoverability statement (`:77-79`). The coder seat
+probed it (tick 1 named, tick 2 omitted, tick 3 no discovery); the owner confirmed it live — the
+zombie card persisted across a reinstall and a fresh server.
+
+The code half ran as an expedited fix pass under the finding, and landed as `48e235ef` — the
+working tree carries it: `resolveDiscovered` (`profiler.ts:671`) adopts the
+digests where the pass decided, a store the map names left unstamped and re-read the next tick, the
+runner's cases reshaped in `tests/profiler/profiler_contract_runner.ts` and
+`tests/profiler/test_capture.py`. Its hash is stated here as the code half's
+evidence, and this item's leaf and design half applies after it — the leaf never describing code
+that is not there.
+
+Scope, in files:
+
+- `ACTIVE_DESIGN.md` — the `the-opencode-capture` ARCHITECTURE pair's Becomes-block: the scan
+  sentences replaced with the adoption rule, verbatim: "takes its candidates from a scan of the
+  opencode stores it owns — the children acknowledged without a close, the started-store guard read
+  from records, the scan scoped to its own store root — and consults the active map for every open
+  store each tick: the digests cache the scan's reads alone, adopted where the pass decided — a
+  discovery written, or the store read as closed — and a store the map names stays unstamped,
+  re-read and re-decided the next tick." The design's Code body's mitigation fact
+  (`ACTIVE_DESIGN.md:174-175`) corrected to the same rule: the digests cache the scan's reads alone
+  and never gate the map comparison.
+- `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md` — the corrected Becomes
+  applied over `:75-77` as it stands; the statelessness sentence following stands.
+
+Facts, each with the command run and its answer, or the quoted line:
+
+- Quoted, `profiler.ts:691-692` as the review read it — `const changed = (file) => !scanned.has(file)
+  || digest.get(file) !== scanned.get(file)` over `candidates = [...digest.keys()].filter((file) =>
+  changed(file) && open(file))` — the skip gating candidacy, and the adoption loop the fix replaced
+  stamping every file the pass read.
+- The runner's pin gap the review named: the benign skip (already-closed stores) pinned, no case
+  pinning an unchanged open store the map drops — the expedited pass's reshaped cases pin the tick
+  sequence the defect needs.
+
+No failing-before test of this item's own: its edits are the leaf's and the design's; the code
+half's reshaped runner cases pin the tick sequence.
+
+Rating: mechanical — the replacement sentence is stated verbatim and every edit enumerated.
+Lifetime: persistent. One commit closes the package.
+
+### B7 The scan's candidacy: the reader's close-set and the children acknowledged (W-1, W-2)
+
+One mechanism serves both findings: the scan's candidacy rule. The judgment this draft carries: the
+plugin consults the reader's close rules — the leaves state one close-set (the agents column's
+closes paragraph and the resolver's own "one already closed writes no second close"), and a
+divergence pinned as intended would have the leaves state two close-sets over one record medium; the
+two-scanners architecture's drift guard is the suites, not a second definition of closed.
+
+Scope, in files and symbols:
+
+- `devpro/harnesses/resources/opencode/profiler.ts` — `isClose` (`:1044-1046`) widened to the
+  reader's close rules: `ENDED` and `DISCOVERED` as `read.py:163`'s `CLOSES` carries them, the
+  latest empty-background idle, and the last-record rule — a store whose last record is an idle is
+  closed whatever the idle listed (`read.py:56-84`'s rules, re-derived from records); `open()`'s
+  candidacy (`:1036-1041`) scoped to the children acknowledged — a store is a candidate only where
+  an acknowledgment record names its id, a dispatching session's own store no candidate.
+- `tests/profiler/profiler_contract_runner.ts`, driven by `tests/profiler/test_capture.py` — the
+  idle-only case re-pinned and the parent-store case pinned, as the failing-before tests below
+  state them.
+- No leaf change: the leaves already state both halves — "the children acknowledged without a
+  close" (`the-opencode-capture.md:75-76`) and the close-set the reader reads
+  (`the-agents-column.md:14-22`); the code moves to the leaves, and the leaf and the code agree
+  after.
+
+The tests that must fail before the fix, named by case:
+
+- the re-pinned idle-only case (`tests/profiler/test_capture.py`, the file's
+  `clauses.TEST_PRECONDITION` style naming the defect — the plugin's `isClose` counts `ENDED` and
+  `DISCOVERED` alone, so a store the reader's last-record rule closes stands open to the scan and
+  receives a false `discovered` record): an idle-only store, the map omitting the child — the
+  resolver writes none. Fails today: the landed suite pins the discovery the move flipped.
+- the parent-store case (the same run, the same style — the defect: the scan's candidates are every
+  open store in the root, the leaf's "children acknowledged" read wider than written): a
+  dispatching session's own store, acknowledgments and idles and no close, the map omitting it —
+  no discovery keyed to the dispatcher's id. Fails today: the discovery is written.
+
+Rating: expert — the close-set's re-derivation in TypeScript is one semantics beside the reader's.
+Lifetime: shipped. One commit closes the package. Done-line: `just test profiler`, `just lint`,
+`just lint-runner-typescript`, `just dev-check-links`.
+
+### B8 The record's wording set (W-3, W-4, N-1–N-6)
+
+One package of corrections, each the substitution stated. The leaf sentences ride the design pairs —
+both ARCHITECTURE pairs' Becomes-blocks corrected and applied in this commit, so the deltas-applied
+run reads both pairs `landed` at its end.
+
+Scope, in files:
+
+- `ACTIVE_DESIGN.md` and `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md` —
+  pair 1's Becomes corrected and applied: "the plugin the stores' only writer" removed (`:71`) —
+  the leaf's own line-limits section (`:105-111`) and `capture.py` name the Python capture as a
+  store writer, and the resolver stays the plugin's second writing mechanism beside the idle
+  reconciliation (N-1); "a missed tick is caught on the next" matched to the mechanism an unref'd
+  interval gives (`:72-73`) — the timer keeps the cadence as the host keeps timers, a tick that
+  fires late runs its pass whole, and the cadence is the bound on how long a ghost survives on the
+  board (N-3); the bracket sentence added beside the outer-bound sentence it refines (`:82-84`,
+  verified on the tree), the owner's observation recorded: "The true termination lies in the bracket
+  the child's last record's `at` opens and the discovery's `at` closes — a cadence's width for a
+  discovery made while the host is live, as wide as the zombie's unrecorded quiet for one the
+  records reach late; honest at every width, the discovery event marked and the joins never reading
+  it as termination data."; the `at`'s spelling read "the comparison's own moment" wherever the
+  stamping is named (N-5).
+- `ACTIVE_DESIGN.md` and `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md` — pair 2's
+  Becomes corrected and applied: the discovery-close sentence scoped (`:22-25`) — "Where the records
+  close nothing under opencode — a store written under no reconciliation, or one no further record
+  reaches — the dispatch ends at the discovery event the zombie resolver writes; the resolver writes
+  the opencode stores alone, the claude stores' closes the claude records' own" (W-3); the
+  candidate-set attribution moved to the scan (`:27`) — the reader computes no candidates, the
+  resolver's scan does (W-4); "one resolver cycle" defined at first use (`:32`) — one resolver cycle
+  is the interval between two of the resolver's ticks: the reconciliation's close and the
+  discovery's can stand no closer together than one cycle, and the board's poll, re-deriving the
+  running set every poll, sees a discovery's write within one (N-4).
+- `devpro/harnesses/resources/opencode/profiler.ts` — `sessionsEnded`'s comment (`:247-252`) reports
+  its second caller, the resolver's tick reading the same map the reconciliation reads; `isClose`'s
+  `DISCOVERED` branch carries the reconciliation-suppression comment — why a closed store is no
+  candidate (N-2).
+- `devpro/profiler/read.py` — the zombie resolver named once (`:50`) and its other two mentions
+  (`:162`, `:260`) referencing it (N-5).
+- `tests/dashboard/test_board_panel.py:499` — the fixture carries `event: "discovered"` where it is
+  defined, the shape stated once and `:508`'s splice gone; `tests/profiler/test_tree.py:192` and
+  `tests/profiler/test_stores.py:204` — the docstrings distinguish the limbs they pin, the
+  close-set's membership and the episode map's exclusion of one record (N-5).
+- `ACTIVE_DESIGN.md:171-179` — the stale `profiler.ts` line ranges corrected to the tree the
+  expedited commit leaves: `open()`'s `:949-954` → `:1036-1041`, `dispatched`'s `:878-880` →
+  `:965-967` (N-5).
+- N-6: no test change — the resolver's `now` stays unparameterised; the `at` shape is the record
+  contract's assertion, and a fixed clock would pin a form.
+
+No failing-before test: the corrections state what the mechanisms and records already are, and the
+fixture's shape is assertion-neutral.
+
+Rating: mechanical — every edit is the substitution or the verbatim sentence stated. Lifetime:
+shipped — the plugin's resource file carries the comment changes. One commit closes the package.
+Done-line: `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`,
+`just dev-check-design-deltas-applied`, `just dev-check-links`.
+
+### B9 The discovery record names its bracket class
+
+The owner's decision from the review's host-observation questions: the synthetic `discovered` event
+carries a field distinguishing discovered-in-session from discovered-post-hoc — the bracket's width
+class on the record, not merely derivable from timing.
+
+Semantics: in-session — the host held the child's session at the discovery, the bracket a cadence's
+width; post-hoc — the host has no memory of the session, a restart or a session boundary sitting
+between the child's end and the discovery, the bracket as wide as the zombie's unrecorded quiet.
+The field names which bracket class the record carries, composing with the bracket sentence B8
+lands beside the outer-bound sentence.
+
+Scope, in files and symbols:
+
+- `devpro/harnesses/resources/opencode/profiler.ts` — the resolver's record gains `discovery`,
+  values `"in-session"` and `"post-hoc"`, written with the record the scan appends. The
+  discriminator: the resolver runs in the host, so the host's own session list decides — the child's
+  session still held by the host at the discovery, in-session; the store standing and the host
+  holding no such session, post-hoc. The active map is no discriminator — every discovered child is
+  absent from it by the zombie condition — and the surface is the executor's to verify against the
+  host's declared and runtime shape, the file's existing class of read (`:247-252`'s narrowing note).
+- The schema call: `SCHEMA_VERSION` bumps 4 → 5 in both homes moving together —
+  `devpro/profiler/values.py:18` and `profiler.ts:68` — per the schema leaf's rule
+  (`the-operational-context-stamp.md:41-43`). The reason: the durable stores hold schema-4
+  `discovered` records without the field from B5's live run, and one numeral must not name two
+  shapes of one event. The pins move with them: `tests/profiler/test_capture.py:46`'s numeral pin,
+  the runner's discovery-record assertions, `tests/dashboard/test_board_panel.py:499`'s fixture.
+- The reader side is inert: the close-read reads `event`, `session`, `harness` and `at` and stays;
+  the joins never read the discovery event; no `read.py` change. The design's record-shape statement
+  gains the field — the `the-opencode-capture` pair's Becomes amended and applied to the leaf, the
+  bracket sentence gaining the class's name; the Code body likewise.
+
+The test that must fail before the fix, named by case:
+
+- `test_the_discovery_record_names_its_bracket_class` (`tests/profiler/test_capture.py`, the file's
+  `clauses.TEST_PRECONDITION` style naming the defect — the record carries no bracket class, so the
+  bracket's width is derivable only from timing the records cannot state): the runner's discovered
+  record carries `discovery` — the stub host holding the child's session answering in-session, a
+  stub holding none answering post-hoc. Fails today: the field does not exist and the numeral pins
+  4.
+
+Rating: expert — the discriminator's host surface is the executor's to verify, and the schema call's
+pins span both carriers. Lifetime: shipped. One commit closes the package. Done-line: `just test
+profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`,
+`just dev-check-design-deltas-applied`, `just dev-check-links`.
