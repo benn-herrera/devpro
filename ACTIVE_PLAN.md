@@ -8,7 +8,7 @@ package carries it.
 
 | Package | State | Rating | Lifetime | Done-line |
 | --- | --- | --- | --- | --- |
-| B5 | drafted | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| B5 | dispatchable | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | R1 | drafted | expert | persistent | `just dev-check-links` |
 | R2 | drafted | expert | persistent | `just dev-check-plan` |
 
