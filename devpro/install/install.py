@@ -619,7 +619,7 @@ def install(
         # A re-entry run passes over the wrapper that runs its own copy, leaving the installed one in
         # place rather than rewriting it.
         wrapper_data = wrapper_text(base_interpreter()).encode("utf-8")
-        _write_created(wrapper, stamped(wrapper_data, origin=f"{PACKAGE_ROOT.name}/install.py"), mode=0o777)
+        _write_created(wrapper, stamped(wrapper_data, origin=f"{PACKAGE_ROOT.name}/install/install.py"), mode=0o777)
     for source, target in resource_files:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
