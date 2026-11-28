@@ -28,7 +28,7 @@ From the accepted design [`ACTIVE_DESIGN.md`](ACTIVE_DESIGN.md) (undiced). Owner
 | B5 | landed: 0fd6413f (origin stamp corrected to devpro/install/install.py, packaging.md re-pointed; all done-line targets pass; the literal grep's empty result is a pattern artifact of the `!` in the banner — the intended observation confirmed from the real banner) | mechanical | shipped | closes R4 — the pre-move spellings; `render-diff` cannot see the stamp (masked), no retake |
 | B6 | landed: 0c378248 (ticket widened to every search site with self-reference stability, the vacuous repo-root test retired, the superseded Testing ticket removed; done-line targets pass) | mechanical | persistent | closes R5 — the stale-reference ticket widened, the vacuous test retired |
 | B7 | landed: 72b8ff2c (the executor stopped correctly on the item's wrong done-line premise — the real-tree-case leaf is prose, not a pair target, so it can never drift; the coordinator corrected the expectation: no new pair line beyond B3's three accounted drifts, which the run satisfies; both edits verified and landed) | mechanical | persistent | closes R6 — the real-tree-case leaf's citation and rule |
-| B8 | in progress: dispatch ses_ddc6202ccffe4Dn0jZgvC7VmZZ on the step-down model | mechanical | persistent | closes R7 — the surface-names docstring stated both places |
+| B8 | landed: 6fc58140 (module docstring states both places — test.sh defines the names, the map assigns paths; dupe_sweep surface green) | mechanical | persistent | closes R7 — the surface-names docstring stated both places |
 | B9 | dispatchable | mechanical | persistent | files the review's roadmap-candidate notes to ROADMAP.md |
 
 ## P1 — The install modules move into `devpro/install/`
