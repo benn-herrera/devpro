@@ -12,7 +12,7 @@ dispatch. The owner's two skill-text fixes (the design's `## Drafts`) ride the p
 | P1 | landed: `c7090990` | mechanical | persistent | `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | P2 | landed: `063128fd` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | P5 | landed: `4ba60bcb` | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links` |
-| P3 | in progress: three review seats running (coder ses_ddc02b9e1ffeVzMBXe6BDA7QiZ, architect ses_ddc02b30fffe60g51WL7C2Rcf0, prompt-engineer ses_ddc02a935ffd02EKnCUI5aQ1i9), synthesis into `ACTIVE_PLAN_REVIEW.md` after | expert | persistent | `just dev-check-links` |
+| P3 | landed: synthesis in `ACTIVE_PLAN_REVIEW.md` from three seats' reviews | expert | persistent | `just dev-check-links` |
 | P4 | dispatchable: the body holds the placeholder until the review lands | expert | persistent | `just dev-check-plan` |
 
 ### P1 Re-point the test-file citations in the project documents
