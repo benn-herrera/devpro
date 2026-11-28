@@ -315,7 +315,7 @@ function callRecord(call: Finished, start: number, end: number, sessionStamp: St
   const raw = call.tool
   const input = isRecord(call.input) ? call.input : {}
   // A completed call carries its result; a failed one carries the error instead.
-  const result: unknown = call.status === "completed" ? call.result : undefined
+  const result = completedResult(call)
   const subagent = raw in SUBAGENT_TOOLS
   const tool = SUBAGENT_TOOLS[raw] ?? (raw === "skill" ? SKILL : raw)
   return {
@@ -607,6 +607,28 @@ function storeStamp(root: string, session: string): Stamp | null {
   }
 }
 
+// The record a follow-up's return writes: the child's next run's opening, an event and no tool, its
+// `session` the child's id, as the idle record is. `devpro/profiler/read.py` matches the name as it
+// matches the idle's.
+const RESUME = "resume"
+
+// completedResult is the value a call carries: its result where it completed, and nothing where it
+// failed — a failed call carries the error instead.
+function completedResult(call: Finished): unknown {
+  return call.status === "completed" ? call.result : undefined
+}
+
+// resumed is the child a call resumed: a subagent call's child, where it already stands as a
+// dispatch in the stores. A child's own store is written from its first call on, so a store holding
+// the id is a child that has run, and that an earlier dispatch or a resume already opened: the
+// call's return is a follow-up's, not a new dispatch. A child whose store is absent is a first
+// dispatch, which the stores cannot hold yet.
+function resumed(root: string, tool: string, result: unknown): string | undefined {
+  if (!(tool in SUBAGENT_TOOLS)) return undefined
+  const child = childSessionOf(result)
+  return child !== undefined && existsSync(sessionFile(root, child)) ? child : undefined
+}
+
 // writeManifest is the Python's `write_manifest`: the digest's manifest, holding its per-file digests,
 // recomputed from the files as they stand — a manifest written here may postdate the digest it is keyed
 // by and name files that have moved since. A digest copied off a store has no file list to recompute.
@@ -739,6 +761,28 @@ export default Plugin.define({
         // end alone rather than left out.
         const start = started.get(key) ?? end
         started.delete(key)
+        // A follow-up to a dispatched child reopens that dispatch rather than opening another: the
+        // return writes the child's next run's opening, into the store the child's id names, and no
+        // dispatch record beside the first.
+        const child = resumed(root, call.tool, completedResult(call))
+        if (child !== undefined) {
+          append(
+            root,
+            child,
+            eventRecord(
+              child,
+              RESUME,
+              end,
+              {
+                background: null,
+                agent_type: models.get(child)?.agent ?? null,
+                model: models.get(child)?.model ?? null,
+              },
+              sessionStamp(root, child),
+            ),
+          )
+          return
+        }
         append(root, call.sessionID, callRecord(call, start, end, sessionStamp(root, String(call.sessionID))))
       })
     })

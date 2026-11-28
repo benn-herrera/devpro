@@ -26,7 +26,12 @@ fills the record's `child_agent_id` — where the index groups the child one lev
 the tree on the session's page drawing the dispatch as a context — and the dispatch links to
 that child's page. The dispatch record is written at the call's return, the launch acknowledgment:
 its `at` is the dispatch moment, and its `duration_ms` the window the acknowledgment's `execute.after`
-observed — the cost of firing the dispatch. The child's own signals then stand beside it, recorded
+observed — the cost of firing the dispatch. A follow-up to a dispatched child — the parent's next
+`subagent` or `task` call resuming it — is recorded at its return as the same dispatch's reopen,
+not a second dispatch: where the child's id already names records in the stores, the capture
+writes a resume record — the opening record of the child's next run, an event and no tool, its
+`session` the child's id, as the idle record is — into the store that id names, and no second
+dispatch record stands beside the first. The child's own signals then stand beside it, recorded
 by the capture's declared session hooks, the child's `model.request` and `experimental.idle`, the
 dispatch record never rewritten, and the
 render joins them to the dispatch at read, keyed by the session id both name — a join across two
@@ -47,7 +52,8 @@ idle seen with background work listed ends nothing, so a child that opened backg
 ends at the idle after that work reported; the span the join reads therefore includes the wait for it,
 and is not the child's working time alone. One exception, the killed child's: a session whose last
 record is an idle has ended, the background it listed never woke — the idle that stands last ends the
-child whatever it listed, and no record follows to wake it. The
+child whatever it listed, and no record follows to wake it; a resume record is the one record that
+does. The
 idle record is an event and no tool, its `session` the child's id, appended to the store that id
 names — the child's own `.devpro-temp/.profiler-opencode/<session-id>.jsonl`, which the render
 reads beside the dispatch's. A child whose end signal never comes — killed, or still running — leaves

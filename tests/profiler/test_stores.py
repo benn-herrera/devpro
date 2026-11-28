@@ -159,3 +159,50 @@ def test_an_opencode_dispatch_whose_child_idled_last_ends_at_that_idle(tmp_path:
         + "\n"
     )
     assert [dispatch.id for dispatch in running_dispatches(project)] == ["c1"]
+
+
+def test_a_resumed_child_reopens_its_dispatch(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a resumed child stays read as ended — the read holds
+    the child's last idle final and never reopens the dispatch, so the board loses a running dispatch
+    that is actually working.
+
+    An opencode dispatch whose child idled and ended, its store's last record that idle; then the
+    follow-up's return writes the child's next run's opening — the resume record, an event and no
+    tool, its `session` the child's id, as the idle record is — into the child's store. The dispatch
+    runs again, from the same opening: its `at` is the acknowledgment's, so the reopen re-ranks
+    nothing. A resume is one the child's store holds wherever the record stands, so the dispatch
+    reopens with no record after it — as no second dispatch record is written — and the resumed run's
+    empty-background idle closes it once more."""
+    project = tmp_path / "project"
+    store = project / ".devpro-temp" / ".profiler-opencode"
+    store.mkdir(parents=True)
+    (store / "s-parent.jsonl").write_text(
+        json.dumps(
+            {
+                "v": 4,
+                "harness": "opencode",
+                "at": "2026-01-01T00:00:00.000Z",
+                "session": "s-parent",
+                "tool": "subagent",
+                "name": "devpro-coder",
+                "child_agent_id": "c1",
+                "ok": True,
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    first_end = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:02.000Z", "session": "c1", "background": 0}
+    (store / "c1.jsonl").write_text(json.dumps({**first_end, "event": "experimental.idle"}) + "\n", encoding="utf-8")
+    assert running_dispatches(project) == []
+
+    resume = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:03.000Z", "session": "c1", "event": "resume"}
+    (store / "c1.jsonl").open("a", encoding="utf-8").write(json.dumps(resume) + "\n")
+    [reopened] = running_dispatches(project)
+    assert (reopened.id, reopened.at) == ("c1", "2026-01-01T00:00:00.000Z")
+
+    resumed_end = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:04.000Z", "session": "c1", "background": 0}
+    (store / "c1.jsonl").open("a", encoding="utf-8").write(
+        json.dumps({**resumed_end, "event": "experimental.idle"}) + "\n"
+    )
+    assert running_dispatches(project) == []

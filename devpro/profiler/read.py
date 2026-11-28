@@ -41,6 +41,9 @@ def read_trace(file: Path) -> list[Json]:
 
 
 IDLE = "experimental.idle"
+# The event a follow-up writes into the child's store when it reopens the child's run: the child's
+# next episode's opening. It is no closing record, and it reopens the dispatch its `session` names.
+RESUME = "resume"
 
 
 def child_episodes(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
@@ -216,15 +219,42 @@ def _dispatched(
 
 
 def _ended(sessions: list[Json]) -> set[str]:
-    """The ids of the dispatches a closing record ends: opencode's child idled with an empty
-    `background`, and claude's `SubagentStop`, its `agent_id` the child's id — the opening `Agent`
-    call's `child_agent_id`, the key the session page's stop join reads — so each stop ends the dispatch it names."""
-    ended = {str(record["session"]) for record in child_episodes(sessions).values()}
-    for session in sessions:
-        for record in session["records"]:
-            if record.get("harness") == "claude" and record.get("event") == "SubagentStop" and record.get("agent_id"):
-                ended.add(str(record["agent_id"]))
+    """The ids of the dispatches a closing record ends, where no resume record stands later: opencode's
+    child idled with an empty `background`, and claude's `SubagentStop`, its `agent_id` the child's id —
+    the opening `Agent` call's `child_agent_id`, the key the session page's stop join reads — so each
+    stop ends the dispatch it names.
+
+    A resume record reopens the dispatch it names: a closing record older than a resume is no end of
+    the run the resume opened, so the dispatch runs again until a closing record follows the latest
+    resume — or stays running where none does, since no second dispatch record stands. The dispatch's
+    opening `at` stays the acknowledgment's, so the reopen re-ranks nothing."""
+    ended: set[str] = set()
+    records = [record for session in sessions for record in session["records"]]
+    for (harness, child), episode in child_episodes(sessions).items():
+        reopened = _reopened(records, harness, child)
+        if reopened is not None and reopened > (_epoch_ms(episode.get("at")) or 0):
+            continue
+        ended.add(child)
+    for record in records:
+        if record.get("harness") != "claude" or record.get("event") != "SubagentStop" or not record.get("agent_id"):
+            continue
+        reopened = _reopened(records, "claude", str(record["agent_id"]))
+        if reopened is not None and reopened > (_epoch_ms(record.get("at")) or 0):
+            continue
+        ended.add(str(record["agent_id"]))
     return ended
+
+
+def _reopened(records: list[Json], harness: str | None, child: str) -> int | None:
+    """The moment of the latest resume record the records hold for a child — its `session` the child's
+    id, as the idle record's is, and its `harness` the store's — or nothing where no follow-up reopened
+    it."""
+    resumed = [
+        _epoch_ms(record.get("at")) or 0
+        for record in records
+        if record.get("event") == RESUME and record.get("harness") == harness and record.get("session") == child
+    ]
+    return max(resumed, default=None)
 
 
 def dispatch_notes(notes: list[str], running: list[Dispatch]) -> list[str]:

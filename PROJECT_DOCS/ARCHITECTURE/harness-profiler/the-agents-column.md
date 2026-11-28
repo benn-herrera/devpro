@@ -10,14 +10,17 @@ session's id under opencode, the child agent's id — `child_agent_id` — under
 the dispatch record — the
 acknowledgment `execute.after` observed ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)) — opens it, and the child's idle record with an empty
 `background` closes it — as does, for the child that idled with work listed and never woke, its
-store's last record being that idle. Under claude the `Agent` tool-call record whose `child_agent_id` names the
+store's last record being that idle. A resume record — a follow-up's opening of the child's next
+run, written to the store the child's id names — reopens the dispatch it names, and the run it
+opens ends at the child's next empty-background idle as the first run did. Under claude the `Agent` tool-call record whose `child_agent_id` names the
 child opens it, and the `SubagentStop` event record closes it, its own `agent_id` the child's id
 the opening call named — the key the session page's stop join reads: each stop ends the dispatch it
 names, and two dispatches of one session close at their own stops. A dispatch whose closing record
-is absent is running; one with both is done.
+is absent is running; one with both is done, until a resume record opens its next run.
 
 The panel derives the running set over the records the stores hold and orders it by the opening
-record's `at`. Each dispatch's color is read from a fixed palette by its open-order rank over every
+record's `at` — the dispatch's first opening, a resume reopening the dispatch without re-ranking
+it. Each dispatch's color is read from a fixed palette by its open-order rank over every
 dispatch the stores' records open, closed ones included, modulo the palette's size: the same color at
 every read and stable while the dispatch runs, distinct among the concurrently running dispatches up
 to the palette's size and shared beyond it. A dispatch card's fields are the records': the agent's

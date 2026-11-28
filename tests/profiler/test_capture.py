@@ -555,7 +555,7 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
     # A dispatch returns at once and its child runs in the background; any other call runs in its own
     # session's foreground. The dispatch rows carry no joined field: the join is the render's, at read.
     assert [record["background"] for record in calls] == [False, False, False, True, True, True, True]
-    assert {record["event"] for record in records if record.get("event")} == {"experimental.idle"}
+    assert {record["event"] for record in records if record.get("event")} == {"experimental.idle", "resume"}
     # The model: the one request `ses_capture` fired, `providerID/id`, on every call the session made
     # after it; `null` on a call in a session that fired none.
     fired = "wafer.ai/GLM-5.3-Flash"
@@ -589,3 +589,26 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
     # A call request naming no agent: the model stands, the agent is `null` and never `"undefined"`.
     [anonymous] = [record for record in events if record["session"] == "ses_anonymous"]
     assert (anonymous["agent_type"], anonymous["model"]) == (None, "reaper/Qwen3.8-Flash-Next")
+
+
+def test_a_follow_up_to_a_dispatched_child_writes_the_resume_record(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a follow-up to a dispatched child writes a second
+    dispatch record, so the stores hold two dispatches of one child — one card's dispatch counted
+    twice, and the board's agents column read as two runs where one reopened.
+
+    The runner's follow-up names `ses_output` again, the child an earlier call's record already
+    names and whose store the capture wrote: the return writes the child's next run's opening into
+    the child's store — the resume event, an event and no tool key at all, its `session` the child's
+    id, as the idle record is, and that record's fields with it — and one dispatch record for the
+    child stands, the first call's. The runner writes no store the case reads: the assertions are over
+    the records the capture built."""
+    project = tmp_path / "project"
+    project.mkdir()
+    out = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)
+    records = out["records"]
+
+    dispatches = [record for record in records if record.get("child_agent_id") == "ses_output"]
+    assert len(dispatches) == 1
+    assert dispatches[0]["tool"] == "Agent"
+    [resume] = [record for record in records if record.get("event") == "resume"]
+    assert (resume["session"], "tool" in resume) == ("ses_output", False)

@@ -8,7 +8,9 @@
 // 2.3.2's and 2.4.1's result shapes, one whose top-level id is not a string, and the session's idle —
 // then a second session's completed call, made with no `model.request` fired for it — then a
 // dispatched child's own idle records, its request's agent and model stamped on each, a session whose
-// only request is the host's own title request, and one whose primary request names no agent.
+// only request is the host's own title request, and one whose primary request names no agent — then a
+// follow-up to the first dispatch's child: the resume record its return writes into the child's
+// store, no second dispatch beside it, and the resumed run's idle.
 //
 // The host shapes below are inputs, and the test claims nothing about what the host reports: the
 // events are shaped as the three releases' results are said to ride, and each shape's own home is
@@ -175,8 +177,25 @@ await fire("experimental.idle", {
 })
 await fire("experimental.idle", { sessionID: "ses_child", background: [] })
 
+// A follow-up to the child `call_4` dispatched: its store already names the child — the child made
+// a call of its own while it ran — so the call's return reopens that dispatch and writes no second
+// dispatch record. The follow-up's own idle follows, which is the resumed run's end.
+await fire("execute.before", call("call_11", "shell", { command: "make test" }, "ses_output"))
+await fire("execute.after", {
+  ...call("call_11", "shell", { command: "make test" }, "ses_output"),
+  status: "completed",
+  result: { output: "ok\n" },
+})
+await fire("execute.before", call("call_12", "subagent", dispatch("devpro-python-coder")))
+await fire("execute.after", {
+  ...call("call_12", "subagent", dispatch("devpro-python-coder")),
+  status: "completed",
+  result: { output: { sessionID: "ses_output", status: "running" } },
+})
+await fire("experimental.idle", { sessionID: "ses_output", background: [] })
+
 const records: Record<string, unknown>[] = []
-for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous"]) {
+for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous", "ses_output"]) {
   const file = `${input.directory}/.devpro-temp/.profiler-opencode/${id}.jsonl`
   const text = await Bun.file(file).text()
   records.push(...text.trim().split("\n").map((line: string) => JSON.parse(line)))

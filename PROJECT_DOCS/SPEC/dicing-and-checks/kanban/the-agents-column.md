@@ -4,7 +4,9 @@ The board's last column is the **agents column**, in both modes. It shows the pr
 dispatches: one card per dispatch of an agent that is working now.
 
 A **running dispatch** is one the activity capture has recorded the start of and not the completion
-of. Whether a dispatch runs is the capture's events' answer, read from the same records the
+of. A follow-up that resumes a dispatched child records the child's next run's start — the resume
+record — and the dispatch is reopened, not a second dispatch. Whether a dispatch runs is the capture's
+events' answer, read from the same records the
 profiler view reads ([Shipped files](../../../../PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md#shipped-files)), never a measurement of time and never a poll of any
 harness: the board starts no observation of its own. A change in the stores surfaces on the open
 page as [live following](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/live-following.md#live-following) follows any watched file.
