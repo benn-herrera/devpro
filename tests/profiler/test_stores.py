@@ -4,6 +4,9 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
+
+from devpro.profiler import read
 from devpro.profiler.read import list_sessions, read_sessions, running_dispatches
 
 from .conftest import _claude_store, _stop_at, _write_store
@@ -161,7 +164,7 @@ def test_an_opencode_dispatch_whose_child_idled_last_ends_at_that_idle(tmp_path:
     assert [dispatch.id for dispatch in running_dispatches(project)] == ["c1"]
 
 
-def test_a_resumed_child_reopens_its_dispatch(tmp_path: Path) -> None:
+def test_a_resumed_child_reopens_its_dispatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a resumed child stays read as ended — the read holds
     the child's last idle final and never reopens the dispatch, so the board loses a running dispatch
     that is actually working.
@@ -172,7 +175,10 @@ def test_a_resumed_child_reopens_its_dispatch(tmp_path: Path) -> None:
     runs again, from the same opening: its `at` is the acknowledgment's, so the reopen re-ranks
     nothing. A resume is one the child's store holds wherever the record stands, so the dispatch
     reopens with no record after it — as no second dispatch record is written — and the resumed run's
-    empty-background idle closes it once more."""
+    empty-background idle closes it once more.
+
+    The reopen is the read's alone to make: blinded to it, the closing record before the last resume
+    stands as the end, and the dispatch is not running."""
     project = tmp_path / "project"
     store = project / ".devpro-temp" / ".profiler-opencode"
     store.mkdir(parents=True)
@@ -206,3 +212,12 @@ def test_a_resumed_child_reopens_its_dispatch(tmp_path: Path) -> None:
         json.dumps({**resumed_end, "event": "experimental.idle"}) + "\n"
     )
     assert running_dispatches(project) == []
+
+    # The resumed run is the one the reopen leaves open: blinded to the resume, the read ends it at the
+    # first run's idle and nothing is running.
+    later = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:06.000Z", "session": "c1", "event": "resume"}
+    (store / "c1.jsonl").open("a", encoding="utf-8").write(json.dumps(later) + "\n")
+    assert [dispatch.id for dispatch in running_dispatches(project)] == ["c1"]
+    with monkeypatch.context() as blind:
+        blind.setattr(read, "_reopened", lambda *_args: None)
+        assert running_dispatches(project) == []

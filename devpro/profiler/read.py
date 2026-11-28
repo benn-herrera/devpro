@@ -227,7 +227,8 @@ def _ended(sessions: list[Json]) -> set[str]:
     A resume record reopens the dispatch it names: a closing record older than a resume is no end of
     the run the resume opened, so the dispatch runs again until a closing record follows the latest
     resume — or stays running where none does, since no second dispatch record stands. The dispatch's
-    opening `at` stays the acknowledgment's, so the reopen re-ranks nothing."""
+    opening `at` stays the acknowledgment's, so the reopen re-ranks nothing. Only the opencode path
+    writes a resume record, so a stop ends its dispatch unconditionally."""
     ended: set[str] = set()
     records = [record for session in sessions for record in session["records"]]
     for (harness, child), episode in child_episodes(sessions).items():
@@ -237,9 +238,6 @@ def _ended(sessions: list[Json]) -> set[str]:
         ended.add(child)
     for record in records:
         if record.get("harness") != "claude" or record.get("event") != "SubagentStop" or not record.get("agent_id"):
-            continue
-        reopened = _reopened(records, "claude", str(record["agent_id"]))
-        if reopened is not None and reopened > (_epoch_ms(record.get("at")) or 0):
             continue
         ended.add(str(record["agent_id"]))
     return ended
