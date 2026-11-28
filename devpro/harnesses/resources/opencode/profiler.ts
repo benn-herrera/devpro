@@ -618,10 +618,10 @@ function completedResult(call: Finished): unknown {
   return call.status === "completed" ? call.result : undefined
 }
 
-// resumed is the child a call resumed: a subagent call's child, where it already stands as a
-// dispatch in the stores. A child's own store is written from its first call on, so a store holding
-// the id is a child that has run, and that an earlier dispatch or a resume already opened: the
-// call's return is a follow-up's, not a new dispatch. A child whose store is absent is a first
+// resumed is the child a call resumed: a subagent call's child whose id already names records in the
+// stores. Those records are a store of the child's own, and the check is that file's being there — the
+// records are never read. A child's store is written from its first call on, so a child holding one has
+// run and a return naming it is a follow-up's, not a new dispatch; a child with no store file is a first
 // dispatch, which the stores cannot hold yet.
 function resumed(root: string, tool: string, result: unknown): string | undefined {
   if (!(tool in SUBAGENT_TOOLS)) return undefined

@@ -2,7 +2,8 @@
 // tests/test_devpro_profiler.py.
 //
 // Usage: bun tests/profiler_contract_runner.ts
-// Stdin: JSON {directory}: a project root whose `.devpro-temp/.profiler-opencode/` receives the store.
+// Stdin: JSON {directory}: a directory the run writes its own root under, its store in that root's
+// `.devpro-temp/.profiler-opencode/` — a root per run, so a second run re-reads nothing the first wrote.
 // Stdout: JSON {records} — the records the shipped `profiler.ts` wrote through a stub plugin context:
 // a completed call, a failed one, a skill call, a subagent dispatch in each of opencode 2.3.0's,
 // 2.3.2's and 2.4.1's result shapes, one whose top-level id is not a string, and the session's idle —
@@ -19,6 +20,7 @@
 // measure is the capture: what its construction writes for these inputs.
 
 import "../opencode_plugin_stub.ts"
+import { join } from "node:path"
 
 type Callback = (event: unknown) => unknown
 type Input = { directory: string }
@@ -27,10 +29,16 @@ const input: Input = JSON.parse(await Bun.stdin.text())
 const source = new URL("../../devpro/harnesses/resources/opencode/profiler.ts", import.meta.url).pathname
 const profiler = await import(source)
 
+// The store this run writes is scoped to it: a root no earlier run's store stands in. `resumed()`
+// decides a follow-up on the child's own store file being there, so a store an earlier run left
+// reclassifies every dispatch this run acknowledges — a second run over one directory wrote three
+// resumes and no dispatch record for its own first four.
+const run = join(input.directory, `.profiler-run-${crypto.randomUUID()}`)
+
 const hooks = new Map<string, Callback[]>()
 const add = (name: string, callback: Callback) => hooks.set(name, [...(hooks.get(name) ?? []), callback])
 await profiler.default.setup({
-  location: { project: { directory: input.directory } },
+  location: { project: { directory: run } },
   tool: { hook: async (name: string, callback: Callback) => void add(name, callback) },
   session: { hook: async (name: string, callback: Callback) => void add(name, callback) },
 } as never)
@@ -196,7 +204,7 @@ await fire("experimental.idle", { sessionID: "ses_output", background: [] })
 
 const records: Record<string, unknown>[] = []
 for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous", "ses_output"]) {
-  const file = `${input.directory}/.devpro-temp/.profiler-opencode/${id}.jsonl`
+  const file = `${run}/.devpro-temp/.profiler-opencode/${id}.jsonl`
   const text = await Bun.file(file).text()
   records.push(...text.trim().split("\n").map((line: string) => JSON.parse(line)))
 }

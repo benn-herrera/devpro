@@ -591,6 +591,29 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
     assert (anonymous["agent_type"], anonymous["model"]) == (None, "reaper/Qwen3.8-Flash-Next")
 
 
+def test_a_second_runner_run_over_one_directory_writes_its_own_dispatches(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the runner re-run over a directory holding an earlier
+    run's store reclassifies its own first acknowledgments, so a second run's records hold a resume
+    record where its dispatch record stands.
+
+    The capture decides a follow-up on the child's own store file being there, so a store the first run
+    left makes the second run's first four dispatches — `ses_output` among them — read as resumes. Each
+    run writes its store under a root of its own, and the second run's records are the first's."""
+    project = tmp_path / "project"
+    project.mkdir()
+    runner = _HERE / "profiler_contract_runner.ts"
+    first = json.loads(_run_ts(runner, directory=project).stdout)["records"]
+    second = json.loads(_run_ts(runner, directory=project).stdout)["records"]
+    # `at` is the wall clock the capture stamps, so the runs are compared without it.
+    for record in first:
+        del record["at"]
+    for record in second:
+        del record["at"]
+    assert second == first
+    assert [record["tool"] for record in second if record.get("tool") == "Agent"] == ["Agent"] * 4
+    assert [record["session"] for record in second if record.get("event") == "resume"] == ["ses_output"]
+
+
 def test_a_follow_up_to_a_dispatched_child_writes_the_resume_record(tmp_path: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a follow-up to a dispatched child writes a second
     dispatch record, so the stores hold two dispatches of one child — one card's dispatch counted
