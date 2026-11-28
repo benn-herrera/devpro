@@ -119,6 +119,14 @@ instrument. Byte-level instruments exist today — `just render-diff` between tw
 the render-property assertions in `tests/test_devpro.py` (ARCHITECTURE.md, Why There Is No
 Verification Verb); behavioral ones do not yet.
 
+### Prompt engineer agent structure and rules review
+
+We did one for the architect. Prompt engineer is next.
+
+### Coding agent structure and rules review
+
+We did one for the architect. Coding agents are up after prompt engineer.
+
 ### Git Flow light: publish the rework history
 
 Move development from squash-style landing to Git Flow light — work branches with granular
