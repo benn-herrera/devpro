@@ -65,7 +65,9 @@ def child_episodes(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
 
     The `ENDED` record the capture writes is an episode's end too: the close the host's active map
     stated. It is read after the empty-background idles, and a store's close stands as that store's
-    last record — a closed child writes no second close — so an idle before it is superseded."""
+    last record — `_reopened` makes that safe, reading a resume after the close as reopening the
+    child, so a close a later resume follows is no end of the reopened run — so an idle before it is
+    superseded."""
     episodes: dict[tuple[str | None, str], Json] = {}
     for session in sessions:
         for record in session["records"]:

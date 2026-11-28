@@ -148,9 +148,10 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   its relative links: those are written relative to the file the entry is in, and each move rebases
   them where the destination is in another directory. The project's link check, where it has one,
   confirms them. The design's delta application is verified by the dicing verb
-  `check-design --deltas-applied`, which confirms each pair's `becomes` block occurs in
-  its target with each run of whitespace read as one space, and the as-it-stands text is gone where the
-  becomes text does not contain it; the application is done when that run reports every pair landed.
+  `check-design --deltas-applied`, which confirms each pair's `**Becomes:**` block occurs in
+  its target with each run of whitespace read as one space, and its `**As it stands:**` block is gone
+  where the `**Becomes:**` text does not contain it; the application is done when that run reports
+  every pair landed.
   An entry that states a whole leaf or a removal has no pair for it to confirm.
   *Purpose:* the text the user accepted reaches the contract documents as accepted, its links still
   resolving.
