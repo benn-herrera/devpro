@@ -60,6 +60,13 @@ Facts, each with the command run and its answer:
 Mechanical: the four entries apply as their `Becomes` blocks stand, verified by the deltas-applied
 verb; the two CONVENTIONS edits are the two home substitutions above and nothing else.
 
+The deltas-applied run reports every pair on the unapplied tree, so P1's run — taken on P2's not
+yet applied pairs — fails on exactly two: `the-opencode-capture` (ACTIVE_DESIGN.md:108) and
+`the-agents-column` (ACTIVE_DESIGN.md:135), pending until P2 applies them. That failure is the
+breakage this package leaves, which P2 resolves; the package's own bar is its four re-point pairs
+reading `landed` in the same run plus `just dev-check-links` passing. P2 runs second, and its run
+reads all seven pairs `landed`.
+
 ### P2 The opencode capture reconciles the host's ended children; the board's close-set; one card per dispatch
 
 Applies [the-opencode-capture](ACTIVE_DESIGN.md#the-opencode-capture) and
