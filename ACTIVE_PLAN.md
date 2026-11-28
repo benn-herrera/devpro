@@ -16,7 +16,7 @@ dispatch. The owner's two skill-text fixes ride the plan as P5, whose scope stat
 | P4 | landed: B1–B3 drafted from the review, the usability round applied | expert | persistent | `just dev-check-plan` |
 | B1 | dispatchable | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-links` |
 | B2 | landed: `bc998d17` | mechanical | persistent | `just dev-check-links` |
-| B3 | in progress: dispatch running on the step-down model | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links`, `just dev-check-design-deltas-applied` |
+| B3 | in progress: a finisher continues the stalled executor's three audited pieces | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links`, `just dev-check-design-deltas-applied` |
 
 ### P1 Re-point the test-file citations in the project documents
 
