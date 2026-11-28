@@ -9,7 +9,7 @@ package carries it.
 | Package | State | Rating | Lifetime | Done-line |
 | --- | --- | --- | --- | --- |
 | B5 | landed: `1e098045` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
-| R1 | drafted | expert | persistent | `just dev-check-links` |
+| R1 | in progress: three review seats running — synthesis into `ACTIVE_PLAN_REVIEW.md` after | expert | persistent | `just dev-check-links` |
 | R2 | drafted | expert | persistent | `just dev-check-plan` |
 
 ### B5 The resolver's home is the host: the plugin resolves, the board reads
