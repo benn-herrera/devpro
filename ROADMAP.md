@@ -176,3 +176,14 @@ whether the floor's range still needs all three, is what the dispatch answers.
 harnesses' text go unchecked. The sentence check the previous ticket adds raises the stakes:
 overlay text and other harnesses escape at sentence granularity, where a shared sentence is small
 enough to hide inside a paragraph that differs.
+
+### test-changed reads every uncommitted path, so co-dispatched packages run each other's surfaces
+
+`just test-changed` selects the surfaces to run from *all* uncommitted paths in the tree, so when
+co-dispatched packages share a working tree, each package's run pays the others' surfaces too — a
+package's "only its own changes" coverage holds only serially. Observed 2026-11-27 alongside the
+planted-probe race it compounded. The design's seam rows narrow what each path selects, not whose
+paths are read, so the granularity change leaves this open. The fix's shape is the invocation
+contract: the target reads the paths the caller names, falling back to all uncommitted paths for
+a solo run. Take it up when the concurrent cost actually hurts — the same maintenance rule the
+owner set for the surface map governs here.

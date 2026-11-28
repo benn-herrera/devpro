@@ -1,61 +1,260 @@
-# ACTIVE DESIGN
+# Selection by the map, resumed runs recorded, the install sources grouped, verification by execution
 
-## Drafts
+The development loop's verification and records catch up with how the work actually runs. The
+tests a change pays are the ones its paths select, from a surface map that is the one home of the
+surface names. The activity capture records a resumed run's opening at the moment it happens, so
+the board's agents column shows every dispatch actually running — a resumed child included — and
+the reader of the stores stays a pure read: reads carry no side effects, and the state that
+answers a read is written by the events that produce it. The install's command modules sit grouped
+under `devpro/install/`, renaming nothing. The wheel is verified by execution — `check-wheel`'s
+real-run probes — and the pytest that re-derived its file parity is retired: a check that
+re-derives an answer proves the derivation, not the artifact, and no test plants files in the
+regular source tree.
 
-### The install tests' stray-file probe races parallel workers
+The preceding is a summary of the detailed design below. Summaries are unavoidably lossy. The summary text is not to be consistency checked. The design is authoritative.
 
-`tests/install/test_checkout.py` plants a probe file (`zz_probe_stray.txt`) in the real `devpro/`
-tree and unlinks it in a `finally`; under parallel pytest workers another test's preflight walk
-(`tests/install/test_dry_run.py`) can see the file mid-flight and fail. Observed 2026-11-27: a
-docs-change run of `just test-changed` failed `test_dry_run.py[opencode]` with
-`FileNotFoundError: devpro/zz_probe_stray.txt`, passed in isolation, and passed on re-run. The
-defect is the probe's shared-tree placement, not either test: the probe belongs in an isolated
-tree, or the walk reads only the tree it owns. `just test-changed` compounds it under concurrency:
-it selects surfaces from *all* uncommitted paths, so co-dispatched packages run each other's
-surfaces — a package's "only its own changes" coverage holds only serially.
+## SPEC delta
 
-### test-changed's granularity is the directory, not the test
+### [The agents column](PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md#the-agents-column)
 
-`TEST_SURFACE_MAP` maps changed files to whole surfaces: any edit under `devpro/` selects the
-devpro surface — all ~1700 of the suite's tests — so a one-line text edit in one definition module
-pays the full suite, and the dispatch discipline that runs many small packages pays it per
-package. The correspondence the target promises (changed files → the tests that exercise the
-functions they touch and their outputs) stops at the surface boundary. The concrete case: a
-definition-module edit selects the dashboard's 25-second board-panel test, which cannot observe
-a definition's text — selection is by directory prefix, and both files share it. The repair:
-within-surface selection — map the changed module to the test files that exercise it; the test
-tree's layout already names the seams (`tests/render/`, `tests/install/`, `tests/dicing/`,
-`tests/profiler/`, the dashboard's board panel against `devpro/kanban/`), and the surface whole
-remains the fallback where no finer mapping exists. Iteration speed is the design constraint:
-selection granularity is iteration speed, and one directory is no granularity.
+**As it stands:**
 
-### A resumed dispatch's store ends in its earlier close
+```
+A **running dispatch** is one the activity capture has recorded the start of and not the completion
+of. Whether a dispatch runs is the capture's events' answer, read from the same records the
+profiler view reads
+```
 
-A follow-up to an idle child continues the same session id, and the opencode capture writes no
-record of the reopened run: the child's store ends in the `experimental.idle` that closed the
-earlier run, and `running_dispatches` (`devpro/profiler/read.py`) reads a dispatch whose store's
-tail is a closing idle as closed. Observed 2026-11-27: a devpro-architect follow-up dispatched
-from the main session — the dispatch-start record with the child's id present in the main store —
-never appeared in the board's agents column, because the child's store had gone silent at its
-first run's close. The fix is the killed-child rule's dual: a resumed run writes an opening record
-to the child's store (or opens a store of its own), so the running set tracks it. The activity-dots
-ticket reads the same running set, so this blocks its whole-document case as well.
+**Becomes:**
 
-The flip side, same root cause, observed 2026-11-27: when the child's store *does* hold records —
-a follow-up to a live child — the main store's second `Agent` record opens a second `Dispatch`
-with the same id, and `running_dispatches` returns both, so the board draws **two cards for one
-live agent** (measured: `duplicated ids: {ses_…: 2}` while one agent ran). The repair is one
-mechanism for both faces: the capture models a *run*, not a session — a resumed run opens the
-dispatch it resumes (or the reader collapses a history holding one id twice to its last opening,
-keeping one running dispatch and its rank in the palette).
+```
+A **running dispatch** is one the activity capture has recorded the start of and not the completion
+of, start and completion being a run's: a dispatch runs while its latest recorded run has started
+and not completed, and a follow-up that resumes a dispatched child records the child's next run's
+start — the reopen of the dispatch, not a second dispatch. Whether a dispatch runs is the capture's
+events' answer, read from the same records the profiler view reads
+```
 
-### The install sources move under devpro/install/
+The color rule stands as written: a dispatch's rank is its place in the order the capture opened
+the dispatches, and a reopen opens a run of the dispatch, not a new dispatch.
 
-`devpro/install.py`, `devpro/install_base.py` and `devpro/install_target.py` are the only command
-sources sitting loose at the package root, and their tests already name the verb's home:
-`tests/install/`. Move the three under `devpro/install/` as a package — renaming nothing — and
-re-point every importer (the reference search runs at execution). CONVENTIONS' one-way module
-split governs the import layer the subsystem map's install entry states: `install_base` imports
-no other install module, `preflight` imports `install_base`, `agents_file` imports `install_base`
-and its dependents, `install` imports all of them. TEST_SURFACE_MAP needs no new row — the
-`devpro/` fallback covers the subtree.
+## ARCHITECTURE delta
+
+### [The opencode capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)
+
+**As it stands:**
+
+```
+The dispatch record is written at the call's return, the launch acknowledgment:
+its `at` is the dispatch moment, and its `duration_ms` the window the acknowledgment's `execute.after`
+observed — the cost of firing the dispatch.
+```
+
+**Becomes:**
+
+```
+The dispatch record is written at the call's return, the launch acknowledgment:
+its `at` is the dispatch moment, and its `duration_ms` the window the acknowledgment's `execute.after`
+observed — the cost of firing the dispatch. A follow-up to a dispatched child — the parent's next
+`subagent` or `task` call resuming it — is recorded at its return as the same dispatch's reopen,
+not a second dispatch: where the child's id already names records in the stores, the capture
+writes an opening record of the child's next run into the store that id names, and no second
+dispatch record stands beside the first.
+```
+
+**As it stands:**
+
+```
+One exception, the killed child's: a session whose last
+record is an idle has ended, the background it listed never woke — the idle that stands last ends the
+child whatever it listed, and no record follows to wake it.
+```
+
+**Becomes:**
+
+```
+One exception, the killed child's: a session whose last
+record is an idle has ended, the background it listed never woke — the idle that stands last ends the
+child whatever it listed, and no record follows to wake it; the follow-up that resumes the child
+writes the one record that does, its opening record in the child's store opening the child's next
+run, which ends at the next idle as any run does.
+```
+
+### [The agents column](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)
+
+**As it stands:**
+
+```
+Under opencode
+the dispatch record — the
+acknowledgment `execute.after` observed ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)) — opens it, and the child's idle record with an empty
+`background` closes it — as does, for the child that idled with work listed and never woke, its
+store's last record being that idle.
+```
+
+**Becomes:**
+
+```
+Under opencode
+the dispatch record — the
+acknowledgment `execute.after` observed ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)) — opens it, and the child's idle record with an empty
+`background` closes it — as does, for the child that idled with work listed and never woke, its
+store's last record being that idle. A resume record — a follow-up's opening of the child's next
+run, written to the store the child's id names — reopens the dispatch it names.
+```
+
+**As it stands:**
+
+```
+A dispatch whose closing record
+is absent is running; one with both is done.
+```
+
+**Becomes:**
+
+```
+A dispatch whose closing record
+is absent is running; one with both is done, until a resume record opens its next run.
+```
+
+**As it stands:**
+
+```
+The panel derives the running set over the records the stores hold and orders it by the opening
+record's `at`.
+```
+
+**Becomes:**
+
+```
+The panel derives the running set over the records the stores hold and orders it by the opening
+record's `at` — the dispatch's first opening, a resume reopening the dispatch without re-ranking
+it.
+```
+
+### [Repo Layout](PROJECT_DOCS/ARCHITECTURE/repo-layout.md#repo-layout)
+
+**As it stands:**
+
+```
+(KB_TOOLS_DIR, devpro/install_base.py)
+```
+
+**Becomes:**
+
+```
+(KB_TOOLS_DIR, devpro/install/install_base.py)
+```
+
+**As it stands:**
+
+```
+its stores and the install migration devpro/install.py calls
+```
+
+**Becomes:**
+
+```
+its stores and the install migration devpro/install/install.py calls
+```
+
+**As it stands:**
+
+```
+(the `SHIPPED_PACKAGES` row, devpro/install.py)
+```
+
+**Becomes:**
+
+```
+(the `SHIPPED_PACKAGES` row, devpro/install/install.py)
+```
+
+**As it stands:**
+
+```
+(DEVELOPMENT_SCRIPTS_PACKAGE, devpro/install.py)
+```
+
+**Becomes:**
+
+```
+(DEVELOPMENT_SCRIPTS_PACKAGE, devpro/install/install.py)
+```
+
+**As it stands:**
+
+```
+(HARNESS_RESOURCES_SOURCE, devpro/install.py)
+```
+
+**Becomes:**
+
+```
+(HARNESS_RESOURCES_SOURCE, devpro/install/install.py)
+```
+
+### [Install entry](PROJECT_DOCS/ARCHITECTURE/install/install-entry.md#install-entry)
+
+**As it stands:**
+
+```
+`devpro/install_target.py` resolves the target, writing nothing: `resolve_install_target`
+```
+
+**Becomes:**
+
+```
+`devpro/install/install_target.py` resolves the target, writing nothing: `resolve_install_target`
+```
+
+### [Plugins](PROJECT_DOCS/ARCHITECTURE/install/plugins.md#plugins)
+
+**As it stands:**
+
+```
+Each package is a row of `SHIPPED_PACKAGES`
+(`devpro/install.py`), a `ShippedPackage` of source, destination, owner (or none) and `snippets` (a
+```
+
+**Becomes:**
+
+```
+Each package is a row of `SHIPPED_PACKAGES`
+(`devpro/install/install.py`), a `ShippedPackage` of source, destination, owner (or none) and `snippets` (a
+```
+
+## Code delta
+
+### [Packaging](PROJECT_DOCS/ARCHITECTURE/packaging.md#packaging)
+
+Two code changes, and the leaf stays true through both.
+
+The wheel's file-parity pytest is retired: `tests/install/test_checkout.py`'s
+`test_the_wheel_checks_tree_side_and_a_checkout_install_agree_on_a_stray_under_the_package`, with
+its `_tree_side` and `_ignored` helpers, is deleted — `_plant_file` stays, its remaining uses
+planting into fixture roots. The Package-data bullet's equality stays held, by `check-wheel.sh`
+alone: its wheel-versus-tree comparison runs against the real built wheel on every wheel build,
+and its verification of the wheel is execution — the wheel installed into a throwaway venv walled
+off from the checkout, imported, `--help` run, a real `install --components=kbase` staged into
+scratch projects, installed-vs-unpacked diffed. The deleted test duplicated that equality as a
+re-derivation (its own `.py` filter over git's own view) and planted its probe files in the
+regular source tree, where parallel workers' walks read them mid-flight; no test plants files in
+the regular source tree.
+
+`devtools/scripts/test-changed.sh`'s `all_surfaces` array — the surface names' third hand-kept
+copy — derives from the `TEST_SURFACE_MAP` the recipe already hands the script: the surface names
+the map's rows name, deduplicated, in the rows' order. The map is the one home of the surface
+names, and the Check bullet's statement of what `just test-changed` selects stays true.
+
+### [Subsystem Map](PROJECT_DOCS/ARCHITECTURE/subsystem-map.md#subsystem-map)
+
+The install's command modules move from the package root into `devpro/install/` as a package —
+`install.py`, `install_base.py` and `install_target.py`, renamed nothing, their imports of one
+another relative — so the Install machinery bullet's imports-layer statement stays true and every
+module name in it keeps its file name. The re-pointing reaches the importers the reference search
+names, `git grep -l -E 'install_base|install_target'`: eight package sources, eleven test files
+including the structural rule's `tests/_structure.py`, the three ARCHITECTURE leaves the
+ARCHITECTURE delta re-points, and `devpro/harnesses/resources/opencode/profiler.ts`, a shipped
+resource whose reference is read and judged rather than mechanically re-pointed.
+`TEST_SURFACE_MAP` needs no new row: the `devpro/` fallback row covers the subtree.
