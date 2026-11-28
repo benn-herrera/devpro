@@ -16,7 +16,7 @@ dispatch. The owner's two skill-text fixes ride the plan as P5, whose scope stat
 | P4 | landed: B1–B3 drafted from the review, the usability round applied | expert | persistent | `just dev-check-plan` |
 | B1 | dispatchable | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-links` |
 | B2 | in progress: dispatch running on the step-down model | mechanical | persistent | `just dev-check-links` |
-| B3 | dispatchable | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links`, `just dev-check-design-deltas-applied` |
+| B3 | in progress: dispatch running on the step-down model | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links`, `just dev-check-design-deltas-applied` |
 
 ### P1 Re-point the test-file citations in the project documents
 
@@ -534,15 +534,20 @@ Scope, in files:
   safety as its own ("a closed child writes no second close"); it comes to name `_reopened` as what
   makes the rule safe, as `_ended`'s docstring reads it (N-2). No code change — the resume path is
   pinned (`tests/profiler/test_stores.py:243-296`).
-- `devpro/definitions/skills/development.py:151` — the deltas-applied sentence's first line still
-  says "each pair's `becomes` block" (M5), naming the Becomes half two ways in one sentence; both
-  halves come named the way the design form prints them — the form's home is the skill's *Design*
-  section (`development.py:872-873`: "a pair's passage marked `**As it stands:**` and its
-  replacement `**Becomes:**`"), and `planform.py:41-42` is the verb's constants, the check's reading
-  of that form. Gate before the regeneration ships: the replacement sentence is durable model-facing
-  text and gets `devpro-prompt-engineer` review before `just agents` runs. Then the regeneration, as
-  P5 ran it — the installed skill files are gitignored, and the plan carries no coinage the
-  regeneration could move (P5's grep verified that).
+- `devpro/definitions/skills/development.py:149-153` — the deltas-applied sentence names each half
+  two ways (M5 and its other half): "each pair's `becomes` block" in the first line, and "the
+  as-it-stands text" against "the becomes text" in the second; both halves come named the way the
+  design form prints them — the form's home is the skill's *Design* section
+  (`development.py:872-873`: "a pair's passage marked `**As it stands:**` and its replacement
+  `**Becomes:**`"), and `planform.py:41-42` is the verb's constants, the check's reading of that
+  form. The replacement sentence, drafted and reviewed as durable model-facing text, applies
+  verbatim over lines 151-153 (the re-wrap to the section's measure included): "The design's delta
+  application is verified by the dicing verb `check-design --deltas-applied`, which confirms each
+  pair's `**Becomes:**` block occurs in its target with each run of whitespace read as one space,
+  and its `**As it stands:**` block is gone where the `**Becomes:**` text does not contain it; the
+  application is done when that run reports every pair landed." Then the regeneration, as P5 ran
+  it — the installed skill files are gitignored, and the plan carries no coinage the regeneration
+  could move (P5's grep verified that).
 - `PROJECT_DOCS/ARCHITECTURE/packaging.md:32` — one clause added to the second-exception sentence
   (N-6's packaging half): the test exempts the wiring's imports by reading them from the module
   (`_hook_wiring_imports`), not by name. The sentence pre-dates P1 and sits outside the packaging
