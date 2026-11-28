@@ -9,9 +9,9 @@ dispatch. The owner's two skill-text fixes (the design's `## Drafts`) ride the p
 
 | Package | State | Rating | Lifetime | Done-line |
 | --- | --- | --- | --- | --- |
-| P1 | dispatchable | mechanical | persistent | `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| P1 | in progress: dispatch ses_ddc11bd0effelpLLVhhVWJax7N on the step-down model | mechanical | persistent | `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | P2 | dispatchable | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
-| P5 | dispatchable | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links` |
+| P5 | in progress: dispatch ses_ddc11bd0dffeKzHVrVCrSsSB0N on the step-down model | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links` |
 | P3 | dispatchable | expert | persistent | `just dev-check-links` |
 | P4 | dispatchable: the body holds the placeholder until the review lands | expert | persistent | `just dev-check-plan` |
 
