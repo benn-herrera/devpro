@@ -8,10 +8,11 @@ A case that hands the check the repository it ships in — the checkout's `PROJE
 tree — is a test, and its fixture cases say only what the fixtures hold. Where the check runs its
 real-tree case itself, on every run of the recipe that carries it, and that run is a counted test
 surface, the check's own run is the case: `check-wheel` compares the whole wheel's non-`.py` set
-against the real repository tree on every wheel build (`check-wheel.sh:47-49`), and the wheel build is
-the `wheel` test surface — the pytest that re-derived that comparison as a test-side pin is retired.
-No test plants files in the regular source tree: a probe lives in the scratch space or a temp
-directory, never beside the shipped sources.
+against the real repository tree on every wheel build (`check-wheel.sh:48, the in_tree assignment`),
+and the wheel build is the `wheel` test surface — the pytest that re-derived that comparison as a
+test-side pin is retired.
+A probe lives in scratch space or a temp directory, never under the checkout's `devpro/` or
+`PROJECT_DOCS/` tree.
 
 Which trees the case reads is the check's to state, and a check whose own sides read different trees is
 stated side by side. `check-wheel` holds the wheel's package data to the index — `git ls-files
