@@ -16,7 +16,7 @@ import pytest
 from devpro import cli
 from devpro.context import DEFAULT_FAMILY, build_render
 from devpro.harness import Harness
-from devpro.install_base import PACKAGE_ROOT
+from devpro.install.install_base import PACKAGE_ROOT
 from devpro.loading import load
 from devpro.render import filled_body, rendered_definitions
 

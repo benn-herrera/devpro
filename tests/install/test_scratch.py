@@ -9,8 +9,8 @@ import pytest
 from devpro.cli import main
 from devpro.components import NAME
 from devpro.harnesses.claude import HARNESS as CLAUDE
-from devpro.install import HARNESS_RESOURCES_SOURCE, ShippedPackage, install
-from devpro.install_base import PACKAGE_ROOT, utf8_text
+from devpro.install.install import HARNESS_RESOURCES_SOURCE, ShippedPackage, install
+from devpro.install.install_base import PACKAGE_ROOT, utf8_text
 from devpro.runner_file import prepare_scratch_directory
 
 from .conftest import (
@@ -124,7 +124,7 @@ def test_a_package_destination_is_replaced_whole_from_the_staged_tree(
         ),
     )
     monkeypatch.setattr(
-        "devpro.install.SHIPPED_PACKAGES", (ShippedPackage("probe_pkg", "adj-tools/probe_pkg", "python-coder"),)
+        "devpro.install.install.SHIPPED_PACKAGES", (ShippedPackage("probe_pkg", "adj-tools/probe_pkg", "python-coder"),)
     )
     project = tmp_path / "project"
     root = project / ".claude"

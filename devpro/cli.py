@@ -173,8 +173,8 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
         for path in write_renders(args.out, renders):
             print(f"wrote {path}")
     elif args.verb == "install":
-        from devpro.install import components_value, install_selected, preflighted_install, uncommitted_sources
-        from devpro.install_target import resolve_install_target
+        from devpro.install.install import components_value, install_selected, preflighted_install, uncommitted_sources
+        from devpro.install.install_target import resolve_install_target
 
         settings, settings_path = read_settings(args.config_file)
         # One iteration of `install_selected`'s loop, minus the harness prefix: the two paths install the
@@ -210,8 +210,8 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
             )
     elif args.verb == "install-agents-file":
         from devpro.agents_file import preflighted_agents_file_install
-        from devpro.install import uncommitted_sources
-        from devpro.install_target import agents_file_harness
+        from devpro.install.install import uncommitted_sources
+        from devpro.install.install_target import agents_file_harness
 
         harness = harness_named(agents_file_harness(args.directory, args.harness))
         preflighted_agents_file_install(

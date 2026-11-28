@@ -1,4 +1,4 @@
-"""`devpro install TARGET [--components CSV]`, once `devpro.install_target` has resolved the harness
+"""`devpro install TARGET [--components CSV]`, once `devpro.install.install_target` has resolved the harness
 directory and the project root from TARGET. The set is written into ROOT, the harness's `plugin_dir`
 below the harness directory, or the harness directory itself where that is empty.
 
@@ -42,7 +42,7 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
-from devpro import __version__, clauses, install_base
+from devpro import __version__, clauses
 from devpro.agents_file import (
     AgentsFileWrite,
     FollowedAgentsFile,
@@ -55,21 +55,6 @@ from devpro.components import NAME
 from devpro.context import HarnessSettings, MapSupply, Render, harness_named
 from devpro.errors import InputError
 from devpro.harness import KBASE_OWNER, GuardrailHook, Harness, HarnessFile
-from devpro.install_base import (
-    KB_TOOLS_DIR,
-    PACKAGE_ROOT,
-    TOOLS_DIR,
-    WRAPPER,
-    report_left_alone,
-)
-from devpro.install_target import (
-    require_existing_target,
-    require_outside_package_source,
-    require_subdir_inside,
-    resolve_install_target,
-    target_holds_harness_dir,
-    user_dir_harnesses,
-)
 from devpro.preflight import run_preflighted
 from devpro.profiler.stores import OLD_STORE_SUFFIX, OLD_STORES
 from devpro.profiler.stores import rename_stores as migrate_stores
@@ -91,14 +76,32 @@ from devpro.runner_file import (
     prepare_scratch_directory,
 )
 
+from .install_base import (
+    INSTALLED_MARK,
+    KB_TOOLS_DIR,
+    PACKAGE_ROOT,
+    REPO_ROOT,
+    TOOLS_DIR,
+    WRAPPER,
+    report_left_alone,
+)
+from .install_target import (
+    require_existing_target,
+    require_outside_package_source,
+    require_subdir_inside,
+    resolve_install_target,
+    target_holds_harness_dir,
+    user_dir_harnesses,
+)
+
 
 def uncommitted_sources() -> tuple[str, ...]:
     """Every `git status --porcelain` line under this package's directory, untracked included: the
     agents file is a function of the package, so an uncommitted change is an unpublished one. Outside
     a checkout there is no commit state, so nothing is uncommitted and git is not run."""
-    if install_base.REPO_ROOT is None:
+    if REPO_ROOT is None:
         return ()
-    command = ["git", "-C", str(install_base.REPO_ROOT), "status", "--porcelain", "--", PACKAGE_ROOT.name]
+    command = ["git", "-C", str(REPO_ROOT), "status", "--porcelain", "--", PACKAGE_ROOT.name]
     try:
         out = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", check=True).stdout
     except (OSError, subprocess.CalledProcessError) as exc:
@@ -285,7 +288,7 @@ def _harness_resource_pairs(source: Path, root: Path) -> list[tuple[Path, Path]]
 
 def stamped(data: bytes, *, origin: str) -> bytes:
     """`data` with the one-line installed banner on top, or below its shebang line."""
-    banner = f"# {install_base.INSTALLED_MARK} from {origin} — {_INSTALLED_NOTICE}\n".encode("utf-8")
+    banner = f"# {INSTALLED_MARK} from {origin} — {_INSTALLED_NOTICE}\n".encode("utf-8")
     if not data.startswith(b"#!"):
         return banner + data
     shebang, _, rest = data.partition(b"\n")

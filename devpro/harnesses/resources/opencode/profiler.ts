@@ -438,13 +438,13 @@ const DICED_PLAN_FILE = join("ACTIVE_PLAN", "entry-point.md")
 const GENERATED_BANNER = "!GENERATED! from "
 const GENERATED_BANNER_HEAD = 2
 // A carried file's installed banner, on one of the first ten lines: `!INSTALLED!`, a word naming the
-// source, and the repository's name. `devpro/install_base.py` holds the same pattern as `INSTALLED_BANNER`.
+// source, and the repository's name. `devpro/install/install_base.py` holds the same pattern as `INSTALLED_BANNER`.
 const INSTALLED_BANNER = /!INSTALLED! .* devpro/
 const INSTALLED_BANNER_LINES = 10
 // A harness-rendered file's ownership marker, the leading quoted field of the marker `devpro/harness.py`
 // holds per file and fills with the plugin: `"name": "devpro"` in the plugin manifest, `"command": "kbase"`
 // in `.mcp.json`, `"plugin": "<name>"` in the registry, and `no readable script at` in `hooks/hooks.json`.
-// `HARNESS_OWNERSHIP_MARKERS` in `devpro/install_base.py` is the list, and `profiler_digest_runner.ts` fails
+// `HARNESS_OWNERSHIP_MARKERS` in `devpro/install/install_base.py` is the list, and `profiler_digest_runner.ts` fails
 // when the two diverge.
 const OWNERSHIP_MARKERS = ["no readable script at", '"name": "', '"command": "', '"plugin":']
 // A redirect's only non-blank line opens with this: `@AGENTS.md`, a harness reading the agents file under

@@ -16,13 +16,13 @@ from devpro.cli import main
 from devpro.harness import Harness
 from devpro.harnesses.claude import HARNESS as CLAUDE
 from devpro.harnesses.opencode import HARNESS as OPENCODE
-from devpro.install import (
+from devpro.install.install import (
     HARNESS_RESOURCES_SOURCE,
     SHIPPED_PACKAGES,
     harness_resource_copies,
     install,
 )
-from devpro.install_base import PACKAGE_ROOT
+from devpro.install.install_base import PACKAGE_ROOT
 from devpro.loading import load
 
 from .conftest import (
@@ -432,7 +432,7 @@ def test_every_shipped_resource_carries_its_installed_banner_as_shipped(tmp_path
 def test_a_failed_probe_installs_everything_else_and_neither_ships_nor_registers_the_hook(
     tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch, interpreter: str, reason: str
 ) -> None:
-    monkeypatch.setattr("devpro.install.GUARDRAIL_INTERPRETER", interpreter)
+    monkeypatch.setattr("devpro.install.install.GUARDRAIL_INTERPRETER", interpreter)
     root = _claude_root(tmp_path)
     capsys.readouterr()
     _definition_install(root, project_root=tmp_path)
@@ -455,7 +455,7 @@ def test_a_probe_that_fails_and_then_passes_registers_the_guardrail_again(
     both commands' reports carry, so a marker only the guardrail's entry carries would refuse."""
     root = _claude_root(tmp_path)
     _definition_install(root, project_root=tmp_path)
-    monkeypatch.setattr("devpro.install.GUARDRAIL_INTERPRETER", "devpro-no-such-perl")
+    monkeypatch.setattr("devpro.install.install.GUARDRAIL_INTERPRETER", "devpro-no-such-perl")
     _definition_install(root, project_root=tmp_path)
     monkeypatch.undo()
     _definition_install(root, project_root=tmp_path)
@@ -543,7 +543,7 @@ def test_a_failed_probe_names_no_script_an_install_did_not_write(
 ) -> None:
     root = _claude_root(tmp_path)
     _plant(_claude_plugin(root) / _GUARDRAIL, "print 'mine';\n")
-    monkeypatch.setattr("devpro.install.GUARDRAIL_INTERPRETER", "devpro-no-such-perl")
+    monkeypatch.setattr("devpro.install.install.GUARDRAIL_INTERPRETER", "devpro-no-such-perl")
     capsys.readouterr()
     _definition_install(root, project_root=tmp_path)
     [skipped] = [line for line in capsys.readouterr().err.splitlines() if line.startswith("guardrail hook skipped")]
@@ -554,8 +554,8 @@ def test_a_probe_that_hangs_fails_within_its_timeout(tmp_path: Path, capsys, mon
     slow = tmp_path / "slow-perl"
     slow.write_text("#!/usr/bin/env bash\nexec sleep 30\n", encoding="utf-8")
     slow.chmod(0o755)
-    monkeypatch.setattr("devpro.install.GUARDRAIL_INTERPRETER", str(slow))
-    monkeypatch.setattr("devpro.install.GUARDRAIL_PROBE_SECONDS", 0.5)
+    monkeypatch.setattr("devpro.install.install.GUARDRAIL_INTERPRETER", str(slow))
+    monkeypatch.setattr("devpro.install.install.GUARDRAIL_PROBE_SECONDS", 0.5)
     project = tmp_path / "project"
     project.mkdir()
     root = _claude_root(project)

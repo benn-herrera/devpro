@@ -19,7 +19,7 @@ def checkout_root(package_root: Path) -> Path | None:
     return parent if (parent / ".git").exists() else None
 
 
-PACKAGE_ROOT = Path(__file__).resolve().parent
+PACKAGE_ROOT = Path(__file__).resolve().parent.parent
 """The directory the running devpro package resolves to: the one source `require_outside_package_source`
 refuses an install into, the installation's copy an install run from it refuses to replace, and the one
 `init` refuses a repository's root being."""

@@ -24,7 +24,7 @@ from pathlib import Path, PurePosixPath
 from typing import cast
 
 from devpro.errors import InputError
-from devpro.install_base import PACKAGE_ROOT
+from devpro.install.install_base import PACKAGE_ROOT
 
 from .pages import UsageError
 from .stores import rename_stores

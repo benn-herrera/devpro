@@ -9,7 +9,7 @@ import pytest
 
 from devpro import clauses
 from devpro.definitions import discover
-from devpro.install_base import PACKAGE_ROOT
+from devpro.install.install_base import PACKAGE_ROOT
 from devpro.vocabulary import Kind
 from tests._structure import carried_clauses, definition_paths
 

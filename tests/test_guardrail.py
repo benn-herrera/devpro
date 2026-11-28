@@ -33,8 +33,8 @@ from devpro import clauses
 from devpro.harness import Harness
 from devpro.harnesses.claude import HARNESS as CLAUDE
 from devpro.harnesses.opencode import HARNESS as OPENCODE
-from devpro.install import HARNESS_RESOURCES_SOURCE
-from devpro.install_base import PACKAGE_ROOT
+from devpro.install.install import HARNESS_RESOURCES_SOURCE
+from devpro.install.install_base import PACKAGE_ROOT
 
 _RESOURCES = PACKAGE_ROOT / HARNESS_RESOURCES_SOURCE
 _PERL_HOOK = _RESOURCES / "claude/hooks/guardrail.pl"

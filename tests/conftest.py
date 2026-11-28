@@ -31,7 +31,7 @@ def _home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 # `_home` is function-scoped and autouse, so `HOME` is scratch only while a test runs. A session- or
 # module-scoped fixture is set up outside any test's home, and one that runs `devpro install` reaches
 # the operator's: the install's target resolution compares the target with `Path.home()`
-# (`devpro/install_target.py`), and its CLI reads the default settings file under `Path.home()`
+# (`devpro/install/install_target.py`), and its CLI reads the default settings file under `Path.home()`
 # (`devpro/context.py`). Such a fixture points `HOME` at a scratch directory of its own first.
 
 

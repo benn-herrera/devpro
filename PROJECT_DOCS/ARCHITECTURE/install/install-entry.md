@@ -6,7 +6,7 @@ TARGET, its one positional
 argument, and `--components=CSV`, the optional components the invocation turns on, default none
 (`cli._add_components`); a second positional is an argument argparse does not
 recognize, refused with exit 2 before anything is written.
-`devpro/install_target.py` resolves the target, writing nothing: `resolve_install_target`
+`devpro/install/install_target.py` resolves the target, writing nothing: `resolve_install_target`
 normalizes the target lexically — made absolute, `..` collapsed — detects the harness from values
 no component changes (`_detected_harness`), binds that harness to the plugin, and returns the harness,
 the harness directory (`InstallTarget.harness_dir`) and the project root (`InstallTarget.project_root`),

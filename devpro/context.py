@@ -205,8 +205,8 @@ def read_settings(config_file: str | None) -> tuple[dict[str, HarnessSettings] |
     quoted dotted top-level key is one such key: `["claude.model-map"]` is a table named `claude.model-map`,
     not the map `[claude]` nests, and is refused. A map table's entries join, in file order, into the
     category spec `parse_category_map` parses, its refusals leading with the table they came from. The
-    values are read as written and judged no further: `devpro.install` judges `install` where it consumes
-    it, and `build_render` the component list.
+    values are read as written and judged no further: `devpro.install.install` judges `install` where it
+    consumes it, and `build_render` the component list.
     """
     path = _settings_file(config_file)
     if path is None:

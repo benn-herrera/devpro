@@ -12,8 +12,8 @@ from devpro.cli import main
 from devpro.components import Components
 from devpro.definition import Definition
 from devpro.errors import InputError
-from devpro.install import HARNESS_RESOURCES_SOURCE, ShippedPackage, harness_resource_copies, package_copies
-from devpro.install_base import PACKAGE_ROOT
+from devpro.install.install import HARNESS_RESOURCES_SOURCE, ShippedPackage, harness_resource_copies, package_copies
+from devpro.install.install_base import PACKAGE_ROOT
 from devpro.loading import load
 from devpro.render import render_all
 from devpro.vocabulary import Kind

@@ -18,7 +18,7 @@ from devpro.harness import Harness
 from devpro.harnesses.claude import HARNESS as CLAUDE
 from devpro.harnesses.mage import HARNESS as MAGE
 from devpro.harnesses.opencode import HARNESS as OPENCODE
-from devpro.install import INSTALL_SETTINGS
+from devpro.install.install import INSTALL_SETTINGS
 from devpro.loading import load
 from devpro.render import filled_body, filled_text, render_all, render_skill_file, write_renders
 from devpro.vocabulary import ALL, CATEGORIES, Kind, OptionalHarnessText, hole

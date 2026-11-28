@@ -12,7 +12,8 @@ import hashlib
 import os
 from pathlib import Path
 
-from ..install_base import GENERATED_MARK, HARNESS_OWNERSHIP_MARKERS, INSTALLED_BANNER
+from devpro.install.install_base import GENERATED_MARK, HARNESS_OWNERSHIP_MARKERS, INSTALLED_BANNER
+
 from .values import Json, _json, read_text
 
 # A harness's project harness directory below the project root. `devpro install` resolves the harness from

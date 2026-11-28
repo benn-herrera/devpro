@@ -18,8 +18,8 @@ from devpro import __version__
 from devpro.cli import main
 from devpro.components import NAME
 from devpro.harnesses.claude import HARNESS as CLAUDE
-from devpro.install import wrapper_text
-from devpro.install_base import PACKAGE_ROOT
+from devpro.install.install import wrapper_text
+from devpro.install.install_base import PACKAGE_ROOT
 
 _NO_DEVPRO_PATH = "/usr/bin:/bin"
 

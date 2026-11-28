@@ -14,8 +14,8 @@ own and reads no component's name: everything below is keyed on a definition's n
 
 **Owners.** A supporting artifact ships iff the definition that uses it ships; the devpro tools
 package is the plugin's own, and its rows name no owner. Each package is a row of `SHIPPED_PACKAGES`
-(`devpro/install.py`), a `ShippedPackage` of source, destination, owner (or none) and `snippets` (a
-`runner_file.SnippetSet`, or none):
+(`devpro/install/install.py`), a `ShippedPackage` of source, destination, owner (or none) and
+`snippets` (a `runner_file.SnippetSet`, or none):
 
 | source in `devpro/` | destination below the install directory | owner |
 |---|---|---|

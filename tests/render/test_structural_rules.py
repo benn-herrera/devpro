@@ -243,7 +243,7 @@ def test_importing_the_entry_point_imports_no_verb_module() -> None:
     """The dispatch is lazy: building the parser and choosing no verb imports no verb's module, so `--help`
     and every verb pay for no other's imports. Before the change the parser build imported every verb's
     implementation — all nine, the kanban server among them — so this same parser build showed
-    `devpro.install` and the dicing verbs' modules in `sys.modules`. The dicing registration chain is the
+    `devpro.install.install` and the dicing verbs' modules in `sys.modules`. The dicing registration chain is the
     pair of the package and its verb surface; no other `devpro.dicing` module is imported by it, the
     board's server among them. The dashboard's own pair is the same: its registration chain loads the
     package, its verb surface and the cli's own imports, and the server it serves from is imported where
@@ -252,7 +252,7 @@ def test_importing_the_entry_point_imports_no_verb_module() -> None:
         "import sys\n"
         "import devpro.cli\n"
         "devpro.cli.build_parser()\n"
-        "banned = ('devpro.install', 'devpro.render', 'devpro.agents_file')\n"
+        "banned = ('devpro.install.install', 'devpro.render', 'devpro.agents_file')\n"
         "present = [name for name in banned if name in sys.modules]\n"
         "for package, surface in (('devpro.dicing', 'devpro.dicing.cli'),\n"
         "                         ('devpro.doccheck', 'devpro.doccheck.cli'),\n"

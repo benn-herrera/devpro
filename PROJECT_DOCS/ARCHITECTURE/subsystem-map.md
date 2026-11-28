@@ -141,6 +141,6 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   install passes it, prepares the project's scratch directory and writes the `.gitignore` line for it;
   `preflight.py` runs that install into a scratch copy and compares (Install, Renders and copies);
   `agents_file.py` does the same for the agents file (Agents File). The imports layer: `install_base.py`
-  and `install_target.py` import no other install module; `preflight.py` imports `install_base.py`;
-  `runner_file.py` imports `install_base.py`; `agents_file.py` imports
-  `install_base.py`, `install_target.py` and `preflight.py`; `install.py` imports all of them.
+  imports no install module; `install_target.py` imports `install_base.py`; `preflight.py` imports no
+  install module; `runner_file.py` imports `install_base.py`; `agents_file.py` imports `install_base.py`,
+  `install_target.py` and `preflight.py`; `install.py` imports all of them.

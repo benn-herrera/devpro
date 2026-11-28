@@ -11,8 +11,8 @@ import pytest
 
 from devpro import __version__
 from devpro.cli import build_parser, main
-from devpro.install import install
-from devpro.install_base import PACKAGE_ROOT, REPO_ROOT
+from devpro.install.install import install
+from devpro.install.install_base import PACKAGE_ROOT, REPO_ROOT
 from tests._structure import kbase_skill_output_paths
 
 from .conftest import (

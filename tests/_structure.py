@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from devpro.definitions import discover, is_private
-from devpro.install_base import KBASE_SKILL_DIR, PACKAGE_ROOT
+from devpro.install.install_base import KBASE_SKILL_DIR, PACKAGE_ROOT
 from devpro.vocabulary import Kind
 
 TEXT_MODULE = "clauses.py"

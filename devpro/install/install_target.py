@@ -23,7 +23,8 @@ from pathlib import Path, PurePosixPath
 from devpro.context import harness_named, harnesses
 from devpro.errors import InputError
 from devpro.harness import Harness
-from devpro.install_base import PACKAGE_ROOT
+
+from .install_base import PACKAGE_ROOT
 
 _HOME_PREFIX = "~/"
 

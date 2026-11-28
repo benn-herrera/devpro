@@ -10,7 +10,7 @@ import pytest
 
 from devpro.cli import main
 from devpro.errors import InputError
-from devpro.install_base import PACKAGE_ROOT
+from devpro.install.install_base import PACKAGE_ROOT
 from devpro.runner_file import _named_harnesses, install_include_lines
 
 from .conftest import (
@@ -181,7 +181,7 @@ def test_an_install_whose_project_is_this_repository_writes_the_devpro_include_l
     project = tmp_path / "project"
     project.mkdir()
     (project / "justfile").write_text("# generator\n", encoding="utf-8")
-    monkeypatch.setattr("devpro.install_base.REPO_ROOT", project.resolve())
+    monkeypatch.setattr("devpro.install.install_base.REPO_ROOT", project.resolve())
     main(["install", str(project), "--harness=claude"])
     assert _DEVPRO_SET_LINE in (project / "justfile").read_text(encoding="utf-8").splitlines()
 

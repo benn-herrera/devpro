@@ -18,7 +18,7 @@ from devpro.definitions import discover
 from devpro.errors import InputError
 from devpro.family import Family
 from devpro.harness import AgentFields, FrontmatterForm, Harness, HarnessFile, ShippedDefinition, quoted
-from devpro.install_base import GENERATED_MARK
+from devpro.install.install_base import GENERATED_MARK
 from devpro.loading import load
 from devpro.vocabulary import (
     ALL,

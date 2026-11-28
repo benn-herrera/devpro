@@ -21,12 +21,10 @@ or a family overlay anchor, filled once by `render.filled_body`.
     definitions/     one module per definition, each defining DEFINITIONS; the modules that render
                      agents and skills sit in agents/ and skills/, the agents file's at the top
     render.py        definition to file text, the banner, the writer, and the agents file's text
-    install_target.py where an install lands: its harness, harness directory and project root, from the target
+    install/         the install modules: install_target.py, where an install lands; install_base.py,
+                     what they share; install.py, the install itself
     preflight.py     the install run into a scratch copy first: up to date, --dry-run, or the real run
-    install_base.py  what the install modules share: package and checkout roots, the kb-tools package
-                     paths, path checks, UTF-8 reading
     runner_file.py   the runner include lines, one per snippet set the install passes in
-    install.py       the install: renders, the shipped packages' stamped copy, and the replacement
     agents_file.py   the agents-file install: the marker span, redirects, and the rolling backup
     profiler/        the absorbed activity profiler: the capture, tree and page render, its hook wiring
     dashboard/       the dashboard verb's loopback server: the board and profiler views

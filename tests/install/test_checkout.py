@@ -7,8 +7,8 @@ import pytest
 
 from devpro.errors import InputError
 from devpro.harnesses.opencode import HARNESS as OPENCODE
-from devpro.install import DEVPRO_COPY, SHIPPED_PACKAGES, package_copies, uncommitted_sources
-from devpro.install_base import PACKAGE_ROOT, REPO_ROOT, checkout_root
+from devpro.install.install import DEVPRO_COPY, SHIPPED_PACKAGES, package_copies, uncommitted_sources
+from devpro.install.install_base import PACKAGE_ROOT, REPO_ROOT, checkout_root
 from devpro.render import render_agents_file
 from tests.conftest import PLAIN
 
@@ -43,14 +43,14 @@ def test_this_checkout_is_one_and_its_commit_state_reads() -> None:
 def test_outside_a_checkout_nothing_is_uncommitted_and_git_is_not_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("devpro.install_base.REPO_ROOT", None)
+    monkeypatch.setattr("devpro.install.install.REPO_ROOT", None)
     monkeypatch.setenv("PATH", str(tmp_path))
     assert uncommitted_sources() == ()
 
 
 def test_a_checkout_git_cannot_read_still_refuses(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (tmp_path / ".git").write_text("", encoding="utf-8")
-    monkeypatch.setattr("devpro.install_base.REPO_ROOT", tmp_path)
+    monkeypatch.setattr("devpro.install.install.REPO_ROOT", tmp_path)
     with pytest.raises(InputError, match="cannot read the commit state"):
         uncommitted_sources()
 

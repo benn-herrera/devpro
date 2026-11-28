@@ -21,8 +21,8 @@ from devpro.harness import Harness
 from devpro.harnesses.claude import HARNESS as CLAUDE
 from devpro.harnesses.mage import HARNESS as MAGE
 from devpro.harnesses.opencode import HARNESS as OPENCODE
-from devpro.install import SHIPPED_PACKAGES, install
-from devpro.install_base import PACKAGE_ROOT
+from devpro.install.install import SHIPPED_PACKAGES, install
+from devpro.install.install_base import PACKAGE_ROOT
 from devpro.render import render_agents_file, render_all
 from devpro.vocabulary import CATEGORIES, AgentsFileText, Kind, PluginText, hole
 from tests.conftest import PLAIN, WITH_KBASE
@@ -96,15 +96,15 @@ def _plant_file(path: Path, text: str = "planted\n") -> Path:
 
 @pytest.fixture
 def _staged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[Path, tuple[tuple[str, str], ...]], Path]:
-    """A source tree a run stages from, in place of this checkout: `devpro.install`'s and
-    `devpro.install_target`'s `PACKAGE_ROOT` each bound it, both modules having imported the name from
-    `devpro.install_base`, so a tree given to one alone leaves the other reading this checkout."""
+    """A source tree a run stages from, in place of this checkout: `devpro.install.install`'s and
+    `devpro.install.install_target`'s `PACKAGE_ROOT` each bound it, both modules having imported the name from
+    `devpro.install.install_base`, so a tree given to one alone leaves the other reading this checkout."""
 
     def stage(relative: Path, files: tuple[tuple[str, str], ...]) -> Path:
         root = relative.resolve()
         for path, text in files:
             _plant_file(root / path, text)
-        for module in ("devpro.install", "devpro.install_target"):
+        for module in ("devpro.install.install", "devpro.install.install_target"):
             monkeypatch.setattr(f"{module}.PACKAGE_ROOT", root)
         return root
 
@@ -356,7 +356,7 @@ def _dry_run_groups(out: str) -> dict[str, set[str]]:
 @pytest.fixture
 def _no_uncommitted(monkeypatch: pytest.MonkeyPatch) -> None:
     """The CLI's commit-state check standing down, so an agents-file write does not turn on this tree."""
-    monkeypatch.setattr("devpro.install.uncommitted_sources", _committed)
+    monkeypatch.setattr("devpro.install.install.uncommitted_sources", _committed)
 
 
 def _fail_if_called() -> tuple[str, ...]:
@@ -367,7 +367,7 @@ def _fail_if_called() -> tuple[str, ...]:
 def _uncommitted_never_read(monkeypatch: pytest.MonkeyPatch) -> None:
     """The CLI's commit-state check failing the test if it runs: an install that writes no agents file
     has no reason to read it."""
-    monkeypatch.setattr("devpro.install.uncommitted_sources", _fail_if_called)
+    monkeypatch.setattr("devpro.install.install.uncommitted_sources", _fail_if_called)
 
 
 def _assert_dry_run_predicts(argv: list[str], *, project: Path, capsys) -> dict[str, set[str]]:

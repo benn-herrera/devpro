@@ -28,7 +28,7 @@ from typing import Protocol, cast
 
 from devpro import __version__, clauses
 from devpro.errors import InputError
-from devpro.install_base import WRAPPER
+from devpro.install.install_base import WRAPPER
 from devpro.vocabulary import IDENTIFIER, HarnessText, Kind, OptionalHarnessText, Tool
 
 KBASE_OWNER = "kbase"

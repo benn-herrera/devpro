@@ -6,8 +6,8 @@ from pathlib import Path
 
 from devpro.components import NAME
 from devpro.harnesses import claude, mage, opencode
-from devpro.install import stamped
-from devpro.install_base import GENERATED_MARK, HARNESS_OWNERSHIP_MARKERS, INSTALLED_MARK
+from devpro.install.install import stamped
+from devpro.install.install_base import GENERATED_MARK, HARNESS_OWNERSHIP_MARKERS, INSTALLED_MARK
 from devpro.profiler.capture import mask, stored_stamp
 from devpro.profiler.directives import read_stamp
 from devpro.profiler.values import earliest_stamp
