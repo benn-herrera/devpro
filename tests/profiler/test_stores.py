@@ -238,9 +238,11 @@ def test_the_earliest_close_is_the_one_the_read_takes(tmp_path: Path) -> None:
     running into the next resolver cycle — dates the dispatch's end later than the record that ended it.
 
     The child's store holds the capture's `ended` record and, three seconds later, a discovery event:
-    both are closes, and the read's rule over close-set members takes the earliest, so the dispatch's
-    span is the 2 s to the `ended` record. A read that took the discovery — the later close — dates the
-    end at its own moment and reads the span as the 5 s."""
+    both are closes, and the read's rule over close-set members takes the earliest. Neither is an
+    episode, so the join reads the child's idles alone and the store holds none: the dispatch's span
+    stays the acknowledgment's firing cost, 500 ms. A read that took the discovery — the later close —
+    dates the end at its own moment and reads the span as the 5 s; a read that filled the episode map
+    with the `ended` record reads it as the 2 s."""
     project = tmp_path / "project"
     store = project / ".devpro-temp" / ".profiler-opencode"
     store.mkdir(parents=True)
@@ -257,7 +259,7 @@ def test_the_earliest_close_is_the_one_the_read_takes(tmp_path: Path) -> None:
 
     [session] = [session for session in read_sessions(project) if session["id"] == "s-parent"]
     [record] = joined_session(session, read_sessions(project))["records"]
-    assert (running_dispatches(project), record["duration_ms"]) == ([], 2000)
+    assert (running_dispatches(project), record["duration_ms"]) == ([], 500)
 
 
 def test_the_resolver_discovers_the_running_child_the_host_omits(tmp_path: Path) -> None:
@@ -347,6 +349,7 @@ def _opener() -> dict:
         "tool": "Agent",
         "name": "devpro-coder",
         "child_agent_id": "c1",
+        "duration_ms": 500,
     }
 
 

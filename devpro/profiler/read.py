@@ -63,25 +63,17 @@ def child_episodes(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
     another episode whose idle is later. An idle seen with background work listed is no episode's end,
     so it is not kept — unless the store holds no record after it: a session whose last record is an
     idle has ended, the background it listed never woke, and that idle ends the child whatever it
-    listed. A resume after the idle is the one record that reopens the child, so it is no end. The
-    `background` field is the capture's own: claude stamps a bool and opencode a count, and both read as
-    none held where falsy — `0`, `False` and a record naming neither alike.
+    listed. The `background` field is the capture's own: claude stamps a bool and opencode a count, and
+    both read as none held where falsy — `0`, `False` and a record naming neither alike.
 
-    The `ENDED` record the capture writes is an episode's end too: the close the host's active map
-    stated. It is read after the empty-background idles, and a store's close stands as that store's
-    last record — `_reopened` makes that safe, reading a resume after the close as reopening the
-    child, so a close a later resume follows is no end of the reopened run — so an idle before it is
-    superseded. The zombie resolver's `DISCOVERED` record is no episode at all: it closes a dispatch and
-    fills nothing — the map here never names it — so the joins that read this map read the child's idles
-    alone."""
+    A close (`CLOSES`) is no episode: it closes a dispatch and fills nothing here, so the joins that
+    read this map read the child's idles alone — neither a close's nulls nor its `at` stands as the
+    child's end — and a store holding no idle at all names none, the run standing as the
+    acknowledgment wrote it."""
     episodes: dict[tuple[str | None, str], Json] = {}
     for session in sessions:
         for record in session["records"]:
             if record.get("event") == IDLE and record.get("session") and not record.get("background"):
-                episodes[(record.get("harness"), str(record["session"]))] = record
-    for session in sessions:
-        for record in session["records"]:
-            if record.get("event") == ENDED and record.get("session"):
                 episodes[(record.get("harness"), str(record["session"]))] = record
     for session in sessions:
         records = session["records"]
@@ -164,6 +156,11 @@ def running_dispatches(directory: Path | str) -> list[Dispatch]:
     ended = _ended(sessions)
     running = [dispatch for dispatch in history if (dispatch.harness, dispatch.id) not in ended]
     return [replace(dispatch, hue=hues[dispatch.id]) for dispatch in running]
+
+
+# The events a store's record carries where it is a close — the capture's `ENDED` record and the zombie
+# resolver's `DISCOVERED` one, a close and never an episode (`child_episodes`).
+CLOSES = (ENDED, DISCOVERED)
 
 
 def _opened(sessions: list[Json], episodes: dict[tuple[str | None, str], Json]) -> list[Dispatch]:
@@ -270,25 +267,22 @@ def _ended(sessions: list[Json]) -> set[tuple[str | None, str]]:
     resume — or stays running where none does, since no second dispatch record stands. The dispatch's
     opening `at` stays the acknowledgment's, so the reopen re-ranks nothing. Only the opencode path
     writes a resume record, so a stop ends its dispatch unconditionally."""
+    episodes = child_episodes(sessions)
     ended: set[tuple[str | None, str]] = set()
     records = [record for session in sessions for record in session["records"]]
-    for (harness, child), episode in child_episodes(sessions).items():
-        reopened = _reopened(records, harness, child)
-        if reopened is not None and reopened > (_epoch_ms(episode.get("at")) or 0):
-            continue
-        ended.add((harness, child))
-    for record in records:
-        if record.get("event") != DISCOVERED or not record.get("session"):
-            continue
-        key = (record.get("harness"), str(record["session"]))
+    closes = [
+        ((record.get("harness"), str(record["session"])), _epoch_ms(record.get("at")) or 0)
+        for record in records
+        if record.get("event") in CLOSES and record.get("session")
+    ] + [(key, _epoch_ms(episode.get("at")) or 0) for key, episode in episodes.items()]
+    for key, at in closes:
         reopened = _reopened(records, *key)
-        if reopened is not None and reopened > (_epoch_ms(record.get("at")) or 0):
+        if reopened is not None and reopened > at:
             continue
         ended.add(key)
     for record in records:
-        if record.get("harness") != "claude" or record.get("event") != "SubagentStop" or not record.get("agent_id"):
-            continue
-        ended.add((record.get("harness"), str(record["agent_id"])))
+        if record.get("event") == "SubagentStop" and record.get("session") and record.get("agent_id"):
+            ended.add((record.get("harness"), str(record["agent_id"])))
     return ended
 
 

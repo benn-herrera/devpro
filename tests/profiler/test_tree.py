@@ -218,6 +218,34 @@ def test_the_join_reads_the_childs_idles_where_a_discovery_close_stands(tmp_path
     )
 
 
+def test_the_join_reads_the_childs_idles_where_an_ended_close_stands(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the capture's `ended` record enters the episode map
+    the joins read, so a reconciled child's agent type, model and duration read off a record that
+    carries none of them — the `ended` record is a close, never an idle — and the dispatch row loses
+    the run its idles state.
+
+    A parent dispatch whose child's store holds an idle stamping the agent and model, then the
+    `ended` record the capture wrote: the read boundary's join keeps the idle's agent, model and its
+    duration of 20 s. With the `ended` record filling the episode map, the join reads its nulls and
+    falls back to the acknowledgment's 500 ms and the parent's model — the repair this test pins."""
+    project = tmp_path / "project"
+    project.mkdir()
+    store = _idle_store(project, "ses_child", [("2026-01-01T00:00:20.000Z", 0)])
+    _dispatch_store(project, "ses_parent", "2026-01-01T00:00:00.000Z", "ses_child")
+    ended = {"v": 4, "harness": "opencode", "session": "ses_child", "at": "2026-01-01T00:00:30.000Z"}
+    (store / "ses_child.jsonl").open("a", encoding="utf-8").write(json.dumps({**ended, "event": "ended"}) + "\n")
+
+    [record] = joined_session(
+        next(s for s in read_sessions(project) if s["id"] == "ses_parent"), read_sessions(project)
+    )["records"]
+
+    assert (record["child_agent_type"], record["model"], record["duration_ms"]) == (
+        "devpro-go-coder",
+        "reaper/Qwen3.8-Flash-Next",
+        20_000,
+    )
+
+
 def test_a_line_over_the_bound_is_fitted_at_its_root(tmp_path: Path) -> None:
     """`serialize` holds every line to `LINE_LIMIT`, which the torn-tail read relies on: a record whose
     fixed `session` alone is longer than the bound is fitted by clipping that field too, and a line
