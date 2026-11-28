@@ -27,7 +27,10 @@ with no close is running.
 
 The panel derives the running set over the records the stores hold and orders it by the opening
 record's `at` — the dispatch's first opening, a resume under opencode reopening the dispatch without
-re-ranking it. Each dispatch's color is read from a fixed palette by its open-order rank over every
+re-ranking it. The acknowledgments the collapse joins rank at the opening — the earliest where both
+`at`s read as moments, the first-read one otherwise — and a joined acknowledgment opens no rank of
+its own, so the dispatch's place in the running set holds however many acknowledgments the capture
+adds. Each dispatch's color is read from a fixed palette by its open-order rank over every
 dispatch the stores' records open, closed ones included, modulo the palette's size: the same color at
 every read and stable while the dispatch runs, distinct among the concurrently running dispatches up
 to the palette's size and shared beyond it. A dispatch card's fields are the records': the agent's
