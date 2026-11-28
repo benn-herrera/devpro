@@ -47,6 +47,10 @@ RESUME = "resume"
 # The event the capture writes into the child's store where the host's active map no longer lists it:
 # the close the session status states, and no tool. `profiler.ts`'s `ENDED`.
 ENDED = "ended"
+# The event the board's zombie resolver writes into a child's store it finds running while the host's
+# active map omits it: a close, and no tool, its `at` the moment of the comparison — an outer bound on
+# the end, never the end itself. `resolver.py`'s `DISCOVERED`.
+DISCOVERED = "discovered"
 
 
 def child_episodes(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
@@ -67,7 +71,9 @@ def child_episodes(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
     stated. It is read after the empty-background idles, and a store's close stands as that store's
     last record — `_reopened` makes that safe, reading a resume after the close as reopening the
     child, so a close a later resume follows is no end of the reopened run — so an idle before it is
-    superseded."""
+    superseded. The zombie resolver's `DISCOVERED` record is no episode at all: it closes a dispatch and
+    fills nothing — the map here never names it — so the joins that read this map read the child's idles
+    alone."""
     episodes: dict[tuple[str | None, str], Json] = {}
     for session in sessions:
         for record in session["records"]:
@@ -127,6 +133,7 @@ class Dispatch:
     page: str  # the page the card links: the child's under opencode, the dispatching session's under claude
     at: str  # the opening record's `at`
     hue: int  # its color: its open-order rank over the store's dispatch history, modulo the palette
+    harness: str | None = None  # its store's harness: half its key in the close-set, and its store's name
 
 
 def running_dispatches(directory: Path | str) -> list[Dispatch]:
@@ -155,7 +162,8 @@ def running_dispatches(directory: Path | str) -> list[Dispatch]:
     history.sort(key=lambda dispatch: (_epoch_ms(dispatch.at) or 0))
     hues = {dispatch.id: rank % DISPATCH_HUES + 1 for rank, dispatch in enumerate(history)}
     ended = _ended(sessions)
-    return [replace(dispatch, hue=hues[dispatch.id]) for dispatch in history if dispatch.id not in ended]
+    running = [dispatch for dispatch in history if (dispatch.harness, dispatch.id) not in ended]
+    return [replace(dispatch, hue=hues[dispatch.id]) for dispatch in running]
 
 
 def _opened(sessions: list[Json], episodes: dict[tuple[str | None, str], Json]) -> list[Dispatch]:
@@ -245,32 +253,42 @@ def _dispatched(
         page=page,
         at=record["at"],
         hue=0,
+        harness=record.get("harness"),
     )
 
 
-def _ended(sessions: list[Json]) -> set[str]:
-    """The ids of the dispatches a closing record ends, where no resume record stands later: opencode's
+def _ended(sessions: list[Json]) -> set[tuple[str | None, str]]:
+    """The dispatches a closing record ends, keyed as the episode map and the collapse are: opencode's
     child idled with an empty `background` or with its store's last record that idle, the capture's
-    `ENDED` record for a child the host's active map no longer lists, and claude's `SubagentStop`, its
-    `agent_id` the child's id — the opening `Agent` call's `child_agent_id`, the key the session page's
-    stop join reads — so each stop ends the dispatch it names.
+    `ENDED` record for a child the host's active map no longer lists, the zombie resolver's `DISCOVERED`
+    record — a close of its own, never an episode — and claude's `SubagentStop`, its `agent_id` the
+    child's id — the opening `Agent` call's `child_agent_id`, the key the session page's stop join
+    reads — so each stop ends the dispatch it names.
 
     A resume record reopens the dispatch it names: a closing record older than a resume is no end of
     the run the resume opened, so the dispatch runs again until a closing record follows the latest
     resume — or stays running where none does, since no second dispatch record stands. The dispatch's
     opening `at` stays the acknowledgment's, so the reopen re-ranks nothing. Only the opencode path
     writes a resume record, so a stop ends its dispatch unconditionally."""
-    ended: set[str] = set()
+    ended: set[tuple[str | None, str]] = set()
     records = [record for session in sessions for record in session["records"]]
     for (harness, child), episode in child_episodes(sessions).items():
         reopened = _reopened(records, harness, child)
         if reopened is not None and reopened > (_epoch_ms(episode.get("at")) or 0):
             continue
-        ended.add(child)
+        ended.add((harness, child))
+    for record in records:
+        if record.get("event") != DISCOVERED or not record.get("session"):
+            continue
+        key = (record.get("harness"), str(record["session"]))
+        reopened = _reopened(records, *key)
+        if reopened is not None and reopened > (_epoch_ms(record.get("at")) or 0):
+            continue
+        ended.add(key)
     for record in records:
         if record.get("harness") != "claude" or record.get("event") != "SubagentStop" or not record.get("agent_id"):
             continue
-        ended.add(str(record["agent_id"]))
+        ended.add((record.get("harness"), str(record["agent_id"])))
     return ended
 
 

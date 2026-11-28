@@ -2,12 +2,13 @@
 
 import json
 import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 
-from devpro.profiler import read
-from devpro.profiler.read import list_sessions, read_sessions, running_dispatches
+from devpro.profiler import read, resolver
+from devpro.profiler.read import joined_session, list_sessions, read_sessions, running_dispatches
 
 from .conftest import _claude_store, _stop_at, _write_store
 
@@ -199,6 +200,165 @@ def test_a_child_acknowledged_twice_opens_one_dispatch(tmp_path: Path) -> None:
     assert [(dispatch.id, dispatch.at) for dispatch in running_dispatches(project)] == [
         ("c1", "2026-01-01T00:00:00.000Z")
     ]
+
+
+def test_a_discovery_event_closes_a_dispatch_the_records_close_nothing(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a child whose records close nothing — the capture
+    writes no `ended` record for it and no idle follows — keeps its dispatch running forever, the board
+    drawing a ghost; the zombie resolver's discovery event is the close the read held as no close-set
+    member.
+
+    An opencode dispatch whose child's store holds a call and the resolver's discovery event, an event
+    and no tool beside the call's, its `session` the child's id and its `at` the comparison's moment:
+    the dispatch is ended. Read without the close, the call stands as the store's last record and the
+    dispatch runs."""
+    project = tmp_path / "project"
+    store = project / ".devpro-temp" / ".profiler-opencode"
+    store.mkdir(parents=True)
+    (store / "s-parent.jsonl").write_text(json.dumps(_opener()) + "\n", encoding="utf-8")
+    call = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:01.000Z", "session": "c1", "tool": "shell"}
+    (store / "c1.jsonl").write_text(json.dumps(call) + "\n", encoding="utf-8")
+    assert [dispatch.id for dispatch in running_dispatches(project)] == ["c1"]
+
+    discovered = {
+        "v": 4,
+        "harness": "opencode",
+        "session": "c1",
+        "at": "2026-01-01T00:00:02.000Z",
+        "event": "discovered",
+    }
+    (store / "c1.jsonl").open("a", encoding="utf-8").write(json.dumps(discovered) + "\n")
+
+    assert running_dispatches(project) == []
+
+
+def test_the_earliest_close_is_the_one_the_read_takes(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the read takes whichever close its close-set meets last,
+    so a discovery the resolver wrote after the capture's `ended` record — the reconciliation's window
+    running into the next resolver cycle — dates the dispatch's end later than the record that ended it.
+
+    The child's store holds the capture's `ended` record and, three seconds later, a discovery event:
+    both are closes, and the read's rule over close-set members takes the earliest, so the dispatch's
+    span is the 2 s to the `ended` record. A read that took the discovery — the later close — dates the
+    end at its own moment and reads the span as the 5 s."""
+    project = tmp_path / "project"
+    store = project / ".devpro-temp" / ".profiler-opencode"
+    store.mkdir(parents=True)
+    (store / "s-parent.jsonl").write_text(json.dumps(_opener()) + "\n", encoding="utf-8")
+    ended = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:02.000Z", "session": "c1", "event": "ended"}
+    discovered = {
+        "v": 4,
+        "harness": "opencode",
+        "session": "c1",
+        "at": "2026-01-01T00:00:05.000Z",
+        "event": "discovered",
+    }
+    (store / "c1.jsonl").write_text(json.dumps(ended) + "\n" + json.dumps(discovered) + "\n", encoding="utf-8")
+
+    [session] = [session for session in read_sessions(project) if session["id"] == "s-parent"]
+    [record] = joined_session(session, read_sessions(project))["records"]
+    assert (running_dispatches(project), record["duration_ms"]) == ([], 2000)
+
+
+def test_the_resolver_discovers_the_running_child_the_host_omits(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a child the host has ended stands in the stores'
+    running set forever — the capture's reconciliation never reached its store, so no close records the
+    end — and the board draws its card while the host holds no such session.
+
+    An opencode dispatch whose child's store holds a call stands running, and the host's active map
+    names no session: the resolver writes the discovery event into the child's store at the comparison's
+    moment, and the next read's running set is empty — the ghost is resolved once and the next cycle
+    discovers nothing. A host that names the child gains no record, and one whose read fails gains none
+    either: absence from a map nobody read is no end."""
+    project = tmp_path / "project"
+    store = project / ".devpro-temp" / ".profiler-opencode"
+    store.mkdir(parents=True)
+    (store / "s-parent.jsonl").write_text(json.dumps(_opener()) + "\n", encoding="utf-8")
+    call = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:01.000Z", "session": "c1", "tool": "shell"}
+    (store / "c1.jsonl").write_text(json.dumps(call) + "\n", encoding="utf-8")
+    moment = datetime(2026, 1, 1, 0, 0, 9, tzinfo=timezone.utc)
+
+    assert resolver.resolve(project, _Host("c1"), now=lambda: moment) == []
+    assert _records(store / "c1.jsonl") == [call]
+    assert resolver.resolve(project, _Host(None), now=lambda: moment) == []
+    assert _records(store / "c1.jsonl") == [call]
+
+    assert resolver.resolve(project, _Host(), now=lambda: moment) == ["c1"]
+    [discovered] = [record for record in _records(store / "c1.jsonl") if record.get("event")]
+    assert discovered == {
+        "v": 4,
+        "harness": "opencode",
+        "session": "c1",
+        "event": "discovered",
+        "at": "2026-01-01T00:00:09.000Z",
+    }
+    assert running_dispatches(project) == []
+    assert resolver.resolve(project, _Host(), now=lambda: moment) == []
+
+
+def test_the_resolver_excludes_a_child_whose_store_holds_no_record(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a child acknowledged and not yet started stands in the
+    running set with no record of its own, and a resolver reading the running set alone discovers it a
+    zombie — a discovery written before the child's first call, closing a dispatch that never ran.
+
+    An opencode dispatch whose child's store is empty, and a host that names no session: neither the
+    empty store nor a store the read holds no session of gains a discovery event. The started-store
+    guard is the capture's, by this package's `open()` — a child whose store holds only an idle record
+    is already closed by the reader's last-record rule and stands in no running set."""
+    project = tmp_path / "project"
+    store = project / ".devpro-temp" / ".profiler-opencode"
+    store.mkdir(parents=True)
+    (store / "s-parent.jsonl").write_text(
+        json.dumps(_opener())
+        + "\n"
+        + json.dumps({**_opener(), "child_agent_id": "c2", "at": "2026-01-01T00:00:01.000Z"})
+        + "\n",
+        encoding="utf-8",
+    )
+    (store / "c1.jsonl").write_text("", encoding="utf-8")
+    idle_only = {
+        "v": 4,
+        "harness": "opencode",
+        "at": "2026-01-01T00:00:02.000Z",
+        "session": "c2",
+        "event": "experimental.idle",
+        "background": 0,
+    }
+    (store / "c2.jsonl").write_text(json.dumps(idle_only) + "\n", encoding="utf-8")
+
+    assert resolver.resolve(project, _Host()) == []
+    assert (store / "c1.jsonl").read_text(encoding="utf-8") == ""
+    assert [record["event"] for record in _records(store / "c2.jsonl")] == ["experimental.idle"]
+
+
+def _records(trace: Path) -> list[dict]:
+    """One store's records, a line each."""
+    return [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines() if line]
+
+
+def _opener() -> dict:
+    """One opencode dispatch record: the acknowledgment the capture's `execute.after` writes for an
+    `Agent` call, its `child_agent_id` the child's session."""
+    return {
+        "v": 4,
+        "harness": "opencode",
+        "at": "2026-01-01T00:00:00.000Z",
+        "session": "s-parent",
+        "tool": "Agent",
+        "name": "devpro-coder",
+        "child_agent_id": "c1",
+    }
+
+
+class _Host:
+    """A stand-in for the host's active map: the ids it names, and `None` for the ids where its read
+    fails."""
+
+    def __init__(self, *named: str | None) -> None:
+        self.answer = None if named == (None,) else set(named)
+
+    def __call__(self) -> set[str] | None:
+        return self.answer
 
 
 def test_an_opencode_dispatch_ends_at_the_captures_ended_record(tmp_path: Path) -> None:

@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from devpro.profiler.pages import call_label, clock, stamp
+from devpro.profiler.read import joined_session, read_sessions
 from devpro.profiler.values import _epoch_ms
 from tests.conftest import page_data
 from tests.fixtures import fixture_file
@@ -186,6 +187,35 @@ def test_an_opencode_dispatch_is_never_running(tmp_path: Path, _wrapper: Path) -
     assert page.returncode == 0, page.stderr
     [call] = page_data(page.stdout)["calls"]
     assert (call["background"], call["running"], call["dur"]) == (True, None, 500)
+
+
+def test_the_join_reads_the_childs_idles_where_a_discovery_close_stands(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the resolver's discovery event enters the episode map
+    the joins read, so a child's duration, agent type and model read off a record that carries none of
+    them — the discovery is a close, never an idle — and the dispatch row loses the run its idles state.
+
+    A parent dispatch whose child's store holds a call, an idle stamping the agent and model, and the
+    discovery event the resolver wrote: the read boundary's join keeps the idle's agent, model and its
+    duration of 20 s. With the discovery filling the episode map, the join reads its nulls and falls back
+    to the acknowledgment's 500 ms and the parent's model — the repair this test pins."""
+    project = tmp_path / "project"
+    project.mkdir()
+    store = _idle_store(project, "ses_child", [("2026-01-01T00:00:20.000Z", 0)])
+    _dispatch_store(project, "ses_parent", "2026-01-01T00:00:00.000Z", "ses_child")
+    discovered = {"v": 4, "harness": "opencode", "session": "ses_child", "at": "2026-01-01T00:00:30.000Z"}
+    (store / "ses_child.jsonl").open("a", encoding="utf-8").write(
+        json.dumps({**discovered, "event": "discovered"}) + "\n"
+    )
+
+    [record] = joined_session(
+        next(s for s in read_sessions(project) if s["id"] == "ses_parent"), read_sessions(project)
+    )["records"]
+
+    assert (record["child_agent_type"], record["model"], record["duration_ms"]) == (
+        "devpro-go-coder",
+        "reaper/Qwen3.8-Flash-Next",
+        20_000,
+    )
 
 
 def test_a_line_over_the_bound_is_fitted_at_its_root(tmp_path: Path) -> None:

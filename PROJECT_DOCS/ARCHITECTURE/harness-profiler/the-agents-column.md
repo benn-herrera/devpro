@@ -20,10 +20,20 @@ the capture's `ended` record for the child
 under claude the `SubagentStop` event record, its `agent_id` the child's id
 the opening call named — the key the session page's stop join reads: each stop ends the dispatch it
 names, and two dispatches of one session close at their own stops. Where the records close nothing —
-a store written under no reconciliation, or one no further record reaches — the dispatching
-session's idle whose `background` count is empty ends the dispatch: the capture listed no
-outstanding background work of the session's there, so the run is over however it ended. A dispatch
-with no close is running.
+a store written under no reconciliation, or one no further record reaches — the dispatch ends at
+the discovery event the zombie resolver writes
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)):
+the close-set reads the synthetic type as a close member and the running set shrinks, so the
+disjoint the resolver compares against empties — without the close the resolver would re-discover
+the same zombie every cycle. The joins read no event data from it: duration, stamp and model read
+the child's idles alone — the discovery event is a close, never an idle, never a termination time,
+its `at` an outer bound on the end and not the end itself. Where two closes stand — the capture's
+`ended` record and a discovery event — the close-set reads the earliest: the reconciliation's
+window is one resolver cycle, the discovery its backstop. The board re-derives the running set on
+every poll the panel runs and caches no derivation
+([the board panel](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md#the-board-panel)),
+so a discovered ghost's card is gone within one resolver cycle of the discovery event's write. A
+dispatch with no close is running.
 
 The panel derives the running set over the records the stores hold and orders it by the opening
 record's `at` — the dispatch's first opening, a resume under opencode reopening the dispatch without
