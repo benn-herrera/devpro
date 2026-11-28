@@ -267,8 +267,10 @@ for (const id of ["ses_ended", "ses_unstarted", "ses_running"]) {
 // map names it; `c3` holds no store and `c4`'s store holds a call and a close, so neither is a candidate —
 // the started-store guard's two sides, a closed store included. The second map names every candidate and
 // the third's read fails: neither discovers anything. The parent's close precedes its acknowledgments, so
-// it opens no dispatch and is no candidate either. The resolver is the capture's — its records and the
-// resolver's share one plugin.
+// it opens no dispatch and is no candidate either. `c6` is acknowledged and holds a call, and the map
+// names it while `c5` and `c2` are discovered: nothing is written to it. The map then omits it with no
+// append of its own in between, and the tick discovers it. The resolver is the capture's — its records
+// and the resolver's share one plugin.
 const resolverRun = join(input.directory, `.resolver-run-${crypto.randomUUID()}`)
 const resolverStore = join(resolverRun, ".devpro-temp", ".profiler-opencode")
 const shell = (at: string, inSession: string) => ({ v: 4, harness: "opencode", at, session: inSession, tool: "shell", ok: true })
@@ -279,7 +281,7 @@ const put = async (inSession: string, ...lines: unknown[]) =>
   )
 await put(
   "s-parent",
-  ...["c1", "c2", "c3", "c4", "c5"].map((child, n) => ({
+  ...["c1", "c2", "c3", "c4", "c5", "c6"].map((child, n) => ({
     ...shell(`2026-01-01T00:00:0${n}.000Z`, "s-parent"),
     tool: "Agent",
     name: "devpro-coder",
@@ -299,7 +301,8 @@ await put(
   { v: 4, harness: "opencode", session: "c4", event: "discovered", at: "2026-01-01T00:00:08.500Z" },
 )
 await put("c5", shell("2026-01-01T00:00:09.000Z", "c5"))
-let map: Record<string, { type: string }> | undefined = { c1: { type: "running" } }
+await put("c6", shell("2026-01-01T00:00:10.000Z", "c6"))
+let map: Record<string, { type: string }> | undefined = { c1: { type: "running" }, c6: { type: "running" } }
 const resolver = {
   tool: { hook: async () => {} },
   session: {
@@ -313,18 +316,26 @@ const resolver = {
 const tick = () => profiler.resolveDiscovered(resolver as never, resolverRun)
 const readBack = async () => {
   const stores: Record<string, unknown[]> = {}
-  for (const id of ["c1", "c2", "c3", "c4", "c5"]) {
+  for (const id of ["c1", "c2", "c3", "c4", "c5", "c6"]) {
     const text = await Bun.file(join(resolverStore, `${id}.jsonl`)).text()
     stores[id] = text.trim() ? text.trim().split("\n").map((line: string) => JSON.parse(line)) : []
   }
   return stores
 }
 const resolverCases: Record<string, unknown> = {}
-// The map names `c1`, the child the pass discovers, and omits `c5`: one discovery, for the one omission.
-resolverCases.omitting = { written: await tick(), stores: await readBack() }
-// The discovery is a close, so `c1`'s store is skipped as unchanged and the map omitting both children
-// discovers nothing: the ghost is resolved once, and the close is what ends it.
+// The map names `c1` and `c6`, and omits `c5` and `c2`: two discoveries, for the two omissions.
+resolverCases.named = { written: await tick(), stores: await readBack() }
+// `c6` is the candidate the first map named and this one omits, and no record stands in its store since
+// — the pass that named it wrote none — so the digest stands as the map left it: one discovery, for the
+// omission.
+map = { c1: { type: "running" } }
+resolverCases.omitted = { written: await tick(), stores: await readBack() }
+// The map omits `c5` and `c2`, each a store a discovery closed: neither is written again, and the ghost
+// is resolved once — the close is what ends it. `c1` the first map named is still untaken, so this pass
+// reads it afresh and discovers it: a child the host has ended, found on the tick after.
+map = {}
 resolverCases.closed = { written: await tick(), stores: await readBack() }
+// The map names `c1`, `c2` and `c5`: `c1` is a candidate the map names, and none is written.
 map = { c1: { type: "running" }, c2: { type: "running" }, c5: { type: "running" } }
 resolverCases.naming = { written: await tick(), stores: await readBack() }
 map = undefined

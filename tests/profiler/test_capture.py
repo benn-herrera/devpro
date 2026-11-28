@@ -593,17 +593,17 @@ def test_the_plugin_resolver_discovers_the_child_the_active_map_omits(tmp_path: 
     stores' running set forever, and the board draws its card beside no session the host holds.
 
     The runner writes its stores and calls the shipped `profiler.ts`'s resolver with a stub context whose
-    `session.active` answers a map naming `c1` alone: the children it omits are `c2` and `c5`, each
+    `session.active` answers a map naming `c1` and `c6`: the children it omits are `c2` and `c5`, each
     acknowledged and holding a call, and each gains the discovery record of the accepted shape — `v` at the
     capture's `SCHEMA_VERSION`, `harness`, `session`, the `event` naming the discovery and `at` the
     comparison's own moment, no tool beside them — one discovery per omission, and `c5`'s store holds its
     call and its discovery alone. `c3` holds no store, and `c4`'s store holds a close: neither gains a
-    record. The cycle after names the discovered child again, and the close stands as the record that
-    ends it: nothing is written twice."""
+    record. The cycles after omit the discovered children, and the close stands as the record that ends
+    them: no second close is written."""
     project = tmp_path / "project"
     project.mkdir()
     out = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
-    omitting = out["omitting"]
+    omitting = out["named"]
 
     assert omitting["written"] == ["c5", "c2"]
     call = {
@@ -632,10 +632,33 @@ def test_the_plugin_resolver_discovers_the_child_the_active_map_omits(tmp_path: 
     # comparison's time, not a termination.
     assert datetime.fromisoformat(discovered["at"].replace("Z", "+00:00")).tzinfo is not None
     assert stamped == call
-    # The close is idempotent: the map's next cycle names the child the last discovered, and the store it
-    # stands in writes no second record.
-    assert out["closed"]["written"] == []
+    # The close is idempotent: the map's next cycle omits the discovered children, and the stores they
+    # stand in write no second record.
     assert out["closed"]["stores"]["c5"] == omitting["stores"]["c5"]
+    assert out["closed"]["stores"]["c2"] == omitting["stores"]["c2"]
+    # `c1` is a live child the first cycle named and this one omits: the pass discovers it.
+    assert out["closed"]["written"] == ["c1"]
+
+
+def test_the_plugin_resolver_discovers_a_child_the_next_tick_after_the_map_omits_it(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the scan adopts every store's digest and not only the
+    candidates it decided, so a child the active map names is stamped with the bytes it held while
+    named. The map's next tick omits it and nothing appends to its store — a session idle between ticks
+    writes nothing — so the digest is unchanged, the child is in no candidate set, and no tick
+    discovers it: the ghost stands on the board forever.
+
+    `c6` is acknowledged and holds a call, and the first map names it: that tick writes nothing and
+    `c6`'s store gains no record. The second map omits it with no intervening append, and the tick
+    discovers it. Without the fix the second tick writes nothing."""
+    project = tmp_path / "project"
+    project.mkdir()
+    out = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
+
+    # The pass that names `c6` writes its store nothing.
+    assert [record.get("event") for record in out["named"]["stores"]["c6"]] == [None]
+    # The tick that omits it discovers it, and the close stands in its store.
+    assert out["omitted"]["written"] == ["c6"]
+    assert [record.get("event") for record in out["omitted"]["stores"]["c6"]] == [None, "discovered"]
 
 
 def test_the_plugin_resolver_discovers_nothing_for_a_named_child_or_a_failed_read(tmp_path: Path) -> None:

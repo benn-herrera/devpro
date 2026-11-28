@@ -649,10 +649,10 @@ const DISCOVERED = "discovered"
 // How often the resolver scans the stores: the bound on how long a ghost stands on the board.
 const RESOLVE_MS = 30_000
 
-// Which store files the scan has read, and the stat digest it read each at. The scan is the plugin's
-// only reader of the whole store, so the digests stand in no map the capture writes: a file whose digest
-// still matches is unchanged since the map named its child — had the map omitted it, the discovery stands
-// — and the pass before, which wrote none, has the file's bytes as the map's own entry.
+// Which store files the scan has read, and the stat digest it read each at, for the files the pass
+// decided: one it discovered, whose append re-stats it, and one it read as closed. A file whose digest
+// still matches since is skipped; a file the active map named is left out, so the next tick reads it and
+// decides it again.
 const scanned = new Map<string, string>()
 
 // now is the moment a record's `at` is stamped at.
@@ -664,9 +664,10 @@ const now = (): number => Date.now()
 // plugin's own store's, read from records: a child whose store holds no record was acknowledged and
 // never started (the started-store guard, `open`), and one already closed writes no second close. The
 // scan is stateless — a zombie stays discoverable until a close reaches it, whichever process wrote the
-// record — and a file it has read unchanged is skipped, the map's answer for the child standing from the
-// pass that read it. The timer in `setup` runs this, and its callback is this function: a direct call is
-// one tick observed.
+// record — and a file the pass decided is skipped while it reads unchanged, so a discovery stands
+// across the ticks that re-observe it: a discovery's store and a store read as closed are stamped, and
+// a store the map named, or left as no candidate, is not. The timer in `setup` runs this, and its
+// callback is this function: a direct call is one tick observed.
 export async function resolveDiscovered(ctx: Context, root: string): Promise<string[]> {
   const digest = new Map(scanned)
   const store = join(root, TRACE_DIR)
@@ -712,7 +713,12 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
     }
   }
   scanned.clear()
-  for (const [file, since] of digest) scanned.set(file, since)
+  // A discovered file's digest is the one its append left, and a store the pass read as closed keeps
+  // the one it read at; a file the map named, or one it omitted but whose store was no candidate, is
+  // left out, so the next tick re-reads and re-decides it.
+  for (const file of candidates) {
+    if (ended.has(basename(file, ".jsonl")) || !open(file)) scanned.set(file, digest.get(file)!)
+  }
   return written
 }
 
