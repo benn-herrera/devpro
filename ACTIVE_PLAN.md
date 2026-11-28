@@ -19,7 +19,7 @@ persisted discovery, the resolver's, and B1's fallback close is superseded by it
 | B1 | dispatchable | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-links` |
 | B2 | landed: `bc998d17` | mechanical | persistent | `just dev-check-links` |
 | B3 | landed: `da008e09` | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links`, `just dev-check-design-deltas-applied` |
-| B4 | in progress: dispatch running on its own model | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| B4 | landed: `11129f7e` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 
 ### P1 Re-point the test-file citations in the project documents
 
