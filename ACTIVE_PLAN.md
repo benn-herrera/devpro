@@ -13,10 +13,10 @@ dispatch. The owner's two skill-text fixes ride the plan as P5, whose scope stat
 | P2 | landed: `063128fd` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | P5 | landed: `4ba60bcb` | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links` |
 | P3 | landed: synthesis in `ACTIVE_PLAN_REVIEW.md` from three seats' reviews | expert | persistent | `just dev-check-links` |
-| P4 | in progress: B1–B3 drafted, the usability review over them pending | expert | persistent | `just dev-check-plan` |
-| B1 | drafted | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-links` |
-| B2 | drafted | mechanical | persistent | `just dev-check-links`, `just dev-check-design-deltas-applied` |
-| B3 | drafted | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links`, `just dev-check-design-deltas-applied` |
+| P4 | landed: B1–B3 drafted from the review, the usability round applied | expert | persistent | `just dev-check-plan` |
+| B1 | dispatchable | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-links` |
+| B2 | dispatchable | mechanical | persistent | `just dev-check-links` |
+| B3 | dispatchable | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links`, `just dev-check-design-deltas-applied` |
 
 ### P1 Re-point the test-file citations in the project documents
 
@@ -142,8 +142,8 @@ Facts, each with the command run and its answer, or the quoted line:
   `devpro/profiler/read.py`, `tests/dashboard/test_board_panel.py`, `tests/profiler/test_stores.py`.
   No signature change to `Dispatch`'s fields or `running_dispatches`' signature is planned — the
   design's Code entry moves the collapse's key, not the identifier `Dispatch.id` carries — and any
-  that appears re-runs this search; the internal `hues`/`ended` key question is the third owner
-  decision below, not a settled signature change.
+  that appears re-runs this search; the internal `hues`/`ended` key question is the owner decision
+  (b) below, not a settled signature change.
 - The version claim the reconciliation rides on has one home,
   `PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-harness-resource-s-version-claims-testing.md`
   lines 14-15: "`profiler.ts`'s floor is 2.4.2, where the host serves the session status the
@@ -181,7 +181,9 @@ Scope, in files and symbols:
   lifetime is set to shipped when its plan is taken into the release".
 - `devpro/definitions/skills/development.py` lines 152-153 — the source of the *Design* section's
   deltas-applied sentence: "the from-text is gone where the becomes-text does not contain it" —
-  the design form names the pair's halves `**As it stands:**` / `**Becomes:**`. Becomes: "the
+  the design form names the pair's halves `**As it stands:**` / `**Becomes:**`. The quoted words are
+  a locator for the span, quoted as P5 found them and live nowhere: the landed sentence is the
+  Becomes text, which the burndown's B3 edits further at line 151. Becomes: "the
   as-it-stands text is gone where the becomes text does not contain it". The design side of the
   drafts' second fix needs no edit: the generated `references/design.md:20` prints
   `**As it stands:**` and `**Becomes:**` today, verified — the assertion holds there before P5
@@ -189,7 +191,7 @@ Scope, in files and symbols:
 - The record's holds of the two coinages —
   `PROJECT_DOCS/ARCHITECTURE/the-package-lifetime-scale.md:16` ("re-rated") and
   `PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-verified.md` lines 3-4
-  and 10 ("from-text"/"becomes-text") — are the fourth owner decision below, not P5's scope: no
+  and 10 ("from-text"/"becomes-text") — are decision (d) below, not P5's scope: no
   design entry carries them, and a design amendment is not the executor's or this plan's to make.
 - Regeneration: `just agents` after the source edits — it rebuilds the wheel, installs this
   checkout's set, and rewrites the installed skill files and `AGENTS.md`. The installed skill files
@@ -205,7 +207,7 @@ Facts, each with the command run and its answer, or the quoted line:
   the drafts cite it at the installed `SKILL.md:116-117`, where the sentence no longer stands — it
   stands at `SKILL.md:109-110` (grep answer). The first fix's citation, `release.md:22-23`, matches
   the installed line. The citation drift is the drafts' own to reconcile, and the design amendment
-  is the fourth owner decision's — the plan does not make it.
+  is decision (d)'s — the plan does not make it.
 - `grep -rn "re-rated" devpro/definitions .opencode/plugins/devpro` → three hits, all the coinage:
   `devpro/definitions/skills/development.py:824`, the installed wheel's copy of the same line
   (`.opencode/plugins/devpro/tools/devpro/definitions/skills/development.py:824`), and
@@ -214,7 +216,9 @@ Facts, each with the command run and its answer, or the quoted line:
   `--untracked` does not search ignored files — the greps below are plain `grep` for that reason,
   over the generator and the generated tree, the record's leaves being the owner decision's.
 - `grep -rn -e from-text -e becomes-text devpro/definitions .opencode/plugins/devpro` → the
-  generator's line 152-153, its installed wheel-copy, and `SKILL.md:109-110` — and no hit in the
+  generator's deltas-applied line (152-153 as P5 found them; the line the burndown's B3 edits), its
+  installed wheel-copy, and the installed `SKILL.md:109-110` — the installed line's number shifts
+  with each regeneration — and no hit in the
   generated `references/design.md`, whose line 20 prints the pair labels (verified above).
 - `grep -rnE "\brates\b|\brated\b" --exclude-dir=__pycache__ devpro/definitions
   .opencode/plugins/devpro/skills/development` → every hit the Rating's but the one lifetime sense:
@@ -240,8 +244,8 @@ Done-when, the drafts' own two criteria as the greps an executor runs once at th
 No runner target checks the skill's wording — the render suite pins no sentence of
 `references/release.md` or `SKILL.md` — so the Status table's done-line for P5 keeps the closest
 real targets, the regression guard the regeneration owes: `just test render` (the surface
-`devpro/definitions/` maps to), `just lint`, `just dev-check-links` (the record edit's leaf, if the
-fourth owner decision adopts it). The greps above are the wording observation; this paragraph and
+`devpro/definitions/` maps to), `just lint`, `just dev-check-links` (the record edit's leaf, if
+decision (d) adopts it). The greps above are the wording observation; this paragraph and
 they are its one home.
 
 One commit closes the package — the source edits and the regenerated tracked outputs together.
@@ -267,7 +271,7 @@ this plan's scope, and nothing here edits them:
 Two open items the design left, plus one the review raised, each naming its consequence; none is
 silently absorbed:
 
-- **The live probe.** The active map's surface is running-only at the pin (`SessionActive =
+- **(a) The live probe.** The active map's surface is running-only at the pin (`SessionActive =
   { type: "running" }`, no `idle` verdict), so the design's trigger — "where the status for a child
   is the `idle` one" — cannot fire on it as the declarations print it: the close rule the capture
   must implement is not settled by the surface alone, and the probe settles what the map actually
@@ -291,11 +295,7 @@ silently absorbed:
   implementation with the answer: the observed rule the probe gives replaces the recommended
   reading, and the owner decision is where it stands recorded. Recommended: yes, one edit, same
   story — and the recommended reading kept unless the probe contradicts it.
-- **The parentID/agent/model adoption.** Adopting the host's `session.list()`'s `parentID`, `agent`
-  and `model` fields is out of this plan's scope, as recommended at design time. Decision: whether
-  the owner adds a `ROADMAP.md` ticket for it at approval. Consequence: either answer changes no
-  plan text — a yes files the ticket outside this plan. Recommended: yes, ticketed separately.
-- **The internal hue and ended keys.** The design's Code entry keys the collapse on the harness and
+- **(b) The internal hue and ended keys.** The design's Code entry keys the collapse on the harness and
   the child id; it leaves the internal `hues` map and `_ended` set keyed by the bare child id, as
   they are today — so a claude `a1` beside an opencode `a1` (the claude case at
   `tests/profiler/test_stores.py:35` uses exactly `a1`) shares one hue rank and one ended
@@ -304,24 +304,29 @@ silently absorbed:
   keyed. Consequence: a yes widens P2's `read.py` scope beyond the design's Code entry's literal
   statement, to be added to the design as an entry before the dispatch; a no leaves the keys and
   the collision as the design leaves them. Recommended: no — the collision is today's form, rare,
-  and the card's identifier the leaf states stays bare either way.
-- **The record's coinages.** The project documents hold both old terms where the drafts' fixes
+  and the card's identifier the leaf states stays bare either way. Asked this session: the
+  burndown's B1 marks its keyed close-set and its tests contingent on the answer.
+- **(c) The parentID/agent/model adoption.** Adopting the host's `session.list()`'s `parentID`, `agent`
+  and `model` fields is out of this plan's scope, as recommended at design time. Decision: whether
+  the owner adds a `ROADMAP.md` ticket for it at approval. Consequence: either answer changes no
+  plan text — a yes files the ticket outside this plan. Recommended: yes, ticketed separately.
+- **(d) The record's coinages.** The project documents hold both old terms where the drafts' fixes
   only cover the skill text: `PROJECT_DOCS/ARCHITECTURE/the-package-lifetime-scale.md:16` ("a
   persistent package taken into a release is re-rated shipped before the hardening plan runs") and
   `PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-verified.md` lines 3-4
   and 10 ("the from-text is gone…", "each pair's from-text"). No design entry carries either leaf.
-  The owner chooses between two reachable outcomes: (a) the drafts read at their letter — the fixes
-  stop at the generated skill text, the record keeps both coinages, and amending them runs through
-  design entries the owner routes to `devpro-architect`, a design amendment being no plan's to make
-  in an executor's commit; (b) the drafts' condition read as the word's one root — both record
-  passages change in P5's commit, P5's scope grows by the two substitutions (the lifetime-scale
-  line becomes "a persistent package taken into a release has its lifetime set to shipped before
-  the hardening plan runs"; the delta-application leaf's "from-text"/"becomes-text" become the
-  as-it-stands/becomes halves), and P5's greps run over the record's two leaves too. Consequence:
-  (a) leaves P5's scope, done-line and greps as stated; (b) adds the two substitutions to P5's
-  commit, extends the done-line's link check coverage already named, and the greps' paths gain the
-  two leaves. Recommended: (a) — the letter of the drafts names the generator and the generated
-  text only, and the record's holds are a design amendment's to route.
+  The owner chooses between two reachable outcomes: the first — the drafts read at their letter — the
+  fixes stop at the generated skill text, the record keeps both coinages, and amending them runs
+  through design entries the owner routes to `devpro-architect`, a design amendment being no plan's
+  to make in an executor's commit; the second — the drafts' condition read as the word's one root —
+  both record passages change in P5's commit, P5's scope grows by the two substitutions (the
+  lifetime-scale line becomes "a persistent package taken into a release has its lifetime set to
+  shipped before the hardening plan runs"; the delta-application leaf's "from-text"/"becomes-text"
+  become the as-it-stands/becomes halves), and P5's greps run over the record's two leaves too.
+  Consequence: the first leaves P5's scope, done-line and greps as stated; the second adds the two
+  substitutions to P5's commit, extends the done-line's link check coverage already named, and the
+  greps' paths gain the two leaves. Recommended: the first — the letter of the drafts names the
+  generator and the generated text only, and the record's holds are a design amendment's to route.
 
 ### P3 Post-plan review
 
@@ -347,26 +352,45 @@ each with its own heading, row, rating and one-commit close, the items move thro
 individually, and the plan lands once the last item's row is `landed`.
 
 The items are drafted from `ACTIVE_PLAN_REVIEW.md`, the synthesis of the three seats' reviews of the
-landed commits `c7090990` (P1), `4ba60bcb` (P5) and `063128fd` (P2). The findings group by root
-cause into three packages: the read's close-set (C-2, W-2, W-4), the ranking rule's statement (W-3),
-and the smaller text corrections (W-5, N-2, M5, N-4, N-7). Two findings draft no package, held for
-the owner's decisions: C-1 (the capture leaf's trigger sentence) awaits decision (a), and N-1 (the
-record's retired coinages) awaits decision (d). Riding that same route are W-1 and the wording
-findings M1–M4, whose edits sit inside the two design pairs' applied text — a word-level change
-there drifts the pairs the deltas-applied verb reads (`_pair_state`,
+landed commits `c7090990` (P1), `4ba60bcb` (P5) and `063128fd` (P2). Terms the section uses: the
+leaves are the `PROJECT_DOCS/` files the ARCHITECTURE and CONVENTIONS trees hold; the record is
+those documents together; the drafts are the installed skill text the generator renders; the
+design's delta pairs are the `the-opencode-capture` and `the-agents-column` entries under
+`ACTIVE_DESIGN.md`'s `## ARCHITECTURE delta` — the As-it-stands/Becomes blocks the deltas-applied
+verb reads.
+
+The findings group by root cause into three packages: the read's close-set (C-2, W-2, W-4) in B1,
+the ranking rule's statement (W-3) in B2, and the smaller text corrections (W-5, N-2, M5, N-4) in
+B3. They dispatch in that order — B1, then B2, then B3 — each committing only its own paths: the
+tests B1 appends to `tests/profiler/test_stores.py` land before the packages whose facts cite them,
+and B3's re-wrap of the delta pairs' targets lands last, after B2's sentence. Two findings draft no
+package, held for the owner's decisions: C-1 (the capture leaf's trigger sentence) awaits decision
+(a), and N-1 (the record's retired coinages) awaits decision (d). Riding that same route are W-1 and
+the wording findings M1–M4, whose edits sit inside those two delta pairs' applied text — a word-level
+change there drifts the pairs the deltas-applied verb reads (`_pair_state`,
 `devpro/doccheck/plancheck.py:212-232`), so they amend together with C-1 or not at all; a
 whitespace-only re-wrap does not drift them (`_normalized`, `devpro/doccheck/plancheck.py:192-194`),
-which is why N-4 drafts below. N-5 (the host's `session.active()` return shape) drafts no package
-either: it feeds the ROADMAP ticket decision (a) may widen. One finding verified out: N-6's two
-citations both hold on the tree, checked before drafting —
+which is why N-4 drafts in B3. N-5 (the host's `session.active()` return shape) drafts no package
+either: it feeds the ROADMAP ticket decision (a) may widen. One obligation the opening carries
+because it governs the section's output: B3's M5 regenerates the installed skill text through
+`just agents` — durable model-facing output under the project's subagent-handling rule — so its
+replacement sentence gets `devpro-prompt-engineer` review before the regeneration ships; the gate
+itself is B3's to name.
 
-- `packaging.md:31` — the test's exemption tuple names exactly the five modules
-  (`tests/render/test_structural_rules.py:197-211`), and the wiring carve-out the tuple does not
-  carry is named by the test's own comment (`:192-196`) and by the leaf's next sentence
-  (`packaging.md:32`); the two sentences together state what the test exempts as it stands.
-- `the-operational-context-stamp.md:43` — `tests/profiler/test_capture.py` pins the schema numeral
-  (`record["v"] == 4`, line 46) and a record's field set (`idle_keys`, line 573): "the tests pinning
-  the schema and the record fields — `tests/profiler/test_capture.py`'s among them" holds.
+N-6's two citations split, both checked on the tree before drafting:
+
+- `the-operational-context-stamp.md:43` holds: `tests/profiler/test_capture.py` pins the schema
+  numeral (`record["v"] == 4`, line 46) and a record's field set (`idle_keys`, line 573) — the
+  review's "pins no `SCHEMA_VERSION`" read the constant's name, not the pin. No item.
+- `packaging.md:31` holds in its two sentences read together — the wiring carve-out the exemption
+  tuple does not carry is named by the test's own comment
+  (`tests/render/test_structural_rules.py:192-196`) and by the leaf's next sentence
+  (`packaging.md:32`). The residual accent — the test exempts the wiring's imports by reading them
+  from the module, not by name — is the one clause B3 adds, in the sentence the delta pair's
+  passages do not carry.
+
+N-7 drafts no edit: both plan pointers ("the design's `## Drafts`", `ACTIVE_PLAN.md:6` and `:169`)
+dropped in the drafting turn, committed `7fc693e4` — the sites resolve, and no edit is owed.
 
 ### B1 The read's close-set: the dispatching session's idle fallback, the join scoped to the child's idles, keyed close-set members
 
@@ -379,42 +403,55 @@ Scope, in files and symbols:
 - `devpro/profiler/read.py` —
   - the fallback close (C-2): where the records close nothing, the dispatching session's idle whose
     `background` count is empty ends the dispatch, as `the-agents-column.md:22-26` states it and
-    `the-opencode-capture.md:68-71` points at it. The close joins the dispatching session's idle
+    `the-opencode-capture.md:69-71` points at it. The close joins the dispatching session's idle
     record to the dispatch its acknowledgment opened, standing after that opening; a resume after it
     reopens, as `_reopened` reads a reopen today.
   - the join scoped to the child's idles (W-2): the `ended` close leaves the episode map the render
     reads — `_dispatched`'s name and `joined_session`'s `agent_type`, `model` and `duration_ms` read
     the child's idles alone, as `the-opencode-capture.md:67` states — while `_ended` reads the
     `ended` records as close-set members of its own.
-  - the keyed close-set (W-4): `_ended`'s membership and `hues`' rank map keyed on the harness with
-    the child id, as the collapse and the episode maps are keyed. `Dispatch.id` stays the bare child
-    id — the identifier the-agents-column states, the card's link carries and `dispatch_notes`
-    matches.
+  - the keyed close-set (W-4), contingent on decision (b) answered yes: `_ended`'s membership and
+    `hues`' rank map keyed on the harness with the child id, as the collapse and the episode maps
+    are keyed. `Dispatch.id` stays the bare child id — the identifier the-agents-column states, the
+    card's link carries and `dispatch_notes` matches.
 - Tests pinning the behavior: `tests/profiler/test_stores.py` (the fallback and the cross-harness
   case), `tests/profiler/test_tree.py` (the join's scope, whose dispatch-row tests are the join's
-  surface).
+  surface), `tests/dashboard/test_board_panel.py` (the board's end-to-end case, contingent with the
+  keyed close-set: one `serve`, one agents column, an opencode `a1` closed and a claude `a1` open —
+  the column draws the claude card alone).
 
 The tests that must fail before the fix, named by case:
 
 - `test_a_dispatch_whose_records_close_nothing_ends_at_the_dispatchers_empty_idle`
-  (`tests/profiler/test_stores.py`, the file's `clauses.TEST_PRECONDITION` style): an opencode
-  acknowledgment of `c1`, the child's store holding no close-set member — empty, or records and no
-  closer — and the parent's `experimental.idle` record whose `background` count is empty;
+  (`tests/profiler/test_stores.py`, the file's `clauses.TEST_PRECONDITION` style; the stores built
+  with the file's `_write_store` helper, `tests/conftest.py:50-74`): an opencode acknowledgment of
+  `c1`, the child's store holding no close-set member — empty, or records and no closer — and the
+  parent's `experimental.idle` record whose `background` count is empty;
   `running_dispatches(project) == []`. Fails today: no close-set member reads the parent's idle, and
   the card runs forever.
 - `test_the_join_reads_the_childs_idles_where_an_ended_close_stands`
   (`tests/profiler/test_tree.py`): the child's store holds a call, an idle stamping the agent type
-  and model, and the `ended` record — the dispatch row keeps the idle's agent type, model and
-  duration. Fails today: the join reads the `ended` record's nulls and falls back to the
+  and model (`_idle_store`, `tests/profiler/conftest.py:229-257`, which emits idle records only),
+  and the `ended` record appended the way `tests/profiler/test_stores.py:204-240` writes it, into
+  the child's store — no helper writes one today. The dispatch row keeps the idle's agent type,
+  model and duration. Fails today: the join reads the `ended` record's nulls and falls back to the
   acknowledgment's.
-- `test_an_ended_close_for_one_harness_ends_no_claude_dispatch_of_the_same_id`
-  (`tests/profiler/test_stores.py`): an opencode child `a1` carrying an `ended` record, a claude
-  dispatch `a1` with no stop of its own — the claude dispatch stays running. Fails today: the
-  bare-id ended set ends it.
+- Contingent on decision (b) answered yes — the keyed close-set's tests, which pin the fix and fail
+  on today's bare-id set:
+  - `test_an_ended_close_for_one_harness_ends_no_claude_dispatch_of_the_same_id`
+    (`tests/profiler/test_stores.py`): the opencode child `a1`'s store holds an empty-background
+    idle — the episode whose key the bare-id set flattens — and no stop closes the claude `a1`.
+    Fails today: `_ended` adds the flattened bare `a1` and ends the claude dispatch; an `ended`
+    record alone flattens nothing, `child_episodes` keying it `(harness, id)` and `_ended` adding
+    the episode's child id bare. After the fix the surviving card is the claude one, asserted by its
+    fields — `[(d.id, d.session) for d in running_dispatches(project)] == [("a1", "s-parent")]` —
+    the two cards sharing the id `a1`.
+  - the board case above: the same two stores through one `serve`, the agents column drawing the
+    claude card alone; `just test kanban` holds it.
 
 Facts, each with the quoted line or the command run and its answer:
 
-- `the-agents-column.md:22-26` and `the-opencode-capture.md:68-71` state the fallback close;
+- `the-agents-column.md:22-26` and `the-opencode-capture.md:69-71` state the fallback close;
   `_ended` (`devpro/profiler/read.py:249-272`) ends on the child's own episodes and claude's stops
   only, and no test pins the fallback.
 - `read.py:74-77` joins every `ended` record into `child_episodes`' map, which `joined_session`
@@ -423,51 +460,62 @@ Facts, each with the quoted line or the command run and its answer:
   duration runs to the status-read moment.
 - The flattening: `child_episodes` keys `(harness, id)` (`read.py:69-84`) and `_ended` adds the
   episode's child id bare (`read.py:261-271`), as `hues` keys bare (`read.py:154`); the claude
-  fixture dispatches `a1` (`tests/profiler/test_stores.py:35-50`) — the id an opencode child's
-  `ended` close now flattens onto.
+  fixture dispatches `a1` (`tests/profiler/test_stores.py:35-50`), and the flattening an `ended`
+  close rides is the episode's — the opencode `a1`'s empty-background idle is what flattens onto the
+  claude id, an `ended` record alone adding nothing bare.
 - SPEC's outcome the fallback serves: "one card per dispatch of an agent that is working now"
   (`PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md:4`).
 - The board is the derivation's one consumer: `devpro/kanban/server.py:43` imports it, `:262` calls
   it.
-- The plan's third owner decision (lines 295-304) left the internal keys bare when they were
-  read-only histories; the review's W-4 records the premise gone now that `ENDED` closes exist, and
-  this item is that decision's revisit.
+- Decision (b) — the internal hue and ended keys — left the keys bare when they were read-only
+  histories; the review's W-4 records the premise gone now that `ENDED` closes exist. B1's keyed
+  close-set waits on the owner's answer, asked this session: a yes holds the scope bullet, its test
+  and the board case in this package; a no drops them from it, B1 lands the fallback and the join's
+  scope with the keys as the decision left them, and the cross-harness collision stands as the
+  review records it.
 
 Rating: expert — the fallback's join, the join's scope and the keys are one derivation's semantics.
-Lifetime: shipped. One commit closes the package — the `read.py` change and the three tests together.
+Lifetime: shipped. One commit closes the package — the `read.py` change and its tests together,
+committing only its own paths; under decision (b) answered no, the keyed close-set, its test and the
+board case drop from the commit.
 
-### B2 The agents column states where the rank reads from
+### B2 The agents column states where the joined acknowledgments rank
 
 The review's W-3, as the coder seat found it: the rank is over dispatches and the design's sentence
-holds, but the leaf's ranking paragraph does not state where a collapsed dispatch's rank reads from —
-and the shift a second acknowledgment's collapse produces is the property the leaf states, "stable
-while the dispatch runs" (`the-agents-column.md:31-32`), left unstated. The fix is the leaf's
-sentence, not the code: `read.py:152-186` already ranks from the opening the collapse derives, and
-the coder seat's analysis names the code alternative — ranking from every acknowledgment record and
-deduplicating the map — as the one that reintroduces the acknowledgment the design retired.
+holds, but the leaf's ranking paragraph does not state where a collapsed dispatch's joined
+acknowledgments rank — and the shift a second acknowledgment's collapse produces is the property the
+leaf states, "stable while the dispatch runs" (`the-agents-column.md:31-32`), left unstated. The
+leaf's existing sentence already states where the opening ranks ("orders it by the opening record's
+`at` — the dispatch's first opening", `the-agents-column.md:29`); what it does not state is the
+joined follow-up acknowledgments' rank, and that is the one thing this package writes. No code
+change, and no gate: the code ranks from the collapsed opening by construction — `_opened` keeps the
+earliest acknowledgment where both `at`s read as moments and the first-read one otherwise
+(`read.py:177-186`), and `running_dispatches` ranks the collapsed history (`read.py:152-156`) — so
+the drafter's read of those lines stands in the facts below as the fact behind the sentence, not as
+a gate the package runs.
 
 Scope, in files:
 
 - `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md` — one sentence added to the
-  ranking paragraph (lines 28-37, which the design pair's applied text does not cover — the pair's
-  Becomes block ends at line 26): the rank is read from the dispatch's opening — the earliest
-  acknowledgment the collapse joins — and every acknowledgment the collapse joins ranks at that
-  opening.
-- No code change. The verification the package runs first: read `_opened`'s collapse and
-  `running_dispatches`' rank (`devpro/profiler/read.py:152-186`) against the sentence; where the
-  code ranks otherwise, the discrepancy is a new finding and this package stops before its edit.
+  ranking paragraph (lines 28-37, outside the delta pairs' applied text — the `the-agents-column`
+  pair's Becomes block ends at line 26): the acknowledgments the collapse joins rank at the opening —
+  the earliest acknowledgment where both `at`s read as moments, the first-read one otherwise — and a
+  joined acknowledgment opens no rank of its own.
 
 Facts:
 
-- The coder seat's probe (`.devpro-temp/review-coder.md`, finding 2): acknowledgments `c1@:00`,
-  `c2@:01`, `c1@:02` — the collapsed history ranks `c1` from `:00`, and the re-rank the uncollapsed
-  read produced is the case the sentence names.
-- `_earlier`'s tie rule keeps the first-read acknowledgment (`read.py:177-186`) — the sentence
-  states the collapse's rule as it stands, not a new one.
+- The coder seat's probe (`.devpro-temp/review-coder.md`, finding 2), restated on the running set it
+  used: with `c1@:00` and `c2@:01` running, a late second acknowledgment `c1@:02` appended — the
+  uncollapsed read gave it a rank slot of its own in the at-order; the collapsed read ranks it at the
+  opening, and the sentence states that, so no reader expects the uncollapsed behavior from the
+  board.
+- `_earlier` (`read.py:182-186`) keeps the first-read acknowledgment where an `at` does not read as a
+  moment — a tie, a null, a malformed `at` — which is why the sentence says "where both `at`s read as
+  moments" and not "the earliest" alone.
 
-Rating: mechanical. Lifetime: persistent. One commit closes the package — the sentence. Done-line:
-`just dev-check-links`, `just dev-check-design-deltas-applied` (the sentence sits outside the pairs'
-text; the run proves it drifted nothing).
+Rating: mechanical. Lifetime: persistent. One commit closes the package — the sentence, committing
+only its own path. Done-line: `just dev-check-links` (the sentence sits outside the delta pairs'
+text; the deltas-applied verb cannot see it, so it checks nothing here).
 
 ### B3 The record's smaller corrections
 
@@ -482,46 +530,58 @@ Scope, in files:
   the test stands. Verified: `command ls tests/test_devpro.py` answers nothing;
   `git grep -n test_a_filled_value_carrying_a_hole_reaches_the_body_literally tests` answers
   `tests/render/test_families.py:358`.
-- `devpro/profiler/read.py:62-68` — the episode contract's docstring claims the last-record rule's
+- `devpro/profiler/read.py:66-68` — the episode contract's docstring claims the last-record rule's
   safety as its own ("a closed child writes no second close"); it comes to name `_reopened` as what
   makes the rule safe, as `_ended`'s docstring reads it (N-2). No code change — the resume path is
   pinned (`tests/profiler/test_stores.py:243-296`).
-- `devpro/definitions/skills/development.py:151-153` — the deltas-applied sentence's first half
-  still says "each pair's `becomes` block" (M5), naming the Becomes half two ways in one sentence;
-  both halves come to name themselves the way the design form prints them (`**As it stands:**` /
-  `**Becomes:**`, `devpro/doccheck/planform.py:41-42`), one name each. Regeneration: `just agents`
-  after the edit, as P5 ran it — the installed skill files are gitignored, and the plan carries no
-  coinage the regeneration could move (P5's grep verified that).
-- The reflowed passages (N-4), judged worth a narrow pass: P1's substitution reflowed
-  `the-operational-context-stamp.md:42-44` from its paragraph's 95–100-character measure into 137
-  and 156, and left `packaging.md:31-32` at 147 and 168 beside a paragraph that wrapped near 100
-  before it (packaging's long lines partly pre-date P1 — line 32 measured 157 at `c7090990~1`).
-  Both passages re-wrap to their file's measure. The edit is whitespace-only, which the deltas verb
-  cannot see and need not: `_normalized` reads each run of whitespace as one space
-  (`devpro/doccheck/plancheck.py:192-194`), so the pairs stay `landed`. The source-line-width leaf's
-  decline does not reach this: it is a document's paragraph measure, not source width.
+- `devpro/definitions/skills/development.py:151` — the deltas-applied sentence's first line still
+  says "each pair's `becomes` block" (M5), naming the Becomes half two ways in one sentence; both
+  halves come named the way the design form prints them — the form's home is the skill's *Design*
+  section (`development.py:872-873`: "a pair's passage marked `**As it stands:**` and its
+  replacement `**Becomes:**`"), and `planform.py:41-42` is the verb's constants, the check's reading
+  of that form. Gate before the regeneration ships: the replacement sentence is durable model-facing
+  text and gets `devpro-prompt-engineer` review before `just agents` runs. Then the regeneration, as
+  P5 ran it — the installed skill files are gitignored, and the plan carries no coinage the
+  regeneration could move (P5's grep verified that).
+- `PROJECT_DOCS/ARCHITECTURE/packaging.md:32` — one clause added to the second-exception sentence
+  (N-6's packaging half): the test exempts the wiring's imports by reading them from the module
+  (`_hook_wiring_imports`), not by name. The sentence pre-dates P1 and sits outside the packaging
+  delta pair's passages, so the edit drifts nothing; the pair's own passage, ending "exempts by
+  name.", stands untouched.
+- The reflowed passages (N-4), judged worth a narrow pass, the figures from the tree. The stamp
+  leaf: P1's substitution reflowed `the-operational-context-stamp.md:42-44` from its paragraph's
+  90–100-character measure (lines 41-45, before and after P1 alike) into 137 and 156. Packaging: the
+  paragraph around `packaging.md:31-32` (lines 24-36) measures 87–99 today apart from the two long
+  lines P1's substitution left at 147 and 168; before P1 the same paragraph measured 87–100 apart
+  from line 32's 157 — a long line P1 did not create, and the re-wrap brings it under the measure
+  with the others. Both passages re-wrap to their file's paragraph measure, each line shorter than
+  the 147/168 and 137/156 it replaces. The edit is whitespace-only, which the deltas verb
+  cannot see and need not (`_normalized`, `devpro/doccheck/plancheck.py:192-194`), so the
+  pairs stay `landed`. The source-line-width leaf's decline does not reach this: it is a document's
+  paragraph measure, not source width.
   `why-there-is-no-verification-verb.md` drafts no reflow: its paragraph run-on pre-dates P1
   (verified against `c7090990~1`) and its lines sit in the file's existing measure.
-- `ACTIVE_PLAN.md:6` and `:169` — both cited "the design's `## Drafts`" (N-7), a heading the design
-  does not hold (its `##` headings are the ARCHITECTURE delta and the Code delta); the pointer
-  drops, and the sentence names this plan's P5 scope as where the two fixes stand stated. This is
-  the burndown's one edit of the plan itself, per the drafting brief.
 
 Done-when, the checks an executor runs once at the package's end:
 
 - `git grep -n test_a_filled_value_carrying_a_hole_reaches_the_body_literally PROJECT_DOCS` → the
   re-pointed line only.
-- The regenerated deltas-applied sentence read against `planform.py:41-42`: each half named one way.
-- The two re-wrapped passages' lines measure within their files' paragraph norms.
+- The regenerated deltas-applied sentence read against `development.py:872-873`: each half named the
+  way the form prints it.
+- The two re-wrapped passages' lines measure within their files' paragraph norms, and the packaging
+  sentence names the carve-out's mechanism.
 - `just dev-check-design-deltas-applied` still reads every pair `landed`.
 
 Rating: mechanical. Lifetime: shipped — the skill-source edit reaches the install. Done-line:
 `just test render` (the surface the regeneration's regression guard reads), `just lint` (the
-docstring edit's surface), `just dev-check-links`, `just dev-check-design-deltas-applied`.
+docstring edit's surface), `just dev-check-links`, `just dev-check-design-deltas-applied`. One
+commit closes the package, committing only its own paths.
 
 ### P4 Post-plan burndown
 
 The items B1–B3 are drafted above from `ACTIVE_PLAN_REVIEW.md`; the section's opening records what
-is held out for the owner's decisions and what verified out. Pending before the items dispatch: the
-prompt-engineer usability review over the drafted items together, and the revision it finds — then
-each item's row is set by its state.
+is held out for the owner's decisions, the routes that ride them, N-6's split and N-7's record. The
+prompt-engineer usability review over the drafted items ran
+(`.devpro-temp/burndown-review-findings.md`), and its revision is applied in this section — per the
+process, the revision is not re-reviewed. What remains before the items dispatch: nothing in this
+ticket; the items' own states move as their packages run.
