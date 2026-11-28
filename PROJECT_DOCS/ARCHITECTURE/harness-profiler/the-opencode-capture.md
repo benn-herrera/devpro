@@ -10,7 +10,7 @@ hook appends a lifecycle record the tree does not draw — writing them to its o
 `.devpro-temp/.profiler-opencode/<session-id>.jsonl` store, `harness` `"opencode"`, which
 `devpro profiler tree` and the dashboard's profiler view render beside the claude sessions', each
 record read from its own `.profiler-*` store. A call that dispatches a child — a `subagent` or
-`task` call, which from 2.3.0 returns at once — is recorded by the pair at its return, the launch
+`task` call, which from the capture's floor returns at once — is recorded by the pair at its return, the launch
 acknowledgment, and carried to its child's end by the child's own signals (Dispatched children).
 Beside the hooks' payloads the capture reads the two facts the stamp records — the plan's title and
 the directives state ([The operational-context stamp](the-operational-context-stamp.md)) — and the
@@ -20,8 +20,9 @@ no reader of the stores reads as one.
 ## Dispatched children
 
 A `subagent` or `task` call also records the child
-session it dispatched: the child's id is `result.sessionID` on 2.4.1, `output.sessionID` on 2.3.2 and
-`metadata.sessionID` on 2.3.0, read in that order each under the host's own string guard, and it
+session it dispatched: the child's id is the result's `sessionID`, its `output.sessionID`, or its
+`metadata.sessionID` — the field's home moving across the host's releases — read in that order,
+newest home first, each under the host's own string guard, and it
 fills the record's `child_agent_id` — where the index groups the child one level under its dispatcher,
 the tree on the session's page drawing the dispatch as a context — and the dispatch links to
 that child's page. The dispatch record is written at the call's return, the launch acknowledgment:
@@ -63,7 +64,8 @@ the record as the acknowledgment wrote it, never marked running.
 
 The stores stay flat — the child's id reaches no capture as a parent key, the hierarchy
 being what the parent's records state — and a dispatch that fails before creating a child, or whose
-result reports no child session, records none. A capture written before it read 2.4.1's shape carries
+result reports no child session, records none. A capture written before it read the result's
+top-level `sessionID` carries
 the child's id only in its stored result text, and the pages group none of those dispatches.
 
 ## What is not recorded, and what a failure does

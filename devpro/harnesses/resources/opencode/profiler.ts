@@ -1,6 +1,6 @@
 // !INSTALLED! from devpro/harnesses/resources/opencode/profiler.ts — do not edit here: request changes from the devpro project; local needs belong in your CONVENTIONS.md.
 //
-// opencode plugin module (floor 2.3.0, the observation at lines 11-12 below)
+// opencode plugin module (the capture's floor, the observation at lines 11-12 below)
 // The activity capture: every tool call of a session, with its duration, arguments, result and
 // outcome, and the session's idle marks, appended to the project's
 // `.devpro-temp/.profiler-opencode/<session-id>.jsonl` — the store `devpro profiler tree` renders
@@ -8,8 +8,9 @@
 // because the same render reads both, and the masking is its masking: this file is that record rebuilt
 // against opencode's hook surface, which reports different things than claude's hooks do.
 // The floor is behavioral: the child's session id, which the dispatch's tie to its child is read from,
-// is `result.sessionID` on 2.4.1, `result.output.sessionID` on 2.3.2 and `result.metadata.sessionID` on
-// 2.3.0, and the read covers all three. These reads are observed, shipped behavior: the host's
+// is the result's `sessionID`, its `output.sessionID`, or its `metadata.sessionID` — the field's home
+// moving across the host's releases — read in that order, newest home first, and the read covers all
+// three. These reads are observed, shipped behavior: the host's
 // published declarations are narrower than what its runtime reports, a gap in the opencode doc.
 //
 // `execute.before` carries no result, so it is where a call's start is taken; `execute.after` is where
@@ -154,8 +155,8 @@ function errorText(error: unknown): string {
 const REMARKS = new Set(["todowrite"])
 // The tools that start a subagent context, and the tool the devpro profiler records them as: the tree draws claude's
 // `Agent` call by default, so opencode's subagent dispatch must carry that name to be drawn at all.
-// Both of the host's spellings are here: `task` is the name opencode 2.3.0's floor still uses, and
-// `subagent` the one it is renamed to later in the 2.3 line.
+// Both of the host's spellings are here: `task` is the name the capture's floor still uses, and
+// `subagent` the one it is renamed to later.
 const SUBAGENT_TOOLS: Record<string, string> = { task: "Agent", subagent: "Agent" }
 const KIND_ARGS: Record<string, string[]> = {
   task: ["subagent_type", "agent"],
@@ -232,8 +233,9 @@ function resultOf(call: Finished): string | undefined {
   return clip(mask(firstLine(textOf)), RESULT_LIMIT) || undefined
 }
 
-// childSessionOf is the session a subagent call dispatched: the host's `result.sessionID` (2.4.1)
-// first, then `result.output.sessionID` (2.3.2), then `result.metadata.sessionID` (2.3.0), each read
+// childSessionOf is the session a subagent call dispatched: the result's `sessionID` first, then its
+// `output.sessionID`, then its `metadata.sessionID` — the field's home moving across the host's
+// releases, newest home first — each read
 // under the host's own string guard, so a non-string at one place falls through to the next. Each
 // opencode session owns its own trace file, so this id names the child's page and its row in the
 // index, never a context in the parent's file. A result carrying none of the three — a bare output
@@ -333,7 +335,7 @@ function callRecord(call: Finished, start: number, end: number, sessionStamp: St
     duration_ms: end - start,
     ok: call.status === "completed",
     // A subagent call starts its child's context, and the host names that child's session in the
-    // result's output, or in 2.3.0's metadata: the id goes in the slot the render groups children by.
+    // result's output, or in its `metadata`: the id goes in the slot the render groups children by.
     child_agent_id: subagent ? (childSessionOf(result) ?? null) : null,
     child_agent_type: subagent ? (childAgentTypeOf(raw, input, result) ?? DEFAULT_AGENT) : null,
     // A subagent call starts its child and returns at once — so from the floor it is a background run,
@@ -787,8 +789,8 @@ export default Plugin.define({
       })
     })
     // The model a request goes to, as the ref's `providerID/id`, and the agent it runs as: the last
-    // one a session reports before the calls that turn makes. The hook is not on any surface opencode
-    // 2.3.0's floor guarantees, so a host offering none fails this registration, and `silently` keeps
+    // one a session reports before the calls that turn makes. The hook is not on any surface the
+    // capture's floor guarantees, so a host offering none fails this registration, and `silently` keeps
     // it from raising out of `setup`: there the map stays empty and every record names no model.
     silently(() => {
       void ctx.session.hook("model.request", (request) => {

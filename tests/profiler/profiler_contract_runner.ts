@@ -5,8 +5,9 @@
 // Stdin: JSON {directory}: a directory the run writes its own root under, its store in that root's
 // `.devpro-temp/.profiler-opencode/` — a root per run, so a second run re-reads nothing the first wrote.
 // Stdout: JSON {records} — the records the shipped `profiler.ts` wrote through a stub plugin context:
-// a completed call, a failed one, a skill call, a subagent dispatch in each of opencode 2.3.0's,
-// 2.3.2's and 2.4.1's result shapes, one whose top-level id is not a string, and the session's idle —
+// a completed call, a failed one, a skill call, a subagent dispatch in each of the result shapes the
+// read covers — the id in the result's `metadata`, its `output`, or at its top level — one whose
+// top-level id is not a string, and the session's idle —
 // then a second session's completed call, made with no `model.request` fired for it — then a
 // dispatched child's own idle records, its request's agent and model stamped on each, a session whose
 // only request is the host's own title request, and one whose primary request names no agent — then a
@@ -91,7 +92,7 @@ await fire("execute.after", {
   result: { content: [{ type: "text", text: "loaded" }] },
 })
 
-// opencode 2.3.2's shape: the child's id is `output.sessionID`, and nowhere else.
+// the output shape: the child's id is `output.sessionID`, and nowhere else.
 await fire("execute.before", call("call_4", "subagent", dispatch("devpro-python-coder")))
 await fire("execute.after", {
   ...call("call_4", "subagent", dispatch("devpro-python-coder")),
@@ -99,7 +100,7 @@ await fire("execute.after", {
   result: { output: { sessionID: "ses_output", status: "running" } },
 })
 
-// opencode 2.3.0's shape: the id rides `metadata.sessionID`, a bare `output` string refusing the
+// the metadata shape: the id rides `metadata.sessionID`, a bare `output` string refusing the
 // output's read.
 await fire("execute.before", call("call_5", "subagent", dispatch("devpro-go-coder")))
 await fire("execute.after", {
@@ -108,7 +109,7 @@ await fire("execute.after", {
   result: { output: "ses_floor", metadata: { sessionID: "ses_floor" } },
 })
 
-// opencode 2.4.1's shape: the id at the result's top level, `output` a bare string carrying none.
+// the top-level shape: the id at the result's top level, `output` a bare string carrying none.
 await fire("execute.before", call("call_6", "subagent", dispatch("devpro-rust-coder")))
 await fire("execute.after", {
   ...call("call_6", "subagent", dispatch("devpro-rust-coder")),

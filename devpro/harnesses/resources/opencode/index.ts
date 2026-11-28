@@ -75,7 +75,7 @@ const skillName = "devpro-development"
 // activation as a `SessionMessage.Skill` whose body is a plain `text` field
 // (`@opencode/schema/dist/session-message.d.ts:540-554`, no `content` part), but the messages a
 // compaction's hook gets are already provider request messages, and no skill message survives into
-// them as that kind: observed at 2.4.2, the activation arrives as a `skill` tool call and its
+// them as that kind: the activation arrives as a `skill` tool call and its
 // `tool-result`, whose `<skill_content name="…">` header carries the skill's name
 // (`.devpro-temp/b2-probe/README.md`).
 function holdsInvocation(text: string): boolean {
@@ -188,7 +188,7 @@ export default Plugin.define({
         log(`cannot remind the session ${sessionID}`, err)
       }
     }
-    // A subagent call returns as soon as its child session starts — always, from 2.3.0 — so a
+    // A subagent call returns as soon as its child session starts — always, from the capture's floor — so a
     // completed one is the dispatch moment, and the call's session is the parent that holds the
     // work; a failed or denied call dispatched nothing.
     await ctx.tool.hook("execute.after", (call) => {

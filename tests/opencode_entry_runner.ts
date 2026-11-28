@@ -304,7 +304,7 @@ const firePrompt = async (event: Prompt) => {
 // assistant's parts and a tool result carrying the skill's `<skill_content name="…">` body — cut
 // here to the result, where the name stands. No message arrives as the stored `SessionMessage.Skill`
 // kind: the host has translated the context into provider request messages
-// (`@opencode/schema/dist/session-message.d.ts:540-554` gives the stored shape; observed at 2.4.2,
+// (`@opencode/schema/dist/session-message.d.ts:540-554` gives the stored shape; the probe's
 // `.devpro-temp/b2-probe/README.md`).
 const skillActivation = (name: string) =>
   message({

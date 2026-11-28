@@ -240,7 +240,7 @@ at the next opencode start. The plugin entry is written for opencode and is the
 same file for both plugins; ARCHITECTURE.md, Install, Opencode entry holds how it works. It
 requires an opencode that returns the `subagent` call at dispatch and declares the
 `SessionHooks` events it registers on — the `prompt` and `compaction` hooks for the reload and
-`experimental.idle` for the reminder — 2.3.0 or later, observed at 2.4.1. A resource
+`experimental.idle` for the reminder — the capture's floor or later. A resource
 may be conditional
 on the probe: claude's guardrail is
 delivered only when one run of the script on the installing machine succeeds within a few seconds,

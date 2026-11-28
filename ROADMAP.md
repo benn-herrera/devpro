@@ -155,8 +155,8 @@ there; the run fails or falls back to opencode's free models. Whether the compos
 ### The opencode capture's host-shape reads are verified by live dispatch alone
 
 `devpro/harnesses/resources/opencode/profiler.ts` reads a dispatch's child session from three places
-in the result — `result.metadata.sessionID` on 2.3.0, `result.output.sessionID` on 2.3.2 and the
-result's top-level `sessionID` on 2.4.1 — and the code's own comment calls these reads observed,
+in the result — its `metadata.sessionID`, its `output.sessionID`, and its top-level `sessionID`,
+newest home first — and the code's own comment calls these reads observed,
 shipped behavior: the host's published declarations are narrower than what its runtime reports.
 Since the capture's stand-in runner was retired (`f1c226a`), that observation has been the reads'
 only evidence, and nothing holds it. `tests/profiler_contract_runner.ts` drives the record
