@@ -18,3 +18,11 @@ A predicate two of them carry is held the same way, though not as one text: the 
 `state-table-reminder.sh` and `index.ts` both read — the plan file or the diced tree, nothing else —
 has no second form to drift to, and the tests that drive each resource's gate fail where a standing
 plan opens one and not the other.
+
+A record-name constant one side writes and the other matches is one text the same way, though it is a
+token, not a behavior: the opencode plugin's `profiler.ts` writes the resume record with its
+`const RESUME = "resume"` literal, and `devpro/profiler/read.py` matches that name as it matches the
+idle's, through `RESUME`. The two spellings are one string, held by
+`tests/profiler/test_stamp.py`'s `test_the_resume_event_name_is_one_text_both_sides_carry`, a test that
+reads each side's source and fails where they differ — a rename on one side alone breaks it, and
+without the match a resumed store reads the dispatch ended.

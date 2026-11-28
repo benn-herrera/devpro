@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from devpro.components import NAME
@@ -10,11 +11,12 @@ from devpro.install.install import stamped
 from devpro.install.install_base import GENERATED_MARK, HARNESS_OWNERSHIP_MARKERS, INSTALLED_MARK
 from devpro.profiler.capture import mask, stored_stamp
 from devpro.profiler.directives import read_stamp
+from devpro.profiler.read import RESUME
 from devpro.profiler.values import earliest_stamp
 from devpro.render import generated_text, harness_file_text
 
 from ..install.conftest import _CLAUDE_RENDER
-from .conftest import _HERE, _MASK_SAMPLES, _digest_runner, _plan, _run_ts
+from .conftest import _HERE, _MASK_SAMPLES, _PACKAGE_ROOT, _digest_runner, _plan, _run_ts
 
 
 def test_the_two_masks_redact_alike(tmp_path: Path) -> None:
@@ -26,6 +28,23 @@ def test_the_two_masks_redact_alike(tmp_path: Path) -> None:
     ported = [json.loads(line) for line in run.stdout.splitlines()]
 
     assert ported == [mask(sample) for sample in samples]
+
+
+def test_the_resume_event_name_is_one_text_both_sides_carry() -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the resume event name is a `const RESUME = "resume"`
+    literal in the opencode plugin's `profiler.ts`, matched on the read side as `RESUME` in
+    `devpro/profiler/read.py`, and no machine held the two together — the runner's event-set pin and
+    the read-side records pin each side's value on its own, so a rename on either side passed every
+    test while a resumed store read the dispatch ended.
+
+    The one text: `RESUME` and the resource's `const RESUME = "…"` literal, each read from its own
+    source and held to agree, so a rename on one side alone breaks it."""
+    resource = (_PACKAGE_ROOT / "devpro" / "harnesses" / "resources" / "opencode" / "profiler.ts").read_text(
+        encoding="utf-8"
+    )
+    literal = re.search(r'const RESUME = "([^"]*)"', resource)
+    assert literal is not None, "profiler.ts carries no `const RESUME` literal"
+    assert RESUME == literal.group(1)
 
 
 def test_the_two_captures_digest_one_project_state_alike(tmp_path: Path) -> None:
