@@ -1,0 +1,189 @@
+# The zombie resolver's home is the host: the plugin resolves, the board reads
+
+The board's agents column must show the dispatches an agent is working now and no ghost beside
+them. The record has two scanners, independent by lifecycle and sharing the records as the medium
+between them: the board's is `read.py`, the pure reader serving history and current state from the
+durable stores with no host running at all, both harnesses' stores, its close-set reading the
+discovery event; the host's is the plugin's resolver, running while opencode runs, dashboard or no.
+The zombie resolution becomes the host-side plugin's mechanism — the process the capture
+already runs in: it reads the host's active map in-process as the capture's reconciliation does,
+takes its candidates from a scan of the opencode stores it owns — acknowledgments without closes,
+the started-store guard read from records, scoped to its own store root — and writes the discovery
+close into a zombie child's store on a cadence inside the host; the board server reads the stores
+and writes nothing. The scan is stateless across restarts: a zombie stays discoverable until the
+day a close reaches it, so resolution heals after the fact. The stores hold both harnesses' records
+and the host's active map is opencode's alone, so a comparison of the two names every running claude
+dispatch a zombie — the resolver's scope is the stores the plugin writes. Two derivations of one
+running set can drift; that is the architecture's acknowledged shape, guarded by the suites pinning
+each side. For the owner reading the
+board as the record of what is running, and for every agent whose card must end when its work ends.
+
+The preceding is a summary of the detailed design below. Summaries are unavoidably lossy. The summary text is not to be consistency checked. The design is authoritative.
+
+## ARCHITECTURE delta
+
+### [the-opencode-capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md)
+
+**As it stands:**
+
+```
+A child whose end signal never comes — killed — is not left without a close while the capture can
+still ask the host. At the idle event — the host's `experimental.idle` payload, whose `background`
+array lists the background work the session holds outstanding and which the capture stamps as the
+idle record's count — the capture consults the host's session status for every child that array
+names and no `ended` record yet closes, and where the status for a child is the `idle` one, the
+`SessionStatus` whose `type` is `idle` — the session's loop finished — it writes an `ended` record
+into the store that id names: an event whose name is `ended` and no tool, its `session` the child's
+id and its `harness` the store's, as the idle record's are, its `at` the moment the host's status was
+read — the render's duration join reads the child's idles alone. It drops the child from the array
+it counts, the stamped count the array minus the children the host has ended. A child the capture
+never writes again, whose store holds records and no close-set member — no `ended` record yet
+closing it — does not run on the board forever: the zombie resolver, the stores' second writer
+class beside the capture, discovers it. Driven by the server process's schedule — an event or a
+polling cadence; a missed event is caught on the next tick, and the cadence is the bound on how
+long a ghost survives on the board — the resolver queries the pure reader for the running set as
+the stores view it, the reader queried and never writing, and reads the host's active map from the
+server process, the `session.active()` surface the capture's plugin reads. The disjoint — running
+in the stores, absent from the map — is the zombie set, and where it is non-empty the resolver
+writes a discovery event into each zombie child's store: a record whose `event` is `discovered`,
+an event and no tool, its `session` the child's id and its `harness` the store's, its `at` the
+comparison's own moment — an exclusive outer bound on the true termination time, which is not and
+cannot be known; it records a discovery, not a termination, and is never conflated with real
+events. The started-store guard holds in the resolver as in the capture: a child acknowledged but
+not yet started stands in the running set and is no zombie, for only children whose stores hold
+records are resolvable
+([the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
+```
+
+**Becomes:**
+
+```
+A child whose end signal never comes — killed — is not left without a close while the capture can
+still ask the host. At the idle event — the host's `experimental.idle` payload, whose `background`
+array lists the background work the session holds outstanding and which the capture stamps as the
+idle record's count — the capture consults the host's session status for every child that array
+names and no `ended` record yet closes, and where the status for a child is the `idle` one, the
+`SessionStatus` whose `type` is `idle` — the session's loop finished — it writes an `ended` record
+into the store that id names: an event whose name is `ended` and no tool, its `session` the child's
+id and its `harness` the store's, as the idle record's are, its `at` the moment the host's status was
+read — the render's duration join reads the child's idles alone. It drops the child from the array
+it counts, the stamped count the array minus the children the host has ended. A child the capture
+never writes again, whose store holds records and no close-set member — no `ended` record yet
+closing it — does not run on the board forever: the zombie resolver — the plugin's second writing
+mechanism beside the idle reconciliation, the plugin the stores' only writer — discovers it.
+Driven by its own cadence inside the host — a timer in the plugin; a missed tick is caught on the
+next, and the cadence is the bound on how long a ghost survives on the board — the resolver reads
+the host's active map as the reconciliation reads it, in-process on the plugin's own Context, and
+takes its candidates from a scan of the opencode stores it owns — the children acknowledged without a close,
+the started-store guard read from records, the scan scoped to its own store root and riding the
+digest trick the board server's poll already uses, only changed stores rescanned. The scan is
+stateless across restarts: a zombie stays discoverable until the day a close reaches it, so
+resolution heals after the fact. The
+candidates the map omits are the zombie set, and where it is non-empty the resolver writes a
+discovery event into each zombie child's store: a record whose `event` is `discovered`, an event
+and no tool, its `session` the child's id and its `harness` the store's, its `at` the comparison's
+own moment — an exclusive outer bound on the true termination time, which is not and cannot be
+known; it records a discovery, not a termination, and is never conflated with real events. The
+started-store guard holds in the resolver as in the capture: a child acknowledged but not yet
+started stands in the candidate set and is no zombie, for only children whose stores hold records
+are resolvable
+([the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
+```
+
+### [the-agents-column](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md)
+
+**As it stands:**
+
+```
+A **dispatch** is identified by the id the capture records for the dispatched child: the child
+session's id under opencode, the child agent's id — `child_agent_id` — under claude. Under opencode
+the dispatch record — the
+acknowledgment `execute.after` observed ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)) — opens it. Under claude the `Agent` tool-call record whose `child_agent_id` names the
+child opens it. Under opencode a resume record — a follow-up's opening of the child's next run,
+written to the store the child's id names — reopens the dispatch it names, and the run it opens ends
+as the first run did. Its closes: the child's idle record with an empty `background` — the latest
+one the child's store holds, converging to the true end as episodes close — or that idle standing as
+the store's last record, the child that idled with work listed and never woke
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture));
+the capture's `ended` record for the child
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture));
+under claude the `SubagentStop` event record, its `agent_id` the child's id
+the opening call named — the key the session page's stop join reads: each stop ends the dispatch it
+names, and two dispatches of one session close at their own stops. Where the records close nothing —
+a store written under no reconciliation, or one no further record reaches — the dispatch ends at
+the discovery event the zombie resolver writes
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)):
+the close-set reads the synthetic type as a close member and the running set shrinks, so the
+disjoint the resolver compares against empties — without the close the resolver would re-discover
+the same zombie every cycle. The joins read no event data from it: duration, stamp and model read
+the child's idles alone — the discovery event is a close, never an idle, never a termination time,
+its `at` an outer bound on the end and not the end itself. Where two closes stand — the capture's
+`ended` record and a discovery event — the close-set reads the earliest: the reconciliation's
+window is one resolver cycle, the discovery its backstop. The board re-derives the running set on
+every poll the panel runs and caches no derivation
+([the board panel](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md#the-board-panel)),
+so a discovered ghost's card is gone within one resolver cycle of the discovery event's write. A
+dispatch with no close is running.
+```
+
+**Becomes:**
+
+```
+A **dispatch** is identified by the id the capture records for the dispatched child: the child
+session's id under opencode, the child agent's id — `child_agent_id` — under claude. Under opencode
+the dispatch record — the
+acknowledgment `execute.after` observed ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)) — opens it. Under claude the `Agent` tool-call record whose `child_agent_id` names the
+child opens it. Under opencode a resume record — a follow-up's opening of the child's next run,
+written to the store the child's id names — reopens the dispatch it names, and the run it opens ends
+as the first run did. Its closes: the child's idle record with an empty `background` — the latest
+one the child's store holds, converging to the true end as episodes close — or that idle standing as
+the store's last record, the child that idled with work listed and never woke
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture));
+the capture's `ended` record for the child
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture));
+under claude the `SubagentStop` event record, its `agent_id` the child's id
+the opening call named — the key the session page's stop join reads: each stop ends the dispatch it
+names, and two dispatches of one session close at their own stops. Where the records close nothing —
+a store written under no reconciliation, or one no further record reaches — the dispatch ends at
+the discovery event the zombie resolver writes
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)):
+the close-set reads the synthetic type as a close member and the running set shrinks, so a
+discovered child stands in no candidate set again — without the close the resolver would
+re-discover the same zombie every cycle. The joins read no event data from it: duration, stamp and model read
+the child's idles alone — the discovery event is a close, never an idle, never a termination time,
+its `at` an outer bound on the end and not the end itself. Where two closes stand — the capture's
+`ended` record and a discovery event — the close-set reads the earliest: the reconciliation's
+window is one resolver cycle, the discovery its backstop. The board re-derives the running set on
+every poll the panel runs and caches no derivation
+([the board panel](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md#the-board-panel)),
+so a discovered ghost's card is gone within one resolver cycle of the host-side resolution. A
+dispatch with no close is running.
+```
+
+## Code delta
+
+### [the-opencode-capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md)
+
+The resolver is the plugin's: a timer in `setup` drives it, the cadence a constant of the file's,
+and the contract runner calls it directly with a stand-in active map — the timer's callback the
+resolver itself, so the direct call is the tick observed. Its candidates come from a scan of the
+stores under its own store root, `.profiler-opencode/`: acknowledgments without closes, the
+started-store guard read from records (`open()`, `profiler.ts:949-954`), stateless across restarts,
+the scan's cost bounded by the digest trick the board server's `_snapshot` (`server.py:66`) already
+uses — mtime digests, only changed stores rescanned; the `dispatched` state the idle reconciliation
+computes (`profiler.ts:878-880`) is that reconciliation's input, not the resolver's. Its active-map
+read is `sessionsEnded`'s (`profiler.ts:247-270`), reused. The record it writes is the leaf's, `v`
+at the file's `SCHEMA_VERSION` (`profiler.ts:68`). The board server reverts to a pure reader: the
+`resolver` import (`server.py:44`), the `_resolve_or_report()` call in `_poll` (`:228`) and the
+method (`:236-248`) with its write-triggered re-read leave `server.py`;
+`devpro/profiler/resolver.py` dies whole, `resolve`, `host_active` and `HOST_URL` with it. The two
+derivations of one running set can drift; that is the acknowledged shape, guarded by the suites
+pinning each side — `tests/profiler/test_stores.py` and the contract runner for the plugin's
+scanner, `tests/profiler/test_tree.py` and `tests/dashboard/test_board_panel.py` for the reader.
+
+### [the-agents-column](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md)
+
+The reader's side takes no code change: `DISCOVERED`'s close-set membership (`read.py:163`),
+`child_episodes`' exclusion of it (`read.py:56-84`) and the earliest-close rule stand as landed,
+and the comment naming `resolver.py` (`read.py:52`) re-points to the plugin's mechanism — the close
+reads the record whoever writes it.
