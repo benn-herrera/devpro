@@ -362,6 +362,10 @@ approved can run as approved.
   the brief adds to what the agent carries instead of contradicting or repeating it.
 - A brief adds the task's facts to the agent's definition; it never widens or replaces the question
   the definition gives the agent. *Purpose:* the agent keeps the discipline it was built for.
+- Every brief carries the reminder: the plan's Status table belongs to the dispatching session
+  exclusively — the agent never sets, moves or corrects a row, whatever its dispatch does to the
+  tree. *Purpose:* the board's every cell is written from one seat, so a mid-run read of it is the
+  coordinator's claim and no agent's.
 - A brief removing a concern the user ruled out says to delete every site that handles it and
   offers no category of site to keep; a site survives only where the agent shows it is not about
   that concern. A brief never poses as a problem to design what a standard answer settles.
