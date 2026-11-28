@@ -58,6 +58,11 @@ Agent: `devpro:python-coder`.
 Implements [`devpro/definitions/skills/development.py`](ARCHITECT_REFACTOR_DESIGN.md#devprodefinitionsskillsdevelopmentpy)
 and [`devpro/definitions/agents/prompt_engineer.py`](ARCHITECT_REFACTOR_DESIGN.md#devprodefinitionsagentsprompt_engineerpy).
 
+**Precondition.** The facts below were taken at `a32a6f2f`, and `development.py` has changed
+since: `git diff --stat a32a6f2f -- devpro/definitions/skills/development.py` prints a line. Before
+dispatch, the dispatching session re-runs each fact's command against the tree, and restates in
+this plan every answer that differs.
+
 **Scope.**
 
 - `devpro/definitions/skills/development.py`: the skill body's *Plans* and *Dispatchability*
