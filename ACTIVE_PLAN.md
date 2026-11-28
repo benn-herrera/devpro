@@ -16,7 +16,7 @@ persisted discovery, the resolver's, and B1's fallback close is superseded by it
 | P5 | landed: `4ba60bcb` | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links` |
 | P3 | landed: synthesis in `ACTIVE_PLAN_REVIEW.md` from three seats' reviews | expert | persistent | `just dev-check-links` |
 | P4 | landed: B1–B3 drafted from the review, the usability round applied | expert | persistent | `just dev-check-plan` |
-| B1 | in progress: dispatch running on its own model; W-4's contingent part dropped per the standing decision (b) | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-links` |
+| B1 | landed: `6144fbeb` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-links` |
 | B2 | landed: `bc998d17` | mechanical | persistent | `just dev-check-links` |
 | B3 | landed: `da008e09` | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links`, `just dev-check-design-deltas-applied` |
 | B4 | landed: `11129f7e` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
