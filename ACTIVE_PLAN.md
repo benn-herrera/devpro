@@ -17,7 +17,7 @@ From the accepted design [`ACTIVE_DESIGN.md`](ACTIVE_DESIGN.md) (undiced). Owner
 | Package | State | Rating | Lifetime | Note |
 |---|---|---|---|---|
 | P1 | landed: e5854f78 (the dead executor's tree verified then completed: three defects fixed — the structural probe's banned tuple, two monkeypatch targets reading the name binding, isort sections; the subsystem-map imports-layer correction diff-confirmed; pairs 7/7 landed). The board commit 456a028a accidentally carried the staged 100% renames — shared-index hazard, recorded here. Its vacuous-test finding is roadmap-ticketed | mechanical | shipped | usability review and architect revision applied |
-| P2 | dispatchable | expert | shipped | usability review and architect revision applied; waits on P1 — run order (the retake reads P1's rendered drift) |
+| P2 | in progress: dispatch ses_ddd768b7dffeHMFqkmHdN4pR1H on its own model | expert | shipped | usability review and architect revision applied |
 | P3 | dispatchable | expert | persistent | usability review and architect revision applied; waits on P1 — run order (both edit `tests/install/test_checkout.py`) |
 | P4 | landed: 9b7e88fd (the ticket as scoped, both stale references named, one outcome — re-point; done-line clean: roadmap 17 tickets 0 problems, links 475/0, docs 151/0) | mechanical | persistent | usability review and architect revision applied |
 | P5 | dispatchable | expert | persistent | usability review and architect revision applied; waits on P1–P3 landing — run order |
