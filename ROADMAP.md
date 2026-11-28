@@ -189,6 +189,17 @@ harnesses' text go unchecked. The sentence check the previous ticket adds raises
 overlay text and other harnesses escape at sentence granularity, where a shared sentence is small
 enough to hide inside a paragraph that differs.
 
+### The repo-root include-line test names a defect the install no longer has
+
+`tests/install/test_runner_file.py:178-188` patches `devpro.install.install_base.REPO_ROOT` and
+runs a project install asserting the include line is written — but its docstring's defect ("include
+lines were skipped where the project is `REPO_ROOT`") is unreachable: nothing in the install path
+consults `REPO_ROOT` for include-line decisions, so the test passes vacuously, and since the move
+to `devpro/install/` the patch target is inert besides. The assertion itself (include lines land
+on a normal install) duplicates a sibling case. Retire the test, or re-point it at whatever still
+distinguishes a repo-root target, or re-docstring it to the case it actually pins — the tree
+decides which.
+
 ### test-changed reads every uncommitted path, so co-dispatched packages run each other's surfaces
 
 `just test-changed` selects the surfaces to run from *all* uncommitted paths in the tree, so when
