@@ -149,8 +149,8 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   them where the destination is in another directory. The project's link check, where it has one,
   confirms them. The design's delta application is verified by the dicing verb
   `check-design --deltas-applied`, which confirms each pair's `becomes` block occurs in
-  its target with each run of whitespace read as one space, and the from-text is gone where the
-  becomes-text does not contain it; the application is done when that run reports every pair landed.
+  its target with each run of whitespace read as one space, and the as-it-stands text is gone where the
+  becomes text does not contain it; the application is done when that run reports every pair landed.
   An entry that states a whole leaf or a removal has no pair for it to confirm.
   *Purpose:* the text the user accepted reaches the contract documents as accepted, its links still
   resolving.
@@ -821,7 +821,7 @@ release it serves, and no release is promised for work not yet taken up.
 - Each feature considered and not chosen goes into `ROADMAP.md`, and design already done for it into
   the {PARKED_DESIGNS_TERM} with no release named. *Purpose:* scoping a feature out loses nothing, so
   nothing is kept in to save it.
-- Every package in the release's plans is shipped (SKILL.md, *Plans*): persistent work is re-rated
+- Every package in the release's plans is shipped (SKILL.md, *Plans*): persistent work's lifetime is set to shipped
   when its plan is taken into the release. *Purpose:* the process a shipped package owes is paid
   before hardening, not during it.
 
