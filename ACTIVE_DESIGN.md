@@ -1,9 +1,11 @@
 # The record reads true: the documents' citations and the board's running set
 
 Every test-file citation in the project documents reaches the test that holds the case today — the
-ARCHITECTURE leaves here, the CONVENTIONS leaves riding the plan — and the board's agents column
-draws one card per running dispatch and stops drawing runs that are over, so the record an owner or
-an agent reads, documents or board, states what is verified and what is running as it is.
+ARCHITECTURE leaves here, the CONVENTIONS leaves riding the plan. The board's agents column draws
+one card per dispatch and stops drawing runs that are over: the capture writes the close the host's
+own session status states, the reader reads the closes that stand, and a run whose records can close
+nothing ends at the dispatching session's empty-background idle. For the owner and every agent
+reading the documents or the board as the record of what is verified and what is running.
 
 The preceding is a summary of the detailed design below. Summaries are unavoidably lossy. The summary text is not to be consistency checked. The design is authoritative.
 
@@ -101,24 +103,75 @@ and the tests pinning the schema and the record fields — `tests/profiler/test_
 them — move with them, the pinned expectation moving with its requirement.
 ```
 
-### [the-agents-column](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md)
+### [the-opencode-capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md)
 
 **As it stands:**
 
 ```
-A dispatch whose closing record is absent is running; one with both is done, until under opencode a
-resume record opens its next run.
+A child whose end signal never comes — killed, or still running — leaves
+the record as the acknowledgment wrote it, never marked running.
 ```
 
 **Becomes:**
 
 ```
-A dispatch ends at the earliest close after its latest opening's `at` — the acknowledgment's or the
-resume's. One whose closing record stands is done at it, until under opencode a resume record opens
-its next run. A dispatch whose closing record is absent is running until, under opencode, the
-dispatching session's own records hold — after that opening — an idle whose `background` count is
-empty: the capture listed no outstanding background work of the session's there, so the run is over
-however it ended.
+A child whose end signal never comes — killed — is not left without a close while the capture can
+still ask the host. At the idle event — the host's `experimental.idle` payload, whose `background`
+array lists the background work the session holds outstanding and which the capture stamps as the
+idle record's count — the capture consults the host's session status for every child that array
+names and no `ended` record yet closes, and where the status for a child is the `idle` one, the
+`SessionStatus` whose `type` is `idle` — the session's loop finished — it writes an `ended` record
+into the store that id names: an event whose name is `ended` and no tool, its `session` the child's
+id and its `harness` the store's, as the idle record's are, its `at` the moment the host's status was
+read — the render's duration join reads the child's idles alone. It drops the child from the array
+it counts, the stamped count the array minus the children the host has ended. A child whose store
+holds no close-set member and gains no `ended` record — a session the capture never writes again —
+reads as running, and the dispatching session's idle is what ends it
+([the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
+```
+
+### [the-agents-column](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md)
+
+**As it stands:**
+
+```
+A **dispatch** is identified by the id the capture records for the dispatched child: the child
+session's id under opencode, the child agent's id — `child_agent_id` — under claude. Under opencode
+the dispatch record — the
+acknowledgment `execute.after` observed ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)) — opens it, and the child's idle record with an empty
+`background` closes it — as does, for the child that idled with work listed and never woke, its
+store's last record being that idle. Under opencode a resume record — a follow-up's opening of the
+child's next run, written to the store the child's id names — reopens the dispatch it names, and the
+run it opens ends at the child's next empty-background idle as the first run did. Under claude the `Agent` tool-call record whose `child_agent_id` names the
+child opens it, and the `SubagentStop` event record closes it, its own `agent_id` the child's id
+the opening call named — the key the session page's stop join reads: each stop ends the dispatch it
+names, and two dispatches of one session close at their own stops. A dispatch whose closing record
+is absent is running; one with both is done, until under opencode a resume record opens its next
+run.
+```
+
+**Becomes:**
+
+```
+A **dispatch** is identified by the id the capture records for the dispatched child: the child
+session's id under opencode, the child agent's id — `child_agent_id` — under claude. Under opencode
+the dispatch record — the
+acknowledgment `execute.after` observed ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)) — opens it. Under claude the `Agent` tool-call record whose `child_agent_id` names the
+child opens it. Under opencode a resume record — a follow-up's opening of the child's next run,
+written to the store the child's id names — reopens the dispatch it names, and the run it opens ends
+as the first run did. Its closes: the child's idle record with an empty `background` — the latest
+one the child's store holds, converging to the true end as episodes close — or that idle standing as
+the store's last record, the child that idled with work listed and never woke
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture));
+the capture's `ended` record for the child
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture));
+under claude the `SubagentStop` event record, its `agent_id` the child's id
+the opening call named — the key the session page's stop join reads: each stop ends the dispatch it
+names, and two dispatches of one session close at their own stops. Where the records close nothing —
+a store written under no reconciliation, or one no further record reaches — the dispatching
+session's idle whose `background` count is empty ends the dispatch: the capture listed no
+outstanding background work of the session's there, so the run is over however it ended. A dispatch
+with no close is running.
 ```
 
 ## Code delta
