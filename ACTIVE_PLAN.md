@@ -19,7 +19,7 @@ From the accepted design [`ACTIVE_DESIGN.md`](ACTIVE_DESIGN.md) (undiced). Owner
 | P1 | in progress: dispatch ses_dde808908ffeS2duwOJnrSjgvp on the step-down model | mechanical | shipped | usability review and architect revision applied |
 | P2 | dispatchable | expert | shipped | usability review and architect revision applied; waits on P1 — run order (the retake reads P1's rendered drift) |
 | P3 | dispatchable | expert | persistent | usability review and architect revision applied; waits on P1 — run order (both edit `tests/install/test_checkout.py`) |
-| P4 | in progress: dispatch ses_dde808907ffe8mgJvaPt1By7ba on the step-down model | mechanical | persistent | usability review and architect revision applied |
+| P4 | landed: 9b7e88fd (the ticket as scoped, both stale references named, one outcome — re-point; done-line clean: roadmap 17 tickets 0 problems, links 475/0, docs 151/0) | mechanical | persistent | usability review and architect revision applied |
 | P5 | dispatchable | expert | persistent | usability review and architect revision applied; waits on P1–P3 landing — run order |
 | B1 | drafted | expert | persistent | drafting ticket; drafted from the review document once P5 lands |
 
