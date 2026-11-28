@@ -29,14 +29,10 @@ profiler view reads
 
 ```
 A **running dispatch** is one the activity capture has recorded the start of and not the completion
-of, start and completion being a run's: a dispatch runs while its latest recorded run has started
-and not completed, and a follow-up that resumes a dispatched child records the child's next run's
-start — the reopen of the dispatch, not a second dispatch. Whether a dispatch runs is the capture's
-events' answer, read from the same records the profiler view reads
+of. A follow-up that resumes a dispatched child records the child's next run's start — the resume
+record — and the dispatch is reopened, not a second dispatch. Whether a dispatch runs is the
+capture's events' answer, read from the same records the profiler view reads
 ```
-
-The color rule stands as written: a dispatch's rank is its place in the order the capture opened
-the dispatches, and a reopen opens a run of the dispatch, not a new dispatch.
 
 ## ARCHITECTURE delta
 
@@ -58,7 +54,8 @@ its `at` is the dispatch moment, and its `duration_ms` the window the acknowledg
 observed — the cost of firing the dispatch. A follow-up to a dispatched child — the parent's next
 `subagent` or `task` call resuming it — is recorded at its return as the same dispatch's reopen,
 not a second dispatch: where the child's id already names records in the stores, the capture
-writes an opening record of the child's next run into the store that id names, and no second
+writes a resume record — the opening record of the child's next run, an event and no tool, its
+`session` the child's id, as the idle record is — into the store that id names, and no second
 dispatch record stands beside the first.
 ```
 
@@ -75,9 +72,8 @@ child whatever it listed, and no record follows to wake it.
 ```
 One exception, the killed child's: a session whose last
 record is an idle has ended, the background it listed never woke — the idle that stands last ends the
-child whatever it listed, and no record follows to wake it; the follow-up that resumes the child
-writes the one record that does, its opening record in the child's store opening the child's next
-run, which ends at the next idle as any run does.
+child whatever it listed, and no record follows to wake it; a resume record is the one record that
+does.
 ```
 
 ### [The agents column](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)
@@ -100,7 +96,8 @@ the dispatch record — the
 acknowledgment `execute.after` observed ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)) — opens it, and the child's idle record with an empty
 `background` closes it — as does, for the child that idled with work listed and never woke, its
 store's last record being that idle. A resume record — a follow-up's opening of the child's next
-run, written to the store the child's id names — reopens the dispatch it names.
+run, written to the store the child's id names — reopens the dispatch it names, and the run it
+opens ends at the child's next empty-background idle as the first run did.
 ```
 
 **As it stands:**
@@ -215,13 +212,15 @@ its stores and the install migration devpro/install/install.py calls
 ```
 Each package is a row of `SHIPPED_PACKAGES`
 (`devpro/install.py`), a `ShippedPackage` of source, destination, owner (or none) and `snippets` (a
+`runner_file.SnippetSet`, or none):
 ```
 
 **Becomes:**
 
 ```
 Each package is a row of `SHIPPED_PACKAGES`
-(`devpro/install/install.py`), a `ShippedPackage` of source, destination, owner (or none) and `snippets` (a
+(`devpro/install/install.py`), a `ShippedPackage` of source, destination, owner (or none) and
+`snippets` (a `runner_file.SnippetSet`, or none):
 ```
 
 ## Code delta
@@ -231,30 +230,43 @@ Each package is a row of `SHIPPED_PACKAGES`
 Two code changes, and the leaf stays true through both.
 
 The wheel's file-parity pytest is retired: `tests/install/test_checkout.py`'s
-`test_the_wheel_checks_tree_side_and_a_checkout_install_agree_on_a_stray_under_the_package`, with
-its `_tree_side` and `_ignored` helpers, is deleted — `_plant_file` stays, its remaining uses
-planting into fixture roots. The Package-data bullet's equality stays held, by `check-wheel.sh`
-alone: its wheel-versus-tree comparison runs against the real built wheel on every wheel build,
-and its verification of the wheel is execution — the wheel installed into a throwaway venv walled
-off from the checkout, imported, `--help` run, a real `install --components=kbase` staged into
-scratch projects, installed-vs-unpacked diffed. The deleted test duplicated that equality as a
-re-derivation (its own `.py` filter over git's own view) and planted its probe files in the
-regular source tree, where parallel workers' walks read them mid-flight; no test plants files in
-the regular source tree.
+`test_the_wheel_checks_tree_side_and_a_checkout_install_agree_on_a_stray_under_the_package` is
+deleted, with `_tree_side` and `_ignored`, the helpers defined beside it in that module;
+`tests/install/conftest.py`'s `_plant_file` stays, its users elsewhere unaffected. What the test
+pinned beyond `check-wheel.sh`'s own comparison — which already reads the wheel's non-`.py` set
+against the real tree on every wheel build — was the ignored-stray nuance and the staged side, and
+both are the re-derivation's own additions: a check that re-derives an answer proves the
+derivation, not the artifact, and the test planted its probe files in the regular source tree,
+where parallel workers' walks read them mid-flight. No test plants files in the regular source
+tree. The verification the leaf describes is execution, and `check-wheel.sh`'s probes are it: the
+wheel installed into a throwaway venv walled off from the checkout, imported, `--help` run, a real
+`install --components=kbase` staged into scratch projects, installed-vs-unpacked diffed.
 
-`devtools/scripts/test-changed.sh`'s `all_surfaces` array — the surface names' third hand-kept
-copy — derives from the `TEST_SURFACE_MAP` the recipe already hands the script: the surface names
-the map's rows name, deduplicated, in the rows' order. The map is the one home of the surface
-names, and the Check bullet's statement of what `just test-changed` selects stays true.
+`devtools/scripts/test-changed.sh`'s `all_surfaces` array — the last hand-kept copy of the surface
+names — derives from the `TEST_SURFACE_MAP` the recipe already hands the script: the surface names
+the map's rows name, in the rows' order. The map names the surfaces and `test.sh`'s case statement
+is what runs them, `devtools/tests/test_changed_map.py` holding the two in agreement. The Check
+bullet's statement of what `just test-changed` selects stays true.
+
+The observations a coder checks the deletions against: `tests/install/test_checkout.py` holds the
+git-refusal cases and no stray test, and `devtools/scripts/test-changed.sh` names no
+`all_surfaces` array.
 
 ### [Subsystem Map](PROJECT_DOCS/ARCHITECTURE/subsystem-map.md#subsystem-map)
 
 The install's command modules move from the package root into `devpro/install/` as a package —
-`install.py`, `install_base.py` and `install_target.py`, renamed nothing, their imports of one
-another relative — so the Install machinery bullet's imports-layer statement stays true and every
-module name in it keeps its file name. The re-pointing reaches the importers the reference search
-names, `git grep -l -E 'install_base|install_target'`: eight package sources, eleven test files
-including the structural rule's `tests/_structure.py`, the three ARCHITECTURE leaves the
-ARCHITECTURE delta re-points, and `devpro/harnesses/resources/opencode/profiler.ts`, a shipped
-resource whose reference is read and judged rather than mechanically re-pointed.
-`TEST_SURFACE_MAP` needs no new row: the `devpro/` fallback row covers the subtree.
+`install.py`, `install_base.py` and `install_target.py`, renamed nothing. Inside the package the
+modules import one another relatively, `from .install_base import …`, the house style
+`devpro/dicing/`'s modules already follow; every importer outside the package spells the import
+absolute, `from devpro.install.install_base import …`. The Install machinery bullet names the
+modules by bare name throughout, so it reads the same after the move.
+
+The re-pointing reaches every file the search names — `git grep -l -E 'install_base|install_target'`
+— the moved modules, the package sources importing them, and the test files naming them, including
+the structural rule's `tests/_structure.py`; the doc-set side is the closing search's, and
+`devpro/harnesses/resources/opencode/profiler.ts`, a shipped resource naming the modules, is read
+and judged rather than mechanically re-pointed. Two ARCHITECTURE leaves name
+`install_target.<function>` module-qualified — `agents-file.md` and
+`rendering/harnesses-and-families.md` — and read as they stand: the module's name survives the
+move, and the closing search records them read. `TEST_SURFACE_MAP` needs no new row: the
+`devpro/` fallback row covers the subtree.
