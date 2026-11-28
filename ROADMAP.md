@@ -37,6 +37,27 @@ and agents-file cases in `tests/install/` (`test_agents_file.py` among them) and
 `tests/test_opencode_entry.py`. The homes exist and the retired name is in none of them (`git grep -l
 'test_devpro' -- tests/render tests/install tests/test_opencode_entry.py` → nothing).
 
+### The review's roadmap candidates: a clip() divergence (unfounded), a never-idling read child, and an unchecked contract-runner tsconfig
+
+Three notes from the post-plan review (`ACTIVE_PLAN_REVIEW.md`), filed here rather than closed as findings.
+
+**The `clip()` divergence — settled unfounded by probe, reopenable.** The review's Node probe claimed
+`devpro/harnesses/resources/opencode/profiler.ts:118` emitting `limit` code points against
+`devpro/profiler/values.py`'s `limit + 1`. There is no `limit + 1` in the source — the review's `limit + 1`
+claim was removed by the revision: `values.py:131` reads `text[: max(limit - 1, 0)] + ELLIPSIS`, and the TS
+body (`profiler.ts:116-119`) cuts to the same `limit - 1` plus ellipsis. Re-probe at drafting —
+`python3 -c "from devpro.profiler.values import clip; print(clip('abcdefghij', 5))"` → `abcd…` (5 code
+points), and the same one-liner over the TS `clip` body → `abcd…` (5 code points) — the two agree. Closed:
+unfounded at `profiler.ts:116-119` vs `values.py:131`; reopened only if a probe shows a divergence.
+
+**A never-idling read child never enters `_ended()`.** `_ended` (`devpro/profiler/read.py:221-243`) adds ids
+only where a closing record stands; a child whose store never holds one keeps its dispatch running indefinitely
+— the read's assumption, recorded visible.
+
+**No tsconfig program type-checks `tests/profiler/profiler_contract_runner.ts`.** `tests/tsconfig.json`'s
+`"include": ["opencode_entry_runner.ts"]` — `just lint-runner-typescript` reads this file alone, so
+`profiler_contract_runner.ts` is type-checked by no program.
+
 ## Features
 
 ### Antigravity TUI harness support
