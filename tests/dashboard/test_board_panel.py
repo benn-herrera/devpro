@@ -484,35 +484,47 @@ def test_more_running_dispatches_than_hues_share_a_color_rather_than_shift(tmp_p
     assert hues == expected and expected[f"s-running-{DISPATCH_HUES + 1}"] == expected["s-running-1"]
 
 
-def test_the_resolver_closes_the_ghost_the_board_reads(tmp_path: Path) -> None:
+def test_the_board_reads_the_discovery_close_and_writes_none(tmp_path: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a child the host has ended, whose store no close reaches,
     keeps its card in the agents column for as long as the board serves — the panel reads the running set
     the records state and nothing resolves it.
 
-    An opencode dispatch whose child's store holds a call and no closer stands in the column with the
-    host's active map naming no session: one board-poll iteration, the panel's own cycle, then reads the
-    child's store with the discovery the cycle wrote and draws no card for it.
+    An opencode dispatch whose child's store holds a call stands in the column; the plugin's resolver
+    writes the discovery event into it the way it writes one, and one board-poll iteration — the panel's
+    own cycle — reads the child's store with the discovery standing and draws no card for it.
 
-    The panel is driven in the server process with its host's map stood in for — the reading side's
-    operation, `session.active()` over HTTP, reached by a live host alone — so what is pinned is the
-    cycle's wiring and the column's read of the close it writes, not the host read."""
+    The poll is the reader's alone: the board server runs no resolver, the plugin being the stores'
+    writer. Its cycle over a ghost writes no discovery record, so the bytes the test wrote are the bytes
+    the store holds once it has read the ghost and the close."""
     root = _project(tmp_path / "proj", {"ACTIVE_PLAN.md": _PLAN})
     store = Path(root) / ".devpro-temp" / ".profiler-opencode"
     _append(store / "s-parent.jsonl", _dispatch("2026-01-01T00:00:05.000Z", "s-child"))
-    _append(store / "s-child.jsonl", _call("2026-01-01T00:00:06.000Z", "s-child", "wafer.ai/child-model"))
+    child = _call("2026-01-01T00:00:06.000Z", "s-child", "wafer.ai/child-model")
+    _append(store / "s-child.jsonl", child)
+    discovered = {"v": 4, "harness": "opencode", "session": "s-child", "at": "2026-01-01T00:00:07.000Z"}
 
     server = DashboardServer(root, stderr=io.StringIO())
-    with pytest.MonkeyPatch.context() as stopped:
-        stopped.setattr(server_module, "host_active", set)
-        try:
-            server.start()
-            before = server.board.payload(None)
-            after = server.board.payload(str(before["version"]))
-        finally:
-            server.server_close()
+    try:
+        server.start()
+        before = server.board.payload(None)
+    finally:
+        server.server_close()
 
     assert [a["id"] for a in before["agents"]] == ["s-child"]
-    assert after["agents"] == []
+    assert (store / "s-child.jsonl").read_text(encoding="utf-8") == child
+
+    _append(store / "s-child.jsonl", json.dumps({**discovered, "event": "discovered"}) + "\n")
+    server = DashboardServer(root, stderr=io.StringIO())
+    try:
+        server.start()
+        during = server.board.payload(str(before["version"]))
+    finally:
+        server.server_close()
+
+    assert during["agents"] == []
+    assert (store / "s-child.jsonl").read_text(encoding="utf-8") == (
+        child + json.dumps({**discovered, "event": "discovered"}) + "\n"
+    )
 
 
 def test_the_palette_size_is_held_across_read_and_css() -> None:

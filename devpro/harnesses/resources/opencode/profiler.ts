@@ -641,6 +641,81 @@ const RESUME = "resume"
 // `session` the child's id, as the resume record is. `devpro/profiler/read.py` matches the name.
 const ENDED = "ended"
 
+// The record the resolver writes into a child's store it finds running while the host's active map omits
+// it: a close, an event and no tool, its `at` the comparison's moment — an outer bound on the end and
+// never the end itself. `devpro/profiler/read.py` matches the name.
+const DISCOVERED = "discovered"
+
+// How often the resolver scans the stores: the bound on how long a ghost stands on the board.
+const RESOLVE_MS = 30_000
+
+// Which store files the scan has read, and the stat digest it read each at. The scan is the plugin's
+// only reader of the whole store, so the digests stand in no map the capture writes: a file whose digest
+// still matches is unchanged since the map named its child — had the map omitted it, the discovery stands
+// — and the pass before, which wrote none, has the file's bytes as the map's own entry.
+const scanned = new Map<string, string>()
+
+// now is the moment a record's `at` is stamped at.
+const now = (): number => Date.now()
+
+// resolveDiscovers writes a discovery event into every child's store that is acknowledged and no close
+// ends, and whose id the host's active map omits, and answers the ids written — none where the map names
+// every child, or cannot be read: absence from a map nobody read is no end. The candidates are the
+// plugin's own store's, read from records: a child whose store holds no record was acknowledged and
+// never started (the started-store guard, `open`), and one already closed writes no second close. The
+// scan is stateless — a zombie stays discoverable until a close reaches it, whichever process wrote the
+// record — and a file it has read unchanged is skipped, the map's answer for the child standing from the
+// pass that read it. The timer in `setup` runs this, and its callback is this function: a direct call is
+// one tick observed.
+export async function resolveDiscovered(ctx: Context, root: string): Promise<string[]> {
+  const digest = new Map(scanned)
+  const store = join(root, TRACE_DIR)
+  let entries
+  try {
+    entries = readdirSync(store, { withFileTypes: true })
+  } catch {
+    return []
+  }
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith(".jsonl")) continue
+    const file = join(store, entry.name)
+    // An append moves the size or the modification time — and a known file's modification time may be
+    // one the file system left where it was, so the size stands beside it.
+    try {
+      const stat = statSync(file)
+      digest.set(file, `${stat.mtimeMs}\0${stat.size}`)
+    } catch {
+      digest.delete(file)
+    }
+  }
+  const changed = (file: string) => !scanned.has(file) || digest.get(file) !== scanned.get(file)
+  const candidates = [...digest.keys()].filter((file) => changed(file) && open(file))
+  const ended = await sessionsEnded(
+    ctx,
+    candidates.map((file) => basename(file, ".jsonl")),
+  )
+  if (ended === null) return []
+  const written: string[] = []
+  const at = now()
+  for (const file of candidates) {
+    const child = basename(file, ".jsonl")
+    if (!ended.has(child)) continue
+    const record = { v: SCHEMA_VERSION, harness: "opencode", session: child, event: DISCOVERED, at: new Date(at).toISOString() }
+    silently(() => append(root, child, record))
+    written.push(child)
+    // The append moved the file's stat data, and now stands as the record the next tick reads it with.
+    try {
+      const after = statSync(file)
+      digest.set(file, `${after.mtimeMs}\0${after.size}`)
+    } catch {
+      digest.delete(file)
+    }
+  }
+  scanned.clear()
+  for (const [file, since] of digest) scanned.set(file, since)
+  return written
+}
+
 // completedResult is the value a call carries: its result where it completed, and nothing where it
 // failed — a failed call carries the error instead.
 function completedResult(call: Finished): unknown {
@@ -774,6 +849,12 @@ export default Plugin.define({
   async setup(ctx: Context) {
     // The opened directory is not the project root: the store sits at the checkout root.
     const root = ctx.location.project.directory
+    // The zombie resolver: the capture's second writing mechanism, for a child the idle reconciliation
+    // never reached. The timer is unref'd, so the plugin holds no host process open, and a scan that
+    // raises drops away as a capture's step does, the next tick reading again.
+    setInterval(() => {
+      void resolveDiscovered(ctx, root).catch(() => {})
+    }, RESOLVE_MS).unref()
     await ctx.tool.hook("execute.before", (call) => {
       silently(() => {
         if (REMARKS.has(call.tool)) return
@@ -875,10 +956,10 @@ async function reconcile(ctx: Context, root: string, idle: Idle): Promise<void> 
   const background = idle.background ?? []
   const listed = background.map(backgroundSession).filter((child): child is string => child !== undefined)
   if (background.length === 0) models.delete(session)
-  const dispatched = readStore(root, session)
+  const dispatched = readStore(sessionFile(root, session))
     .map((record) => textFrom(record.child_agent_id))
     .filter((child) => child !== "")
-  const candidates = [...new Set([...listed, ...dispatched])].filter((child) => open(root, child))
+  const candidates = [...new Set([...listed, ...dispatched])].filter((child) => open(sessionFile(root, child)))
   const ended = await sessionsEnded(ctx, candidates)
   // A read that failed, or answered no map, closes nothing: the record stamps the listing whole and
   // the next idle reads again.
@@ -922,10 +1003,10 @@ function backgroundSession(item: unknown): string | undefined {
 
 // readStore is a session's store as its records stand, a torn line skipped: the reconciliation decides
 // on the same lines the file holds, without a second parse of what it wrote.
-function readStore(root: string, session: string): Record<string, unknown>[] {
+function readStore(file: string): Record<string, unknown>[] {
   let text: string
   try {
-    text = readFileSync(sessionFile(root, session), "utf8")
+    text = readFileSync(file, "utf8")
   } catch {
     return []
   }
@@ -946,14 +1027,14 @@ function readStore(root: string, session: string): Record<string, unknown>[] {
 // written nothing is no end. A close after the child's latest resume ends it and no second close is
 // written, so the rule is idempotent across the idles that re-observe it; a resume the capture wrote
 // after a close reopens the run, as `devpro/profiler/read.py` reads the reopen.
-function open(root: string, child: string): boolean {
-  const records = readStore(root, child)
+function open(file: string): boolean {
+  const records = readStore(file)
   const last = records.reduce((at, record, index) => (isClose(record) ? index : at), -1)
   const resumed = records.reduce((at, record, index) => (record.event === RESUME ? index : at), -1)
   return records.length > 0 && (last === -1 || resumed > last)
 }
 
-// isClose is the record that ends a child's dispatch: the close this file writes.
+// isClose is the record that ends a child's dispatch: the close this file writes, and the resolver's.
 function isClose(record: Record<string, unknown>): boolean {
-  return record.event === ENDED
+  return record.event === ENDED || record.event === DISCOVERED
 }

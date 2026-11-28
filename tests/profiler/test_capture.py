@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -584,6 +585,77 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
     # A call request naming no agent: the model stands, the agent is `null` and never `"undefined"`.
     [anonymous] = [record for record in events if record["session"] == "ses_anonymous"]
     assert (anonymous["agent_type"], anonymous["model"]) == (None, "reaper/Qwen3.8-Flash-Next")
+
+
+def test_the_plugin_resolver_discovers_the_child_the_active_map_omits(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the plugin exports no resolver, so the contract runner's
+    call raises and no `discovered` record is written — the child the host has ended stands in the
+    stores' running set forever, and the board draws its card beside no session the host holds.
+
+    The runner writes its stores and calls the shipped `profiler.ts`'s resolver with a stub context whose
+    `session.active` answers a map naming `c1` alone: the children it omits are `c2` and `c5`, each
+    acknowledged and holding a call, and each gains the discovery record of the accepted shape — `v` at the
+    capture's `SCHEMA_VERSION`, `harness`, `session`, the `event` naming the discovery and `at` the
+    comparison's own moment, no tool beside them — one discovery per omission, and `c5`'s store holds its
+    call and its discovery alone. `c3` holds no store, and `c4`'s store holds a close: neither gains a
+    record. The cycle after names the discovered child again, and the close stands as the record that
+    ends it: nothing is written twice."""
+    project = tmp_path / "project"
+    project.mkdir()
+    out = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
+    omitting = out["omitting"]
+
+    assert omitting["written"] == ["c5", "c2"]
+    call = {
+        "v": 4,
+        "harness": "opencode",
+        "at": "2026-01-01T00:00:09.000Z",
+        "session": "c5",
+        "tool": "shell",
+        "ok": True,
+    }
+    stamped, discovered = omitting["stores"]["c5"]
+    assert {key: value for key, value in discovered.items() if key != "at"} == {
+        "v": 4,
+        "harness": "opencode",
+        "session": "c5",
+        "event": "discovered",
+    }
+    # Each omission its own close, of the one shape: `c2`'s names `c2`.
+    assert {key: value for key, value in omitting["stores"]["c2"][1].items() if key != "at"} == {
+        "v": 4,
+        "harness": "opencode",
+        "session": "c2",
+        "event": "discovered",
+    }
+    # The `at` is the wall clock's, so it is read as a moment and nowhere pinned: it records the
+    # comparison's time, not a termination.
+    assert datetime.fromisoformat(discovered["at"].replace("Z", "+00:00")).tzinfo is not None
+    assert stamped == call
+    # The close is idempotent: the map's next cycle names the child the last discovered, and the store it
+    # stands in writes no second record.
+    assert out["closed"]["written"] == []
+    assert out["closed"]["stores"]["c5"] == omitting["stores"]["c5"]
+
+
+def test_the_plugin_resolver_discovers_nothing_for_a_named_child_or_a_failed_read(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: an export absent from the plugin — the call raises — so
+    neither the child the map names nor the read that failed is shown to write nothing.
+
+    One runner run, the resolver called over the same stores. Where the map names `c1`, `c2` and `c5`,
+    every candidate is one the map holds and nothing is written. Where the map's read fails, `c5` gains
+    nothing either — absence from a map nobody read is no end. An empty store — a child acknowledged and
+    never started — gains none: the started-store guard, the module's `open()`."""
+    project = tmp_path / "project"
+    project.mkdir()
+    cases = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
+
+    assert cases["naming"]["written"] == []
+    assert [record.get("event") for record in cases["naming"]["stores"]["c2"]] == [None, "discovered"]
+    assert cases["failed"]["written"] == []
+    assert [record.get("event") for record in cases["failed"]["stores"]["c5"]] == [None, "discovered"]
+    assert cases["empty"]["written"] == []
+    assert cases["empty"]["stores"]["c1"] == []
 
 
 def test_a_second_runner_run_over_one_directory_writes_its_own_dispatches(tmp_path: Path) -> None:

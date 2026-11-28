@@ -67,19 +67,24 @@ id and its `harness` the store's, as the idle record's are, its `at` the moment 
 read — the render's duration join reads the child's idles alone. It drops the child from the array
 it counts, the stamped count the array minus the children the host has ended. A child the capture
 never writes again, whose store holds records and no close-set member — no `ended` record yet
-closing it — does not run on the board forever: the zombie
-resolver, the stores' second writer class beside the capture, discovers it. Driven by the server
-process's schedule — an event or a polling cadence; a missed event is caught on the next tick, and the
-cadence is the bound on how long a ghost survives on the board — the resolver queries the pure reader
-for the running set as the stores view it, the reader queried and never writing, and reads the host's
-active map from the server process, the `session.active()` surface the capture's plugin reads. The
-disjoint — running in the stores, absent from the map — is the zombie set, and where it is non-empty the
-resolver writes a discovery event into each zombie child's store: a record whose `event` is
-`discovered`, an event and no tool, its `session` the child's id and its `harness` the store's, its `at`
-the comparison's own moment — an exclusive outer bound on the true termination time, which is not and
-cannot be known; it records a discovery, not a termination, and is never conflated with real events. The
-started-store guard holds in the resolver as in the capture: a child acknowledged but not yet started
-stands in the running set and is no zombie, for only children whose stores hold records are resolvable
+closing it — does not run on the board forever: the zombie resolver — the plugin's second writing
+mechanism beside the idle reconciliation, the plugin the stores' only writer — discovers it.
+Driven by its own cadence inside the host — a timer in the plugin; a missed tick is caught on the
+next, and the cadence is the bound on how long a ghost survives on the board — the resolver reads
+the host's active map as the reconciliation reads it, in-process on the plugin's own Context, and
+takes its candidates from a scan of the opencode stores it owns — the children acknowledged without a close,
+the started-store guard read from records, the scan scoped to its own store root and riding the
+digest trick the board server's poll already uses, only changed stores rescanned. The scan is
+stateless across restarts: a zombie stays discoverable until the day a close reaches it, so
+resolution heals after the fact. The
+candidates the map omits are the zombie set, and where it is non-empty the resolver writes a
+discovery event into each zombie child's store: a record whose `event` is `discovered`, an event
+and no tool, its `session` the child's id and its `harness` the store's, its `at` the comparison's
+own moment — an exclusive outer bound on the true termination time, which is not and cannot be
+known; it records a discovery, not a termination, and is never conflated with real events. The
+started-store guard holds in the resolver as in the capture: a child acknowledged but not yet
+started stands in the candidate set and is no zombie, for only children whose stores hold records
+are resolvable
 ([the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
 
 ## The stores stay flat

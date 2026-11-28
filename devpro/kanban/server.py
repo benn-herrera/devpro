@@ -41,7 +41,6 @@ from .. import __version__
 from ..dicing.textfile import read_text
 from ..doccheck.planform import Plan
 from ..profiler.read import Dispatch, dispatch_notes, running_dispatches
-from ..profiler.resolver import host_active, resolve
 from .board import (
     MoveRefused,
     MoveWriteFailed,
@@ -225,25 +224,10 @@ class KanbanServer:
         while not self._stop.wait(POLL_SECONDS):
             with self._lock:
                 self._refresh_or_report()
-                self._resolve_or_report()
 
     def _refresh_or_report(self) -> None:
         try:
             self._refresh()
-        except OSError as e:
-            self._report(_unreadable(e, self.root))
-
-    def _resolve_or_report(self) -> None:
-        """Resolve the zombies the running set holds, and read the stores again where a discovery was
-        written: the writer's record is the panel's next read, so the card it closes leaves within this
-        poll and the digest the write changed is kept as the one read. A store the resolver cannot read
-        is named, and the running set stays as it was, as the read's own failure leaves it."""
-        try:
-            if not resolve(self.root, host_active):
-                return
-            self._refresh()
-            self._version += 1
-            self._lock.notify_all()
         except OSError as e:
             self._report(_unreadable(e, self.root))
 

@@ -47,9 +47,9 @@ RESUME = "resume"
 # The event the capture writes into the child's store where the host's active map no longer lists it:
 # the close the session status states, and no tool. `profiler.ts`'s `ENDED`.
 ENDED = "ended"
-# The event the board's zombie resolver writes into a child's store it finds running while the host's
+# The event the plugin's zombie resolver writes into a child's store it finds running while the host's
 # active map omits it: a close, and no tool, its `at` the moment of the comparison — an outer bound on
-# the end, never the end itself. `resolver.py`'s `DISCOVERED`.
+# the end, never the end itself. `profiler.ts`'s `DISCOVERED`.
 DISCOVERED = "discovered"
 
 

@@ -260,4 +260,77 @@ for (const id of ["ses_ended", "ses_unstarted", "ses_running"]) {
     records.push(...text.trim().split("\n").map((line: string) => JSON.parse(line)))
   }
 }
-console.log(JSON.stringify({ records }))
+
+// The resolver's cases, driven by the shipped export directly — the tick observed, not the timer. The
+// stores those calls read are the resolver run's own, under its root's `.devpro-temp/.profiler-opencode/`:
+// `c1` and `c5` are acknowledged and hold a call, and the first map omits both; `c2` is the same and the
+// map names it; `c3` holds no store and `c4`'s store holds a call and a close, so neither is a candidate —
+// the started-store guard's two sides, a closed store included. The second map names every candidate and
+// the third's read fails: neither discovers anything. The parent's close precedes its acknowledgments, so
+// it opens no dispatch and is no candidate either. The resolver is the capture's — its records and the
+// resolver's share one plugin.
+const resolverRun = join(input.directory, `.resolver-run-${crypto.randomUUID()}`)
+const resolverStore = join(resolverRun, ".devpro-temp", ".profiler-opencode")
+const shell = (at: string, inSession: string) => ({ v: 4, harness: "opencode", at, session: inSession, tool: "shell", ok: true })
+const put = async (inSession: string, ...lines: unknown[]) =>
+  Bun.write(
+    join(resolverStore, `${inSession}.jsonl`),
+    lines.map((line) => `${JSON.stringify(line)}\n`).join(""),
+  )
+await put(
+  "s-parent",
+  ...["c1", "c2", "c3", "c4", "c5"].map((child, n) => ({
+    ...shell(`2026-01-01T00:00:0${n}.000Z`, "s-parent"),
+    tool: "Agent",
+    name: "devpro-coder",
+    child_agent_id: child,
+  })),
+  // The parent's own close-set idle follows its last acknowledgment, so the session it names ended and
+  // stands in no candidate set.
+  { ...shell("2026-01-01T00:00:40.000Z", "s-parent"), event: "experimental.idle", background: 0 },
+  { v: 4, harness: "opencode", session: "s-parent", event: "discovered", at: "2026-01-01T00:00:50.000Z" },
+)
+await put("c1", shell("2026-01-01T00:00:06.000Z", "c1"))
+await put("c2", shell("2026-01-01T00:00:07.000Z", "c2"))
+await put("c3")
+await put(
+  "c4",
+  { ...shell("2026-01-01T00:00:08.000Z", "c4"), event: "experimental.idle", background: 0 },
+  { v: 4, harness: "opencode", session: "c4", event: "discovered", at: "2026-01-01T00:00:08.500Z" },
+)
+await put("c5", shell("2026-01-01T00:00:09.000Z", "c5"))
+let map: Record<string, { type: string }> | undefined = { c1: { type: "running" } }
+const resolver = {
+  tool: { hook: async () => {} },
+  session: {
+    hook: async () => {},
+    active: async () => {
+      if (map === undefined) throw new Error("the active map's read failed")
+      return map
+    },
+  },
+}
+const tick = () => profiler.resolveDiscovered(resolver as never, resolverRun)
+const readBack = async () => {
+  const stores: Record<string, unknown[]> = {}
+  for (const id of ["c1", "c2", "c3", "c4", "c5"]) {
+    const text = await Bun.file(join(resolverStore, `${id}.jsonl`)).text()
+    stores[id] = text.trim() ? text.trim().split("\n").map((line: string) => JSON.parse(line)) : []
+  }
+  return stores
+}
+const resolverCases: Record<string, unknown> = {}
+// The map names `c1`, the child the pass discovers, and omits `c5`: one discovery, for the one omission.
+resolverCases.omitting = { written: await tick(), stores: await readBack() }
+// The discovery is a close, so `c1`'s store is skipped as unchanged and the map omitting both children
+// discovers nothing: the ghost is resolved once, and the close is what ends it.
+resolverCases.closed = { written: await tick(), stores: await readBack() }
+map = { c1: { type: "running" }, c2: { type: "running" }, c5: { type: "running" } }
+resolverCases.naming = { written: await tick(), stores: await readBack() }
+map = undefined
+resolverCases.failed = { written: await tick(), stores: await readBack() }
+await put("c1")
+map = {}
+resolverCases.empty = { written: await tick(), stores: await readBack() }
+
+console.log(JSON.stringify({ records, resolver: resolverCases }))
