@@ -3,7 +3,9 @@
 From the accepted design `ACTIVE_DESIGN.md`: the ARCHITECTURE leaves' test-file citations reach the
 tests that hold the cases today, the opencode capture reconciles the children the host has ended,
 the board's agents column reads the closes that stand, and the reader derives one card per
-dispatch. The owner's two skill-text fixes ride the plan as P5, whose scope states them.
+dispatch. The owner's two skill-text fixes ride the plan as P5, whose scope states them. The
+owner's zombie-resolution amendment rides the plan as B4: the board's zombie resolution is a
+persisted discovery, the resolver's, and B1's fallback close is superseded by it.
 
 ## Status
 
@@ -16,7 +18,8 @@ dispatch. The owner's two skill-text fixes ride the plan as P5, whose scope stat
 | P4 | landed: B1–B3 drafted from the review, the usability round applied | expert | persistent | `just dev-check-plan` |
 | B1 | dispatchable | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-links` |
 | B2 | landed: `bc998d17` | mechanical | persistent | `just dev-check-links` |
-| B3 | in progress: a finisher continues the stalled executor's three audited pieces | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links`, `just dev-check-design-deltas-applied` |
+| B3 | landed: `da008e09` | mechanical | shipped | `just test render`, `just lint`, `just dev-check-links`, `just dev-check-design-deltas-applied` |
+| B4 | dispatchable | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 
 ### P1 Re-point the test-file citations in the project documents
 
@@ -352,18 +355,21 @@ each with its own heading, row, rating and one-commit close, the items move thro
 individually, and the plan lands once the last item's row is `landed`.
 
 The items are drafted from `ACTIVE_PLAN_REVIEW.md`, the synthesis of the three seats' reviews of the
-landed commits `c7090990` (P1), `4ba60bcb` (P5) and `063128fd` (P2). Terms the section uses: the
+landed commits `c7090990` (P1), `4ba60bcb` (P5) and `063128fd` (P2); B4 is drafted from the design
+amendment the owner decided this session, recorded in `ACTIVE_DESIGN.md`'s Code delta. Terms the
+section uses: the
 leaves are the `PROJECT_DOCS/` files the ARCHITECTURE and CONVENTIONS trees hold; the record is
 those documents together; the drafts are the installed skill text the generator renders; the
 design's delta pairs are the `the-opencode-capture` and `the-agents-column` entries under
-`ACTIVE_DESIGN.md`'s `## ARCHITECTURE delta` — the As-it-stands/Becomes blocks the deltas-applied
+`ACTIVE_DESIGN.md`'s `## ARCHITECTURE delta` — and, since the amendment, its `## Code delta` — the
+As-it-stands/Becomes blocks the deltas-applied
 verb reads.
 
-The findings group by root cause into three packages: the read's close-set (C-2, W-2, W-4) in B1,
-the ranking rule's statement (W-3) in B2, and the smaller text corrections (W-5, N-2, M5, N-4) in
-B3. They dispatch in that order — B1, then B2, then B3 — each committing only its own paths: the
-tests B1 appends to `tests/profiler/test_stores.py` land before the packages whose facts cite them,
-and B3's re-wrap of the delta pairs' targets lands last, after B2's sentence. Two findings draft no
+The findings group by root cause into three packages: the read's close-set (W-2, W-4) in B1, the
+ranking rule's statement (W-3) in B2, and the smaller text corrections (W-5, N-2, M5, N-4) in
+B3; C-2 — the fallback close — the design amendment supersedes, and it is B4's, not B1's. They
+dispatch in that order — B4, then B1, then B2, then B3 — each committing only its own paths, and
+B3's re-wrap of the delta pairs' targets lands last, after B2's sentence. Two findings draft no
 package, held for the owner's decisions: C-1 (the capture leaf's trigger sentence) awaits decision
 (a), and N-1 (the record's retired coinages) awaits decision (d). Riding that same route are W-1 and
 the wording findings M1–M4, whose edits sit inside those two delta pairs' applied text — a word-level
@@ -392,20 +398,132 @@ N-6's two citations split, both checked on the tree before drafting:
 N-7 drafts no edit: both plan pointers ("the design's `## Drafts`", `ACTIVE_PLAN.md:6` and `:169`)
 dropped in the drafting turn, committed `7fc693e4` — the sites resolve, and no edit is owed.
 
-### B1 The read's close-set: the dispatching session's idle fallback, the join scoped to the child's idles, keyed close-set members
+### B4 The zombie resolver: the board's zombie resolution as a persisted discovery
 
-C-2, W-2 and W-4 are one root cause: the close-set the P2 code delta built lives inside the episode
-map, keyed on the bare child id, with the leaves' fallback close implemented nowhere. One package,
-one commit.
+The owner's decision this session, applied as the design's two new Code delta entries —
+[the-opencode-capture](ACTIVE_DESIGN.md#the-opencode-capture-1) and
+[the-agents-column](ACTIVE_DESIGN.md#the-agents-column-2) — whose pairs supersede the fallback
+close's in-memory form: the zombie's end becomes a discovery the resolver persists into the child
+stores, and the reader closes on the record. The amendment moves the two ARCHITECTURE delta pairs'
+blocks with it — their As-blocks hold the passages as they stand and their Becomes-blocks the
+supersession the Code delta pairs carry at their tails — so the leaf text this package applies is
+those Becomes-blocks, and one deltas-applied run at the package's end reads all nine pairs `landed`.
+A run taken before the package applies them reads the two ARCHITECTURE delta pairs and the two Code
+delta pairs `pending` — the breakage this package leaves behind it, as P1's run read its two. B3
+landed `da008e09` beside that run: its own edits' pairs read `landed` in it, and the `pending`
+lines are the amendment's, B4's to resolve. B1's C-2 scope is
+superseded by this package; B1's remaining scope — W-2's join scoping and the W-4 contingent part —
+stands. This package dispatches before B1.
+
+SPEC needs no delta, the judgment the design's entry does not carry: the outcome SPEC states — one
+card per dispatch of an agent that is working now — is what the discovery restores, and the board's
+own statements stand, the derivation reading records and never a measurement and never a poll, the
+observation the resolver makes the recording side's, the same read the capture's reconciliation
+makes.
+
+Scope, in files and symbols:
+
+- the resolver — a module beside `devpro/profiler/read.py`, its cycle the board server's poll's
+  tail: it runs in the poll loop after the read, its cadence the poll's `POLL_SECONDS`
+  (`devpro/kanban/server.py:59`) — the self-healing schedule, a missed event caught on the next
+  tick, the cadence the bound on a ghost's board life — and a resolver entry point the tests call
+  directly. It queries `running_dispatches` for the
+  running set as the stores view it, and takes the disjoint — running in the stores, absent from
+  the host's active map — as the zombie set. Where the set is non-empty it writes a discovery event
+  into each zombie child's store, its `at` the comparison's own moment.
+- the host client in the server process — the Python side's read of the host's active map, the same
+  operation the opencode client serves as `session.active()`
+  (`node_modules/@opencode/client/dist/promise/client.d.ts:235-237`), the surface the capture's
+  plugin reads through its context (`devpro/harnesses/resources/opencode/profiler.ts:247-267`).
+- the synthetic record type — `event: "discovered"`, an event and no tool beside the real records',
+  carrying the record's identifying fields alone: `v` at the capture's `SCHEMA_VERSION`
+  (`devpro/profiler/values.py:18`, the numeral's one home), `harness` the store's, `session` the
+  child's id, `at` ISO-8601 the comparison's moment — no tool, no model, no agent type, no duration.
+  Its `at` an exclusive outer bound on the true termination time, a discovery and not a termination.
+- the started-store guard — a child acknowledged but not yet started stands in the running set and
+  is not resolvable; the guard is `open()`'s store-presence test (`profiler.ts:949-954`, its comment
+  the rule), not the `started` tool-call map (`profiler.ts:708-718`), which holds no child session.
+  The resolver's candidates are the reader's running set filtered to children whose stores hold
+  records; the child whose store holds only an idle record is started, and the reader's last-record
+  rule already closes it, so it stands in no running set the resolver queries — the guard excludes
+  the child whose store holds no record at all, the one acknowledged and never started.
+- the loop closure in `devpro/profiler/read.py` — the close-set (`_ended`) reads the synthetic type
+  as a close member, and `child_episodes` (`read.py:52-86`), which is where the `ENDED` join lives
+  (`read.py:77-78`), fills from no discovery event: the synthetic type stands as a close member of
+  the close-set without entering the episode map the joins read, and where a store holds both an
+  `ended` and a discovery event the earliest is the one the read takes, the read's rule over
+  close-set members.
+- the pairs' application — the two ARCHITECTURE delta pairs' Becomes-blocks into
+  `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md` and
+  `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md`, the deltas-applied verb
+  reading all nine pairs `landed` when the package lands.
+
+The tests that must fail before the fix, named by case:
+
+- `test_a_discovery_event_closes_a_dispatch_the_records_close_nothing`
+  (`tests/profiler/test_stores.py`, the file's `clauses.TEST_PRECONDITION` style): a child's store
+  holding an opener and no closer, plus a discovery record of the synthetic shape the resolver
+  writes — `running_dispatches(project) == []`. Fails today: no synthetic type is a close member,
+  and the card runs forever.
+- Beside it, pinned in the same commit: the guard's test (an acknowledged-not-started child gains
+  no discovery event), the resolver's own (a store-held running child absent from a stand-in host's
+  active map gains one whose `at` is the comparison's moment; a child the map names gains none),
+  the join's scope (`tests/profiler/test_tree.py`: duration, agent type and model still read the
+  child's idles where a discovery event stands), the earliest-close case, and the board's
+  end-to-end case (`tests/dashboard/test_board_panel.py`): a resolver entry point called directly
+  with a stand-in host, then a board-poll iteration — one agents column, a child's store holding an
+  opener and no closer, the stand-in host's active map omitting it — the column drawing no card for
+  it, the observable the schedule's cadence gives the test without a clock.
+- The existing tests the package moves, updated in scope: `tests/profiler/test_stores.py:102`
+  (`test_an_opencode_dispatch_whose_child_idled_last_ends_at_that_idle` — its result stands, the
+  idle-only child closed by the last-record rule and candidate for no discovery event),
+  `tests/profiler/test_stores.py:204`
+  (`test_an_opencode_dispatch_ends_at_the_captures_ended_record` — the close the discovery type
+  shares, read under the earliest rule), `tests/profiler/test_tree.py` (the dispatch-row tests
+  whose episode-map shape the close-set change touches), `tests/profiler/test_capture.py` (`:46`
+  the schema numeral, `:573` the record field set the discovery event must fit), and
+  `tests/dashboard/test_board_panel.py` (the existing board cases building the column from
+  acknowledgment-only stores).
+
+Facts, each with the quoted line or the command run and its answer:
+
+- The board caches no derivation: `_read_stores` (`devpro/kanban/server.py:259-262`) assigns
+  `self._agents = running_dispatches(self.root)` on every poll, and the stores are watched as
+  directories (`the-agents-column.md:44-47`), so the discovery event's write surfaces within the
+  panel's poll — the ghost-free outcome the design's SPEC judgment rests on
+  (`PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md:3-4`).
+- The active-map read's shape question reaches the resolver's client as it reaches the capture's:
+  the review's N-5 (`ACTIVE_PLAN_REVIEW.md:85-87`) — the runner models the bare map, and the first
+  live run settles it — is the resolver's too, its wrong guess the same cost.
+- The pairs' As-blocks match the leaves as they stand: `just dev-check-design` reports the two
+  Code delta pairs' and the two ARCHITECTURE delta pairs' froms found; the five remaining
+  `from not found` reports are the applied P1 pairs' historical froms, the state P1's section
+  documents.
+- The relocated As-blocks: the two ARCHITECTURE delta pairs' As-blocks hold the passages as they
+  stand since the amendment — the applied P2 text — where they held the pairs' pre-application
+  froms when P2 drafted them. The verb's authority is the pair's own form, each pair's As and
+  Becomes read against its target (`_pair_state`, `devpro/doccheck/plancheck.py:212-232`), and
+  `just dev-check-design` reports those two froms found — the shift is the amendment's, stated here
+  so nobody re-litigates it.
+
+Rating: expert — the discovery loop, the synthetic type's semantics and the close-set's earliest
+rule are one semantics beside the reader's. Lifetime: shipped. One commit closes the package — the
+resolver, the reader's close, the tests and the two leaves' applications together, committing only
+its own paths.
+
+### B1 The read's close-set: the join scoped to the child's idles, keyed close-set members
+
+W-2 and W-4 are one root cause: the close-set the P2 code delta built lives inside the episode
+map, keyed on the bare child id. C-2's fallback close is superseded by B4 — the zombie resolver's
+persisted discovery replaces the fallback's in-memory derivation — and B1's remaining scope is the
+join's scope and the keys. What leaves with C-2, named: the fallback-close scope bullet, its test
+`test_a_dispatch_whose_records_close_nothing_ends_at_the_dispatchers_empty_idle`, and the fact
+naming `the-agents-column.md:22-26` and `the-opencode-capture.md:69-71` — the leaf clauses those
+named are replaced by B4's pairs. One package, one commit.
 
 Scope, in files and symbols:
 
 - `devpro/profiler/read.py` —
-  - the fallback close (C-2): where the records close nothing, the dispatching session's idle whose
-    `background` count is empty ends the dispatch, as `the-agents-column.md:22-26` states it and
-    `the-opencode-capture.md:69-71` points at it. The close joins the dispatching session's idle
-    record to the dispatch its acknowledgment opened, standing after that opening; a resume after it
-    reopens, as `_reopened` reads a reopen today.
   - the join scoped to the child's idles (W-2): the `ended` close leaves the episode map the render
     reads — `_dispatched`'s name and `joined_session`'s `agent_type`, `model` and `duration_ms` read
     the child's idles alone, as `the-opencode-capture.md:67` states — while `_ended` reads the
@@ -414,7 +532,7 @@ Scope, in files and symbols:
     `hues`' rank map keyed on the harness with the child id, as the collapse and the episode maps
     are keyed. `Dispatch.id` stays the bare child id — the identifier the-agents-column states, the
     card's link carries and `dispatch_notes` matches.
-- Tests pinning the behavior: `tests/profiler/test_stores.py` (the fallback and the cross-harness
+- Tests pinning the behavior: `tests/profiler/test_stores.py` (the cross-harness
   case), `tests/profiler/test_tree.py` (the join's scope, whose dispatch-row tests are the join's
   surface), `tests/dashboard/test_board_panel.py` (the board's end-to-end case, contingent with the
   keyed close-set: one `serve`, one agents column, an opencode `a1` closed and a claude `a1` open —
@@ -422,13 +540,6 @@ Scope, in files and symbols:
 
 The tests that must fail before the fix, named by case:
 
-- `test_a_dispatch_whose_records_close_nothing_ends_at_the_dispatchers_empty_idle`
-  (`tests/profiler/test_stores.py`, the file's `clauses.TEST_PRECONDITION` style; the stores built
-  with the file's `_write_store` helper, `tests/conftest.py:50-74`): an opencode acknowledgment of
-  `c1`, the child's store holding no close-set member — empty, or records and no closer — and the
-  parent's `experimental.idle` record whose `background` count is empty;
-  `running_dispatches(project) == []`. Fails today: no close-set member reads the parent's idle, and
-  the card runs forever.
 - `test_the_join_reads_the_childs_idles_where_an_ended_close_stands`
   (`tests/profiler/test_tree.py`): the child's store holds a call, an idle stamping the agent type
   and model (`_idle_store`, `tests/profiler/conftest.py:229-257`, which emits idle records only),
@@ -451,9 +562,6 @@ The tests that must fail before the fix, named by case:
 
 Facts, each with the quoted line or the command run and its answer:
 
-- `the-agents-column.md:22-26` and `the-opencode-capture.md:69-71` state the fallback close;
-  `_ended` (`devpro/profiler/read.py:249-272`) ends on the child's own episodes and claude's stops
-  only, and no test pins the fallback.
 - `read.py:74-77` joins every `ended` record into `child_episodes`' map, which `joined_session`
   (`read.py:94-107`) and `_dispatched` (`read.py:237-246`) read; for a reconciled child that idled
   before its close, the idle-stamped agent type and model fall back to the acknowledgment's, and the
@@ -463,18 +571,18 @@ Facts, each with the quoted line or the command run and its answer:
   fixture dispatches `a1` (`tests/profiler/test_stores.py:35-50`), and the flattening an `ended`
   close rides is the episode's — the opencode `a1`'s empty-background idle is what flattens onto the
   claude id, an `ended` record alone adding nothing bare.
-- SPEC's outcome the fallback serves: "one card per dispatch of an agent that is working now"
+- SPEC's outcome the close-set serves: "one card per dispatch of an agent that is working now"
   (`PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md:4`).
 - The board is the derivation's one consumer: `devpro/kanban/server.py:43` imports it, `:262` calls
   it.
 - Decision (b) — the internal hue and ended keys — left the keys bare when they were read-only
   histories; the review's W-4 records the premise gone now that `ENDED` closes exist. B1's keyed
   close-set waits on the owner's answer, asked this session: a yes holds the scope bullet, its test
-  and the board case in this package; a no drops them from it, B1 lands the fallback and the join's
-  scope with the keys as the decision left them, and the cross-harness collision stands as the
+  and the board case in this package; a no drops them from it, B1 lands the join's scope with the
+  keys as the decision left them, and the cross-harness collision stands as the
   review records it.
 
-Rating: expert — the fallback's join, the join's scope and the keys are one derivation's semantics.
+Rating: expert — the join's scope and the keys are one derivation's semantics.
 Lifetime: shipped. One commit closes the package — the `read.py` change and its tests together,
 committing only its own paths; under decision (b) answered no, the keyed close-set, its test and the
 board case drop from the commit.
@@ -584,7 +692,8 @@ commit closes the package, committing only its own paths.
 
 ### P4 Post-plan burndown
 
-The items B1–B3 are drafted above from `ACTIVE_PLAN_REVIEW.md`; the section's opening records what
+The items B1–B3 are drafted above from `ACTIVE_PLAN_REVIEW.md`; B4's scope is the design amendment,
+and its Reviewer facts (N-5) are the review's; the section's opening records what
 is held out for the owner's decisions, the routes that ride them, N-6's split and N-7's record. The
 prompt-engineer usability review over the drafted items ran
 (`.devpro-temp/burndown-review-findings.md`), and its revision is applied in this section — per the
