@@ -172,20 +172,6 @@ def test_a_non_utf8_runner_file_is_refused_before_the_first_write(tmp_path: Path
     assert _files(tmp_path) == before
 
 
-@pytest.mark.usefixtures("_no_uncommitted")
-def test_an_install_whose_project_is_this_repository_writes_the_devpro_include_line(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Defect: the include lines were skipped where the project is `REPO_ROOT`, so this repository's own
-    justfile carried no `devpro-*` recipes."""
-    project = tmp_path / "project"
-    project.mkdir()
-    (project / "justfile").write_text("# generator\n", encoding="utf-8")
-    monkeypatch.setattr("devpro.install.install_base.REPO_ROOT", project.resolve())
-    main(["install", str(project), "--harness=claude"])
-    assert _DEVPRO_SET_LINE in (project / "justfile").read_text(encoding="utf-8").splitlines()
-
-
 def test_a_project_install_leaves_a_retired_docdicer_line_as_written(tmp_path: Path) -> None:
     """A line naming a set no install ships any more is no set's line to judge: the install leaves it as
     written and appends its own set's line beside it. Defect: the install removed the retired line and

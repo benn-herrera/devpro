@@ -5,17 +5,37 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Bugs
 
-### Stale test references in Why There Is No Verification Verb
+### Stale `test_devpro*` test-file references across the project documents and ROADMAP
 
-`PROJECT_DOCS/ARCHITECTURE/why-there-is-no-verification-verb.md` names two test files that do not exist:
-`:30` names `tests/test_devpro.py`, `:34` names `tests/test_devpro_install.py`. `ls
-tests/test_devpro.py tests/test_devpro_install.py` → both absent; `git grep -l
-'test_devpro_install' -- tests devpro devtools` → nothing. The cases those sentences name live
-elsewhere today: the render-side property cases (frontmatter, placeholders, refusals, structural
-rules, tuning text) in `tests/render/` and `tests/install/test_tuning_table.py`; the install and
-agents-file cases in `tests/install/` (`tests/install/test_agents_file.py` among them) and
-`tests/test_opencode_entry.py`. Re-point both sentences to the tests that now hold the cases they
-name — the tree supports it, the homes above exist, nothing is dropped.
+`git grep -n 'test_devpro' -- PROJECT_DOCS ROADMAP.md` names three test files that no longer exist —
+`tests/test_devpro.py`, `tests/test_devpro_install.py`, `tests/test_devpro_profiler.py` — at every
+site the search returns: `PROJECT_DOCS/ARCHITECTURE/why-there-is-no-verification-verb.md:30,34`;
+`PROJECT_DOCS/ARCHITECTURE/packaging.md:31`;
+`PROJECT_DOCS/ARCHITECTURE/rendering/structural-rules.md:27,34`;
+`PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-operational-context-stamp.md:43` (the
+`test_devpro_profiler.py` reference); `PROJECT_DOCS/CONVENTIONS/adding-definitions/clause-paragraphs.md:11`;
+`PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/composed-text-is-never-rescanned.md:6`;
+`PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-sentence-two-resources-carry-is-one-text.md:13`
+(the `test_devpro_profiler.py` reference); `ROADMAP.md:131` (the Maintenance
+"Periodic load-bearing-ness pruning pass" ticket); `ROADMAP.md:187` (the Testing
+"double-delivery check" ticket). Each of the three files is absent: `ls
+tests/test_devpro.py tests/test_devpro_install.py tests/test_devpro_profiler.py` → all three absent.
+
+Re-point every sentence to the test that now holds the case it names.
+`PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/composed-text-is-never-rescanned.md:6` names
+one test — `test_a_filled_value_carrying_a_hole_reaches_the_body_literally`, now
+`tests/render/test_families.py:358` — a direct re-point, not a home to search for. For the rest,
+`git grep -l 'test_devpro_install' -- tests devpro devtools` → nothing, so no case moved under a new
+name to search for.
+
+The `why-there-is-no-verification-verb.md` leaf names six properties its retired file held (lines
+30-34); the render-property cases now live in six files under `tests/render/` — `test_frontmatter.py`
+(frontmatter, the skill's directory, frontmatter-free extraction), `test_placeholders.py` (placeholder
+filling), `test_render_refusals.py` (refusal), `test_families.py` (tuning-text resolution),
+`test_prose.py` (the line cap), `test_structural_rules.py` (the structural rules) — and the install
+and agents-file cases in `tests/install/` (`test_agents_file.py` among them) and
+`tests/test_opencode_entry.py`. The homes exist and the retired name is in none of them (`git grep -l
+'test_devpro' -- tests/render tests/install tests/test_opencode_entry.py` → nothing).
 
 ## Features
 
@@ -188,17 +208,6 @@ whether the floor's range still needs all three, is what the dispatch answers.
 harnesses' text go unchecked. The sentence check the previous ticket adds raises the stakes:
 overlay text and other harnesses escape at sentence granularity, where a shared sentence is small
 enough to hide inside a paragraph that differs.
-
-### The repo-root include-line test names a defect the install no longer has
-
-`tests/install/test_runner_file.py:178-188` patches `devpro.install.install_base.REPO_ROOT` and
-runs a project install asserting the include line is written — but its docstring's defect ("include
-lines were skipped where the project is `REPO_ROOT`") is unreachable: nothing in the install path
-consults `REPO_ROOT` for include-line decisions, so the test passes vacuously, and since the move
-to `devpro/install/` the patch target is inert besides. The assertion itself (include lines land
-on a normal install) duplicates a sibling case. Retire the test, or re-point it at whatever still
-distinguishes a repo-root target, or re-docstring it to the case it actually pins — the tree
-decides which.
 
 ### test-changed reads every uncommitted path, so co-dispatched packages run each other's surfaces
 
