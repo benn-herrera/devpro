@@ -27,11 +27,15 @@ change reports that change and nothing the baseline already held. The plugin man
 mage), every slot's agents-file begin marker and every opencode slot's `registry.json` carry
 `__version__`.
 
-`tests/test_devpro.py` holds the package's properties: each kind's frontmatter against literal
-lines, a skill's directory — its two fields and a comment-bannered supporting file — against
-literal output, every definition under `agents/` extracting frontmatter-free, placeholder filling
-and refusal, tuning-text resolution, the line cap on every rendered definition but a supporting file, and the structural rules
-(Rendering). `tests/test_devpro_install.py` holds the install and agents-file cases.
+The package's properties live with the cases that hold them: each kind's frontmatter against literal
+lines, a skill's directory — its two fields and a comment-bannered supporting file — against literal
+output, and every definition under `agents/` extracting frontmatter-free, in
+`tests/render/test_frontmatter.py`; placeholder filling in `tests/render/test_placeholders.py`;
+refusal in `tests/render/test_render_refusals.py`; tuning-text resolution in
+`tests/render/test_families.py`; the line cap on every rendered definition but a supporting file in
+`tests/render/test_prose.py`; and the structural rules (Rendering) in
+`tests/render/test_structural_rules.py`. The install and agents-file cases live in `tests/install/`,
+`tests/install/test_agents_file.py` among them.
 `tests/test_opencode_entry.py` runs the opencode plugin entry under `bun` against a stub plugin
 context, and `tests/test_plugins.py` holds the selection's membership and optional-reference cases. The
 two guardrails are held to one behavior by `tests/test_guardrail.py`, which runs every case of

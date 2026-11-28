@@ -39,9 +39,8 @@ binds no field of its own: the store's earliest `at` is the session's start, and
 second home.
 
 The records are schema 4: `SCHEMA_VERSION` in `devpro/profiler/values.py` and the opencode
-capture's own constant move together, and the tests pinning the schema and the record fields —
-`tests/test_devpro_profiler.py`'s among them — move with them, the pinned expectation moving with
-its requirement. The stamp rides the page data both carriers render, read off the records at the
+capture's own constant move together, and the tests pinning the schema and the record fields — `tests/profiler/test_capture.py`'s among
+them — move with them, the pinned expectation moving with its requirement. The stamp rides the page data both carriers render, read off the records at the
 same render that reads everything else: `tree --format html`'s page and the dashboard's session page
 name the session's plan and digest alike, so the served page and the rendered one stay the same
 page. A session captured before the stamp carries neither field — it renders unstamped, takes no

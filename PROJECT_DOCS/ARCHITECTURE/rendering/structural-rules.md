@@ -24,14 +24,14 @@ prompt takes the one plugin's agents file.
   cannot carry a call of its own — a `SkillFile` path is a string literal and nothing else. The same
   walk confirms a definition module's top level holds only imports, string constants and
   `DEFINITIONS`.
-- **A paragraph two rendered definitions share has one source.** `tests/test_devpro.py` renders
-  every definition twice, once as written and once with each `clauses` constant, function and
-  private constant standing as a sentinel, and fails on a paragraph or list item that survives both
-  in two rendered definitions: it was written out rather than taken from a constant. A skill is
+- **A paragraph two rendered definitions share has one source.** `tests/render/test_prose.py` renders every definition twice, once as written and once with each
+  `clauses` constant, function and private constant standing as a sentinel, and fails on a paragraph
+  or list item that survives both in two rendered definitions: it was written out rather than taken
+  from a constant. A skill is
   swept the same way, each of its files walked as a rendered definition in its own right and
   labeled by the path it renders to, so a paragraph a skill entry file and a supporting file both
   carry is found as readily as one two definitions share.
-- **No shared clause twice in one prompt.** `tests/test_devpro.py` runs two checks over every
+- **No shared clause twice in one prompt.** `tests/render/test_prose.py` runs two checks over every
   prompt, and fails on either.
   - A prompt is one rendered definition taken together with the installed agents file; the agents
     file's own rendered definition is a prompt alone. A command or a skill entry file also takes

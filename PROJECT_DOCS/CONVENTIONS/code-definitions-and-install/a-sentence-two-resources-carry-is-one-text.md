@@ -10,7 +10,7 @@ The rule's scope reaches a resource and a devpro module where one behavior runs 
 profiler's capture is the case: it runs in two places — the opencode plugin's TypeScript resource,
 `profiler.ts`, and devpro's own `devpro/profiler/capture.py` — and one of them is no harness resource,
 so the one-text test reads one resource and one module: what `profiler.ts` redacts and what
-`capture.py`'s `mask` redacts is one text, held by `tests/test_devpro_profiler.py`'s
+`capture.py`'s `mask` redacts is one text, held by `tests/profiler/test_stamp.py`'s
 `test_the_two_masks_redact_alike` over one sample list. The mechanism is unchanged — a test that reads
 both and fails where they differ — and the one text is the edit that changes both.
 
