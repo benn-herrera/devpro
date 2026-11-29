@@ -138,7 +138,7 @@ restate them.
 | P2 | The architect definition | landed | mechanical | shipped |
 | P5 | AR1: prompt-engineer review | landed | expert | persistent |
 | P7 | AR2: coder and platform-expert review | landed | expert | persistent |
-| P6 | AR3: prompt-engineer refactor | dispatchable | mechanical | shipped |
+| P6 | AR3: prompt-engineer refactor | in progress: dispatch ad1d95bbead9bc77f on the step-down model | mechanical | shipped |
 | P8a | AR4: harness texts | dispatchable | mechanical | shipped |
 | P8b | AR4: shared wording in place | dispatchable | mechanical | shipped |
 | P8c | AR4: shared blocks restructured | dispatchable | mechanical | shipped |
