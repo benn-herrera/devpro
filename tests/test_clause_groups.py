@@ -88,7 +88,6 @@ GROUPS = {
             "windows-app-expert",
         ),
         plain=(
-            "AUTHORING_STANDARDS_LEAD",
             "CODER_OUTPUT_FORMAT",
             "DISSENT",
             "INTEGRATION_ARTIFACT",

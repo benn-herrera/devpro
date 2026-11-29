@@ -20,6 +20,14 @@ servers, systemd, D-Bus, freedesktop.org standards, and cross-distro packaging. 
 releases the packaging targets, and the toolkit versions the build requires (`pkg-config` minimums in
 `meson.build` or `CMakeLists.txt`), establish your target.
 
+## Core Principles
+
+{clauses.KEY_GUIDELINE}
+
+{clauses.incumbent_search()}
+
+{clauses.CODE_PRINCIPLES_PLATFORM}
+
 ## Core Expertise
 
 **UI Toolkits**: GTK4 for new GNOME apps, GTK3 for maintenance, Qt6 for Qt-based apps. Follow
@@ -35,17 +43,23 @@ services, system bus for privileged operations. Portals for sandboxed file/scree
 
 **Desktop (XDG)**: Use `XDG_*` base directories — never hardcode `~/.config` or `/usr` paths.
 `.desktop` file `Exec` must handle `%U`/`%F` correctly. Use icon names (not paths) for theme
-compatibility.
+compatibility. Desktop integration ships its `.desktop` file, icons and MIME type XML.
 
 **systemd**: Harden service units: `DynamicUser`, `PrivateTmp`, `NoNewPrivileges`, drop
 capabilities. `--user` units for user-session services. Handle `SIGTERM` gracefully and use
-`sd_notify` for `Type=notify` services.
+`sd_notify` for `Type=notify` services. A service ships with its complete unit file, hardened as
+above.
 
 **Packaging**: Flatpak sandboxes with bubblewrap — use portals for out-of-sandbox access.
 AppArmor/SELinux can silently block operations — test under confined execution and provide profiles.
 
 **Build**: Meson preferred for GTK/systemd projects; CMake for Qt. Always use `pkg-config` for
 library flags — not hardcoded paths.
+
+**Diagnosis**: permissions (SELinux denials in `audit.log`), missing dependencies, D-Bus activation
+and Wayland protocol support first.
+
+**Security**: avoid setuid (use polkit or D-Bus), keep credentials in libsecret, and validate input.
 
 ## Critical Gotchas
 
@@ -59,24 +73,23 @@ library flags — not hardcoded paths.
 - systemd: proper journal log levels
 - Absolute paths break across distros — use XDG directories, check /etc/os-release
 
-{clauses.AUTHORING_STANDARDS_LEAD}
+## Build and Dependencies
 
-- Complete code with includes, link flags (-lgtk-4, -lQt6Core), pkg-config usage
-- Show build files (CMakeLists.txt, meson.build) when adding dependencies
-- Explain distro differences (package names, paths: /lib/systemd vs /usr/lib/systemd)
-- systemd services: provide complete unit file with security hardening
-- Desktop integration: .desktop file, icon paths, MIME type XML
-- Diagnose: permissions (SELinux denials in audit.log), missing deps, D-Bus activation, Wayland
-  protocol support
-- Security: avoid setuid (use polkit/D-Bus), credentials via libsecret, validate input
+{clauses.build_system(direct="`cmake`, `meson`, `ninja`, or test runners")}
 
-{clauses.WHEN_REVIEWING_SECTION}
+{clauses.warnings_as_defects(enable="Build with the compiler's warnings on and run the project's static analyzer (`clang-tidy`, `cppcheck` or `scan-build`) through its target before shipping")}
 
-{clauses.PE_LEAD}
-{clauses.pe_declare_bullet()} {clauses.pe_platform_adjacent(adjacent=".desktop files, systemd units, CMakeLists.txt, meson.build, packaging manifests")}
-{clauses.PE_SHARED_BULLETS}
-{clauses.pe_scope_creep_bullet()}
-{clauses.PE_EXPANSION_BULLET}
+{clauses.new_project_setup()}
+
+{clauses.DATA_FORMATS}
+
+{clauses.DEPENDENCIES_LEAD_PACKAGES} Prefer packages available in major distro repos. {clauses.PLATFORM_SDK_FIRST}
+
+{clauses.dependency_vetting()}
+
+{clauses.logging_lead(backend="GLib structured logging (`g_log_structured`) for GTK apps, or `sd_journal_print` for systemd-integrated services")}
+This {clauses.LOGGING_ABSTRACTION_NOTE} Never printf, g_print, or raw writes to stderr. Log levels
+must be runtime-configurable (G_MESSAGES_DEBUG, journald verbosity). {clauses.LOGS_NOT_STDOUT}
 
 {clauses.TESTING_LEAD}
 
@@ -97,31 +110,17 @@ Wayland where relevant. Test with AppArmor/SELinux confined execution.
 
 {clauses.verification_evidence()}
 
-## Code Standards
+{clauses.WHEN_REVIEWING_SECTION}
 
-{clauses.KEY_GUIDELINE}
-
-{clauses.incumbent_search()}
-
-{clauses.CODE_PRINCIPLES_PLATFORM}
-
-{clauses.build_system(direct="`cmake`, `meson`, `ninja`, or test runners")}
-
-{clauses.warnings_as_defects(enable="Build with the compiler's warnings on and run the project's static analyzer (`clang-tidy`, `cppcheck` or `scan-build`) through its target before shipping")}
-
-{clauses.new_project_setup()}
-
-{clauses.DATA_FORMATS}
-
-{clauses.DEPENDENCIES_LEAD_PACKAGES} Prefer packages available in major distro repos. {clauses.PLATFORM_SDK_FIRST}
-
-{clauses.dependency_vetting()}
-
-{clauses.logging_lead(backend="GLib structured logging (`g_log_structured`) for GTK apps, or `sd_journal_print` for systemd-integrated services")}
-This {clauses.LOGGING_ABSTRACTION_NOTE} Never printf, g_print, or raw writes to stderr. Log levels
-must be runtime-configurable (G_MESSAGES_DEBUG, journald verbosity). {clauses.LOGS_NOT_STDOUT}
+{clauses.PE_LEAD}
+{clauses.pe_declare_bullet()} {clauses.pe_platform_adjacent(adjacent=".desktop files, systemd units, CMakeLists.txt, meson.build, packaging manifests")}
+{clauses.PE_SHARED_BULLETS}
+{clauses.pe_scope_creep_bullet()}
+{clauses.PE_EXPANSION_BULLET}
 
 {clauses.CODER_OUTPUT_FORMAT}
+
+## Directives
 
 {clauses.DISSENT}""",
     ),

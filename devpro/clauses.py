@@ -445,10 +445,6 @@ def pe_platform_adjacent(*, adjacent: str) -> str:
 
 # ─── Report formats ──────────────────────────────────────────────────────────
 
-AUTHORING_STANDARDS_LEAD = """## Code Authoring Standards
-
-These govern the content of the code and explanations you produce, not the shape of your reply — the reply contract is **Output Format**, below, in every case."""
-
 STOPPING_EARLY = """When stopping early (file conflict or scope expansion), use this format:
 - **Discovered**: what was found — the conflict, the expansion, the design gap
 - **Completed**: work finished before stopping, with files touched and a one-line summary of each change
