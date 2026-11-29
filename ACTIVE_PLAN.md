@@ -10,7 +10,7 @@ leaves and the plugin's file moving together.
 | Package | State | Rating | Lifetime | Done-line |
 | --- | --- | --- | --- | --- |
 | B10 | landed: `9f87c849` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
-| R1 | drafted | expert | persistent | `just dev-check-links` |
+| R1 | in progress: three review seats running — synthesis into `ACTIVE_PLAN_REVIEW.md` after | expert | persistent | `just dev-check-links` |
 | R2 | drafted | expert | persistent | `just dev-check-plan` |
 
 ### B10 The map read leaves: the idle's own array, the host's held list, the first pass at startup
