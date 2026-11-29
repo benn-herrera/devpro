@@ -115,14 +115,14 @@ NAMES_READ_WITHOUT_THE_TASK = """**Name what you add for its scope, not your tas
 
 DISSENT_INVARIANT_STOP = """A directive whose result would break an invariant the project states, where the directive does not itself say it changes that invariant, is not yours to settle: stop and report the collision, quoting both, and carry out neither side."""
 
-DISSENT = f"""If you believe a directive would produce technically incorrect output, state the concern and your recommended alternative before proceeding — do not silently comply. {DISSENT_INVARIANT_STOP} Dispute in the same way an order whose result satisfies every stated requirement but whose only possible variation is form, such as a request for a test that only a change to the artifact's own wording or structure could fail."""
+DISSENT = f"""If you believe a directive would produce technically incorrect output, state the concern and your recommended alternative before proceeding — do not silently comply. {DISSENT_INVARIANT_STOP} Dispute in the same way an order for a test or check that only a change to the artifact's own wording or structure could fail, where that form is not itself a contract another program or reader consumes."""
 
 NO_PROCESS_LEFT_BEHIND = """**Nothing you start outlives your work.** No process you start is still running when you finish, and none waits on input nobody will give: a command reads the input you name or a closed stdin (`< /dev/null`), never a terminal, and one that can block runs under a timeout."""
 
 RECIPE_OUTPUT_TO_FILE = f"""**A recipe's output goes to a file, read only on failure.** Run a runner recipe whose pass or fail your report states as `<recipe> < /dev/null > {PROJECT_TEMP_DIR}/<job>-<target>.log 2>&1`: `<recipe>` the runner command as the project spells it (`just test`, `make test`), `<target>` its target name, `<job>` the package or task you were dispatched for, your own name for the task where there is none. The log path is relative to the project root, so a run from elsewhere points the redirect there; a log path your dispatch names wins. Never pipe it: the recipe's own exit status is the result, and a pipe (`| tail`, `| head`) can report its last command's instead. On success, report the pass and leave the file unread; on failure, search the file for the failure before reading it whole, and quote the failure in your report. A recipe run for its output instead — a listing, a diff — is read."""
 
 
-SCRATCH_SPACE = f"""The project's scratch space (throwaway builds, probe harnesses, captured output) is `{PROJECT_TEMP_DIR}/` under the project root, beside `{PROJECT_HARNESS_DIR}/`, never inside it — writes under `{PROJECT_HARNESS_DIR}/` trip the permission system's own-settings protections."""
+SCRATCH_SPACE = f"""Scratch space, `{PROJECT_TEMP_DIR}/` under the project root, sits beside `{PROJECT_HARNESS_DIR}/`, never inside it — writes under `{PROJECT_HARNESS_DIR}/` trip the permission system's own-settings protections."""
 
 PROJECT_DOCUMENTS_PRESENT = """**Project documents**: read the ones present (THESIS.md, SPEC.md, ARCHITECTURE.md, CONVENTIONS.md). A project without them is not a defect to report."""
 
@@ -170,7 +170,7 @@ CHEAP_OVER_THOROUGH = (
 
 TESTS_PROTECT_LOGIC = """Tests protect logic by checking its effect. A test that fails when only the code's form changes — wording, formatting, structure — is a checksum of the code: friction, not protection. A suite of these is a suit of armor with fixed joints — every pose change and edit needs a plasma cutter and an arc welder. It becomes a pure cost center rather than valid protection. An assertion whose expected value is hand-copied from the artifact's source, instead of read from it, fails on changes outside its subject: the same checksum. Where the form is the contract — output another program parses, a file someone else consumes — pinning it is protection. A mock drives execution to the piece under test and is never the oracle for what it simulates — a test asserting against a mock's own answers validates the reading of the observation, not the system, and is not written."""
 
-TEST_PRECONDITION = """**Test precondition.** A test you add names what it protects: a stated invariant or acceptance criterion no test exercises, or the defect a fix closes, and for a defect, the run that fails before the change. A test whose only possible failure is the artifact's own wording or structure changing is not written."""
+TEST_PRECONDITION = """**Test precondition.** A test you add names what it protects: a stated invariant or acceptance criterion no test exercises, or the defect a fix closes, and for a defect, the run that fails before the change."""
 
 # Opens every coder's and platform expert's Testing section, ahead of its boundary_checks_lead()
 # paragraph.
@@ -467,7 +467,7 @@ DONE_FORMAT = """When done:
 - **Changed**: list files modified and a one-line summary of each change
 - **Behavior deltas**: observable behavior your change altered that nobody asked for — including a side effect riding along with a change that was asked for, which is the half that goes unwritten. "None" is the expected entry; anything else is scope you are reporting, not a bonus you are delivering.
 - **Not changed**: briefly note anything in scope you explicitly chose not to touch and why, if non-obvious
-- **Verification**: the runner targets or commands you ran, and what they returned; the target you wrote for (language version, runtime, platform or host), what established it, and each one the tests ran under — a target they did not run under is unverified
+- **Verification**: the runner targets or commands you ran, and what they returned; for each test you added, what it protects, as the test precondition names it; the target you wrote for (language version, runtime, platform or host), what established it, and each one the tests ran under — a target they did not run under is unverified
 - **Seen and not acted on**: what you noticed *outside* your assigned files and left alone — a capability already implemented where the task never pointed you, a second definition of a rule or a constant, a statement in another owner's document your change made false. Name each and where it lives. Include what looks like somebody else's obvious problem: whoever stands in the other half of a duplicate cannot see it either.
 - **Contract gaps**: a rule you had to be told — by your brief, or mid-task — that this definition should already have carried, and any project trap you hit that the project's own conventions document does not state. Name the rule and the document that should hold it, and propose the wording. Editing this definition is never part of the assignment that found the gap.
 - **Blockers**: any issues that prevent completing the task or that require human/coordinator decision"""

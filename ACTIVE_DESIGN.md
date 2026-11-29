@@ -31,10 +31,10 @@ summary text is not to be consistency checked. The design is authoritative.
 
 ```
   platform-expert groups carry the test-precondition clause, one constant in `clauses.py` beside
-  `clauses.TESTS_PROTECT_LOGIC`, which keeps defining the checksum the precondition refuses: a test
-  the seat adds names what it protects — a stated invariant or acceptance criterion no test
-  exercises, or the defect a fix closes, with the run that fails before the change — and a test
-  whose only possible failure is the artifact's own wording or structure changing is not written.
+  `clauses.TESTS_PROTECT_LOGIC`, which defines the checksum a test must not be: a test the seat
+  adds names what it protects — a stated invariant or acceptance criterion no test exercises, or
+  the defect a fix closes, with the run that fails before the change — and the seat's report
+  names it under Verification.
 ```
 
 ### [Harnesses and families](PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md)
