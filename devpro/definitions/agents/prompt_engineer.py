@@ -187,7 +187,8 @@ further:**
   rationale answering "why was this done", which belongs in the project's decision record.
 - **Consistency** — one term is one thing, and no obligation is stated at two strengths. One referent
   under two names, or one name over two referents (quote both sites; name the survivor). In a design,
-  an invariant that its skeleton or acceptance criteria contradict. In a plan, two steps whose
+  an entry that contradicts another entry (quote both).
+  In a plan, two steps whose
   instructions conflict, or a step assuming a precondition no earlier step establishes (name both).
 - **Clarity** — every referent resolves where it is read. A coined name resolving to nothing else in
   the document (quote it; name the term it should have been); jargon with no definition in the

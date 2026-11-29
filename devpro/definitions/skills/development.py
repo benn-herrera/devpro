@@ -191,6 +191,11 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   design carries outcomes, their consequences and the principles still steering open choices, never
   decision history. *Purpose:* agents execute from one current statement of intent, not from an
   account of how it was reached.
+- {clauses.PROVE_REPLACEMENT_RULE} In a plan, the package that removes the old mechanism lands no
+  earlier than the package whose done-line run shows the new one doing the job — in that package
+  after that run, or later — and names that run as its precondition. A removal dispatched
+  concurrently with that run is not later. *Purpose:* no landed commit leaves a job with neither
+  its old mechanism nor a new one shown doing it.
 - On landing, the plan is replaced by the next plan, or deleted. *Purpose:* a landed plan left in
   place reads as work still under way.
 - Setting work aside moves every `ACTIVE_*` file or diced tree at the repository root into the
@@ -319,9 +324,6 @@ A work package is dispatchable only when:
   that resolves it.
   *Purpose:* done is a run anyone can repeat, not a judgment, and no package hands on a breakage the
   plan does not account for;
-- a before/after measurement done-line carries a passing run on the base commit, taken during
-  planning. *Purpose:* a failed comparison is known to come from the change, not from a baseline that
-  never passed;
 - it has had `{clauses.ref(name="prompt-engineer")}` usability review, then `{clauses.ref(name="architect")}` revision. *Purpose:* the agent that
   executes it can act on it before it costs a dispatch.
 - One commit closes it — the commit that carries its work; a commit that
@@ -569,11 +571,12 @@ one's answer feeds the next.
    *Purpose:* the project documents start from what the project is most like.
 4. **The project documents**, drafted from 1–3 as `references/project-documents.md` describes:
    THESIS.md by you with the user, from 3's breakdown; SPEC.md and ARCHITECTURE.md by
-   `{clauses.ref(name="tech-writer")}` with the user; CONVENTIONS.md by you, from the choices made in 2. Where the
-   project has code, `{clauses.ref(name="architect")}` produces its initial design, held to SPEC.md;
-   ARCHITECTURE.md is drafted from that initial design's invariants and skeleton. A behavioral
-   acceptance criterion in the initial design (an outcome, not a mechanism) that SPEC.md does not already state is a
-   SPEC.md gap raised with the user, not ARCHITECTURE.md content. `{clauses.ref(name="prompt-engineer")}` reviews
+   `{clauses.ref(name="tech-writer")}` with the user; CONVENTIONS.md by you, from the choices made in 2. Where the project has code, `{clauses.ref(name="architect")}` produces its project skeleton, held
+   to SPEC.md; ARCHITECTURE.md is drafted from that project skeleton's invariants, module skeleton
+   and structural acceptance criteria. A behavioral acceptance criterion in the project skeleton (an
+   outcome, not a mechanism) that SPEC.md does not already state is a SPEC.md gap raised with the
+   user, not ARCHITECTURE.md content.
+   `{clauses.ref(name="prompt-engineer")}` reviews
    each of the four drafts before the user accepts it, and authors and reviews their changes from
    then on; the user remains their owner. A project
    with no code may omit ARCHITECTURE.md, at the owner's choice. *Purpose:* each document is drafted

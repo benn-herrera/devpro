@@ -191,6 +191,12 @@ carries it as given.
   the base commit, taken during planning", with its *Purpose:* line, is removed, and no text takes
   its place: no package's dispatchability rests on a run made before its work. After the change,
   `git grep -n -i 'base commit' -- devpro` returns nothing.
+- **The skill body, whole.** With the changes above in place, a concision pass over the skill
+  definition's `body=` brings its rendered length within `RENDERED_DEFINITION_LINE_CAP`
+  (`tests/render/conftest.py`). Every rule keeps its obligation, its conditions and its *Purpose:*
+  line's claim. Every term is still spelled through its constant, and every clause placeholder
+  stays. No text moves to another file. `test_no_rendered_definition_exceeds_the_line_cap` passes
+  unedited.
 
 #### `devpro/definitions/agents/prompt_engineer.py`
 

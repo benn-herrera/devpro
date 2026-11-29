@@ -401,6 +401,7 @@ _CORPUS_JOIN_SITES = (
     "devpro/definitions/agents/typescript_coder.py: clauses.build_system_lead",
     "devpro/definitions/agents/web_app_expert.py: clauses.LOGGING_ABSTRACTION_NOTE",
     "devpro/definitions/agents/windows_app_expert.py: clauses.LOGGING_ABSTRACTION_NOTE",
+    "devpro/definitions/skills/development.py: clauses.PROVE_REPLACEMENT_RULE",
     "devpro/definitions/skills/kbase.py: clauses.kb_orientation_docs",
 )
 

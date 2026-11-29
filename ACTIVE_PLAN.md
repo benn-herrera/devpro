@@ -29,8 +29,13 @@ the parts of that entry it implements. It does not restate them.
 - **Reference searches exclude this plan and its design.** Every `git grep` below carries
   `':!ACTIVE_*' ':!ROADMAP_DESIGNS/ARCHITECT_REFACTOR_*'`, which covers both files under both of
   their names. Each stated answer is what that search returned.
-- **Serial, P1 → P2 → P3 → P4.** P1 and P2 both edit `tests/render/conftest.py` and share the
-  `render` test surface. P2 also depends on P1 (see its precondition).
+- **Serial, P1 → P2 → P2a → P3 → P4.** P1 and P2 both edit `tests/render/conftest.py` and share
+  the `render` test surface. P2 also depends on P1 (see its precondition). P2a edits the skill body
+  P1 leaves.
+- **The line cap is P2a's.** `just test render` fails one test after P1:
+  `skills/development/SKILL.md renders at 511 lines after the banner; the cap is 500`
+  (`test_no_rendered_definition_exceeds_the_line_cap`). P1 and P2 leave that failure, and P2a
+  resolves it. Every other `render` test passes at P1's and P2's ends.
 - **The skill takes the replacement rule before the architect gives it up.** P1 adds the
   `clauses.PROVE_REPLACEMENT_RULE` bullet to the development skill. P2 removes the architect's
   paragraph, and its precondition observes that P1 landed.
@@ -46,8 +51,9 @@ the parts of that entry it implements. It does not restate them.
 
 | Package | Title | State | Rating | Lifetime |
 |---|---|---|---|---|
-| P1 | The skill and prompt-engineer texts | in progress: dispatch afb99353fd9e6511c on the step-down model | mechanical | shipped |
+| P1 | The skill and prompt-engineer texts | landed | mechanical | shipped |
 | P2 | The architect definition | dispatchable | mechanical | shipped |
+| P2a | Concision pass over the development skill body | drafted | expert | shipped |
 | P3 | Post-plan review | dispatchable | expert | persistent |
 | P4 | Post-plan burndown: drafting | dispatchable | expert | persistent |
 
@@ -192,6 +198,45 @@ A failure in any other test is reported as a finding and is never edited to pass
 
 **Done-line.** `just test render`, `just test dupe_sweep`, `just lint`.
 
+## P2a — Concision pass over the development skill body
+
+Agent: `devpro:prompt-engineer`.
+
+Implements the *The skill body, whole* bullet of
+[`devpro/definitions/skills/development.py`](ACTIVE_DESIGN.md#devprodefinitionsskillsdevelopmentpy).
+
+**Precondition.** P2's `Status` row reads `landed`.
+
+**Scope.** `devpro/definitions/skills/development.py`: the skill definition's `body=` literal only,
+`grep -n -e 'body=f"""## Route' -e 'has been verified."""' devpro/definitions/skills/development.py`
+→ `46`, `556`, taken after P1. The `references/*.md` file bodies in the same module are not in
+scope.
+
+**Facts.**
+
+- The cap: `RENDERED_DEFINITION_LINE_CAP = 500` (`tests/render/conftest.py:426`), counted over the
+  rendered body after the banner (`tests/render/test_prose.py:62`).
+- After P1 the rendered skill body is 511 lines: `just test render` reports
+  `skills/development/SKILL.md renders at 511 lines after the banner; the cap is 500`. The pass
+  removes at least 11 rendered lines.
+
+**How.** Tighten wording: cut restatement, redundant qualifiers and words that carry nothing,
+everywhere in the body, not by removing a rule. Every rule keeps its obligation, its conditions and
+its *Purpose:* line's claim. Every `*_TERM` value stays spelled through its constant, and every
+`{clauses.…}` placeholder stays. Rewrapping to the 100-column width is in scope. The report lists
+each rule whose wording changed, by its section and its opening words.
+
+**Tests pinning what changes.**
+
+- `test_no_rendered_definition_exceeds_the_line_cap`: the package makes it pass, unedited.
+- `test_development_bodies_spell_each_term_through_its_constant` and
+  `test_the_join_sites_are_the_ones_the_corpus_holds` (`tests/render/test_structural_rules.py`)
+  hold the term spellings and the clause join sites. Not in scope.
+
+A failure in any other test is reported as a finding and is never edited to pass.
+
+**Done-line.** `just test render`, `just test dupe_sweep`, `just lint`, all passing.
+
 ## P3 — Post-plan review
 
 **Precondition.** This plan is at the root:
@@ -200,7 +245,7 @@ plan's review document is there: `git ls-files ACTIVE_PLAN_REVIEW.md` → no out
 `command ls ACTIVE_PLAN_REVIEW.md` → no such file.
 
 The post-plan reviewers are given the project documents and the design. They are not given this
-plan. They review the changes P1 and P2 landed, and those changes' tests, against the project's
+plan. They review the changes P1, P2 and P2a landed, and those changes' tests, against the project's
 standards and fitness for purpose. The seat is `devpro:prompt-engineer`. Each reviewer writes
 their own review in the scratch directory. The session synthesizes the reviews into
 `ACTIVE_PLAN_REVIEW.md`. This row is `landed` in the commit that adds that document.
