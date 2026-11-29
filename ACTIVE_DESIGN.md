@@ -74,9 +74,7 @@ mechanism beside the idle reconciliation, the plugin the stores' only writer —
 Driven by its own cadence inside the host — a timer in the plugin; a missed tick is caught on the
 next, and the cadence is the bound on how long a ghost survives on the board — the resolver reads
 the host's active map as the reconciliation reads it, in-process on the plugin's own Context, and
-takes its candidates from a scan of the opencode stores it owns — the children acknowledged without a close,
-the started-store guard read from records, the scan scoped to its own store root and riding the
-digest trick the board server's poll already uses, only changed stores rescanned. The scan is
+takes its candidates from a scan of the opencode stores it owns — the children acknowledged without a close, the started-store guard read from records, the scan scoped to its own store root — and consults the active map for every open store each tick: the digests cache the scan's reads alone, adopted where the pass decided — a discovery written, or the store read as closed — and a store the map names stays unstamped, re-read and re-decided the next tick. The scan is
 stateless across restarts: a zombie stays discoverable until the day a close reaches it, so
 resolution heals after the fact. The
 candidates the map omits are the zombie set, and where it is non-empty the resolver writes a
@@ -168,10 +166,11 @@ The resolver is the plugin's: a timer in `setup` drives it, the cadence a consta
 and the contract runner calls it directly with a stand-in active map — the timer's callback the
 resolver itself, so the direct call is the tick observed. Its candidates come from a scan of the
 stores under its own store root, `.profiler-opencode/`: acknowledgments without closes, the
-started-store guard read from records (`open()`, `profiler.ts:949-954`), stateless across restarts,
+started-store guard read from records (`open()`, `profiler.ts:1036-1041`), stateless across restarts,
 the scan's cost bounded by the digest trick the board server's `_snapshot` (`server.py:66`) already
-uses — mtime digests, only changed stores rescanned; the `dispatched` state the idle reconciliation
-computes (`profiler.ts:878-880`) is that reconciliation's input, not the resolver's. Its active-map
+uses — mtime digests caching the scan's reads alone, adopted where the pass decided, never gating
+the map comparison; the `dispatched` state the idle reconciliation computes (`profiler.ts:965-967`)
+is that reconciliation's input, not the resolver's. Its active-map
 read is `sessionsEnded`'s (`profiler.ts:247-270`), reused. The record it writes is the leaf's, `v`
 at the file's `SCHEMA_VERSION` (`profiler.ts:68`). The board server reverts to a pure reader: the
 `resolver` import (`server.py:44`), the `_resolve_or_report()` call in `_poll` (`:228`) and the

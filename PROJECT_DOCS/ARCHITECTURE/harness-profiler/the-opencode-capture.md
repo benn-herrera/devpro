@@ -72,9 +72,7 @@ mechanism beside the idle reconciliation, the plugin the stores' only writer —
 Driven by its own cadence inside the host — a timer in the plugin; a missed tick is caught on the
 next, and the cadence is the bound on how long a ghost survives on the board — the resolver reads
 the host's active map as the reconciliation reads it, in-process on the plugin's own Context, and
-takes its candidates from a scan of the opencode stores it owns — the children acknowledged without a close,
-the started-store guard read from records, the scan scoped to its own store root and riding the
-digest trick the board server's poll already uses, only changed stores rescanned. The scan is
+takes its candidates from a scan of the opencode stores it owns — the children acknowledged without a close, the started-store guard read from records, the scan scoped to its own store root — and consults the active map for every open store each tick: the digests cache the scan's reads alone, adopted where the pass decided — a discovery written, or the store read as closed — and a store the map names stays unstamped, re-read and re-decided the next tick. The scan is
 stateless across restarts: a zombie stays discoverable until the day a close reaches it, so
 resolution heals after the fact. The
 candidates the map omits are the zombie set, and where it is non-empty the resolver writes a
