@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from devpro.profiler.pages import DATA_MARK
+from devpro.profiler.read import running_dispatches
 from devpro.profiler.values import SCHEMA_VERSION
 from tests.conftest import page_data
 
@@ -911,3 +912,34 @@ def test_the_resolvers_first_pass_runs_at_setup(tmp_path: Path) -> None:
     # The first tick after the pass writes no second close: the pass's discovery stands in each store.
     assert cases["named"]["written"] == ["c7", "c2"]
     assert [record.get("event") for record in cases["named"]["stores"]["c2"]] == [None, "discovered"]
+
+
+def test_the_close_set_reopens_a_dispatch_a_resume_follows_a_discovered_close(tmp_path: Path) -> None:
+    """The close-set's rule the replaced leaf sentence now states, as the reader computes it: each
+    close is tested against the resumes of its dispatch, and no close against another. The precedence
+    reading this guards against — a `discovered` close ending the dispatch unconditionally, the
+    synthetic close surviving a resume that follows it — would leave `a-child` ended.
+
+    The runner's `a-child` store holds the discovery the resolver writes and then a resume the capture
+    writes for the same child, later than the discovery. The reader (`read.py`'s `_ended`) tests the
+    close against the run's resumes, so the resume reopens it and the dispatch runs again."""
+    project = tmp_path / "project"
+    project.mkdir()
+    out = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)
+    running = {dispatch.id for dispatch in running_dispatches(out["closeSet"]["directory"])}
+    assert "a-child" in running
+
+
+def test_the_close_set_ends_a_dispatch_two_closes_no_resume_leaves(tmp_path: Path) -> None:
+    """The close-set's rule the replaced leaf sentence now states, as the reader computes it: the
+    closes accumulate, each tested against the resumes of its dispatch. The precedence reading this
+    guards against — the close-set reading the earliest close, a newer `ended` losing to an earlier
+    discovery — is the reading the replaced sentence stated.
+
+    The runner's `b-child` store holds a discovery then a newer `ended`, and no resume: the closes
+    accumulate and the dispatch ends, the newer `ended` not losing to the earlier discovery."""
+    project = tmp_path / "project"
+    project.mkdir()
+    out = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)
+    running = {dispatch.id for dispatch in running_dispatches(out["closeSet"]["directory"])}
+    assert "b-child" not in running

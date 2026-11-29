@@ -170,10 +170,10 @@ the close-set reads the synthetic type as a close member and the running set shr
 scan's candidates omit a discovered child thereafter — without the close the resolver would
 re-discover the same zombie every cycle. The joins read no event data from it: duration, stamp and model read
 the child's idles alone — the discovery event is a close, never an idle, never a termination time,
-its `at` an outer bound on the end and not the end itself. Where two closes stand — the capture's
-`ended` record and a discovery event — the close-set reads the earliest: the two closes stand in
-whichever order the mechanisms fire them, a reconciliation `ended` newer than a discovery losing to
-the earliest rule, the bracket the discovery's record names `post-hoc`. One resolver cycle is the
+its `at` an outer bound on the end and not the end itself. Where two closes stand — the capture's `ended` record and a discovery event — both stand as closes,
+and each is tested against resumes alone: a close ends where no resume of the same dispatch follows
+it, and the closes accumulate — a discovery followed by a newer `ended` still ends from the
+discovery, the elementwise rule — with the bracket the discovery's record names `post-hoc`. One resolver cycle is the
 interval between two of the resolver's ticks, and the board's poll, re-deriving the running set
 every poll, sees a discovery's write within one. The board re-derives the running set on
 every poll the panel runs and caches no derivation

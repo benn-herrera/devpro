@@ -515,4 +515,69 @@ reconcileCases.absent = {
   stamped: readStore(join(reconcileStore, "ses_reconciler.jsonl")).map((record) => record.background ?? null).slice(-2),
 }
 
-console.log(JSON.stringify({ records, resolver: resolverCases, reconcile: reconcileCases }))
+// The close-set's rule the reader computes, pinned: `read.py`'s `_ended` tests each close against
+// resumes alone — no close against another — and a key is ended where any of its closes no later resume
+// reopens. Two fixtures the reader runs over, written to a store directory the test reads with the
+// reader: an acknowledgment opens the dispatch in the dispatcher's store, the closes stand in the
+// child's own store, as the capture writes them.
+const closeSetRun = join(input.directory, ".close-set-run")
+const closeSetStore = join(closeSetRun, ".devpro-temp", ".profiler-opencode")
+const closeSetAt = (n: number) => `2026-02-01T00:00:0${n}.000Z`
+const acknowledgeRecord = (parent: string, child: string, at: string) => ({
+  v: 5,
+  harness: "opencode",
+  at,
+  session: parent,
+  tool: "Agent",
+  name: "devpro-coder",
+  child_agent_id: child,
+})
+// A close the reader reads: an event and no tool, its `session` the child's id, `harness` the store's.
+const discoveredRecord = (child: string, at: string) => ({
+  v: 5,
+  harness: "opencode",
+  session: child,
+  event: "discovered",
+  discovery: "post-hoc",
+  at,
+})
+const endedRecord = (child: string, at: string) => ({
+  v: 5,
+  harness: "opencode",
+  session: child,
+  event: "ended",
+  at,
+})
+// The reopening the capture writes into the child's store on a follow-up: an event and no tool, its
+// `session` the child's id, re-opening the dispatch the acknowledgment named.
+const resumeRecord = (child: string, at: string) => ({
+  v: 5,
+  harness: "opencode",
+  at,
+  session: child,
+  event: "resume",
+  trigger: null,
+  source: null,
+  context_tokens: null,
+  transcript: null,
+  background: null,
+  agent_type: null,
+  model: null,
+})
+// `a-child`: a discovery the resolver wrote, then a resume the capture wrote after it — the reader
+// tests the close against the resumes of its dispatch, so the resume reopens the run. `b-child`: a
+// discovery then a newer `ended`, no resume — the closes accumulate and the dispatch ends.
+const closeSetFiles: Record<string, Record<string, unknown>[]> = {
+  "a-parent": [acknowledgeRecord("a-parent", "a-child", closeSetAt(0))],
+  "a-child": [discoveredRecord("a-child", closeSetAt(1)), resumeRecord("a-child", closeSetAt(2))],
+  "b-parent": [acknowledgeRecord("b-parent", "b-child", closeSetAt(3))],
+  "b-child": [discoveredRecord("b-child", closeSetAt(4)), endedRecord("b-child", closeSetAt(5))],
+}
+await Promise.all(
+  Object.entries(closeSetFiles).map(([id, lines]) =>
+    Bun.write(join(closeSetStore, `${id}.jsonl`), lines.map((line) => `${JSON.stringify(line)}\n`).join("")),
+  ),
+)
+const closeSetCases = { directory: closeSetRun }
+
+console.log(JSON.stringify({ records, resolver: resolverCases, reconcile: reconcileCases, closeSet: closeSetCases }))
