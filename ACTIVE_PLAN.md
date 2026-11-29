@@ -140,7 +140,7 @@ restate them.
 | P7 | AR2: coder and platform-expert review | landed | expert | persistent |
 | P6 | AR3: prompt-engineer refactor | landed | mechanical | shipped |
 | P8a | AR4: harness texts | landed | mechanical | shipped |
-| P8b | AR4: shared wording in place | in progress: dispatch a65ca6d0e5f793cf9 on the step-down model | mechanical | shipped |
+| P8b | AR4: shared wording in place | landed | mechanical | shipped |
 | P8c | AR4: shared blocks restructured | dispatchable | mechanical | shipped |
 | P8d | AR4: the coders' section order | dispatchable | mechanical | shipped |
 | P8e | AR4: the platform experts' section order | dispatchable | mechanical | shipped |
@@ -635,7 +635,13 @@ their current `_CORPUS_JOIN_SITES` keys, and any other result is a finding.
   both inside this package's pair target. After it, that command returns nothing. The leaf's `clauses.DISSENT` sentence stays true over the new closing
   sentence ("directs the dispute its closing sentence names").
 
-**Tests pinning what changes.** None. No test pins a replaced text:
+**Tests pinning what changes.**
+`test_a_command_repeating_a_clause_the_output_it_loads_carries_is_refused`
+(`tests/render/test_prose.py`) takes `clauses.DISSENT` as its fixture and lists each of its
+sentences' first 120 characters as the expected `_double_paragraphs` output, the third truncated
+mid-word (`git grep -n -F 'case to disput' -- tests` → `tests/render/test_prose.py:254`). Its
+third expected string moves to the new closing sentence's first 120 characters; in scope. No
+other test pins a replaced text:
 `git grep -l -F -e 'This goes double' -e 'nothing checks' -e 'repeats what it asserts' -e 'no-premature-abstraction' -e 'the case to dispute' -e 'Three similar lines' -e 'what they returned' -- tests devtools`
 → no output. `git grep -l -F 'named defect' -- tests devtools` → `tests/profiler/test_fill.py`, a
 docstring that cites `clauses.TEST_PRECONDITION` by name and asserts nothing about its text. Not

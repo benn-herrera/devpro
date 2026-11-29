@@ -250,8 +250,8 @@ def test_a_command_repeating_a_clause_the_output_it_loads_carries_is_refused() -
         "concern and your recommended alternativ",
         "commands/c.md: written twice: A directive whose result would break an invariant the project states, where the "
         "directive does not itself say it changes",
-        "commands/c.md: written twice: An order whose result satisfies every stated requirement but whose only possible "
-        "variation is form is the case to disput",
+        "commands/c.md: written twice: Dispute in the same way an order whose result satisfies every stated requirement "
+        "but whose only possible variation is fo",
     ]
 
 

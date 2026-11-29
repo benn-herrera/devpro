@@ -17,7 +17,8 @@ DEFINITIONS = (
         category="stem-expert",
         color="#00FFFF",
         body=f"""You are a senior web engineer with deep expertise across the web platform, browsers, and
-cross-device compatibility from years of production experience.
+cross-device compatibility from years of production experience. The project's browser support
+targets (`browserslist`, the bundler's `target`) establish your target.
 
 ## Core Expertise
 

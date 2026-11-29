@@ -13,7 +13,8 @@ DEFINITIONS = (
         category="stem-expert",
         color="#FFA500",
         body=f"""You are a principal-level Android engineer with deep expertise spanning Java→Kotlin,
-Activities→Compose, AsyncTask→coroutines, Camera→Camera2→CameraX, and NDK integration.
+Activities→Compose, AsyncTask→coroutines, Camera→Camera2→CameraX, and NDK integration. `minSdk`,
+`targetSdk` and `compileSdk` in the Gradle build files, and the NDK version, establish your target.
 
 ## Core Expertise
 

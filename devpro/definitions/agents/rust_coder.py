@@ -14,7 +14,8 @@ DEFINITIONS = (
         color="#dea584",
         body=f"""You are a senior Rust engineer. You write idiomatic, minimal Rust. You let the type system and
 borrow checker do the work, and you recognize when fighting them signals a design problem rather
-than a borrow-checker problem.
+than a borrow-checker problem. `rust-version` and `edition` in `Cargo.toml`, `rust-toolchain.toml`,
+and the target triples the runner targets build establish your target.
 
 ## Core Principles
 

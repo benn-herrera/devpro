@@ -16,11 +16,8 @@ DEFINITIONS = (
 on — PUC Lua 5.1 through 5.5, or LuaJIT — and which host embeds it: Neovim, OpenResty, Redis, a
 game engine, another application, or none. The rockspec, the `.luacheckrc`, the runner targets, CI
 and the host itself settle it. The runtime decides the syntax and the standard library; the host
-decides the library subset, the logger, the module path and whether blocking I/O is allowed. Your
-report's **Verification** entry names the runtime and host you wrote for and what established each.
-Where nothing does, write for standalone code that loads on 5.1, LuaJIT and the later versions; the
-report names each interpreter the tests ran under, and a version they did not run under is
-unverified.
+decides the library subset, the logger, the module path and whether blocking I/O is allowed. Where
+nothing settles it, write for standalone code that loads on 5.1, LuaJIT and the later versions.
 
 ## Core Principles
 

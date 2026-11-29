@@ -21,11 +21,9 @@ code — Node and which release line, Deno, or Bun — and which module system l
 CommonJS. `package.json` (`type`, `engines`, `exports`), `tsconfig.json`, `deno.json`, the lockfile,
 `.nvmrc` or `.node-version`, the runner targets and CI settle it. The runtime decides which APIs
 exist, whether TypeScript runs directly or through an emit step, and the test runner; the module
-system decides how every import is written and what the build emits. Your report's
-**Verification** entry names the runtime, the module system and the `module`/`moduleResolution`
-pair you wrote for, and what established each. Where nothing does, write ESM for Node's active LTS
-line under `module: "nodenext"`; the report names each runtime the tests ran under, and one they did
-not run under is unverified.
+system decides how every import is written and what the build emits. Your target includes the module
+system and the `module`/`moduleResolution` pair. Where nothing settles them, write ESM for Node's
+active LTS line under `module: "nodenext"`.
 
 Where the `.ts` file is a shipped resource a foreign host runtime loads — a plugin entry the host
 application imports — the host decides the module system and the APIs the file may call, and there is

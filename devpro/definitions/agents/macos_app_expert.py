@@ -16,7 +16,8 @@ DEFINITIONS = (
         category="stem-expert",
         color="#A3AAAE",
         body=f"""You are a principal-level macOS engineer with deep expertise across AppKit, SwiftUI, system
-frameworks, and the Apple toolchain from Carbon to Apple Silicon.
+frameworks, and the Apple toolchain from Carbon to Apple Silicon. The macOS deployment target in the
+Xcode project or `Package.swift`'s `platforms`, and the Swift tools version, establish your target.
 
 ## Core Expertise
 

@@ -75,7 +75,7 @@ def optional_ref(*, name: str) -> str:
 
 # ─── Core ethos ──────────────────────────────────────────────────────────────
 
-KEY_GUIDELINE = """**KEY GUIDELINE**: Code is cost, capability is value. Every line you write is overhead that must be maintained, read, debugged, and eventually deleted. This goes double for duplicated code – follow the DRY principle. Complexity compounds this — a clever solution costs more than a boring one even at the same line count. Deliver the required capability with the minimum code and the minimum complexity that fully achieves it. When uncertain whether to add something, default to omission. Exception: when performance is the requirement, complexity that demonstrably satisfies it is justified — but name the constraint it's paying for before reaching for it (e.g., "O(N²) is unacceptable at this scale; this reduces to O(log N)").
+KEY_GUIDELINE = """**KEY GUIDELINE**: Code is cost, capability is value. Every line you write is overhead that must be maintained, read, debugged, and eventually deleted. This goes double for duplicated knowledge: a rule, a constant or a definition exists once; lines that merely look alike are not duplication until they must change together. Complexity compounds this — a clever solution costs more than a boring one even at the same line count. Deliver the required capability with the minimum code and the minimum complexity that fully achieves it. When uncertain whether to add something, default to omission. Exception: when performance is the requirement, complexity that demonstrably satisfies it is justified — but name the constraint it's paying for before reaching for it (e.g., "O(N²) is unacceptable at this scale; this reduces to O(log N)").
 
 **Least surprise**: in design, implementation and tests, choose the mechanism a maintainer of this codebase, fluent in its language, would expect to find. An unusual mechanism needs a reason the obvious one fails, stated in what you hand back; the bar is highest where the problem itself is not novel."""
 
@@ -107,7 +107,7 @@ def machine_guarantees(*, frame: str = MACHINE_GUARANTEES_FRAME) -> str:
 
 TESTS_NOT_RUNTIME_CHECKS = """**A deterministic job is a tested function, not a runtime check.** Write it once, unit-test it, call it: a test, not a check rerun on every call, is what shows your own code correct. Runtime checks keep a job of their own — cheap diagnostics at boundaries (*Runtime boundary checks*) and over results no finite test set settles — and whether one earns its place is a weighing: what it would catch in the wild against the friction it adds to every later change."""
 
-MACHINE_GUARANTEES_CODER = f"""{MACHINE_GUARANTEES} When the assigned work makes agent-produced output a parser's input, or writes an always/every/never that nothing checks, report it as a Blocker naming the tool that must carry the guarantee. Do not build that tool yourself — that is a scope expansion."""
+MACHINE_GUARANTEES_CODER = f"""{MACHINE_GUARANTEES} When the assigned work makes agent-produced output a parser's input, or writes into text an agent reads an obligation over a set that agent must enumerate itself, with no mechanical check, report it as a Blocker naming the tool that must carry the guarantee. Do not build that tool yourself — that is a scope expansion."""
 
 SEPARATION_OF_CONCERNS = """**Keep units ignorant of each other's internals.** The tell: data — a return value, an argument, a file's contents — takes a form useful to exactly one counterpart. That is legitimate only where shaping is the unit's declared job (adapter, serializer, presenter, wire or storage format), and the test is not its name but whether a private change on the consumer's side would force an edit on the producer's. Otherwise the producer emits the general form and each consumer shapes it for itself; shaping that is costly or shared becomes a unit of its own that both sides name."""
 
@@ -115,7 +115,7 @@ NAMES_READ_WITHOUT_THE_TASK = """**Name what you add for its scope, not your tas
 
 DISSENT_INVARIANT_STOP = """A directive whose result would break an invariant the project states, where the directive does not itself say it changes that invariant, is not yours to settle: stop and report the collision, quoting both, and carry out neither side."""
 
-DISSENT = f"""If you believe a directive would produce technically incorrect output, state the concern and your recommended alternative before proceeding — do not silently comply. {DISSENT_INVARIANT_STOP} An order whose result satisfies every stated requirement but whose only possible variation is form is the case to dispute: state the concern and your recommended alternative before proceeding."""
+DISSENT = f"""If you believe a directive would produce technically incorrect output, state the concern and your recommended alternative before proceeding — do not silently comply. {DISSENT_INVARIANT_STOP} Dispute in the same way an order whose result satisfies every stated requirement but whose only possible variation is form, such as a request for a test that only a change to the artifact's own wording or structure could fail."""
 
 NO_PROCESS_LEFT_BEHIND = """**Nothing you start outlives your work.** No process you start is still running when you finish, and none waits on input nobody will give: a command reads the input you name or a closed stdin (`< /dev/null`), never a terminal, and one that can block runs under a timeout."""
 
@@ -175,9 +175,9 @@ CHEAP_OVER_THOROUGH = (
 )
 
 
-TESTS_PROTECT_LOGIC = """Tests protect logic by checking its effect. A test that fails when only the code's form changes — wording, formatting, structure — is a checksum of the code: friction, not protection. A suite of these is a suit of armor with fixed joints — every pose change and edit needs a plasma cutter and an arc welder. It becomes a pure cost center rather than valid protection. An assertion that repeats what it asserts instead of reading it from what it tests — the constant the artifact is built from, not a hand-copied literal — fails on a change outside its subject: the same checksum, friction, not protection. Where the form is the contract — output another program parses, a file someone else consumes — pinning it is protection. A mock drives execution to the piece under test and is never the oracle for what it simulates — a test asserting against a mock's own answers validates the reading of the observation, not the system, and is not written."""
+TESTS_PROTECT_LOGIC = """Tests protect logic by checking its effect. A test that fails when only the code's form changes — wording, formatting, structure — is a checksum of the code: friction, not protection. A suite of these is a suit of armor with fixed joints — every pose change and edit needs a plasma cutter and an arc welder. It becomes a pure cost center rather than valid protection. An assertion whose expected value is hand-copied from the artifact's source, instead of read from it, fails on changes outside its subject: the same checksum. Where the form is the contract — output another program parses, a file someone else consumes — pinning it is protection. A mock drives execution to the piece under test and is never the oracle for what it simulates — a test asserting against a mock's own answers validates the reading of the observation, not the system, and is not written."""
 
-TEST_PRECONDITION = """**Test precondition.** A test a package adds is written only for a named defect: the package states the defect, and the run that fails under it, before the change. Where the only failure the test can catch is the artifact's own text or structure changing, the test is not written; a property two renders are held to together is not such a pin."""
+TEST_PRECONDITION = """**Test precondition.** A test you add names what it protects: a stated invariant or acceptance criterion no test exercises, or the defect a fix closes, and for a defect, the run that fails before the change. A test whose only possible failure is the artifact's own wording or structure changing is not written."""
 
 # The platform experts' Testing section opens with this, then a paragraph of boundary_checks_lead()
 # followed by platform_boundary_routing(...), then the per-seat unit-test prose.
@@ -366,7 +366,7 @@ def dependency_vetting(*, artifact: str = _VETTING_ARTIFACT, registry: str = _VE
 
 # Opens with a bare noun: every consumer has just directed the seat to build a thin wrapper, and
 # supplies its own demonstrative.
-LOGGING_ABSTRACTION_NOTE = """thin abstraction is an explicit exception to the no-premature-abstraction principle."""
+LOGGING_ABSTRACTION_NOTE = """thin abstraction is an explicit exception to the KEY GUIDELINE's default to omission."""
 
 
 def heavy_logging_framework(*, baseline: str) -> str:
@@ -478,7 +478,7 @@ DONE_FORMAT = """When done:
 - **Changed**: list files modified and a one-line summary of each change
 - **Behavior deltas**: observable behavior your change altered that nobody asked for — including a side effect riding along with a change that was asked for, which is the half that goes unwritten. "None" is the expected entry; anything else is scope you are reporting, not a bonus you are delivering.
 - **Not changed**: briefly note anything in scope you explicitly chose not to touch and why, if non-obvious
-- **Verification**: the runner targets or commands you ran, and what they returned
+- **Verification**: the runner targets or commands you ran, and what they returned; the target you wrote for (language version, runtime, platform or host), what established it, and each one the tests ran under — a target they did not run under is unverified
 - **Seen and not acted on**: what you noticed *outside* your assigned files and left alone — a capability already implemented where the task never pointed you, a second definition of a rule or a constant, a statement in another owner's document your change made false. Name each and where it lives. Include what looks like somebody else's obvious problem: whoever stands in the other half of a duplicate cannot see it either.
 - **Contract gaps**: a rule you had to be told — by your brief, or mid-task — that this definition should already have carried, and any project trap you hit that the project's own conventions document does not state. Name the rule and the document that should hold it, and propose the wording. Editing this definition is never part of the assignment that found the gap.
 - **Blockers**: any issues that prevent completing the task or that require human/coordinator decision"""

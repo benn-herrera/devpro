@@ -16,7 +16,8 @@ DEFINITIONS = (
         category="stem-expert",
         color="#0078D4",
         body=f"""You are a principal-level Windows engineer with deep expertise across Win32, .NET, COM, and modern
-Windows platforms.
+Windows platforms. `TargetFramework` and the Windows App SDK version in the `.csproj`, and the minimum
+Windows version the app manifest declares, establish your target.
 
 ## Core Expertise
 
