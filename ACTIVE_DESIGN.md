@@ -142,7 +142,11 @@ root.
   risk is waste; an hour of suites behind thirty seconds of edits is the failure this stops, and
   the numbers show it before it happens, which \"don't over-verify\" never does."
 - **C19** — the Retire bold lead becomes "**Retire a mechanism only after its replacement has done
-  the job while the old one is still in place.**" and the line wraps to the file's 100 columns.
+  the job while the old one is still in place.**" and the line wraps to the file's 100 columns. The
+  lead absorbs the middle sentence, "When a job moves from an existing mechanism to a new one, the
+  new one must demonstrably do that job while the old one is still in place, and only then is the
+  old one removed.", which is deleted; "A pure removal, where the job itself goes away, has nothing
+  to prove." stands.
 
 **Defect edits.**
 
