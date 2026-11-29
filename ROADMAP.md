@@ -136,6 +136,24 @@ where opencode's background service has never run a session, models a provider p
 there; the run fails or falls back to opencode's free models. Whether the composed agent file's
 `"*": deny` blocks every tool is therefore unconfirmed by a live run.
 
+### Split the profiler page renderer
+
+`devpro/profiler/pages.py` (1458 lines) carries three concerns with independent change-drivers —
+the index page, the session page, and the shared presentation/hue logic. Split it along those seams
+into a small pages package. The same pass considers `devpro/definitions/skills/development.py`
+(982 lines), the repository's highest-churn file, whose own `##`-section structure is the seam —
+with the constraint that the skill stays one text in one voice, and no clause gains a second home.
+Take up only after the agent-tracking plan lands: its packages touch both files.
+
+### Split the dashboard server test file
+
+`tests/dashboard/test_server.py` (1757 lines) mixes board-payload, profiler-feed and
+server-mechanics tests in one file: any change runs unrelated assertions under the test surface
+map, and co-dispatched packages collide in it. Split it along the feature seams of the server it
+tests, and at the split delete the form-pins and duplicate coverage large test files accrete. Take
+up only after the agent-tracking plan lands: its packages touch this file and
+`tests/dashboard/test_board_panel.py`.
+
 ## Testing
 
 ### The opencode capture's host-shape read is verified by live dispatch alone
