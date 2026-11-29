@@ -257,9 +257,9 @@ plan the same way.
   anything after the word is a note (`landed: inventory 49`). `drafted`: not yet ready to hand to
   an agent as it stands. `dispatchable`: the package meets every condition in *Dispatchability*
   now — set in the turn the last condition holds, never at authoring time, however settled the
-  package's text looks. Run order neither makes a package dispatchable nor withholds the state, and
-  a wait for run order is not a note's condition. `in progress`: dispatched and not landed.
-  `landed`: accepted and committed.
+  package's text looks. Run order above the last condition neither makes a package dispatchable nor
+  withholds the state, and a wait for run order above it is not a note's condition. `in progress`:
+  dispatched and not landed. `landed`: accepted and committed.
 - Each package's `Rating` cell opens with `mechanical` or `expert`, rated as *Dispatch* rates its
   dispatch; anything after the word is a note, and names no model (*Dispatch*). *Purpose:* whoever
   reads the table sees which work runs on the {STEP_DOWN_MODEL_TERM}.

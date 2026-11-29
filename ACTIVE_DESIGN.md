@@ -138,8 +138,9 @@ root.
   packages do (*Dispatchability*)."
 - **C14** — the plan-count sentence reads "the `plan-count` runner target, which the consuming
   project provides in its own runner, prints:".
-- **C15** — the run-order note reads "Run order neither makes a package dispatchable nor withholds
-  the state, and a wait for run order is not a note's condition."
+- **C15** — the run-order note reads "Run order above the last condition neither makes a package
+  dispatchable nor withholds the state, and a wait for run order above it is not a note's
+  condition."
 - **C16** — *Design* reads "going straight to the plan is a skip (*Skipping a step*) except for a
   review over accumulated work (*Periodic review*)." and *Periodic review* gains ", which is no
   skip" after "so it goes straight to a plan".
