@@ -127,6 +127,10 @@ We did one for the architect. Prompt engineer is next.
 
 We did one for the architect. Coding agents are up after prompt engineer.
 
+### Agents list cards: remove 'devpro-' prefix
+
+Doesn't add any info and just takes up space.
+
 ### Git Flow light: publish the rework history
 
 Move development from squash-style landing to Git Flow light — work branches with granular
