@@ -448,12 +448,6 @@ approved can run as approved.
 - Every plan holding a shipped package ends with the post-plan review package, then the
   burndown section and its drafting ticket. *Purpose:* review and its fixes are planned
   work, not a step dropped when the plan lands.
-- The burndown's precondition is the working state: before its items are drafted, the shipped
-  package's behavior is verified on the live surface it claims to serve — a run of the mechanism,
-  not a reading of the record. A review finding that the mechanism does not work pre-empts the
-  burndown: the fix dispatches immediately, expedited, and the tidying items wait until the working
-  state is proven. *Purpose:* a burndown over a thing that does not work is waste with paperwork —
-  the working state gates the tidying, and the live proof gates both.
 - The drafting ticket's work: a dispatch to the {clauses.ref(name="architect")}, which drafts the
   section's items from the {REVIEW_DOCUMENT_TERM} — work packages under the section, one per
   root-cause group, each with its own ID, status-table row, rating and one-commit close — then one
