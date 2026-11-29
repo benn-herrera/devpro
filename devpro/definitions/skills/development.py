@@ -383,9 +383,9 @@ approved can run as approved.
   that records who authorized it is history. *Purpose:* history read as direction reopens settled
   choices.
 - A package whose code calls a network API carries that API's usage guidelines in its brief; where
-  the API publishes none, the brief sets a reasonable, polite default for each of rate,
-  concurrency, retry and backoff, identification and a per-run request cap. *Purpose:* the agent
-  writing the code cannot comply with limits it was never given.
+  none is published, the brief's defaults are 3 seconds between calls to the same API and no
+  concurrent calls to it, and retry, backoff, identification and a per-run cap are the brief's to
+  set. *Purpose:* the agent writing the code cannot comply with limits it was never given.
 - Packages that share a build run serially in the shared tree. *Purpose:* one package's half-done
   edit does not fail another's build.
 - When dispatches are concurrent, a package stages and commits only its own paths
@@ -627,7 +627,7 @@ consumer-facing behaviors or outcomes (SPEC.md's), no mechanisms or code structu
 (ARCHITECTURE.md's), no project-specific process (CONVENTIONS.md's) — naming each that is not its
 own. *Purpose:* content drifting into the wrong document shows against its list.
 
-A document kept as a tree (the `{clauses.optional_ref(name="docdicer")}` skill) carries that list in its entry point.
+A document kept as a tree (*Terms*) carries that list in its entry point.
 
 ## THESIS.md: what each piece is most like
 
@@ -724,7 +724,7 @@ project documents, skipped when no substantive document change has landed since 
 reads each changed document whole against the documents above it and against the code, and judges
 only what changed since the last full review: a settled passage is not reopened.
 
-Where the documents are diced (the `{clauses.optional_ref(name="docdicer")}` skill), the full review reads each one undiced.
+Where the documents are diced (*Terms*), the full review reads each one undiced.
 
 Its faults, in the order they are settled, each fix resting on the ones before it:
 

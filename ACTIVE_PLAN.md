@@ -24,8 +24,8 @@ untouched; no package edits `ROADMAP.md`.
 | Package | State | Rating | Lifetime | Dispatch |
 |---|---|---|---|---|
 | P1 | landed | expert | shipped | ses_dd729cb5affeISmoYkcxWNUdZG |
-| P2 | in progress | expert | persistent | |
-| P3 | dispatchable | mechanical | shipped | |
+| P2 | landed | expert | persistent | ses_dd7240d16ffeGesjuiy09ZCNwz |
+| P3 | landed | mechanical | shipped | ses_dd7127206ffe29T65sja6tSeNZ |
 | PR1 | dispatchable | expert | persistent | |
 | PB1 | dispatchable | expert | persistent | |
 

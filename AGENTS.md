@@ -130,10 +130,10 @@ changes cannot be seen at its source or corrected there.
   `command mv` and `command ls` are examples.
   Scripts on disk run under their own shebang and are unaffected.
 - **Code that calls a network API follows the usage guidelines provided for it** — rate limits,
-  concurrency, `Retry-After`, identification — whether an ad-hoc script or product code. Compliance
-  is mandatory. A dispatch for network code that hits a non-local API without usage guidelines is a
-  blocking event: a dispatcher does not send it, and an agent that receives one reports it as a
-  Blocker.
+  concurrency, `Retry-After`, identification — whether an ad-hoc script or product code; compliance
+  is mandatory. Where an API publishes none, the brief's defaults are 3 seconds between calls to the
+  same API and no concurrent calls to it, and retry and backoff, identification and a per-run request
+  cap are the brief's to set.
 
 ## Acting on the user's words
 **No quotable go, no action.**
