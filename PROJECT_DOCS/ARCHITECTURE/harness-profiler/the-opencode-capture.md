@@ -68,9 +68,10 @@ read — the render's duration join reads the child's idles alone. It drops the 
 it counts, the stamped count the array minus the children the host has ended. A child the capture
 never writes again, whose store holds records and no close-set member — no `ended` record yet
 closing it — does not run on the board forever: the zombie resolver — the plugin's second writing
-mechanism beside the idle reconciliation, the plugin the stores' only writer — discovers it.
-Driven by its own cadence inside the host — a timer in the plugin; a missed tick is caught on the
-next, and the cadence is the bound on how long a ghost survives on the board — the resolver reads
+mechanism beside the idle reconciliation — discovers it.
+Driven by its own cadence inside the host — a timer in the plugin; the timer keeps the cadence as
+the host keeps timers — a tick that fires late runs its pass whole, and the cadence is the bound on
+how long a ghost survives on the board — the resolver reads
 the host's active map as the reconciliation reads it, in-process on the plugin's own Context, and
 takes its candidates from a scan of the opencode stores it owns — the children acknowledged without a close, the started-store guard read from records, the scan scoped to its own store root — and consults the active map for every open store each tick: the digests cache the scan's reads alone, adopted where the pass decided — a discovery written, or the store read as closed — and a store the map names stays unstamped, re-read and re-decided the next tick. The scan is
 stateless across restarts: a zombie stays discoverable until the day a close reaches it, so
@@ -79,8 +80,12 @@ candidates the map omits are the zombie set, and where it is non-empty the resol
 discovery event into each zombie child's store: a record whose `event` is `discovered`, an event
 and no tool, its `session` the child's id and its `harness` the store's, its `at` the comparison's
 own moment — an exclusive outer bound on the true termination time, which is not and cannot be
-known; it records a discovery, not a termination, and is never conflated with real events. The
-started-store guard holds in the resolver as in the capture: a child acknowledged but not yet
+known; it records a discovery, not a termination, and is never conflated with real events. The true
+termination lies in the bracket the child's last record's `at` opens and the discovery's `at`
+closes — a cadence's width for a discovery made while the host is live, as wide as the zombie's
+unrecorded quiet for one the records reach late; honest at every width, the discovery event marked
+and the joins never reading it as termination data. The started-store guard holds in the resolver as
+in the capture: a child acknowledged but not yet
 started stands in the candidate set and is no zombie, for only children whose stores hold records
 are resolvable
 ([the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).

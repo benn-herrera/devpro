@@ -19,17 +19,21 @@ the capture's `ended` record for the child
 ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture));
 under claude the `SubagentStop` event record, its `agent_id` the child's id
 the opening call named — the key the session page's stop join reads: each stop ends the dispatch it
-names, and two dispatches of one session close at their own stops. Where the records close nothing —
+names, and two dispatches of one session close at their own stops. Where the records close nothing under opencode —
 a store written under no reconciliation, or one no further record reaches — the dispatch ends at
-the discovery event the zombie resolver writes
+the discovery event the zombie resolver writes; the resolver writes the opencode stores alone, the
+claude stores' closes the claude records' own
 ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)):
-the close-set reads the synthetic type as a close member and the running set shrinks, so a
-discovered child stands in no candidate set again — without the close the resolver would
+the close-set reads the synthetic type as a close member and the running set shrinks, so the
+scan's candidates omit a discovered child thereafter — without the close the resolver would
 re-discover the same zombie every cycle. The joins read no event data from it: duration, stamp and model read
 the child's idles alone — the discovery event is a close, never an idle, never a termination time,
 its `at` an outer bound on the end and not the end itself. Where two closes stand — the capture's
 `ended` record and a discovery event — the close-set reads the earliest: the reconciliation's
-window is one resolver cycle, the discovery its backstop. The board re-derives the running set on
+window is one resolver cycle, the discovery its backstop. One resolver cycle is the interval
+between two of the resolver's ticks: the reconciliation's close and the discovery's can stand no
+closer together than one cycle, and the board's poll, re-deriving the running set every poll, sees a
+discovery's write within one. The board re-derives the running set on
 every poll the panel runs and caches no derivation
 ([the board panel](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md#the-board-panel)),
 so a discovered ghost's card is gone within one resolver cycle of the host-side resolution. A

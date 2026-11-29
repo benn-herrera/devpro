@@ -245,8 +245,10 @@ function childSessionOf(result: unknown): string | undefined {
 }
 
 // sessionsEnded is the sessions the host's active map does not list: the `session.active` read the
-// capture's reconciliation makes, `{ [id]: { type } }` of the sessions the host holds running, so a
-// child it does not name has no run in flight — the close the `experimental.idle` hook writes. The
+// two callers make — the idle reconciliation and the resolver's tick — `{ [id]: { type } }` of the
+// sessions the host holds running, so a child it does not name has no run in flight. They read one
+// map and write two closes: the reconciliation writes the `ended` record the `experimental.idle`
+// hook's status read states, and the resolver's tick the `discovered` one — one map, two closes. The
 // read is the host's session status, which the plugin's declared `SessionDomain` carries no member for
 // (the declarations are narrower than the runtime, lines 11-13 above): the narrowing is this file's,
 // local, and the map's shape is checked as the guards above check theirs — a reply that is no record
@@ -1073,6 +1075,10 @@ function acknowledged(root: string, id: string): boolean {
 // episode's end — and a store's last record when it is an idle, which ends the run whatever that idle
 // listed. A resume after the close reopens the run, `open`'s rule.
 function isClose(record: Record<string, unknown>, index: number, records: Record<string, unknown>[]): boolean {
+  // ENDED and DISCOVERED both close the run: an `ENDED` the reconciliation wrote, or a `DISCOVERED`
+  // the resolver wrote. A store carrying one is no candidate after — `open` finds the run already
+  // ended, so the reconciliation writes no second close over a discovered store, and the resolver
+  // re-discovers it no more.
   if (record.event === ENDED || record.event === DISCOVERED) return true
   if (record.event !== IDLE) return false
   return !record.background || index === records.length - 1

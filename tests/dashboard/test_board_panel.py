@@ -501,7 +501,13 @@ def test_the_board_reads_the_discovery_close_and_writes_none(tmp_path: Path) -> 
     _append(store / "s-parent.jsonl", _dispatch("2026-01-01T00:00:05.000Z", "s-child"))
     child = _call("2026-01-01T00:00:06.000Z", "s-child", "wafer.ai/child-model")
     _append(store / "s-child.jsonl", child)
-    discovered = {"v": 4, "harness": "opencode", "session": "s-child", "at": "2026-01-01T00:00:07.000Z"}
+    discovered = {
+        "v": 4,
+        "harness": "opencode",
+        "session": "s-child",
+        "at": "2026-01-01T00:00:07.000Z",
+        "event": "discovered",
+    }
 
     server = DashboardServer(root, stderr=io.StringIO())
     try:
@@ -513,7 +519,7 @@ def test_the_board_reads_the_discovery_close_and_writes_none(tmp_path: Path) -> 
     assert [a["id"] for a in before["agents"]] == ["s-child"]
     assert (store / "s-child.jsonl").read_text(encoding="utf-8") == child
 
-    _append(store / "s-child.jsonl", json.dumps({**discovered, "event": "discovered"}) + "\n")
+    _append(store / "s-child.jsonl", json.dumps(discovered) + "\n")
     server = DashboardServer(root, stderr=io.StringIO())
     try:
         server.start()
@@ -522,9 +528,7 @@ def test_the_board_reads_the_discovery_close_and_writes_none(tmp_path: Path) -> 
         server.server_close()
 
     assert during["agents"] == []
-    assert (store / "s-child.jsonl").read_text(encoding="utf-8") == (
-        child + json.dumps({**discovered, "event": "discovered"}) + "\n"
-    )
+    assert (store / "s-child.jsonl").read_text(encoding="utf-8") == (child + json.dumps(discovered) + "\n")
 
 
 def test_the_palette_size_is_held_across_read_and_css() -> None:

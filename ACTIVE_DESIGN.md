@@ -70,9 +70,10 @@ read — the render's duration join reads the child's idles alone. It drops the 
 it counts, the stamped count the array minus the children the host has ended. A child the capture
 never writes again, whose store holds records and no close-set member — no `ended` record yet
 closing it — does not run on the board forever: the zombie resolver — the plugin's second writing
-mechanism beside the idle reconciliation, the plugin the stores' only writer — discovers it.
-Driven by its own cadence inside the host — a timer in the plugin; a missed tick is caught on the
-next, and the cadence is the bound on how long a ghost survives on the board — the resolver reads
+mechanism beside the idle reconciliation — discovers it.
+Driven by its own cadence inside the host — a timer in the plugin; the timer keeps the cadence as
+the host keeps timers — a tick that fires late runs its pass whole, and the cadence is the bound on
+how long a ghost survives on the board — the resolver reads
 the host's active map as the reconciliation reads it, in-process on the plugin's own Context, and
 takes its candidates from a scan of the opencode stores it owns — the children acknowledged without a close, the started-store guard read from records, the scan scoped to its own store root — and consults the active map for every open store each tick: the digests cache the scan's reads alone, adopted where the pass decided — a discovery written, or the store read as closed — and a store the map names stays unstamped, re-read and re-decided the next tick. The scan is
 stateless across restarts: a zombie stays discoverable until the day a close reaches it, so
@@ -81,8 +82,12 @@ candidates the map omits are the zombie set, and where it is non-empty the resol
 discovery event into each zombie child's store: a record whose `event` is `discovered`, an event
 and no tool, its `session` the child's id and its `harness` the store's, its `at` the comparison's
 own moment — an exclusive outer bound on the true termination time, which is not and cannot be
-known; it records a discovery, not a termination, and is never conflated with real events. The
-started-store guard holds in the resolver as in the capture: a child acknowledged but not yet
+known; it records a discovery, not a termination, and is never conflated with real events. The true
+termination lies in the bracket the child's last record's `at` opens and the discovery's `at`
+closes — a cadence's width for a discovery made while the host is live, as wide as the zombie's
+unrecorded quiet for one the records reach late; honest at every width, the discovery event marked
+and the joins never reading it as termination data. The started-store guard holds in the resolver as
+in the capture: a child acknowledged but not yet
 started stands in the candidate set and is no zombie, for only children whose stores hold records
 are resolvable
 ([the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
@@ -141,17 +146,21 @@ the capture's `ended` record for the child
 ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture));
 under claude the `SubagentStop` event record, its `agent_id` the child's id
 the opening call named — the key the session page's stop join reads: each stop ends the dispatch it
-names, and two dispatches of one session close at their own stops. Where the records close nothing —
+names, and two dispatches of one session close at their own stops. Where the records close nothing under opencode —
 a store written under no reconciliation, or one no further record reaches — the dispatch ends at
-the discovery event the zombie resolver writes
+the discovery event the zombie resolver writes; the resolver writes the opencode stores alone, the
+claude stores' closes the claude records' own
 ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)):
-the close-set reads the synthetic type as a close member and the running set shrinks, so a
-discovered child stands in no candidate set again — without the close the resolver would
+the close-set reads the synthetic type as a close member and the running set shrinks, so the
+scan's candidates omit a discovered child thereafter — without the close the resolver would
 re-discover the same zombie every cycle. The joins read no event data from it: duration, stamp and model read
 the child's idles alone — the discovery event is a close, never an idle, never a termination time,
 its `at` an outer bound on the end and not the end itself. Where two closes stand — the capture's
 `ended` record and a discovery event — the close-set reads the earliest: the reconciliation's
-window is one resolver cycle, the discovery its backstop. The board re-derives the running set on
+window is one resolver cycle, the discovery its backstop. One resolver cycle is the interval
+between two of the resolver's ticks: the reconciliation's close and the discovery's can stand no
+closer together than one cycle, and the board's poll, re-deriving the running set every poll, sees a
+discovery's write within one. The board re-derives the running set on
 every poll the panel runs and caches no derivation
 ([the board panel](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md#the-board-panel)),
 so a discovered ghost's card is gone within one resolver cycle of the host-side resolution. A

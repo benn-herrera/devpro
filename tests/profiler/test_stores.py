@@ -202,15 +202,15 @@ def test_a_child_acknowledged_twice_opens_one_dispatch(tmp_path: Path) -> None:
 
 
 def test_a_discovery_event_closes_a_dispatch_the_records_close_nothing(tmp_path: Path) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect: a child whose records close nothing — the capture
-    writes no `ended` record for it and no idle follows — keeps its dispatch running forever, the board
-    drawing a ghost; the zombie resolver's discovery event is the close the read held as no close-set
-    member.
+    """`clauses.TEST_PRECONDITION`. The defect — the close-set's membership: a child whose records
+    close nothing, the capture writing no `ended` record for it and no idle following, keeps its
+    dispatch running forever, the board drawing a ghost, the read holding the zombie resolver's
+    discovery event as no close-set member.
 
-    An opencode dispatch whose child's store holds a call and the resolver's discovery event, an event
-    and no tool beside the call's, its `session` the child's id and its `at` the comparison's moment:
-    the dispatch is ended. Read without the close, the call stands as the store's last record and the
-    dispatch runs."""
+    This test pins that membership. An opencode dispatch whose child's store holds a call and the
+    resolver's discovery event, an event and no tool beside the call's, its `session` the child's id
+    and its `at` the comparison's moment: the close-set reads the discovery and the dispatch is ended.
+    Read without the close, the call stands as the store's last record and the dispatch runs."""
     project = tmp_path / "project"
     store = project / ".devpro-temp" / ".profiler-opencode"
     store.mkdir(parents=True)
