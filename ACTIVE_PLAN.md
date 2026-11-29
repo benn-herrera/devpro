@@ -14,7 +14,7 @@ package carries it.
 | B6 | landed: `8851f481` | mechanical | persistent | `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | B7 | landed: `96267257` | expert | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
 | B8 | landed: `8d837e31` | mechanical | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
-| B9 | dispatchable | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| B9 | in progress: dispatch running on its own model | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 
 ### B5 The resolver's home is the host: the plugin resolves, the board reads
 
