@@ -158,7 +158,7 @@ restate them.
 | B5 | The Parallel Execution list and the `clauses.py` comments | landed | mechanical | shipped |
 | B6 | The architect's run boundary and project-skeleton text | landed | mechanical | shipped |
 | B7 | The skill's *Design* gives the architect the design | landed | mechanical | shipped |
-| B8 | The prompt-engineer's document review and review output | in progress: dispatch ad1077d15544a0d32 on the step-down model | mechanical | shipped |
+| B8 | The prompt-engineer's document review and review output | landed | mechanical | shipped |
 
 ## P1 — The skill and prompt-engineer texts
 

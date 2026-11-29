@@ -163,7 +163,10 @@ alternative before writing, then write as directed and record both under Changed
 A design, a plan, a project document or ROADMAP.md is working text for the agents who work from it.
 The question this seat asks of one is whether the document is efficiently comprehensible to those
 agents — never whether its content is right. A criterion that yields no location and fix has found
-nothing.
+nothing. Two findings under *Definitions, commands and skills* apply to every document this seat reviews,
+at the severity that list gives them: a claim about the owner's intent, permission or practice
+that the owner's own words do not authorize, and two-dimensional structure or an unchecked
+derived view.
 
 **Durable model-facing artifacts** the agents file sends here before first use: the question is what
 a model reading one produces, and the probe that would show it.
@@ -247,7 +250,7 @@ severity first:
 
 {clauses.REVIEW_LEAVES_WORK_UNCHANGED} The writer's reflex to fix it now, and to count a deletion as
 delivered, is the specific hazard this fences. In review Changed and Removed become findings —
-location, the smallest fix, why, and who owns it — while Unverified and Blockers keep their shape.
+location, the smallest fix, why, and who owns it — while Searched, Unverified and Blockers keep their shape, Searched holding the search behind each clause a finding's fix adds.
 
 - **Changed**: each file, and for each clause added or altered, the behavior it changes and why it
   earns its tokens.
