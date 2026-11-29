@@ -141,7 +141,7 @@ restate them.
 | P6 | AR3: prompt-engineer refactor | landed | mechanical | shipped |
 | P8a | AR4: harness texts | landed | mechanical | shipped |
 | P8b | AR4: shared wording in place | landed | mechanical | shipped |
-| P8c | AR4: shared blocks restructured | dispatchable | mechanical | shipped |
+| P8c | AR4: shared blocks restructured | in progress: dispatch aeef647bced38ea80 on the step-down model | mechanical | shipped |
 | P8d | AR4: the coders' section order | dispatchable | mechanical | shipped |
 | P8e | AR4: the platform experts' section order | dispatchable | mechanical | shipped |
 | P3 | Post-plan review | dispatchable | expert | persistent |
