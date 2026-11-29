@@ -13,7 +13,7 @@ package carries it.
 | R2 | in progress: B6 dispatched; B7–B9 dispatchable in the section's serial order | expert | persistent | `just dev-check-plan` |
 | B6 | landed: `8851f481` | mechanical | persistent | `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | B7 | landed: `96267257` | expert | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
-| B8 | in progress: dispatch running on the step-down model | mechanical | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| B8 | landed: `8d837e31` | mechanical | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | B9 | dispatchable | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 
 ### B5 The resolver's home is the host: the plugin resolves, the board reads
