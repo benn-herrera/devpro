@@ -24,6 +24,16 @@ are unenforced; whether reviewers stay read-only is to be tried first. `AGENTS.m
 imports and a 32 KiB cap; agents, skills, hooks and MCP live in separate places, MCP in a shared
 `config.toml`; agent bodies are TOML strings; one provider per session, Responses API only.
 
+### Pi+Mage Harness Support
+
+Mage offers TUI support via integration with Pi. Make the installed process work with that integration.
+
+### Test-Driven Development
+
+Instead of letting the agents write their own tests make the test suite design part of the up front process.
+This keeps test design more visible and prevents the dreadful pattern of performative test suites currently
+plaguing the system.
+
 ### Auto-reload kbase skill after compaction
 
 When kbase skill is installed (and maybe when a kb-root is present?) auto-load the kbase skill
