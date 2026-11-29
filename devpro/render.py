@@ -100,13 +100,18 @@ def generated_line(module: str) -> str:
 
 
 def tuning_table(ctx: Render) -> str:
-    """The tuning table: the render's family, its effective category map, the stock list and its harness,
-    a key=value line each. One per install, written at the install destination's root as `tuning.md`; no
-    rendered definition carries it."""
+    """The tuning table: the render's family, its effective category map, the stock list, the shipped
+    agents' primary and step-down pins as `name=model` lists in name order, and its harness, a key=value
+    line each. One per install, written at the install destination's root as `tuning.md`; no rendered
+    definition carries it."""
+    primary = ",".join(f"{name}={pin.primary}" for name, pin in ctx.agent_pins.items() if pin.primary is not None)
+    step_down = ",".join(f"{name}={pin.step_down}" for name, pin in ctx.agent_pins.items() if pin.step_down is not None)
     return (
         f"- family={ctx.family.name}\n"
         f"- category-map={map_spec(ctx.category_map)}\n"
         f"- stock={','.join(ctx.stock) or 'none'}\n"
+        f"- pins={primary or 'none'}\n"
+        f"- step-down-pins={step_down or 'none'}\n"
         f"- harness={ctx.harness.name}\n"
     )
 

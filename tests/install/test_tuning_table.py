@@ -4,8 +4,8 @@ from pathlib import Path, PurePosixPath
 
 import pytest
 
-from devpro.context import Render, map_spec
-from devpro.render import render_all
+from devpro.context import AgentPin, PinsSupply, Render, build_render, map_spec
+from devpro.render import render_all, tuning_table
 
 from .conftest import (
     _CLAUDE_RENDER,
@@ -44,5 +44,24 @@ def test_the_install_writes_the_tuning_table_beside_its_renders(tmp_path: Path, 
         f"- family={ctx.family.name}\n"
         f"- category-map={map_spec(ctx.category_map)}\n"
         f"- stock={','.join(ctx.stock) or 'none'}\n"
+        "- pins=none\n"
+        "- step-down-pins=none\n"
         f"- harness={ctx.harness.name}\n"
     )
+
+
+def test_the_tuning_table_records_the_settings_files_pins_in_agent_name_order() -> None:
+    """Fails on a table that omits the pins the settings file gave the shipped agents, spells them out of
+    the agents' name order, or mixes the step-down pins into the primary line: the entries are written in
+    the reverse of name order, and each line carries only its own slot's pins."""
+    pins = PinsSupply(
+        pins=(
+            AgentPin(glob="python-coder", primary="haiku", step_down="opus"),
+            AgentPin(glob="go-coder", primary="sonnet", step_down=None),
+        ),
+        supplier="--config-file devpro.toml, table '[claude.agent-pins]'",
+    )
+    ctx = build_render(harness="claude", components="", family="claude", pins=pins)
+    lines = tuning_table(ctx).splitlines()
+    assert "- pins=go-coder=sonnet,python-coder=haiku" in lines
+    assert "- step-down-pins=python-coder=opus" in lines

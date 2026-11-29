@@ -28,7 +28,7 @@ commit, never between edits; the landing rule there governs that final gate run.
 | P1 | landed: no dispatch note, the claude capture recorded no record of the run | mechanical | shipped | |
 | P2 | landed: no dispatch note, the claude capture recorded no record of the run | expert | shipped | |
 | P3 | landed: no dispatch note, the claude capture recorded no record of the run | expert | shipped | |
-| P4 | dispatchable | expert | shipped | |
+| P4 | landed: no dispatch note, the claude capture recorded no record of the run | expert | shipped | |
 | P5 | dispatchable | expert | shipped | |
 | PR1 | dispatchable | expert | persistent | |
 | PB1 | dispatchable | expert | persistent | |
@@ -264,7 +264,7 @@ Scope: `devpro/render.py` (`tuning_table`), `tests/install/test_tuning_table.py`
 
 Facts it acts on:
 
-- The table today, read this session — `devpro/render.py:97-106`: four `key=value` lines, family,
+- The table today, read after P3 landed — `devpro/render.py:102-111`: four `key=value` lines, family,
   category-map, stock (`none` when empty), harness. The pair adds two: `pins=`, the primary pins,
   and `step-down-pins=`, the step-down pins, each line its `name=model` entries in the agents' name
   order, `none` when empty. The per-agent pins the lines record are the shipped agents' — the pins

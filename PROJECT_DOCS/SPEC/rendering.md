@@ -82,8 +82,10 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   harness default, or the family that supplied it — and the text `inherit` renders as; an empty
   rendering leaves the definition without a model line. The rendered set's tuning table, one per install under the install directory, beside the rendered definitions, records the
   family's name, the effective category map, the full category list in `CATEGORIES` order,
-  comma-joined, `none` when empty (as `stock=`), and the harness it was rendered for, so what the set
-  is tuned for and what it dispatches on is readable from the set alone. A definition's category and
+  comma-joined, `none` when empty (as `stock=`), the pins the shipped agents carry — one line the
+  primary pins, as `pins=`, one the step-down pins, as `step-down-pins=`, each line its `name=model`
+  entries in the agents' name order, `none` when empty — and the harness it was rendered for, so
+  what the set is tuned for and what it dispatches on is readable from the set alone. A definition's category and
   member appear nowhere in the rendered output: the member is the model the definition renders with,
   which the dispatch fields the coordinator reads already carry, and the category map is recorded in
   the tuning table, once per install, rather than in any definition. Documents, commands
