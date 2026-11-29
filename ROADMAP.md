@@ -5,6 +5,10 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Bugs
 
+### Agents column does not populate for claude code sessions
+
+Claude code plugin needs to match opencode for driving the dashboard's agent list.
+
 ## Features
 
 ### Antigravity TUI harness support
@@ -118,14 +122,6 @@ A pass over definition clauses, across model generations: apply strip-first-obse
 instrument. Byte-level instruments exist today — `just render-diff` between two render slots, and
 the render-property assertions in `tests/test_devpro.py` (ARCHITECTURE.md, Why There Is No
 Verification Verb); behavioral ones do not yet.
-
-### Prompt engineer agent structure and rules review
-
-We did one for the architect. Prompt engineer is next.
-
-### Coding agent structure and rules review
-
-We did one for the architect. Coding agents are up after prompt engineer.
 
 ### Agents list cards: remove 'devpro-' prefix
 
