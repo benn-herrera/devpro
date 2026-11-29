@@ -59,7 +59,7 @@ def _write_store(
         "".join(
             json.dumps(
                 {
-                    "v": 4,
+                    "v": 5,
                     "harness": harness,
                     "at": (start + timedelta(seconds=second)).strftime("%Y-%m-%dT%H:%M:%S.") + "000Z",
                     "session": session,

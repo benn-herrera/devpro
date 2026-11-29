@@ -82,10 +82,14 @@ candidates the map omits are the zombie set, and where it is non-empty the resol
 discovery event into each zombie child's store: a record whose `event` is `discovered`, an event
 and no tool, its `session` the child's id and its `harness` the store's, its `at` the comparison's
 own moment — an exclusive outer bound on the true termination time, which is not and cannot be
-known; it records a discovery, not a termination, and is never conflated with real events. The true
+known; it records a discovery, not a termination, and is never conflated with real events. The
+record names the bracket class it bounds, its `discovery`: `in-session` where the host still held
+the child's session at the discovery, read from the host's own session list, and `post-hoc` where
+the list held none — a restart or a session boundary between the end and the discovery — and a
+list that cannot be read discovers nothing, as a map that cannot be read ends nothing. The true
 termination lies in the bracket the child's last record's `at` opens and the discovery's `at`
-closes — a cadence's width for a discovery made while the host is live, as wide as the zombie's
-unrecorded quiet for one the records reach late; honest at every width, the discovery event marked
+closes — a cadence's width for an `in-session` discovery made while the host is live, as wide as
+the zombie's unrecorded quiet for a `post-hoc` one the records reach late; honest at every width, the discovery event marked
 and the joins never reading it as termination data. The started-store guard holds in the resolver as
 in the capture: a child acknowledged but not yet
 started stands in the candidate set and is no zombie, for only children whose stores hold records
@@ -181,7 +185,14 @@ uses — mtime digests caching the scan's reads alone, adopted where the pass de
 the map comparison; the `dispatched` state the idle reconciliation computes (`profiler.ts:965-967`)
 is that reconciliation's input, not the resolver's. Its active-map
 read is `sessionsEnded`'s (`profiler.ts:247-270`), reused. The record it writes is the leaf's, `v`
-at the file's `SCHEMA_VERSION` (`profiler.ts:68`). The board server reverts to a pure reader: the
+at the file's `SCHEMA_VERSION` (`profiler.ts:68`). Its `discovery` is the bracket class, decided
+against the host's own session list — `sessionsHeld`, `session.list` read under `sessionsEnded`'s
+narrowing (`client.d.ts:246`, `SessionDomain` picking `list` at `session.d.ts:214`), its
+`SessionsResponse`'s `data` array checked and one class read once for the pass: a list that cannot
+be read discovers nothing, as a map that cannot be read does. The values are `IN_SESSION` and
+`POST_HOC`, named beside `DISCOVERED`. `SCHEMA_VERSION` bumps 4 → 5 in both homes, the durable
+stores holding schema-4 `discovered` records without the field and one numeral naming no two
+shapes of one event. The board server reverts to a pure reader: the
 `resolver` import (`server.py:44`), the `_resolve_or_report()` call in `_poll` (`:228`) and the
 method (`:236-248`) with its write-triggered re-read leave `server.py`;
 `devpro/profiler/resolver.py` dies whole, `resolve`, `host_active` and `HOST_URL` with it. The two

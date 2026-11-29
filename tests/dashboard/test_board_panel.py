@@ -502,7 +502,7 @@ def test_the_board_reads_the_discovery_close_and_writes_none(tmp_path: Path) -> 
     child = _call("2026-01-01T00:00:06.000Z", "s-child", "wafer.ai/child-model")
     _append(store / "s-child.jsonl", child)
     discovered = {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "session": "s-child",
         "at": "2026-01-01T00:00:07.000Z",

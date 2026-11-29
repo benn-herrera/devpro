@@ -73,7 +73,7 @@ def test_two_claude_dispatches_close_in_opening_order(tmp_path: Path) -> None:
         "".join(
             json.dumps(
                 {
-                    "v": 4,
+                    "v": 5,
                     "harness": "claude",
                     "at": at,
                     "session": "s-parent",
@@ -112,7 +112,7 @@ def test_an_opencode_dispatch_whose_child_idled_last_ends_at_that_idle(tmp_path:
     store = project / ".devpro-temp" / ".profiler-opencode"
     store.mkdir(parents=True)
     opener = {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "at": "2026-01-01T00:00:00.000Z",
         "session": "s-parent",
@@ -123,7 +123,7 @@ def test_an_opencode_dispatch_whose_child_idled_last_ends_at_that_idle(tmp_path:
     }
     (store / "s-parent.jsonl").write_text(json.dumps(opener) + "\n", encoding="utf-8")
     idle_with_work = {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "at": "2026-01-01T00:00:02.000Z",
         "session": "c1",
@@ -133,7 +133,7 @@ def test_an_opencode_dispatch_whose_child_idled_last_ends_at_that_idle(tmp_path:
     (store / "c1.jsonl").write_text(
         json.dumps(
             {
-                "v": 4,
+                "v": 5,
                 "harness": "opencode",
                 "at": "2026-01-01T00:00:01.000Z",
                 "session": "c1",
@@ -151,7 +151,7 @@ def test_an_opencode_dispatch_whose_child_idled_last_ends_at_that_idle(tmp_path:
     (store / "c1.jsonl").open("a", encoding="utf-8").write(
         json.dumps(
             {
-                "v": 4,
+                "v": 5,
                 "harness": "opencode",
                 "at": "2026-01-01T00:00:03.000Z",
                 "session": "c1",
@@ -179,7 +179,7 @@ def test_a_child_acknowledged_twice_opens_one_dispatch(tmp_path: Path) -> None:
     store = project / ".devpro-temp" / ".profiler-opencode"
     store.mkdir(parents=True)
     opener = {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "session": "s-parent",
         "tool": "subagent",
@@ -215,12 +215,12 @@ def test_a_discovery_event_closes_a_dispatch_the_records_close_nothing(tmp_path:
     store = project / ".devpro-temp" / ".profiler-opencode"
     store.mkdir(parents=True)
     (store / "s-parent.jsonl").write_text(json.dumps(_opener()) + "\n", encoding="utf-8")
-    call = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:01.000Z", "session": "c1", "tool": "shell"}
+    call = {"v": 5, "harness": "opencode", "at": "2026-01-01T00:00:01.000Z", "session": "c1", "tool": "shell"}
     (store / "c1.jsonl").write_text(json.dumps(call) + "\n", encoding="utf-8")
     assert [dispatch.id for dispatch in running_dispatches(project)] == ["c1"]
 
     discovered = {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "session": "c1",
         "at": "2026-01-01T00:00:02.000Z",
@@ -246,9 +246,9 @@ def test_the_earliest_close_is_the_one_the_read_takes(tmp_path: Path) -> None:
     store = project / ".devpro-temp" / ".profiler-opencode"
     store.mkdir(parents=True)
     (store / "s-parent.jsonl").write_text(json.dumps(_opener()) + "\n", encoding="utf-8")
-    ended = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:02.000Z", "session": "c1", "event": "ended"}
+    ended = {"v": 5, "harness": "opencode", "at": "2026-01-01T00:00:02.000Z", "session": "c1", "event": "ended"}
     discovered = {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "session": "c1",
         "at": "2026-01-01T00:00:05.000Z",
@@ -265,7 +265,7 @@ def _opener() -> dict:
     """One opencode dispatch record: the acknowledgment the capture's `execute.after` writes for an
     `Agent` call, its `child_agent_id` the child's session."""
     return {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "at": "2026-01-01T00:00:00.000Z",
         "session": "s-parent",
@@ -288,7 +288,7 @@ def test_an_opencode_dispatch_ends_at_the_captures_ended_record(tmp_path: Path) 
     store = project / ".devpro-temp" / ".profiler-opencode"
     store.mkdir(parents=True)
     opener = {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "at": "2026-01-01T00:00:00.000Z",
         "session": "s-parent",
@@ -299,18 +299,18 @@ def test_an_opencode_dispatch_ends_at_the_captures_ended_record(tmp_path: Path) 
     }
     (store / "s-parent.jsonl").write_text(json.dumps(opener) + "\n", encoding="utf-8")
     call = {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "at": "2026-01-01T00:00:01.000Z",
         "session": "c1",
         "tool": "shell",
         "ok": True,
     }
-    ended = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:02.000Z", "session": "c1", "event": "ended"}
+    ended = {"v": 5, "harness": "opencode", "at": "2026-01-01T00:00:02.000Z", "session": "c1", "event": "ended"}
     (store / "c1.jsonl").write_text(json.dumps(call) + "\n" + json.dumps(ended) + "\n", encoding="utf-8")
     assert running_dispatches(project) == []
 
-    resume = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:03.000Z", "session": "c1", "event": "resume"}
+    resume = {"v": 5, "harness": "opencode", "at": "2026-01-01T00:00:03.000Z", "session": "c1", "event": "resume"}
     (store / "c1.jsonl").open("a", encoding="utf-8").write(json.dumps(resume) + "\n")
     assert [dispatch.id for dispatch in running_dispatches(project)] == ["c1"]
 
@@ -336,7 +336,7 @@ def test_a_resumed_child_reopens_its_dispatch(tmp_path: Path, monkeypatch: pytes
     (store / "s-parent.jsonl").write_text(
         json.dumps(
             {
-                "v": 4,
+                "v": 5,
                 "harness": "opencode",
                 "at": "2026-01-01T00:00:00.000Z",
                 "session": "s-parent",
@@ -349,16 +349,16 @@ def test_a_resumed_child_reopens_its_dispatch(tmp_path: Path, monkeypatch: pytes
         + "\n",
         encoding="utf-8",
     )
-    first_end = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:02.000Z", "session": "c1", "background": 0}
+    first_end = {"v": 5, "harness": "opencode", "at": "2026-01-01T00:00:02.000Z", "session": "c1", "background": 0}
     (store / "c1.jsonl").write_text(json.dumps({**first_end, "event": "experimental.idle"}) + "\n", encoding="utf-8")
     assert running_dispatches(project) == []
 
-    resume = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:03.000Z", "session": "c1", "event": "resume"}
+    resume = {"v": 5, "harness": "opencode", "at": "2026-01-01T00:00:03.000Z", "session": "c1", "event": "resume"}
     (store / "c1.jsonl").open("a", encoding="utf-8").write(json.dumps(resume) + "\n")
     [reopened] = running_dispatches(project)
     assert (reopened.id, reopened.at) == ("c1", "2026-01-01T00:00:00.000Z")
 
-    resumed_end = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:04.000Z", "session": "c1", "background": 0}
+    resumed_end = {"v": 5, "harness": "opencode", "at": "2026-01-01T00:00:04.000Z", "session": "c1", "background": 0}
     (store / "c1.jsonl").open("a", encoding="utf-8").write(
         json.dumps({**resumed_end, "event": "experimental.idle"}) + "\n"
     )
@@ -366,7 +366,7 @@ def test_a_resumed_child_reopens_its_dispatch(tmp_path: Path, monkeypatch: pytes
 
     # The resumed run is the one the reopen leaves open: blinded to the resume, the read ends it at the
     # first run's idle and nothing is running.
-    later = {"v": 4, "harness": "opencode", "at": "2026-01-01T00:00:06.000Z", "session": "c1", "event": "resume"}
+    later = {"v": 5, "harness": "opencode", "at": "2026-01-01T00:00:06.000Z", "session": "c1", "event": "resume"}
     (store / "c1.jsonl").open("a", encoding="utf-8").write(json.dumps(later) + "\n")
     assert [dispatch.id for dispatch in running_dispatches(project)] == ["c1"]
     with monkeypatch.context() as blind:

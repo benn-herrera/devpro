@@ -204,7 +204,7 @@ def test_the_join_reads_the_childs_idles_where_a_discovery_close_stands(tmp_path
     project.mkdir()
     store = _idle_store(project, "ses_child", [("2026-01-01T00:00:20.000Z", 0)])
     _dispatch_store(project, "ses_parent", "2026-01-01T00:00:00.000Z", "ses_child")
-    discovered = {"v": 4, "harness": "opencode", "session": "ses_child", "at": "2026-01-01T00:00:30.000Z"}
+    discovered = {"v": 5, "harness": "opencode", "session": "ses_child", "at": "2026-01-01T00:00:30.000Z"}
     (store / "ses_child.jsonl").open("a", encoding="utf-8").write(
         json.dumps({**discovered, "event": "discovered"}) + "\n"
     )
@@ -234,7 +234,7 @@ def test_the_join_reads_the_childs_idles_where_an_ended_close_stands(tmp_path: P
     project.mkdir()
     store = _idle_store(project, "ses_child", [("2026-01-01T00:00:20.000Z", 0)])
     _dispatch_store(project, "ses_parent", "2026-01-01T00:00:00.000Z", "ses_child")
-    ended = {"v": 4, "harness": "opencode", "session": "ses_child", "at": "2026-01-01T00:00:30.000Z"}
+    ended = {"v": 5, "harness": "opencode", "session": "ses_child", "at": "2026-01-01T00:00:30.000Z"}
     (store / "ses_child.jsonl").open("a", encoding="utf-8").write(json.dumps({**ended, "event": "ended"}) + "\n")
 
     [record] = joined_session(

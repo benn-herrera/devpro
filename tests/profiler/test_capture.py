@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from devpro.profiler.pages import DATA_MARK
+from devpro.profiler.values import SCHEMA_VERSION
 from tests.conftest import page_data
 
 from .conftest import (
@@ -29,8 +30,8 @@ from .conftest import (
 
 
 def test_a_capture_writes_the_record_the_page_and_tree_read(tmp_path: Path, _wrapper: Path) -> None:
-    """One well-formed hook payload appends one line to the project's trace, carrying schema 4 and
-    the field names the unchanged page and tree read; the html page's data carries the keys
+    """One well-formed hook payload appends one line to the project's trace, carrying the capture's
+    schema and the field names the unchanged page and tree read; the html page's data carries the keys
     `view.html` parses."""
     project = tmp_path / "project"
     project.mkdir()
@@ -44,7 +45,7 @@ def test_a_capture_writes_the_record_the_page_and_tree_read(tmp_path: Path, _wra
     assert capture.stdout == "" and capture.stderr == ""
     trace = project / ".devpro-temp" / ".profiler-claude" / "s-profiler.jsonl"
     [record] = [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines() if line]
-    assert record["v"] == 4
+    assert record["v"] == SCHEMA_VERSION
     assert _RECORD_FIELDS <= set(record), sorted(record)
     assert record["session"] == "s-profiler"
     assert record["tool"] == "Bash"
@@ -222,7 +223,7 @@ def test_a_capture_copies_the_whole_stamp_off_the_sessions_store(tmp_path: Path,
     directory.mkdir(parents=True)
     stored = [
         {
-            "v": 4,
+            "v": 5,
             "harness": "claude",
             "at": f"2026-01-01T00:00:0{k}.000Z",
             "session": "s-profiler",
@@ -438,7 +439,7 @@ def test_a_tree_renders_an_opencode_store_beside_the_claude_capture(tmp_path: Pa
             json.dumps(record)
             for record in (
                 {
-                    "v": 4,
+                    "v": 5,
                     "harness": "opencode",
                     "at": "2026-01-01T00:00:00.000Z",
                     "session": "s-opencode",
@@ -449,7 +450,7 @@ def test_a_tree_renders_an_opencode_store_beside_the_claude_capture(tmp_path: Pa
                     "transcript": None,
                 },
                 {
-                    "v": 4,
+                    "v": 5,
                     "harness": "opencode",
                     "at": "2026-01-01T00:00:01.000Z",
                     "session": "s-opencode",
@@ -471,7 +472,7 @@ def test_a_tree_renders_an_opencode_store_beside_the_claude_capture(tmp_path: Pa
                     "result": "ok",
                 },
                 {
-                    "v": 4,
+                    "v": 5,
                     "harness": "opencode",
                     "at": "2026-01-01T00:00:02.000Z",
                     "session": "s-opencode",
@@ -595,7 +596,8 @@ def test_the_plugin_resolver_discovers_the_child_the_active_map_omits(tmp_path: 
     The runner writes its stores and calls the shipped `profiler.ts`'s resolver with a stub context whose
     `session.active` answers a map naming `c1` and `c6`: the children it omits are `c2`, `c5` and `c7`, each
     acknowledged and holding a call, and each gains the discovery record of the accepted shape — `v` at the
-    capture's `SCHEMA_VERSION`, `harness`, `session`, the `event` naming the discovery and `at` the
+    capture's `SCHEMA_VERSION`, `harness`, `session`, the `event` naming the discovery, its `discovery`
+    field and `at` the
     comparison's own moment, no tool beside them — one discovery per omission, and `c5`'s store holds its
     call and its discovery alone. `c3` holds no store, and `c4`'s store holds a close: neither gains a
     record. The cycles after omit the discovered children, and the close stands as the record that ends
@@ -607,7 +609,7 @@ def test_the_plugin_resolver_discovers_the_child_the_active_map_omits(tmp_path: 
 
     assert omitting["written"] == ["c5", "c7", "c2"]
     call = {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "at": "2026-01-01T00:00:09.000Z",
         "session": "c5",
@@ -616,17 +618,19 @@ def test_the_plugin_resolver_discovers_the_child_the_active_map_omits(tmp_path: 
     }
     stamped, discovered = omitting["stores"]["c5"]
     assert {key: value for key, value in discovered.items() if key != "at"} == {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "session": "c5",
         "event": "discovered",
+        "discovery": "in-session",
     }
     # Each omission its own close, of the one shape: `c2`'s names `c2`.
     assert {key: value for key, value in omitting["stores"]["c2"][1].items() if key != "at"} == {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "session": "c2",
         "event": "discovered",
+        "discovery": "post-hoc",
     }
     # The `at` is the wall clock's, so it is read as a moment and nowhere pinned: it records the
     # comparison's time, not a termination.
@@ -676,7 +680,7 @@ def test_the_plugin_resolver_leaves_a_dispatchers_own_store_undiscovered(tmp_pat
     out = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
 
     dispatch = {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "at": "2026-01-01T00:00:11.000Z",
         "session": "s-dispatcher",
@@ -686,7 +690,7 @@ def test_the_plugin_resolver_leaves_a_dispatchers_own_store_undiscovered(tmp_pat
         "child_agent_id": "c7",
     }
     idle = {
-        "v": 4,
+        "v": 5,
         "harness": "opencode",
         "session": "s-dispatcher",
         "event": "experimental.idle",
@@ -711,7 +715,7 @@ def test_the_plugin_resolver_writes_no_second_close_for_an_idle_only_store(tmp_p
 
     assert out["acknowledged"]["idle"] == [
         {
-            "v": 4,
+            "v": 5,
             "harness": "opencode",
             "session": "s-idle",
             "event": "experimental.idle",
@@ -719,6 +723,28 @@ def test_the_plugin_resolver_writes_no_second_close_for_an_idle_only_store(tmp_p
             "at": "2026-01-01T00:00:14.000Z",
         }
     ]
+
+
+def test_the_discovery_record_names_its_bracket_class(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the discovery write path carries no `discovery` field, so
+    the record cannot say which bracket it bounds — a cadence's width where the host still held the
+    child's session, as wide as the child's unrecorded quiet where it did not.
+
+    The runner's stub host lists `c5` and no other candidate. The tick that omits `c2`, `c5` and `c7`
+    discovers all three, and the host's list splits them: `c5` was discovered in its session, `c2` and
+    `c7` post hoc. The list read fails on the tick that omits `c5`, and that tick writes nothing —
+    absence from the host's memory nobody read names no bracket, as absence from a map nobody read
+    ends nothing. The record's `v` is the capture's `SCHEMA_VERSION`, the field's arrival the schema's
+    own bump."""
+    project = tmp_path / "project"
+    project.mkdir()
+    cases = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
+
+    discovered = {child: cases["named"]["stores"][child][1]["discovery"] for child in ("c2", "c5", "c7")}
+    assert discovered == {"c2": "post-hoc", "c5": "in-session", "c7": "post-hoc"}
+    assert cases["unlisted"]["written"] == []
+    assert [record.get("event") for record in cases["unlisted"]["stores"]["c5"]] == [None, "discovered"]
+    assert cases["schema"] == SCHEMA_VERSION
 
 
 def test_the_plugin_resolver_discovers_nothing_for_a_named_child_or_a_failed_read(tmp_path: Path) -> None:

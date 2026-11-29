@@ -235,7 +235,7 @@ def _idle_store(root: Path, session: str, idles: list[tuple[str, int]]) -> Path:
         "".join(
             json.dumps(
                 {
-                    "v": 4,
+                    "v": 5,
                     "harness": "opencode",
                     "at": at,
                     "session": session,
@@ -274,7 +274,7 @@ def _stop_at(root: Path, session: str, at: str, agent_id: str) -> None:
             ("\n" if not text.endswith("\n") else "")
             + json.dumps(
                 {
-                    "v": 4,
+                    "v": 5,
                     "harness": "claude",
                     "at": at,
                     "session": session,
@@ -328,7 +328,7 @@ def _write_store(
         "".join(
             json.dumps(
                 {
-                    "v": 4,
+                    "v": 5,
                     "harness": harness,
                     "at": (start + timedelta(seconds=second)).strftime("%Y-%m-%dT%H:%M:%S.") + "000Z",
                     "session": session,

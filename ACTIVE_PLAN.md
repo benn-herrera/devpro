@@ -360,8 +360,8 @@ class on the record, not merely derivable from timing.
 Semantics: in-session — the host held the child's session at the discovery, the bracket a cadence's
 width; post-hoc — the host has no memory of the session, a restart or a session boundary sitting
 between the child's end and the discovery, the bracket as wide as the zombie's unrecorded quiet.
-The field names which bracket class the record carries, composing with the bracket sentence B8
-lands beside the outer-bound sentence.
+The field names which bracket class the record carries — `in-session` or `post-hoc` — composing
+with the bracket sentence B8 lands beside the outer-bound sentence.
 
 Scope, in files and symbols:
 

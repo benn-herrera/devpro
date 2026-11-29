@@ -283,7 +283,7 @@ for (const id of ["ses_ended", "ses_unstarted", "ses_running", "ses_idleonly"]) 
 // child's. The resolver is the capture's — its records and the resolver's share one plugin.
 const resolverRun = join(input.directory, `.resolver-run-${crypto.randomUUID()}`)
 const resolverStore = join(resolverRun, ".devpro-temp", ".profiler-opencode")
-const shell = (at: string, inSession: string) => ({ v: 4, harness: "opencode", at, session: inSession, tool: "shell", ok: true })
+const shell = (at: string, inSession: string) => ({ v: 5, harness: "opencode", at, session: inSession, tool: "shell", ok: true })
 const put = async (inSession: string, ...lines: unknown[]) =>
   Bun.write(
     join(resolverStore, `${inSession}.jsonl`),
@@ -300,7 +300,7 @@ await put(
   // A close stands in the parent's own store: no tick reads it as a candidate, and the discovery each
   // other store's case asserts is not the parent's.
   { ...shell("2026-01-01T00:00:40.000Z", "s-parent"), event: "experimental.idle", background: 0 },
-  { v: 4, harness: "opencode", session: "s-parent", event: "discovered", at: "2026-01-01T00:00:50.000Z" },
+  { v: 5, harness: "opencode", session: "s-parent", event: "discovered", at: "2026-01-01T00:00:50.000Z" },
 )
 await put("c1", shell("2026-01-01T00:00:06.000Z", "c1"))
 await put("c2", shell("2026-01-01T00:00:07.000Z", "c2"))
@@ -308,7 +308,7 @@ await put("c3")
 await put(
   "c4",
   { ...shell("2026-01-01T00:00:08.000Z", "c4"), event: "experimental.idle", background: 0 },
-  { v: 4, harness: "opencode", session: "c4", event: "discovered", at: "2026-01-01T00:00:08.500Z" },
+  { v: 5, harness: "opencode", session: "c4", event: "discovered", at: "2026-01-01T00:00:08.500Z" },
 )
 await put("c5", shell("2026-01-01T00:00:09.000Z", "c5"))
 await put("c6", shell("2026-01-01T00:00:10.000Z", "c6"))
@@ -318,12 +318,17 @@ await put("c6", shell("2026-01-01T00:00:10.000Z", "c6"))
 await put(
   "s-dispatcher",
   { ...shell("2026-01-01T00:00:11.000Z", "s-dispatcher"), tool: "Agent", name: "devpro-coder", child_agent_id: "c7" },
-  { v: 4, harness: "opencode", session: "s-dispatcher", event: "experimental.idle", background: 0, at: "2026-01-01T00:00:12.000Z" },
+  { v: 5, harness: "opencode", session: "s-dispatcher", event: "experimental.idle", background: 0, at: "2026-01-01T00:00:12.000Z" },
 )
 await put("c7", shell("2026-01-01T00:00:13.000Z", "c7"))
 // A store no acknowledgment names, whose only record is an idle with no background work listed.
-await put("s-idle", { v: 4, harness: "opencode", session: "s-idle", event: "experimental.idle", background: 0, at: "2026-01-01T00:00:14.000Z" })
+await put("s-idle", { v: 5, harness: "opencode", session: "s-idle", event: "experimental.idle", background: 0, at: "2026-01-01T00:00:14.000Z" })
 let map: Record<string, { type: string }> | undefined = { c1: { type: "running" }, c6: { type: "running" } }
+// The host's own session list, as `session.list` reports it — `{ data: [{ id }] }` of the sessions the
+// host still holds — and the resolver's bracket discriminator: a child it names was discovered in the
+// host's session, one it does not post hoc. The first list holds `c5` and no other candidate, so the
+// map's omissions split.
+let listed: string[] | undefined = ["c5"]
 const resolver = {
   tool: { hook: async () => {} },
   session: {
@@ -331,6 +336,10 @@ const resolver = {
     active: async () => {
       if (map === undefined) throw new Error("the active map's read failed")
       return map
+    },
+    list: async () => {
+      if (listed === undefined) throw new Error("the session list's read failed")
+      return { data: listed.map((id) => ({ id })) }
     },
   },
 }
@@ -361,6 +370,11 @@ map = { c1: { type: "running" }, c2: { type: "running" }, c5: { type: "running" 
 resolverCases.naming = { written: await tick(), stores: await readBack() }
 map = undefined
 resolverCases.failed = { written: await tick(), stores: await readBack() }
+// The session list cannot be read, and `c5` is open and omitted by the map: a discrimination nobody
+// could make writes no discovery, as the map's own failed read writes none.
+listed = undefined
+map = {}
+resolverCases.unlisted = { written: await tick(), stores: await readBack() }
 await put("c1")
 map = {}
 resolverCases.empty = { written: await tick(), stores: await readBack() }
@@ -370,5 +384,9 @@ resolverCases.acknowledged = {
   dispatcher: resolverCases.empty.stores["s-dispatcher"],
   idle: resolverCases.empty.stores["s-idle"],
 }
+
+// The discovery's schema, pinned off the record the resolver writes: `discovered` at the capture's
+// constant, unaltered by the field it carries.
+resolverCases.schema = resolverCases.empty.stores["c2"][1].v
 
 console.log(JSON.stringify({ records, resolver: resolverCases }))

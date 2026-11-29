@@ -65,7 +65,7 @@ function pluginId(): string {
 }
 
 // `devpro/profiler/capture.py`'s limits and spellings, so a record from either harness renders the same way.
-const SCHEMA_VERSION = 4
+const SCHEMA_VERSION = 5
 const TRACE_DIR = join(".devpro-temp", ".profiler-opencode")
 const NAME_LIMIT = 80
 const ARGS_LIMIT = 200
@@ -269,6 +269,30 @@ async function sessionsEnded(ctx: Context, children: string[]): Promise<Set<stri
   }
   if (!isRecord(reply)) return null
   return new Set(children.filter((child) => !(child in reply)))
+}
+
+// sessionsHeld is the sessions the host's own list still holds: the `session.list` read the resolver
+// makes, one page of a `SessionsResponse` — `{ data: [{ id }], cursor }` at the pin — whose ids decide
+// the bracket class a discovery carries. The host holds a child's session after it ends, and for as
+// long as it keeps it, so a child the list names was discovered in its session and one it does not was
+// discovered post hoc, a restart or a session boundary between the end and the discovery. The
+// declarations this file is checked against carry the read (`client.d.ts:246`), their `SessionDomain`
+// picking `list` (`session.d.ts:214`); the narrowing is `sessionsEnded`'s. A read that fails, or a
+// reply that is no record or carries no array of records, answers `null`, and a class nobody could
+// read discovers nothing: an unread list names no bracket, as an unread map ends nothing.
+async function sessionsHeld(ctx: Context): Promise<Set<string> | null> {
+  const list = (ctx.session as unknown as { list?: () => Promise<unknown> }).list
+  if (typeof list !== "function") return null
+  let reply: unknown
+  try {
+    reply = await list.call(ctx.session)
+  } catch {
+    return null
+  }
+  if (!isRecord(reply) || !Array.isArray(reply.data)) return null
+  const held = new Set<string>()
+  for (const session of reply.data) if (isRecord(session) && typeof session.id === "string") held.add(session.id)
+  return held
 }
 
 // childAgentTypeOf is the kind of subagent a parent call started, the response's `agentType` first as
@@ -648,6 +672,12 @@ const ENDED = "ended"
 // never the end itself. `devpro/profiler/read.py` matches the name.
 const DISCOVERED = "discovered"
 
+// `discovered`'s `discovery` field, the bracket class the record carries: the true end lies between the
+// child's last record and this one, a cadence's width where the host still held the child's session at
+// the discovery, and as wide as the child's unrecorded quiet where it did not.
+const IN_SESSION = "in-session"
+const POST_HOC = "post-hoc"
+
 // The lifecycle record the idle hook writes, and the one the close-set reads as an episode's end.
 const IDLE = "experimental.idle"
 
@@ -665,7 +695,8 @@ const now = (): number => Date.now()
 
 // resolveDiscovers writes a discovery event into every child's store that is acknowledged and no close
 // ends, and whose id the host's active map omits, and answers the ids written — none where the map names
-// every child, or cannot be read: absence from a map nobody read is no end. The candidates are the
+// every child, or cannot be read: absence from a map nobody read is no end, and none where the host's
+// session list cannot be read: a record names no bracket class nobody read. The candidates are the
 // stores an acknowledgment record names, read from records: a child whose store holds no record was
 // acknowledged and never started, one already closed writes no second close — both `open`'s guards —
 // and a dispatching session's own store is no child's. The scan is stateless — a zombie stays
@@ -704,12 +735,23 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
     candidates.map((file) => basename(file, ".jsonl")),
   )
   if (ended === null) return []
+  // The bracket class is read once for the pass, beside the map: a list that cannot be read names no
+  // class, so the pass that found zombies writes none of them.
+  const held = await sessionsHeld(ctx)
+  if (held === null) return []
   const written: string[] = []
   const at = now()
   for (const file of candidates) {
     const child = basename(file, ".jsonl")
     if (!ended.has(child)) continue
-    const record = { v: SCHEMA_VERSION, harness: "opencode", session: child, event: DISCOVERED, at: new Date(at).toISOString() }
+    const record = {
+      v: SCHEMA_VERSION,
+      harness: "opencode",
+      session: child,
+      event: DISCOVERED,
+      discovery: held.has(child) ? IN_SESSION : POST_HOC,
+      at: new Date(at).toISOString(),
+    }
     silently(() => append(root, child, record))
     written.push(child)
     // The append moved the file's stat data, and now stands as the record the next tick reads it with.

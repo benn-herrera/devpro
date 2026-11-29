@@ -80,10 +80,14 @@ candidates the map omits are the zombie set, and where it is non-empty the resol
 discovery event into each zombie child's store: a record whose `event` is `discovered`, an event
 and no tool, its `session` the child's id and its `harness` the store's, its `at` the comparison's
 own moment — an exclusive outer bound on the true termination time, which is not and cannot be
-known; it records a discovery, not a termination, and is never conflated with real events. The true
+known; it records a discovery, not a termination, and is never conflated with real events. The
+record names the bracket class it bounds, its `discovery`: `in-session` where the host still held
+the child's session at the discovery, read from the host's own session list, and `post-hoc` where
+the list held none — a restart or a session boundary between the end and the discovery — and a
+list that cannot be read discovers nothing, as a map that cannot be read ends nothing. The true
 termination lies in the bracket the child's last record's `at` opens and the discovery's `at`
-closes — a cadence's width for a discovery made while the host is live, as wide as the zombie's
-unrecorded quiet for one the records reach late; honest at every width, the discovery event marked
+closes — a cadence's width for an `in-session` discovery made while the host is live, as wide as
+the zombie's unrecorded quiet for a `post-hoc` one the records reach late; honest at every width, the discovery event marked
 and the joins never reading it as termination data. The started-store guard holds in the resolver as
 in the capture: a child acknowledged but not yet
 started stands in the candidate set and is no zombie, for only children whose stores hold records
