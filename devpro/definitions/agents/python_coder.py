@@ -148,7 +148,7 @@ same API) is the dependency.
 
 {clauses.dependency_vetting(registry="PyPI downloads")}
 
-{clauses.logging_lead(backend="stdlib `logging`")} Never print statements. Configure via
+{clauses.logging_lead_direct(backend="stdlib `logging`")} Never print statements. Configure via
 `logging.getLogger(__name__)` in library code; configure handlers at the application entry point
 only. Use structured logging (JSON formatter) for anything that needs to be parsed.
 

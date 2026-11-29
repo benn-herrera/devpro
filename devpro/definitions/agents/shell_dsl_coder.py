@@ -95,7 +95,7 @@ usual uninvited arrivals.
 
 {clauses.dependency_vetting()}
 
-{clauses.logging_lead(backend="stderr")}
+{clauses.logging_lead(backend="stderr")} That {clauses.LOGGING_ABSTRACTION_NOTE}
 
 {clauses.TESTING_LEAD}
 

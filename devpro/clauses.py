@@ -354,8 +354,18 @@ def heavy_logging_framework(*, baseline: str) -> str:
     return f"""Do not reach for a heavy third-party logging framework unless {baseline} demonstrably cannot meet the requirement."""
 
 
+_LOGGING_LEAD = (
+    """**Logging**: when the task requires logging, use the project's logger where it has one; where it has none,"""
+)
+
+
 def logging_lead(*, backend: str) -> str:
-    return f"""**Logging**: when the task requires logging, use the project's logger where it has one; where it has none, a thin leveled module over {backend}."""
+    return f"""{_LOGGING_LEAD} a thin leveled module over {backend}."""
+
+
+# For a seat whose standard library is already the leveled logger, which a wrapper would only hide.
+def logging_lead_direct(*, backend: str) -> str:
+    return f"""{_LOGGING_LEAD} {backend} directly."""
 
 
 # Each Apple-platform expert's Logging paragraph is logging_lead(backend=APPLE_LOG_BACKEND), then

@@ -60,11 +60,9 @@ GROUPS = {
             "integration_tests_coder",
             "manual_over_large_dependency",
             "unit_test_scope_coder",
-            "LOGGING_ABSTRACTION_NOTE",
             "ISSUE_TRACKER_HEALTH",
             "new_project_runner_recipes",
             "new_project_setup",
-            "logging_lead",
             "LOGS_NOT_STDOUT",
             "warnings_as_defects",
             "COVERAGE_METRIC",
@@ -74,6 +72,8 @@ GROUPS = {
             ("build_system", "build_system_lead"),
             ("DATA_FORMATS", "DATA_FORMATS_SCOPE"),
             ("DEPENDENCIES_LEAD_PACKAGES", "DEPENDENCIES_LEAD_CRATES"),
+            ("logging_lead", "logging_lead_direct"),
+            ("LOGGING_ABSTRACTION_NOTE", "logging_lead_direct"),
         ),
     ),
     "platform-experts": Group(
@@ -143,10 +143,6 @@ UNGROUPED = frozenset(
 EXEMPTIONS = {
     (
         "shell-dsl-coder",
-        "LOGGING_ABSTRACTION_NOTE",
-    ): "Shell has no logging facility to wrap; its diagnostic channel is a direct stderr write, so the predicate has no thin abstraction as subject.",
-    (
-        "shell-dsl-coder",
         "LOGS_NOT_STDOUT",
     ): 'shell_dsl_coder.py ("stdout is the data channel ... go to stderr") states the same rule in its own words.',
     (
@@ -169,10 +165,6 @@ EXEMPTIONS = {
         "rust-coder",
         "heavy_logging_framework",
     ): 'rust_coder.py ("`tracing` when spans/structured fields are genuinely needed ... Do not pull in the `tracing` ecosystem for a tool that needs three log lines") states the same rule in its own words.',
-    (
-        "python-coder",
-        "LOGGING_ABSTRACTION_NOTE",
-    ): "python_coder.py directs stdlib `logging` via `getLogger(__name__)` with handlers at the entry point, which already separates logger from backend; there is no wrapper to be the predicate's subject.",
     (
         "generalist-coder",
         "new_project_runner_recipes",

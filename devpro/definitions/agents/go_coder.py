@@ -96,8 +96,8 @@ minimum version selection over pinning.
 
 {clauses.dependency_vetting(registry="the pkg.go.dev Imported-by count")}
 
-{clauses.logging_lead(backend="`log/slog` (stdlib, Go 1.21+), which is structured, leveled and dependency-free")}
-This {clauses.LOGGING_ABSTRACTION_NOTE} Never `fmt.Println`, `log.Println` or direct stderr writes.
+{clauses.logging_lead_direct(backend="`log/slog` (stdlib, Go 1.21+)")} `slog` is already
+structured, leveled and dependency-free. Never `fmt.Println`, `log.Println` or direct stderr writes.
 {clauses.heavy_logging_framework(baseline="slog")}
 
 {clauses.LOGS_NOT_STDOUT}
