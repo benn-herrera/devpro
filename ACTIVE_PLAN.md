@@ -11,7 +11,7 @@ package carries it.
 | B5 | landed: `1e098045` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | R1 | landed: synthesis in `ACTIVE_PLAN_REVIEW.md` from three seats' reviews | expert | persistent | `just dev-check-links` |
 | R2 | in progress: B6 dispatched; B7–B9 dispatchable in the section's serial order | expert | persistent | `just dev-check-plan` |
-| B6 | in progress: dispatch running on the step-down model | mechanical | persistent | `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| B6 | landed: `8851f481` | mechanical | persistent | `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | B7 | dispatchable | expert | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
 | B8 | dispatchable | mechanical | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | B9 | dispatchable | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
