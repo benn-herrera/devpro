@@ -38,7 +38,7 @@ so the read costs no full parse of the store on any path that writes a record. T
 binds no field of its own: the store's earliest `at` is the session's start, and the stamp gives it no
 second home.
 
-The records are schema 4: `SCHEMA_VERSION` in `devpro/profiler/values.py` and the opencode
+The records are schema 5: `SCHEMA_VERSION` in `devpro/profiler/values.py` and the opencode
 capture's own constant move together, and the tests pinning the schema and the record fields —
 `tests/profiler/test_capture.py`'s among them — move with them, the pinned expectation moving with
 its requirement. The stamp rides the page data both carriers render, read off the records at the
