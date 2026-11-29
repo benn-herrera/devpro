@@ -88,9 +88,9 @@ rules.
 {clauses.pe_scope_creep_bullet()}
 {clauses.PE_EXPANSION_BULLET}
 
-{clauses.PLATFORM_TESTING_LEAD}
+{clauses.TESTING_LEAD}
 
-{clauses.boundary_checks_lead()} {clauses.platform_boundary_routing(level="at WARN/ERROR level with structured tags", sink="logcat")}
+{clauses.boundary_checks_lead(boundaries="JNI calls, Intent extras and deep links, network responses, Room and file reads, and coroutine dispatcher hops")} {clauses.boundary_check_coder_body(expectation="state/thread/dispatcher", routing="the logging system at WARN/ERROR level with structured tags")} {clauses.platform_boundary_consumers(sink="logcat")}
 
 *Unit tests*: JUnit with `@ParameterizedTest` for table-driven cases; `runTest` +
 `TestCoroutineScheduler` for coroutines.
@@ -120,13 +120,19 @@ OEM skins.
 
 {clauses.build_system(direct="`./gradlew`")}
 
-{clauses.PROJECT_SETUP_PLATFORM} Prefer packages from Maven Central. {clauses.STDLIB_FIRST_ALWAYS}
+{clauses.warnings_as_defects(enable="Run Android Lint and detekt through their targets before shipping")}
+
+{clauses.new_project_setup()}
+
+{clauses.DATA_FORMATS}
+
+{clauses.DEPENDENCIES_LEAD_PACKAGES} Prefer packages from Maven Central. {clauses.PLATFORM_SDK_FIRST}
 
 {clauses.dependency_vetting()}
 
-**Logging**: use a thin wrapper over `android.util.Log` for structured leveled logging — not println
-or System.out. In release builds, the wrapper can suppress below a configured level. Never log
-sensitive data (PII, tokens, passwords) at any level. This {clauses.LOGGING_ABSTRACTION_NOTE}
+{clauses.logging_lead(backend="`android.util.Log`")} This {clauses.LOGGING_ABSTRACTION_NOTE} Never
+`println` or `System.out`. In release builds, the module can suppress below a configured level. Never
+log sensitive data (PII, tokens, passwords) at any level. {clauses.LOGS_NOT_STDOUT}
 
 {clauses.CODER_OUTPUT_FORMAT}
 

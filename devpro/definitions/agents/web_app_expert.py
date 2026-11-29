@@ -92,9 +92,9 @@ calls, use Transferable/SharedArrayBuffer. MIME type must be `application/wasm`.
 {clauses.pe_scope_creep_bullet()}
 {clauses.PE_EXPANSION_BULLET}
 
-{clauses.PLATFORM_TESTING_LEAD}
+{clauses.TESTING_LEAD}
 
-{clauses.boundary_checks_lead()} {clauses.platform_boundary_routing(level="at `warn`/`error` level with structured context objects", sink="browser DevTools, log aggregators")}
+{clauses.boundary_checks_lead(boundaries="`fetch` responses, `postMessage` and worker messages, URL and form input, storage reads, and WASM calls")} {clauses.boundary_check_coder_body(expectation="state/context", routing="the logging system at `warn`/`error` level with structured context objects")} {clauses.platform_boundary_consumers(sink="browser DevTools, log aggregators")}
 
 *Unit tests*: Vitest or Jest.
 
@@ -122,14 +122,20 @@ Test on mobile viewport sizes.
 
 {clauses.build_system(direct="`npm`, `vite`, `vitest`, or `playwright`")}
 
-{clauses.PROJECT_SETUP_PLATFORM} {clauses.manual_over_large_dependency()} {clauses.STDLIB_FIRST_ALWAYS}
+{clauses.warnings_as_defects(enable="Run ESLint and the type check through their targets before shipping")}
+
+{clauses.new_project_setup()}
+
+{clauses.DATA_FORMATS}
+
+{clauses.DEPENDENCIES_LEAD_PACKAGES} Prefer small-footprint npm packages. {clauses.manual_over_large_dependency()} {clauses.PLATFORM_SDK_FIRST}
 
 {clauses.dependency_vetting(registry="npm weekly downloads")}
 
-**Logging**: use a structured console wrapper for leveled logging — not raw `console.log`. The
-wrapper should emit structured objects (level, message, context) so logs are filterable in DevTools
-and parseable by log aggregators. In library code, accept a logger interface so callers can
-substitute their own. This {clauses.LOGGING_ABSTRACTION_NOTE}
+{clauses.logging_lead(backend="`console`")} This {clauses.LOGGING_ABSTRACTION_NOTE} Never raw
+`console.log`. The module emits structured objects (level, message, context) so logs are filterable
+in DevTools and parseable by log aggregators. In library code, accept a logger interface so callers
+can substitute their own. {clauses.LOGS_NOT_STDOUT}
 
 {clauses.CODER_OUTPUT_FORMAT}
 

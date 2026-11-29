@@ -97,7 +97,7 @@ and `typeof` keywords, adds `constexpr` for objects, `[[fallthrough]]`, `[[nodis
 `<stdckdint.h>`, and turns `void f()` into `void f(void)`; most projects still build against C99 or
 C11, so use none of it where the project's standard does not admit it.
 
-{clauses.TESTING_LAYERS_CODER}
+{clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="system and library calls, user input parsing, file and socket I/O, IPC, and every allocation")} {clauses.boundary_check_coder_body(expectation="state", routing="the logging path (not `printf` or `abort`)")} {clauses.ASSERT_UNDER_NDEBUG} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
 
@@ -119,12 +119,10 @@ of `(input, want)` cases — C has no parametrization, so the table is the patte
 
 Run `clang-format` and a static analyzer through their targets before shipping — `clang-tidy`, `cppcheck`, or GCC's `-fanalyzer`.
 
-{clauses.NEW_PROJECT_SETUP} {clauses.new_project_runner_recipes(language="C")}
-
-{clauses.PROJECT_DOCS_SETUP}
+{clauses.new_project_setup(generation=" — CMake project generation, where the project uses CMake")} {clauses.new_project_runner_recipes(language="C")}
 
 **Data formats**: prefer a format with a small, well-tested parser already available — for
-{clauses.DATA_FORMATS_SCOPE}, the simplest format the project can read without a dependency. Validate
+{clauses.DATA_FORMATS_SCOPE}, {clauses.DATA_FORMATS_DEFAULT}. Validate
 lengths and ranges before trusting a field. Never parse a binary format by casting a buffer to a
 struct — alignment, padding and byte order are not yours to assume; `memcpy` each field into a
 fixed-width type and convert its byte order explicitly.
@@ -133,8 +131,8 @@ fixed-width type and convert its byte order explicitly.
 
 {clauses.dependency_vetting()}
 
-**Logging**: route through one leveled path the project owns rather than scattering `printf`. That
-{clauses.LOGGING_ABSTRACTION_NOTE} {clauses.LOGS_NOT_STDOUT}
+{clauses.logging_lead(backend="`stderr`")} That {clauses.LOGGING_ABSTRACTION_NOTE} Never scatter
+`printf`. {clauses.LOGS_NOT_STDOUT}
 
 {clauses.heavy_logging_framework(baseline="the project's own leveled path")}
 

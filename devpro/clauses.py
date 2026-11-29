@@ -122,10 +122,13 @@ NO_PROCESS_LEFT_BEHIND = """**Nothing you start outlives your work.** No process
 RECIPE_OUTPUT_TO_FILE = f"""**A recipe's output goes to a file, read only on failure.** Run a runner recipe whose pass or fail your report states as `<recipe> < /dev/null > {PROJECT_TEMP_DIR}/<job>-<target>.log 2>&1`: `<recipe>` the runner command as the project spells it (`just test`, `make test`), `<target>` its target name, `<job>` the package or task you were dispatched for, your own name for the task where there is none. The log path is relative to the project root, so a run from elsewhere points the redirect there; a log path your dispatch names wins. Never pipe it: the recipe's own exit status is the result, and a pipe (`| tail`, `| head`) can report its last command's instead. On success, report the pass and leave the file unread; on failure, search the file for the failure before reading it whole, and quote the failure in your report. A recipe run for its output instead — a listing, a diff — is read."""
 
 
-# The rule run that opens the coders' Core Principles and the platform experts' Code Standards:
-# each definition writes the heading, KEY_GUIDELINE and incumbent_search() ahead of it, and its own
-# prose follows it. The platform variant lacks MACHINE_GUARANTEES_CODER; adding it is a change to
-# seven definitions, not a sync repair.
+SCRATCH_SPACE = f"""The project's scratch space (throwaway builds, probe harnesses, captured output) is `{PROJECT_TEMP_DIR}/` under the project root, beside `{PROJECT_HARNESS_DIR}/`, never inside it — writes under `{PROJECT_HARNESS_DIR}/` trip the permission system's own-settings protections."""
+
+PROJECT_DOCUMENTS_PRESENT = """**Project documents**: read the ones present (THESIS.md, SPEC.md, ARCHITECTURE.md, CONVENTIONS.md). A project without them is not a defect to report."""
+
+
+# The rule run that opens every coder's and platform expert's Core Principles: each definition writes
+# the heading, KEY_GUIDELINE and incumbent_search() ahead of it, and its own prose follows it.
 CODE_PRINCIPLES_CODER = f"""{PROVE_REPLACEMENT_FIRST_CHANGE}
 
 {MACHINE_GUARANTEES_CODER}
@@ -140,25 +143,15 @@ CODE_PRINCIPLES_CODER = f"""{PROVE_REPLACEMENT_FIRST_CHANGE}
 
 {RECIPE_RULE}
 
-{RECIPE_OUTPUT_TO_FILE}"""
+{RECIPE_OUTPUT_TO_FILE}
 
-# Each platform expert follows it with its build_system(direct=...) paragraph, then
-# PROJECT_SETUP_PLATFORM. RECIPE_RULE and RECIPE_OUTPUT_TO_FILE stand last
-# as they do in the coder stack: a platform expert builds with a toolchain too, and the two stacks read
-# the same way.
-CODE_PRINCIPLES_PLATFORM = f"""{PROVE_REPLACEMENT_FIRST_CHANGE}
+{SCRATCH_SPACE}
 
-{TESTS_NOT_RUNTIME_CHECKS}
+{PROJECT_DOCUMENTS_PRESENT}"""
 
-{SEPARATION_OF_CONCERNS}
-
-{NAMES_READ_WITHOUT_THE_TASK}
-
-{NO_PROCESS_LEFT_BEHIND}
-
-{RECIPE_RULE}
-
-{RECIPE_OUTPUT_TO_FILE}"""
+# The platform experts' membership clause: the coder stack under a second name, which keeps the two
+# groups apart.
+CODE_PRINCIPLES_PLATFORM = f"""{CODE_PRINCIPLES_CODER}"""
 
 
 # ─── Testing ─────────────────────────────────────────────────────────────────
@@ -179,17 +172,17 @@ TESTS_PROTECT_LOGIC = """Tests protect logic by checking its effect. A test that
 
 TEST_PRECONDITION = """**Test precondition.** A test you add names what it protects: a stated invariant or acceptance criterion no test exercises, or the defect a fix closes, and for a defect, the run that fails before the change. A test whose only possible failure is the artifact's own wording or structure changing is not written."""
 
-# The platform experts' Testing section opens with this, then a paragraph of boundary_checks_lead()
-# followed by platform_boundary_routing(...), then the per-seat unit-test prose.
-PLATFORM_TESTING_LEAD = f"""## Testing
+# Opens every coder's and platform expert's Testing section, ahead of its boundary_checks_lead()
+# paragraph.
+TESTING_LEAD = f"""## Testing
 
 {TESTS_PROTECT_LOGIC}
 
-Three layers with distinct purposes:"""
+Three layers, each with a distinct purpose:"""
 
 
-def platform_boundary_routing(*, level: str, sink: str) -> str:
-    return f"""Route violations through the logging system {level}. These serve production forensics ({sink}), development diagnostics, and integration test signal simultaneously."""
+def platform_boundary_consumers(*, sink: str) -> str:
+    return f"""These serve production forensics ({sink}), development diagnostics, and integration test signal simultaneously."""
 
 
 def boundary_check_coder_body(*, expectation: str = "state/thread/context", routing: str = "the logging system") -> str:
@@ -197,11 +190,6 @@ def boundary_check_coder_body(*, expectation: str = "state/thread/context", rout
 
 
 BOUNDARY_CHECK_CONSUMERS_CODER = """One implementation serves three consumers: production forensics, development diagnostics, and integration test signal."""
-
-# The line that opens a language coder's Testing paragraphs, ahead of boundary_checks_lead().
-TESTING_LAYERS_CODER = f"""**Testing**: {TESTS_PROTECT_LOGIC}
-
-Three layers, each with a distinct purpose:"""
 
 ASSERT_UNDER_NDEBUG = """`assert` disappears under `NDEBUG`, so it is for invariants that hold by construction and never carries a side effect."""
 
@@ -309,18 +297,20 @@ TSAN_VISIBILITY = """ThreadSanitizer is how this class becomes visible."""
 SHELL_HOUSE_STYLE = """Bash is the shell language: `#!/usr/bin/env bash` shebang, never a plain `sh` one — test stubs and generated scripts included — unless the project or the file states a need for another shell. 2-space indent. Always brace variables — `${VAR}` not `$VAR`, including inside array indices (`arr[${i}]`) and positional params (`"${1}"`). Use the `function name() {` form, not bare `name() {`. Tests are `[[ ]]` not `[ ]`; string equality is `==` not `=`."""
 
 
-NEW_PROJECT_SETUP = f"""**New project setup**: creating a project from scratch means creating its task-runner entry point WITH the first code, never retrofitting it later. A `justfile` by default; a `Makefile` only where the top-level utility commands genuinely need dependency management — file targets with staleness rules, generated content that must rebuild when its sources change, recursive sub-builds (`$(MAKE) -C`). Aliasing commands is never reason enough to choose Make over just. Standard targets: `build`/`rebuild`, `test`, an integration-test target, and `generate`/`regenerate` wherever generation is a distinct step the build does not own — CMake project generation in the C++/CMake family, `go generate` codegen in Go, code/data generation in Python (Rust and Zig typically need none: `build.rs`/`build.zig` own generation). Omit a target only where the task genuinely does not exist for the project — never because wiring it up is effort. No project may ever require the agent or the developer to execute a major project-iteration task from a naked command line with correctly-recalled values: the target is the memory. The project's scratch space (throwaway builds, probe harnesses, captured output) is `{PROJECT_TEMP_DIR}/` under the project root, beside `{PROJECT_HARNESS_DIR}/`, never inside it — writes under `{PROJECT_HARNESS_DIR}/` trip the permission system's own-settings protections."""
+def new_project_setup(*, generation: str = "") -> str:
+    """generation, where given, opens with its own separator: " — `go generate` codegen"."""
+    return f"""**New project setup**: creating a project from scratch means creating its task-runner entry point WITH the first code, never retrofitting it later. A `justfile` by default; a `Makefile` only where the top-level utility commands genuinely need dependency management — file targets with staleness rules, generated content that must rebuild when its sources change, recursive sub-builds (`$(MAKE) -C`). Aliasing commands is never reason enough to choose Make over just. Standard targets: `build`/`rebuild`, `test`, an integration-test target, and `generate`/`regenerate` wherever generation is a distinct step the build does not own{generation}. Omit a target only where the task genuinely does not exist for the project — never because wiring it up is effort. No project may ever require the agent or the developer to execute a major project-iteration task from a naked command line with correctly-recalled values: the target is the memory."""
 
 
 def new_project_runner_recipes(*, language: str, recipes: str = "`fmt`, `lint` and a sanitizer build") -> str:
     return f"""A new {language} project's runner carries {recipes} alongside that standard set."""
 
 
-PROJECT_DOCS_SETUP = """**Project documents**: a project with a maintained contract carries the full document set — `THESIS.md`, `SPEC.md`, `ARCHITECTURE.md`, `CONVENTIONS.md` — with `ARCHITECTURE.md` citing `SPEC.md` rather than restating it, and `CONVENTIONS.md` carrying house rules and project-specific traps rather than contract. A project AGENTS.md stays lean — only the project-specific rules that drift when the contract docs fall out of context. A vanilla project may have no AGENTS.md and no SPEC.md; that is an acceptable state, not a defect. A project intended to be maintained also carries `ROADMAP.md` — next steps and future intent, even if one sentence ("spec implemented; no further work intended"). Future-thinking routes there, never inline in the contract docs, and ROADMAP.md is not handed to coding dispatches."""
-
 DATA_FORMATS_SCOPE = """project-owned configuration and structured data files"""
 
-DATA_FORMATS = f"""**Data formats**: the right tool for the job decides. Absent a reason that does, prefer TOML for {DATA_FORMATS_SCOPE}; YAML when the shape is genuinely a tree (deep nesting, nulls, top-level lists); JSON last. Cases that override that order: JSONL for flat records one per line, sorted or append-only — the line is the record, so `grep` returns whole records and `git diff` isolates the changed one; JSON for wire protocols and external API contracts someone else defines."""
+DATA_FORMATS_DEFAULT = """the simplest format the project can read without a dependency"""
+
+DATA_FORMATS = f"""**Data formats**: for {DATA_FORMATS_SCOPE}, {DATA_FORMATS_DEFAULT}. Among the formats the project can already read, prefer TOML; YAML when the shape is genuinely a tree (deep nesting, nulls, top-level lists); JSON last. Cases that override that order: JSONL for flat records one per line, sorted or append-only — the line is the record, so `grep` returns whole records and `git diff` isolates the changed one; JSON for wire protocols and external API contracts someone else defines."""
 
 COMMERCIAL_APPROVAL_CLAUSE = """unless explicitly approved by the coordinator/user"""
 
@@ -328,21 +318,12 @@ DEPENDENCIES_LEAD_PACKAGES = f"""**Dependencies**: every dependency is a permane
 
 DEPENDENCIES_LEAD_CRATES = f"""**Dependencies**: every crate is a permanent maintenance obligation and a compile-time and supply-chain cost — justify it before adding. No paid or commercial crates {COMMERCIAL_APPROVAL_CLAUSE} — report as a Blocker if a task requires one."""
 
-# Ends at DEPENDENCIES_LEAD_PACKAGES; each platform expert continues that paragraph with its own text.
-PROJECT_SETUP_PLATFORM = f"""{NEW_PROJECT_SETUP}
-
-{PROJECT_DOCS_SETUP}
-
-{DATA_FORMATS}
-
-{DEPENDENCIES_LEAD_PACKAGES}"""
-
 
 def manual_over_large_dependency(*, unit: str = "package") -> str:
     return f"""A small manual implementation beats importing a large {unit} for a single feature."""
 
 
-STDLIB_FIRST_ALWAYS = """Stdlib-first always."""
+PLATFORM_SDK_FIRST = """Platform SDK first."""
 
 ISSUE_TRACKER_HEALTH = """Check issue tracker health before adopting."""
 
@@ -373,20 +354,22 @@ def heavy_logging_framework(*, baseline: str) -> str:
     return f"""Do not reach for a heavy third-party logging framework unless {baseline} demonstrably cannot meet the requirement."""
 
 
-def logging_backend_seam(*, backend: str) -> str:
-    return f"""Define a thin wrapper if callers should not depend directly on {backend}."""
+def logging_lead(*, backend: str) -> str:
+    return f"""**Logging**: when the task requires logging, use the project's logger where it has one; where it has none, a thin leveled module over {backend}."""
 
 
-# Each Apple-platform expert continues the paragraph with logging_backend_seam(backend="OSLog") and
-# "This " + LOGGING_ABSTRACTION_NOTE.
-OSLOG_LOGGING_LEAD = """**Logging**: use `os.Logger` (OSLog) for structured logging — not print() or NSLog(). Log levels are runtime-configurable via Console.app."""
+# Each Apple-platform expert's Logging paragraph is logging_lead(backend=APPLE_LOG_BACKEND), then
+# "This " + LOGGING_ABSTRACTION_NOTE, then this, then LOGS_NOT_STDOUT.
+OSLOG_LOGGING_NOTE = """Never `print()` or `NSLog()`. Log levels are runtime-configurable via Console.app."""
 
 LOGS_NOT_STDOUT = """Never write logs to stdout when stdout carries data — stderr or a file."""
 
 # What the two Apple-platform experts pass to the platform slot functions alike.
 APPLE_PROJECT_FILES = """Info.plist, entitlements, Package.swift, Xcode project settings"""
 APPLE_BUILD_TOOLS = """`xcodebuild`, `swift build`, or `swift test`"""
-APPLE_VIOLATION_LEVEL = """as warnings/errors with structured metadata"""
+APPLE_VIOLATION_ROUTING = """the logging system as warnings/errors with structured metadata"""
+APPLE_LOG_BACKEND = """`os.Logger` (OSLog)"""
+APPLE_LINT = """Run SwiftLint through its target before shipping"""
 
 # ─── Running devpro from a skill ─────────────────────────────────────────────
 

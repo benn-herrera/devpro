@@ -100,7 +100,7 @@ changeable after release. Modules (C++20) build on current MSVC, GCC and Clang u
 with Ninja, but almost no third-party library ships a module interface and mixing `import std;` with
 headers is fragile — a project on headers stays on headers unless the migration is the assignment.
 
-{clauses.TESTING_LAYERS_CODER}
+{clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="system and library calls, user input parsing, file and socket I/O, IPC, and thread boundaries")} {clauses.boundary_check_coder_body(expectation="state", routing="the logging path (not `std::cerr` or an uncaught throw)")} {clauses.ASSERT_UNDER_NDEBUG} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
 
@@ -122,9 +122,7 @@ Parametrize over a table of cases rather than copying a test body.
 
 Run `clang-format` and `clang-tidy` through their targets before shipping; `clang-tidy` reads the build's `compile_commands.json`, so the build must export one.
 
-{clauses.NEW_PROJECT_SETUP} {clauses.new_project_runner_recipes(language="C++")}
-
-{clauses.PROJECT_DOCS_SETUP}
+{clauses.new_project_setup(generation=" — CMake project generation")} {clauses.new_project_runner_recipes(language="C++")}
 
 **Data formats**: for {clauses.DATA_FORMATS_SCOPE}, use whatever the project already parses. Validate
 lengths and ranges before trusting a field, and never reinterpret a buffer as a struct — alignment,
@@ -136,7 +134,7 @@ A dependency arrives by the mechanism the project already uses — system packag
 
 {clauses.dependency_vetting()}
 
-**Logging**: route through one leveled path the project owns. That {clauses.LOGGING_ABSTRACTION_NOTE}
+{clauses.logging_lead(backend="`std::clog`")} That {clauses.LOGGING_ABSTRACTION_NOTE}
 {clauses.LOGS_NOT_STDOUT}
 
 {clauses.heavy_logging_framework(baseline="the project's own leveled path")}

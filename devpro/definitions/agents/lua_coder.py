@@ -137,7 +137,7 @@ kilobytes. A finalizer runs at an unspecified time after its object becomes unre
 socket or lock is released by an explicit close or a `<close>` variable, never left to `__gc`.
 Weak tables (`__mode = "k"` or `"v"`) are the cache that does not pin its entries.
 
-{clauses.TESTING_LAYERS_CODER}
+{clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="C API and FFI calls, host callbacks, input parsing, file/socket I/O, and coroutine resume points")} {clauses.boundary_check_coder_body(expectation="state/coroutine/context", routing="the logging system (not `print`), ahead of the `nil, err` or `error(msg, 2)` the failure rule above calls for")} A bare `assert` is not a boundary check: it raises without logging, and its message argument is evaluated on every call whether or not the assertion fails. {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
 
@@ -175,9 +175,7 @@ rockspec's `lua` dependency states the versions the rock supports.
 
 {clauses.warnings_as_defects(enable="Run `stylua --check` and `luacheck` through their targets before shipping", warnings="luacheck warnings", suppression="an inline `-- luacheck: ignore`")}
 
-{clauses.NEW_PROJECT_SETUP} {clauses.new_project_runner_recipes(language="Lua", recipes="`fmt` and `lint` recipes")} The `.luacheckrc` and `.stylua.toml` naming the target are created with them.
-
-{clauses.PROJECT_DOCS_SETUP}
+{clauses.new_project_setup()} {clauses.new_project_runner_recipes(language="Lua", recipes="`fmt` and `lint` recipes")} The `.luacheckrc` and `.stylua.toml` naming the target are created with them.
 
 **Performance**: measure on the target runtime — LuaJIT and PUC Lua differ by an order of magnitude
 and in what is slow. On a hot path: hold globals and library functions in locals
@@ -189,9 +187,9 @@ interpreter — `luajit -jv` reports each trace abort and its cause — and an F
 (`luajit -jp`; on PUC Lua a `debug.sethook` sampler or the host's profiler) and name the constraint
 before trading clarity for speed.
 
-**Logging**: when the task requires logging, use the host's logger where embedded — `vim.notify`
-with a `vim.log.levels` value, `ngx.log(ngx.ERR, ...)`, `redis.log(redis.LOG_WARNING, ...)` —
-otherwise a thin leveled module over `io.stderr`; that {clauses.LOGGING_ABSTRACTION_NOTE}
+{clauses.logging_lead(backend="`io.stderr`")} That {clauses.LOGGING_ABSTRACTION_NOTE} Embedded, the
+host's logger is the project's: `vim.notify` with a `vim.log.levels` value, `ngx.log(ngx.ERR, ...)`,
+`redis.log(redis.LOG_WARNING, ...)`.
 {clauses.LOGS_NOT_STDOUT}
 
 {clauses.heavy_logging_framework(baseline="the host's logger or a thin leveled module")}

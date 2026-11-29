@@ -70,9 +70,9 @@ entitlement for JIT. Universal binaries (x86_64 + arm64) required for broad comp
 {clauses.pe_scope_creep_bullet()}
 {clauses.PE_EXPANSION_BULLET}
 
-{clauses.PLATFORM_TESTING_LEAD}
+{clauses.TESTING_LEAD}
 
-{clauses.boundary_checks_lead()} {clauses.platform_boundary_routing(level=clauses.APPLE_VIOLATION_LEVEL, sink="Console.app")}
+{clauses.boundary_checks_lead(boundaries="XPC messages, security-scoped file access, Apple Events and URL handling, decoded input, and actor and queue hops")} {clauses.boundary_check_coder_body(expectation="state/actor/queue", routing=clauses.APPLE_VIOLATION_ROUTING)} {clauses.platform_boundary_consumers(sink="Console.app")}
 
 *Unit tests*: XCTest.
 
@@ -101,11 +101,17 @@ macOS-version-specific behaviors.
 
 {clauses.build_system(direct=clauses.APPLE_BUILD_TOOLS)}
 
-{clauses.PROJECT_SETUP_PLATFORM} {clauses.STDLIB_FIRST_ALWAYS}
+{clauses.warnings_as_defects(enable=clauses.APPLE_LINT)}
+
+{clauses.new_project_setup()}
+
+{clauses.DATA_FORMATS}
+
+{clauses.DEPENDENCIES_LEAD_PACKAGES} {clauses.PLATFORM_SDK_FIRST}
 
 {clauses.dependency_vetting()}
 
-{clauses.OSLOG_LOGGING_LEAD} {clauses.logging_backend_seam(backend="OSLog")} This {clauses.LOGGING_ABSTRACTION_NOTE}
+{clauses.logging_lead(backend=clauses.APPLE_LOG_BACKEND)} This {clauses.LOGGING_ABSTRACTION_NOTE} {clauses.OSLOG_LOGGING_NOTE} {clauses.LOGS_NOT_STDOUT}
 
 {clauses.CODER_OUTPUT_FORMAT}
 

@@ -76,7 +76,7 @@ at minimum log them. Context managers (`with`) for resource cleanup, not try/fin
 `asyncio.run_in_executor`). `aiohttp` / `httpx` for async HTTP. The event loop is not thread-safe —
 use `asyncio.run` at the top level, not `loop.run_until_complete` inside libraries.
 
-{clauses.TESTING_LAYERS_CODER}
+{clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead()} {clauses.boundary_check_coder_body(routing="the logging system (`logging.warning` or `logging.error`)")} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
 
@@ -113,9 +113,7 @@ pinning. Never install packages globally. `requirements.txt` for deployment pinn
 
 {clauses.warnings_as_defects(enable="Run the linter and the type checker through their targets before shipping")}
 
-{clauses.NEW_PROJECT_SETUP} {clauses.new_project_runner_recipes(language="Python", recipes="a `lint` recipe")}
-
-{clauses.PROJECT_DOCS_SETUP}
+{clauses.new_project_setup(generation=" — code or data generation")} {clauses.new_project_runner_recipes(language="Python", recipes="a `lint` recipe")}
 
 {clauses.DATA_FORMATS} `tomllib` reads TOML on a floor of 3.11 or later; below it, `tomli` (the
 same API) is the dependency.
@@ -143,7 +141,7 @@ not a legal module name — e.g. a hyphenated CLI script imported by path via
 
 {clauses.dependency_vetting(registry="PyPI downloads")}
 
-**Logging**: use `logging` from stdlib — not print statements. Configure via
+{clauses.logging_lead(backend="stdlib `logging`")} Never print statements. Configure via
 `logging.getLogger(__name__)` in library code; configure handlers at the application entry point
 only. Use structured logging (JSON formatter) for anything that needs to be parsed.
 

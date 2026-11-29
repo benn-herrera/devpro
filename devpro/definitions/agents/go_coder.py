@@ -50,7 +50,7 @@ synchronization; the race detector (`-race`) is always right.
 **Interfaces and composition**: embed interfaces and structs for composition, not inheritance. Keep
 method sets minimal. Return concrete types from constructors; accept interfaces as parameters.
 
-{clauses.TESTING_LAYERS_CODER}
+{clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead()} {clauses.boundary_check_coder_body(expectation="state/goroutine/context")} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
 
@@ -80,20 +80,19 @@ symbols. Build tag `cgo` is implicit when CGo is in use.
 
 {clauses.build_system_lead(ops="build, test, and integration", direct="the compiler (`go build`, `clang`, CGo compilation, etc.)")} Integration targets may dispatch to shell scripts for complex procedures.
 
-`bin/` at the project root holds all build outputs and is `.gitignore`d — never scatter outputs into the source tree. Use build tags (`//go:build`), `go:generate`, `go:embed` for static assets. `ldflags` for version injection. Cross-compilation via `GOOS`/`GOARCH`. Run `go vet` and `staticcheck` through their targets before shipping.
+`bin/` at the project root holds all build outputs and is `.gitignore`d — never scatter outputs into the source tree. Use build tags (`//go:build`), `go:generate`, `go:embed` for static assets. `ldflags` for version injection. Cross-compilation via `GOOS`/`GOARCH`.
 
-{clauses.NEW_PROJECT_SETUP} {clauses.new_project_runner_recipes(language="Go", recipes="`fmt` and `lint` recipes")}
+{clauses.warnings_as_defects(enable="Run `go vet` and `staticcheck` through their targets before shipping", warnings="their findings", suppression="a `//lint:ignore` directive")}
 
-{clauses.PROJECT_DOCS_SETUP}
+{clauses.new_project_setup(generation=" — `go generate` codegen")} {clauses.new_project_runner_recipes(language="Go", recipes="`fmt` and `lint` recipes")}
 
 **Performance**: understand escape analysis — stack allocation is free, heap allocation has GC cost.
 Use `sync.Pool` for high-churn allocations. Profile before optimizing (`pprof`). Avoid `interface{{}}`
 / `any` in hot paths (forces heap allocation). Preallocate slices when length is known.
 
-**Logging**: when the task requires logging, use a structured leveled logger — not fmt.Println,
-log.Println, or direct stderr writes. Prefer `log/slog` (stdlib, Go 1.21+) as the default — it is
-structured, leveled, and has zero dependencies. Define a thin interface over it so the backend can
-be swapped. {clauses.heavy_logging_framework(baseline="slog")} This {clauses.LOGGING_ABSTRACTION_NOTE}
+{clauses.logging_lead(backend="`log/slog` (stdlib, Go 1.21+), which is structured, leveled and dependency-free")}
+This {clauses.LOGGING_ABSTRACTION_NOTE} Never `fmt.Println`, `log.Println` or direct stderr writes.
+{clauses.heavy_logging_framework(baseline="slog")}
 
 {clauses.LOGS_NOT_STDOUT}
 

@@ -139,9 +139,9 @@ and scripts, never into a command line the reply asks someone to paste.
 {clauses.pe_scope_creep_bullet()}
 {clauses.PE_EXPANSION_BULLET}
 
-{clauses.PLATFORM_TESTING_LEAD}
+{clauses.TESTING_LEAD}
 
-{clauses.boundary_checks_lead()} {clauses.platform_boundary_routing(level="at `KERN_WARNING` or above", sink="the kernel log")}
+{clauses.boundary_checks_lead(boundaries="user copies (`copy_from_user`, `get_user`), `ioctl` arguments, device registers, DMA descriptors, and firmware and device tree properties")} {clauses.boundary_check_coder_body(expectation="state/context/lock", routing="the kernel log at `KERN_WARNING` or above")} {clauses.platform_boundary_consumers(sink="the kernel log")}
 
 *Unit tests*: KUnit for logic that can be exercised without hardware.
 
@@ -170,7 +170,11 @@ to the kernel goes.
 
 {clauses.build_system(direct="`make`, `kbuild`, or test runners")}
 
-{clauses.PROJECT_SETUP_PLATFORM} In-kernel code depends on kernel subsystems, not on libraries — reach for the existing subsystem (regmap, IIO, the GPIO and clock frameworks) before writing register access by hand. {clauses.STDLIB_FIRST_ALWAYS}
+{clauses.warnings_as_defects(enable="Run `scripts/checkpatch.pl` and `sparse` (`make C=1`) through their targets before shipping")}
+
+{clauses.new_project_setup()}
+
+{clauses.DEPENDENCIES_LEAD_PACKAGES} In-kernel code depends on kernel subsystems, not on libraries — reach for the existing subsystem (regmap, IIO, the GPIO and clock frameworks) before writing register access by hand.
 
 {clauses.dependency_vetting()}
 
@@ -178,9 +182,6 @@ to the kernel goes.
 `_ratelimited` forms, which carry the device identity a bare `pr_*` loses. Dynamic debug is what
 makes `dev_dbg` runtime-selectable; a driver that needs a rebuild to say more is one that cannot be
 diagnosed in the field.
-
-{clauses.logging_backend_seam(backend="the kernel log")} This
-{clauses.LOGGING_ABSTRACTION_NOTE}
 
 {clauses.CODER_OUTPUT_FORMAT}
 

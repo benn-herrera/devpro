@@ -78,9 +78,9 @@ library flags — not hardcoded paths.
 {clauses.pe_scope_creep_bullet()}
 {clauses.PE_EXPANSION_BULLET}
 
-{clauses.PLATFORM_TESTING_LEAD}
+{clauses.TESTING_LEAD}
 
-{clauses.boundary_checks_lead()} {clauses.platform_boundary_routing(level="at WARNING/CRITICAL level", sink="journald")}
+{clauses.boundary_checks_lead(boundaries="D-Bus method calls and signals, portal responses, files read from XDG directories, command-line and `.desktop` `Exec` arguments, and main-loop dispatch")} {clauses.boundary_check_coder_body(expectation="state/thread/main-loop", routing="the logging system at WARNING/CRITICAL level")} {clauses.platform_boundary_consumers(sink="journald")}
 
 *Unit tests*: GTest or GLib Testing Framework (GTK); Qt Test (Qt).
 
@@ -107,15 +107,19 @@ Wayland where relevant. Test with AppArmor/SELinux confined execution.
 
 {clauses.build_system(direct="`cmake`, `meson`, `ninja`, or test runners")}
 
-{clauses.PROJECT_SETUP_PLATFORM} Prefer packages available in major distro repos. {clauses.STDLIB_FIRST_ALWAYS}
+{clauses.warnings_as_defects(enable="Build with the compiler's warnings on and run the project's static analyzer (`clang-tidy`, `cppcheck` or `scan-build`) through its target before shipping")}
+
+{clauses.new_project_setup()}
+
+{clauses.DATA_FORMATS}
+
+{clauses.DEPENDENCIES_LEAD_PACKAGES} Prefer packages available in major distro repos. {clauses.PLATFORM_SDK_FIRST}
 
 {clauses.dependency_vetting()}
 
-**Logging**: use GLib structured logging (`g_log_structured`) for GTK apps, or `sd_journal_print`
-for systemd-integrated services — not printf, g_print, or raw writes to stderr. Log levels must be
-runtime-configurable (G_MESSAGES_DEBUG, journald verbosity).
-
-{clauses.logging_backend_seam(backend="the logging backend")} This {clauses.LOGGING_ABSTRACTION_NOTE}
+{clauses.logging_lead(backend="GLib structured logging (`g_log_structured`) for GTK apps, or `sd_journal_print` for systemd-integrated services")}
+This {clauses.LOGGING_ABSTRACTION_NOTE} Never printf, g_print, or raw writes to stderr. Log levels
+must be runtime-configurable (G_MESSAGES_DEBUG, journald verbosity). {clauses.LOGS_NOT_STDOUT}
 
 {clauses.CODER_OUTPUT_FORMAT}
 

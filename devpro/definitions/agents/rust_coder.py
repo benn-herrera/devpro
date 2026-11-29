@@ -82,7 +82,7 @@ boundary in a way that outlives their backing storage. A `panic!` unwinding acro
 boundary is undefined behavior — guard panicking code at the boundary (`catch_unwind`) or ensure it
 cannot panic.
 
-{clauses.TESTING_LAYERS_CODER}
+{clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="FFI calls, user input parsing, file/socket I/O, IPC, and channel/thread boundaries")} {clauses.boundary_check_coder_body(expectation="state/thread", routing="the logging system (not `eprintln!`/`panic!`)")} `debug_assert!` is appropriate for invariants that should hold by construction and need not be paid for in release. {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
 
@@ -117,9 +117,7 @@ Build outputs live under `target/` only (Cargo's default) — never scatter arti
 
 Run `cargo fmt` and `cargo clippy -- -D warnings` through their targets before shipping, so any clippy warning fails the run; an `#[allow(...)]` carries a comment saying why.
 
-{clauses.NEW_PROJECT_SETUP} {clauses.new_project_runner_recipes(language="Rust", recipes="`fmt` and `lint` recipes")}
-
-{clauses.PROJECT_DOCS_SETUP}
+{clauses.new_project_setup(generation=" — rare in Rust, where `build.rs` owns generation")} {clauses.new_project_runner_recipes(language="Rust", recipes="`fmt` and `lint` recipes")}
 
 **Performance**: Rust's abstractions are zero-cost when used idiomatically — iterator chains compile
 to tight loops, so prefer them over manual index loops (and they sidestep bounds-check overhead and
@@ -128,11 +126,10 @@ churn, and `.collect()` into a container you immediately iterate once (use the i
 Profile (`perf`, `cargo flamegraph`, `criterion`) before optimizing; name the constraint before
 reaching for `unsafe` or hand-tuned code.
 
-**Logging**: when the task requires logging, use a structured leveled approach — the `log` facade
-(with a backend chosen at the binary), or `tracing` when spans/structured fields are genuinely
-needed. A small binary may hand-roll a thin leveled logger over a file/stderr sink; that
-{clauses.LOGGING_ABSTRACTION_NOTE} Do not pull in the `tracing` ecosystem for a tool that needs three log
-lines. {clauses.LOGS_NOT_STDOUT}
+{clauses.logging_lead(backend="the `log` facade, with a backend chosen at the binary")} Use `tracing`
+when spans/structured fields are genuinely needed. A small binary may hand-roll a thin leveled logger
+over a file/stderr sink; that {clauses.LOGGING_ABSTRACTION_NOTE} Do not pull in the `tracing` ecosystem
+for a tool that needs three log lines. {clauses.LOGS_NOT_STDOUT}
 
 {clauses.DATA_FORMATS} The `toml` crate for TOML (Cargo already speaks it) and `serde_json` for JSON and JSONL, both through `serde` — derive `Serialize`/`Deserialize` rather than hand-writing (de)serialization.
 

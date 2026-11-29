@@ -117,7 +117,7 @@ destroys every stage; `.pipe()` does neither. Writing by hand, wait for `'drain'
 returns `false`. `fetch` bodies and Deno's and Bun's APIs use web streams; `Readable.fromWeb` and
 `Readable.toWeb` convert.
 
-{clauses.TESTING_LAYERS_CODER}
+{clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="`JSON.parse` output, HTTP request and response bodies, environment variables, CLI arguments, file/socket I/O, and child-process and worker messages")} {clauses.boundary_check_coder_body(expectation="state/request/context", routing="the logging system (not `console.log`), ahead of the throw or rejection the failure rule above calls for")} `console.assert` is not a boundary check: in Node it logs and does not throw, and `node:assert` throws without logging. At a boundary the contract check is the parse: data enters as `unknown` and is parsed once into a typed value that code past the boundary trusts — with the project's schema library (zod, valibot, ArkType, TypeBox), the static type derived from the schema, or a hand-written guard where it has none. `process.env` is parsed once, at startup, into a config object. {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
 
@@ -163,19 +163,16 @@ Output goes to the `outDir` (`dist/`) — `tsc` with no `outDir` writes each `.j
 
 Run the type check, the linter (eslint with typescript-eslint's type-checked rules, under `--max-warnings 0`) and the formatter's check (prettier), or biome for both under `--error-on-warnings` where the project uses it, through their targets before shipping, so any type error or lint warning fails the run; an `// eslint-disable-next-line <rule>` or `// @ts-expect-error` carries a comment saying why. Never `@ts-ignore`: `@ts-expect-error` fails once the error it covers is gone.
 
-{clauses.NEW_PROJECT_SETUP} {clauses.new_project_runner_recipes(language="TypeScript", recipes="`typecheck`, `fmt` and `lint` recipes")} On Node and Bun the `package.json` (`"type": "module"`, `engines`), a `tsconfig.json` with `strict`
+{clauses.new_project_setup()} {clauses.new_project_runner_recipes(language="TypeScript", recipes="`typecheck`, `fmt` and `lint` recipes")} On Node and Bun the `package.json` (`"type": "module"`, `engines`), a `tsconfig.json` with `strict`
 on and `module` and `moduleResolution` set for the target runtime, and the lint and format configs
 are created with them; on Deno, a `deno.json`.
-
-{clauses.PROJECT_DOCS_SETUP}
 
 **Performance**: measure on the target runtime before changing code — `node --cpu-prof` or
 `--inspect` for CPU, heap snapshots for growth, `perf_hooks.monitorEventLoopDelay` for event-loop
 stalls.
 
-**Logging**: when the task requires logging, use the project's logger where it has one; a service
-whose logs feed an aggregator writes JSON lines through `pino`. Otherwise a thin leveled module over
-`process.stderr`; that {clauses.LOGGING_ABSTRACTION_NOTE}
+{clauses.logging_lead(backend="`process.stderr`")} That {clauses.LOGGING_ABSTRACTION_NOTE} A service
+whose logs feed an aggregator writes JSON lines through `pino`.
 {clauses.LOGS_NOT_STDOUT} In Node `console.log`, `console.info` and `console.debug` all write to stdout, and so does `pino`
 by default — give it `pino.destination(2)` when stdout carries data.
 

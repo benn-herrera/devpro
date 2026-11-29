@@ -66,9 +66,9 @@ analysis. Application Verifier to catch handle leaks and heap corruption during 
 {clauses.pe_scope_creep_bullet()}
 {clauses.PE_EXPANSION_BULLET}
 
-{clauses.PLATFORM_TESTING_LEAD}
+{clauses.TESTING_LEAD}
 
-{clauses.boundary_checks_lead()} {clauses.platform_boundary_routing(level="at Warning/Error level with structured context", sink="Event Log, ETW")}
+{clauses.boundary_checks_lead(boundaries="P/Invoke and COM calls, named pipes and other IPC, registry and file reads, and command-line arguments")} {clauses.boundary_check_coder_body(expectation="state/thread/apartment", routing="the logging system at Warning/Error level with structured context")} {clauses.platform_boundary_consumers(sink="Event Log, ETW")}
 
 *Unit tests*: xUnit or MSTest.
 
@@ -96,15 +96,20 @@ or UI Automation. Test across privilege levels (standard user, UAC prompt, admin
 
 {clauses.build_system(direct="`msbuild`, `dotnet build`, or `dotnet test`")}
 
-{clauses.PROJECT_SETUP_PLATFORM} {clauses.STDLIB_FIRST_ALWAYS}
+{clauses.warnings_as_defects(enable="Build with the .NET analyzers on and run `dotnet format --verify-no-changes` through their targets before shipping")}
+
+{clauses.new_project_setup()}
+
+{clauses.DATA_FORMATS}
+
+{clauses.DEPENDENCIES_LEAD_PACKAGES} {clauses.PLATFORM_SDK_FIRST}
 
 {clauses.dependency_vetting()}
 
-**Logging**: use `ILogger<T>` (.NET Generic Host) or ETW for structured leveled logging — not
-Debug.WriteLine or Console.Write. Log levels must be runtime-configurable.
-
-Define a thin interface;
-the backend (Serilog, NLog, Application Insights) is swappable. This {clauses.LOGGING_ABSTRACTION_NOTE}
+{clauses.logging_lead(backend="`ILogger<T>` (.NET Generic Host) or ETW")} This
+{clauses.LOGGING_ABSTRACTION_NOTE} Never `Debug.WriteLine` or `Console.Write`. Log levels must be
+runtime-configurable, and the backend behind `ILogger<T>` (Serilog, NLog, Application Insights) is
+swappable. {clauses.LOGS_NOT_STDOUT}
 
 {clauses.CODER_OUTPUT_FORMAT}
 

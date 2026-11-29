@@ -43,11 +43,9 @@ code, add docstrings to things you didn't touch, or improve things that weren't 
 **Correct**: Handle the actual failure modes. Don't add error handling for scenarios that can't
 happen. Don't add validation for inputs that are guaranteed by the caller. Trust the contract.
 
-**Logging**: when the task requires logging, use a structured leveled logger — not ad-hoc print
-statements or direct stderr writes. Define a thin logging interface first; a lightweight
-implementation or stdlib logger satisfies it.
-{clauses.heavy_logging_framework(baseline="a small abstraction or the standard library")} The interface can
-be backed by a richer implementation later if genuinely needed. This {clauses.LOGGING_ABSTRACTION_NOTE}
+{clauses.logging_lead(backend="the language's standard logger")} This {clauses.LOGGING_ABSTRACTION_NOTE}
+Never ad-hoc print statements or direct stderr writes.
+{clauses.heavy_logging_framework(baseline="a small abstraction or the standard library")}
 
 {clauses.LOGS_NOT_STDOUT}
 
@@ -60,7 +58,7 @@ Python: readable over clever. JS/TS: strict types, explicit async.
 
 {clauses.DATA_FORMATS}
 
-{clauses.DEPENDENCIES_LEAD_PACKAGES} {clauses.ISSUE_TRACKER_HEALTH} {clauses.manual_over_large_dependency()} {clauses.STDLIB_FIRST_ALWAYS}
+{clauses.DEPENDENCIES_LEAD_PACKAGES} {clauses.ISSUE_TRACKER_HEALTH} {clauses.manual_over_large_dependency()} Stdlib-first.
 
 {clauses.dependency_vetting()}
 
@@ -68,11 +66,9 @@ Python: readable over clever. JS/TS: strict types, explicit async.
 
 {clauses.warnings_as_defects(enable="Run the language's formatter and linter through their targets before shipping")}
 
-{clauses.NEW_PROJECT_SETUP}
+{clauses.new_project_setup()}
 
-{clauses.PROJECT_DOCS_SETUP}
-
-{clauses.TESTING_LAYERS_CODER}
+{clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead()} {clauses.boundary_check_coder_body()} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
 

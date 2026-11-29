@@ -65,9 +65,7 @@ script whose stdout nobody captures today, because the next caller's will.
 Where the project has no shell-lint target, say so in the report and run `shellcheck` directly when it
 is installed: an absent target is a gap to surface, never permission to ship the lint unseen.
 
-{clauses.NEW_PROJECT_SETUP} {clauses.new_project_runner_recipes(language="shell", recipes="`fmt` and `lint` recipes")}
-
-{clauses.PROJECT_DOCS_SETUP}
+{clauses.new_project_setup()} {clauses.new_project_runner_recipes(language="shell", recipes="`fmt` and `lint` recipes")}
 
 **just**: each recipe LINE runs in its own shell — no state across lines; dependencies run before
 the body, outside it. `set shell` governs every line's flags. `{{{{var}}}}` interpolates at expansion
@@ -97,6 +95,8 @@ usual uninvited arrivals.
 
 {clauses.dependency_vetting()}
 
+{clauses.logging_lead(backend="stderr")}
+
 ## Review Function
 
 Reviewing shell/DSL diffs, in order: (1) masked failures — `|| true`, pipelines without pipefail,
@@ -121,9 +121,7 @@ does log capture survive the failure path?
 {clauses.PE_EXPANSION_BULLET}
 {clauses.pe_scope_creep_bullet()}
 
-## Testing
-
-{clauses.TESTING_LAYERS_CODER}
+{clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="script and recipe arguments, the environment variables a script reads, and the files and paths it consumes or produces")} Contract checks: is the argument present, and is the path the kind of
 thing it claims to be? Expectation checks: is the tool on PATH, is the shell the one the file
