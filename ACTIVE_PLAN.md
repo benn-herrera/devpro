@@ -12,13 +12,13 @@ leaves and the plugin's file moving together.
 | B10 | landed: `9f87c849` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | R1 | landed: synthesis in `ACTIVE_PLAN_REVIEW.md` from three seats' reviews | expert | persistent | `just dev-check-links` |
 | R2 | in progress: the burndown items drafting from the review | expert | persistent | `just dev-check-plan` |
-| B11 | drafted | expert | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
+| B11 | landed: the sink's `pass` line and the ghost's discovery record on disk — the receipt the live fix produced | expert | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
 | B12 | in progress: dispatch running on the step-down model | mechanical | persistent | `just test profiler`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
-| B13 | in progress: dispatch running on the step-down model | mechanical | persistent | `just dev-check-links` |
-| B14 | drafted | mechanical | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
-| B15 | drafted | mechanical | shipped | `just lint`, `just dev-check-links` |
-| B16 | drafted | mechanical | persistent | `just test profiler`, `just lint-runner-typescript` |
-| B17 | drafted | mechanical | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
+| B13 | landed: `20205f6a` | mechanical | persistent | `just dev-check-links` |
+| B14 | dispatchable | mechanical | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
+| B15 | dispatchable | mechanical | shipped | `just lint`, `just dev-check-links` |
+| B16 | dispatchable | mechanical | persistent | `just test profiler`, `just lint-runner-typescript` |
+| B17 | dispatchable | mechanical | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
 
 ### B10 The map read leaves: the idle's own array, the host's held list, the first pass at startup
 
