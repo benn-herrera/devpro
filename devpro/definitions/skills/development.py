@@ -366,11 +366,11 @@ approved can run as approved.
   exclusively — the agent never edits it, whatever its dispatch does to the tree. *Purpose:* the
   next row the dispatching session writes would silently revert an agent's edit, so the board's
   every cell must be one seat's claim.
-- Every brief carries the verification discipline: the done-line runs once, at the package's end;
-  between edits the executor verifies an edit by reading the file, or by running the single
-  targeted test that pins it — never a full suite, never the done-line's battery. *Purpose:* suites
-  cost minutes and compute each, and interleaving them between edits spends the package's budget
-  re-proving what the one final run proves.
+- Every brief carries the verification discipline: verification is proportionate to the edit — the
+  default is reading the file; a test runs only where the edit's correctness is genuinely in doubt,
+  and it is the smallest test that could fail. The done-line's battery runs once, at the package's
+  end. *Purpose:* verification cost that exceeds the edit's risk is waste, and an hour of suites
+  behind thirty seconds of edits is the failure mode this rule exists to stop.
 - A brief removing a concern the user ruled out says to delete every site that handles it and
   offers no category of site to keep; a site survives only where the agent shows it is not about
   that concern. A brief never poses as a problem to design what a standard answer settles.
