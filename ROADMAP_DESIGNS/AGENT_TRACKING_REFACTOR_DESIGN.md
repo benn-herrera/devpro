@@ -51,30 +51,6 @@ designs set aside in `ROADMAP_DESIGNS/`.
 **As it stands:**
 
 ```text
-- **dispatch note** — the identifier of the dispatched agent run a package is under, as the
-  activity capture records it, written into the package's row when the dispatch returns. The row's
-  State cell's note carries it; the form gives it no cell of its own.
-```
-
-**Becomes:**
-
-```text
-- **dispatch note** — the identifier of the dispatched agent run a package is under, as the
-  activity capture records it, written into the package's row's `Dispatch` cell when the capture
-  records the dispatch's opening. A dispatched brief opens with a header line,
-  `devpro-dispatch: <target>` as the first line of the brief holding a non-whitespace character,
-  where `<target>` is a package ID of the plan's status table, or `design` or `plan` for a dispatch
-  attending the whole active design or the whole active plan; the capture writes the note from that
-  line and reads no prose beyond it — a note is never inferred from a brief's or a message's prose.
-  Ids accumulate in the cell, one per dispatch, and are not removed.
-- **status document** — the file `ACTIVE_PLAN_STATUS.md` at the repository root, holding the
-  active plan's status table under a `## Status` heading. Where the status document is absent, the
-  first table under a `## Status` heading in the plan itself is the status table.
-```
-
-**As it stands:**
-
-```text
 - The status table sits under a `## Status` heading, and its headers include `Package`, `State` and
   `Rating`. Other columns are free.
 ```
@@ -520,4 +496,35 @@ mode shown.
 ```text
 - [The opencode capture](the-opencode-capture.md)
 - [The dispatch note write](the-dispatch-note-write.md)
+```
+
+## Code delta
+
+### [The development skill's *Plan status* section](../devpro/definitions/skills/development.py)
+
+**As it stands:**
+
+```text
+- **dispatch note** — the identifier of the dispatched agent run a package is under, as the
+  activity capture records it, written into the package's row when the dispatch returns. The
+  row's State cell's note carries it; the form gives it no cell of its own.
+- **identifier** — the id the capture records for a dispatched child: the child session's id under
+  opencode, the child agent's id under claude — what the dispatch note names, and what a plan
+  reader matches a note's tokens against.
+```
+
+**Becomes:**
+
+```text
+- **dispatch note** — the identifier of the dispatched agent run a package is under, as the
+  activity capture records it, written into the package's row's `Dispatch` cell when the capture
+  records the dispatch's opening. A dispatched brief opens with a header line,
+  `devpro-dispatch: <target>` as the first line of the brief holding a non-whitespace character,
+  where `<target>` is a package ID of the plan's status table, or `design` or `plan` for a dispatch
+  attending the whole active design or the whole active plan; the capture writes the note from that
+  line and reads no prose beyond it — a note is never inferred from a brief's or a message's prose.
+  Ids accumulate in the cell, one per dispatch, and are not removed.
+- **status document** — the file `ACTIVE_PLAN_STATUS.md` at the repository root, holding the
+  active plan's status table under a `## Status` heading. Where the status document is absent, the
+  first table under a `## Status` heading in the plan itself is the status table.
 ```

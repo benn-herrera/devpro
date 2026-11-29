@@ -24,7 +24,7 @@ untouched; no package edits `ROADMAP.md`.
 | Package | State | Rating | Lifetime | Dispatch |
 |---|---|---|---|---|
 | P1 | landed | expert | shipped | ses_dd729cb5affeISmoYkcxWNUdZG |
-| P2 | dispatchable | expert | persistent | |
+| P2 | in progress | expert | persistent | |
 | P3 | dispatchable | mechanical | shipped | |
 | PR1 | dispatchable | expert | persistent | |
 | PB1 | dispatchable | expert | persistent | |
@@ -123,8 +123,14 @@ Facts it acts on:
   it — so the pair at :51-73 is its third. The amendment, in this package's commit:
   - remove that pair from the `plan-status-form` entry; the entry keeps its other six pairs, their
     As labels at :17, :36, :75, :89, :105, :120;
-  - add a `## Code delta` heading between `## SPEC delta` and `## ARCHITECTURE delta`, holding one
-    entry whose heading links the skill source,
+- The parked design's dangling pair:
+  `ROADMAP_DESIGNS/AGENT_TRACKING_REFACTOR_DESIGN.md:51-73` — its `plan-status-form` entry's third
+  pair quotes the leaf's `dispatch note` definition bullet as its As-it-stands, the text this
+  package's leaf edit deletes. The amendment, in this package's commit:
+  - remove that pair from the `plan-status-form` entry (the entry keeps its other six pairs);
+  - add the `## Code delta` section last of the three — the design form's fixed order is
+    `## SPEC delta`, `## ARCHITECTURE delta`, `## Code delta`, which `planform.py` enforces —
+    holding one entry whose heading links the skill source,
     `### [The development skill's *Plan status* section](../devpro/definitions/skills/development.py)`,
     whose As-it-stands quotes the two definitions verbatim as the S5 insertion of this package leaves
     them (read the landed `development.py` and quote it), and whose Becomes is the removed pair's
@@ -194,10 +200,13 @@ Facts it acts on:
   post-plan review sees it was considered, not missed.
 - `AGENTS.md` at the repository root is the tracked generated output of the agents-file definition:
   the standing render's banner reads `devpro 0.18.1` and the generator's version is 0.18.1
-  (`devpro/__init__.py:72`), so a regeneration diffs clean of version drift. It is regenerated in
-  this package's commit: `just render-agents-file opencode AGENTS.md` — opencode being the harness
-  whose agents file is named `AGENTS.md` (`devpro/harnesses/opencode.py:24`). Owner text after the
-  closing marker and the title are the output directory's to keep, never the render's to drop.
+  (`devpro/__init__.py:72`), so a regeneration diffs clean of version drift. The bullet's change is
+  applied to `AGENTS.md` in place with the edit tools, and its equivalence to the generator's output
+  is verified by rendering fresh into `.devpro-temp/` (`just render-agents-file opencode
+  .devpro-temp/<scratch-path>`) and diffing the file's marker block against the fresh block: a fresh
+  render never writes into the repository root — `render-agents-file` writes a fresh file (its own
+  title, nothing past the closing marker), which would truncate this one. opencode is the harness
+  whose agents file is named `AGENTS.md` (`devpro/harnesses/opencode.py:24`).
 
 Verification: `git diff AGENTS.md` shows only the bullet's change; `just test render` passes
 (exit 0); `just test docs` reports `broken: 0` and `problems: 0`. A test failing on behavior this

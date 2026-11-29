@@ -3,8 +3,8 @@
 Parked plan. It names no `Release:` line; it is taken up only once no `ACTIVE_*` file or diced tree
 stands at the repository root. It cites its design as
 [AGENT_TRACKING_REFACTOR_DESIGN.md](AGENT_TRACKING_REFACTOR_DESIGN.md), in this directory. Its
-8 SPEC delta and 5 ARCHITECTURE delta entries are cited by link in each package's *Applies* line
-below, never carried; each package that implements an entry
+8 SPEC delta, 1 Code delta and 5 ARCHITECTURE delta entries are cited by link in each package's
+*Applies* line below, never carried; each package that implements an entry
 applies it to its target verbatim except its relative links, which are rebased to the destination
 file, and `just dev-check-design-deltas-applied` verifies the application.
 
@@ -150,7 +150,7 @@ links `the-dispatch-note-write.md` in its own directory and
 ### P4 The board joins the Dispatch cell
 
 Lifetime: shipped. Applies
-[plan-status-form](AGENT_TRACKING_REFACTOR_DESIGN.md#plan-status-form) (all 7 pairs), the kanban
+[plan-status-form](AGENT_TRACKING_REFACTOR_DESIGN.md#plan-status-form) (all 6 pairs), the kanban
 [index](AGENT_TRACKING_REFACTOR_DESIGN.md#index) entry (2 pairs), [the plan columns are
 read-only](AGENT_TRACKING_REFACTOR_DESIGN.md#the-plan-columns-are-read-only) (1 pair), and the
 ARCHITECTURE delta's [the-agents-column](AGENT_TRACKING_REFACTOR_DESIGN.md#the-agents-column) entry's
@@ -252,8 +252,9 @@ Tests: the header-dot and card-dot cases fail on a card carrying a whole-documen
 on a header missing the dot of a running `plan`-targeted dispatch.
 
 Done-line: `just test kanban` passes (exit 0); `just test profiler` passes (exit 0); `just test
-docs` reports `broken: 0` and no orphan; `just dev-check-design-deltas-applied` reports every pair
-landed.
+docs` reports `broken: 0` and no orphan; `just dev-check-design-deltas-applied` reports
+`pairs: 24, landed: 23, pending: 1, drifted: 0, conflicting: 0, problems: 0` — every pair landed but
+the Code delta pair P9 applies.
 
 ### P7 Live-dispatch probe and the claude launch fixture
 
@@ -321,8 +322,9 @@ Done-line: `just test profiler` passes (exit 0), with the write-path cases in
 
 ### P9 Definitions and skill text
 
-Lifetime: shipped. Applies no entry — the model-facing text is brought to the form the applied
-entries state.
+Lifetime: shipped. Applies the Code delta's [the development skill's *Plan status*
+section](AGENT_TRACKING_REFACTOR_DESIGN.md#the-development-skills-plan-status-section) entry — the
+model-facing text is brought to the form the applied entries state.
 
 Scope: `devpro/definitions/skills/development.py`,
 `devpro/definitions/skills/guide.py` where it describes the board's agents column or the status
@@ -330,15 +332,18 @@ table.
 
 Facts it acts on:
 
-- `devpro/definitions/skills/development.py:245`: `## Plan status` — the section whose form the
+- `git grep -n "## Plan status" -- devpro/definitions/skills/development.py` returns
+  `devpro/definitions/skills/development.py:245` — the section whose form the
   status document replaces: the table lives in `ACTIVE_PLAN_STATUS.md`, its headers gain
   `Dispatch`, and the dispatch note is written by the activity capture when it records the
   dispatch's opening, from the brief's header line, into that cell — no session edits it by hand.
-- `devpro/definitions/skills/development.py:356-360`: the Dispatch section's return rule — "writes
-  its dispatch note into the row: the capture's record of the dispatch is the identifier's source —
-  never inferred" — loses its note-writing half to the capture and keeps the State cell's writing
-  with the dispatching session.
-- `devpro/definitions/skills/development.py:201`: the set-aside rule gains
+- `git grep -n "writes its dispatch note into the row" -- devpro/definitions/skills/development.py`
+  returns `devpro/definitions/skills/development.py:356` — the Dispatch section's return rule,
+  "writes its dispatch note into the row: the capture's record of the dispatch is the identifier's
+  source — never inferred", which loses its note-writing half to the capture and keeps the State
+  cell's writing with the dispatching session.
+- `git grep -n "Setting work aside moves every" -- devpro/definitions/skills/development.py`
+  returns `devpro/definitions/skills/development.py:206` — the set-aside rule, which gains
   `ACTIVE_PLAN_STATUS.md` becoming `<topic>_PLAN_STATUS.md`.
 - The brief-reminder text the Dispatch section carries gains the header line's requirement and the
   Dispatch cell's exclusivity alongside the Status table's.
@@ -349,7 +354,9 @@ Facts it acts on:
   whose location claim the status document replaces. guide.py is edited only where its description
   contradicts the landed form.
 
-Done-line: `just test render` passes (exit 0).
+Done-line: `just test render` passes (exit 0);
+`just dev-check-design-deltas-applied` reports `pairs: 24, landed: 24, pending: 0, drifted: 0,
+conflicting: 0, problems: 0`.
 
 ### PR1 Post-plan review
 

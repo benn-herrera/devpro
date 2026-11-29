@@ -37,14 +37,11 @@ Terms:
   `dispatchable`, `in progress` or `landed`.
 - **rating** — a work package's rating as its plan's status table records it: `mechanical`,
   `expert`, or unrated.
-- **dispatch note** — the identifier of the dispatched agent run a package is under, as the
-  activity capture records it, written into the package's row when the dispatch returns. The row's
-  State cell's note carries it; the form gives it no cell of its own.
-- **identifier** — the id the capture records for a dispatched child: the child session's id under
-  opencode, the child agent's id under claude — what the dispatch note names, and what a plan
-  reader matches a note's tokens against.
 - **plan size limit** — the length past which the `development` skill dices a plan before
   it is approved.
+
+The terms the rules below use that this list does not define, the `development` skill's *Plan
+status* section defines.
 
 The form:
 

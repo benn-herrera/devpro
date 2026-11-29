@@ -263,6 +263,12 @@ plan the same way.
 - Each package's `Rating` cell opens with `mechanical` or `expert`, rated as *Dispatch* rates its
   dispatch; anything after the word is a note, and names no model (*Dispatch*). *Purpose:* whoever
   reads the table sees which work runs on the {STEP_DOWN_MODEL_TERM}.
+- **dispatch note** — the identifier of the dispatched agent run a package is under, as the activity
+  capture records it, written into the package's row when the dispatch returns. The row's State
+  cell's note carries it; the form gives it no cell of its own.
+- **identifier** — the id the capture records for a dispatched child: the child session's id under
+  opencode, the child agent's id under claude — what the dispatch note names, and what a plan
+  reader matches a note's tokens against.
 - The post-plan review is a package whose title opens with `Post-plan review`; the burndown section
   is a `## Post-plan burndown` section holding its drafting ticket, whose title opens with
   `Post-plan burndown`. That section heading is not a package title: a package titled only with its
