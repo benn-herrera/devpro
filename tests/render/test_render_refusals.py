@@ -39,7 +39,7 @@ def test_a_render_takes_its_components_from_the_flag_alone(tmp_path: Path, monke
 
 def test_opencode_with_no_category_spec_uses_its_default() -> None:
     ctx = build_render(components="", harness="opencode", family="claude")
-    assert dict(ctx.category_map) == dict.fromkeys(CATEGORIES, "default")
+    assert dict(ctx.category_map) == dict.fromkeys(CATEGORIES, "inherit")
     assert ctx.model("stem-mechanical") == ""
 
 
@@ -95,9 +95,9 @@ def test_build_render_refuses_a_model_outside_the_harness_shape(
 
 @pytest.mark.parametrize(
     "harness, text, expected",
-    [(CLAUDE, "inherit", "inherit"), (OPENCODE, "inherit", ""), (OPENCODE, "default", "")],
+    [(CLAUDE, "inherit", "inherit"), (OPENCODE, "inherit", "")],
 )
-def test_model_inherit_and_its_synonyms_render_the_harness_text(harness: Harness, text: str, expected: str) -> None:
+def test_model_inherit_renders_the_harness_text(harness: Harness, text: str, expected: str) -> None:
     ctx = Render(harness=harness, plugin=PLAIN, family=CLAUDE_FAMILY, category_map=dict.fromkeys(_ALL_INHERIT, text))
     assert ctx.model("stem-mechanical") == expected
 

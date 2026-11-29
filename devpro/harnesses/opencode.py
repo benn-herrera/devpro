@@ -97,7 +97,7 @@ HARNESS = Harness(
     # the entry registers each definition under the plugin's prefix, which names it everywhere
     reference_prefix="{plugin}-",
     entry_resource="index.ts",
-    default_category_spec="default",
+    default_category_spec="inherit",
     mcp_tool_prefix="kbase_",
     scratch_rule=scratch_rule(),
     memory_file=f"`{_USER_HARNESS_DIR}/{_AGENTS_FILE}`",
@@ -130,13 +130,12 @@ HARNESS = Harness(
         Tool.WEBSEARCH: ("websearch",),
         Tool.AGENT: ("subagent",),
     },
-    model_pattern=re.compile(r"^(inherit|default|[^/\s]+/\S+)$"),
+    model_pattern=re.compile(r"^(inherit|[^/\s]+/\S+)$"),
     model_shape=(
         "provider/model with the provider named as your opencode config names it, "
-        "for example omlx/Qwen3.8-Flash-Next, or inherit, also spelled default"
+        "for example omlx/Qwen3.8-Flash-Next, or inherit"
     ),
     inherit_text="",
-    inherit_synonyms=("default",),
     bare_category_spec_is_all=True,
     definition_form=REGISTRY,
     # The plugin entry runs the guardrail.

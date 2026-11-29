@@ -24,7 +24,7 @@ hand) and `read_before_edit_rule` (supplied under opencode and mage, which share
 that a file is read before it is edited; claude, whose edit tools refuse to edit a file the session
 has not read, supplies none);
 the tool spellings, the model shape it accepts, the text `inherit` renders as
-(`inherit_text`) with the further `inherit_synonyms` rendering that same text, whether a bare
+(`inherit_text`), whether a bare
 category spec is the whole map (`bare_category_spec_is_all`), and `definition_form`, where a
 definition's
 metadata goes. `definition_form` is exactly one of two values, so a harness with both or neither is
@@ -56,7 +56,7 @@ definition text names it (`{plugin}:` under claude and mage, `{plugin}-` under o
 `project_harness_dir` (`{plugin}` under mage); `entry_resource`, the resource that registers the plugin
 and is copied at user level too (opencode's `index.ts`; empty elsewhere); `user_plugin_shadows`,
 whether a user-level install's plugin loads in place of a project's of its name (claude alone); `default_category_spec`, the default category spec, used when the devpro settings file
-supplies none (`None`: the family's map; opencode's is `default` and mage's is `*=inherit`, read by
+supplies none (`None`: the family's map; opencode's is `inherit` and mage's is `*=inherit`, read by
 `build_render`); and
 `plugin_parent_dir`, a harness-directory plugin's trailing path of the directory its plugins sit in (`Mage/Skills`;
 empty otherwise), by which install target detection knows a target that is such a
@@ -74,9 +74,9 @@ and a reader that needs a bound value reads it there. Binding again starts from 
 bound harness never holds another binding's values. Harness detection
 (`install_target._detected_harness`) reads only plugin-independent values, so it runs before
 binding. The manifest's `name`, both prefixes, the install directory and the MCP prefix are each derived from the
-plugin's name. `inherit_synonyms` and `bare_category_spec_is_all` differ between claude and
-opencode, as the harness strings above do: opencode holds
-`("default",)` and `True`, with `inherit_text` empty; claude holds `()` and `False`,
+plugin's name. `bare_category_spec_is_all` differs between claude and
+opencode, as the harness strings above do: opencode holds `True`,
+with `inherit_text` empty; claude holds `False`,
 `inherit_text` `inherit`, and refuses a bare category spec as no `<glob>=<model>` entry. Mage reads the shared
 frontmatter emitter (`agent_frontmatter`) and recipe rule (`FOREGROUND_RECIPE_RULE`) from
 `harness.py`, and holds claude's other assumed values (model pattern, aliases, tool spellings) as

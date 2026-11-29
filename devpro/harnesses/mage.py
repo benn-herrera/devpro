@@ -65,7 +65,6 @@ HARNESS = Harness(
     model_pattern=re.compile(r"^(fable|opus|sonnet|haiku|inherit|claude-\S+)$"),
     model_shape="a Claude alias (fable, opus, sonnet, haiku), a full model id such as claude-opus-4-1, or inherit",
     inherit_text="inherit",
-    inherit_synonyms=(),
     bare_category_spec_is_all=False,
     default_category_spec="*=inherit",
     definition_form=FrontmatterForm(agent=agent_frontmatter, document=()),

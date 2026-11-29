@@ -104,10 +104,9 @@ class Render:
         return self.harness.bound(self.plugin.name)
 
     def model(self, category: Category) -> str:
-        """The category's rendered model text: "inherit" and the harness's inherit synonyms render
-        harness.inherit_text."""
+        """The category's rendered model text: "inherit" renders harness.inherit_text."""
         text = self.category_map[category]
-        if text == INHERIT_MODEL or text in self.harness.inherit_synonyms:
+        if text == INHERIT_MODEL:
             return self.harness.inherit_text
         return text
 
@@ -166,7 +165,7 @@ def families() -> dict[str, Family]:
 
 def _bare_category_spec_expanded(harness: Harness, spec: str) -> str:
     """`spec`, or `*=<spec>` where the harness reads a bare value as the whole map — a non-empty value
-    holding neither `=` nor `,`, so `default` but not `default,stem-*=omlx/X`."""
+    holding neither `=` nor `,`, so `inherit` but not `inherit,stem-*=omlx/X`."""
     if not harness.bare_category_spec_is_all or "=" in spec or "," in spec or not spec.strip():
         return spec
     return f"*={spec}"

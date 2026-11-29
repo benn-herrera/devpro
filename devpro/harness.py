@@ -185,7 +185,6 @@ class Harness:
     model_pattern: re.Pattern[str]  # every category's rendered text must fullmatch it
     model_shape: str  # the pattern in words; the only form a refusal shows
     inherit_text: str  # what a category rendering "inherit" emits
-    inherit_synonyms: tuple[str, ...]  # further words emitting inherit_text; model_pattern accepts them
     bare_category_spec_is_all: bool  # a non-empty category spec holding neither `=` nor `,` is *=<value>
     # where each definition's metadata goes: frontmatter in its own file, or one registry file beside them all
     definition_form: FrontmatterForm | HarnessFile

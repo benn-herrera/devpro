@@ -32,9 +32,9 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   category begins `stem-`, `comm-mechanical` for one whose category begins `comm-`; for a definition
   that declares no category, both disciplines' as `stem-mechanical=<model>, comm-mechanical=<model>`.
   A side whose member renders as the harness's **inherit text** — what the harness renders for
-  `inherit` or a synonym it declares (an **inherit word**), which tells the harness to use the
-  session's own model — is omitted, and where every side is, the step-down model appears nowhere. No
-  family tuning text reaches it.
+  `inherit`, its one **inherit word**, which tells the harness to use the session's own model — is
+  omitted, and where every side is, the step-down model appears nowhere. No family tuning text
+  reaches it.
 - **Tuning by category, recorded once per install.** Every agent definition declares a
   category, and the effective category map, the one model source on every harness, resolves it: the
   category's member is both what the definition is tuned against and the model it renders with. The

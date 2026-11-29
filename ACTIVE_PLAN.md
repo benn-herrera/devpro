@@ -25,7 +25,7 @@ commit, never between edits; the landing rule there governs that final gate run.
 
 | Package | State | Rating | Lifetime | Dispatch |
 |---|---|---|---|---|
-| P1 | dispatchable | mechanical | shipped | |
+| P1 | landed: no dispatch note, the claude capture recorded no record of the run | mechanical | shipped | |
 | P2 | dispatchable | expert | shipped | |
 | P3 | dispatchable | expert | shipped | |
 | P4 | dispatchable | expert | shipped | |
