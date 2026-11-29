@@ -139,7 +139,7 @@ restate them.
 | P5 | AR1: prompt-engineer review | landed | expert | persistent |
 | P7 | AR2: coder and platform-expert review | landed | expert | persistent |
 | P6 | AR3: prompt-engineer refactor | landed | mechanical | shipped |
-| P8a | AR4: harness texts | dispatchable | mechanical | shipped |
+| P8a | AR4: harness texts | in progress: dispatch ab2548ba32e6679a1 on the step-down model | mechanical | shipped |
 | P8b | AR4: shared wording in place | dispatchable | mechanical | shipped |
 | P8c | AR4: shared blocks restructured | dispatchable | mechanical | shipped |
 | P8d | AR4: the coders' section order | dispatchable | mechanical | shipped |
