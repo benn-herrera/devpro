@@ -48,28 +48,6 @@ or whatever lets the dispatched agent use the same model as the main session.
 When roadmap, design, or plan are not kanban compliant an indication should show on the kanban
 board or in the nav area - maybe an 'errors' top level nav
 
-### Activity dots on the board
-
-- **Column headers for Design and Drafted can also receive dots**
-  - When their content (design or plan) is getting dispatched agent attention (review or revision)
-  - The dots will appear right justified in the column header cell.
-- **Dot coloring** — the dispatch hue the board already uses: one hue per running
-  dispatch, the same dot naming the dispatch on its agents-column card and on every package card
-  it attends. The hue is the dispatch's place in the running set, not the agent's definition
-  `color`.
-  - Fully unsaturated colors are to be replaced in the agent color options - they can resemble colors
-    for 'disabled element', 'inactive', or look like glyph typos too easily.
-  - The dispatch dot's hue on the board is the top color of that agent's data row in the profile view. 
-    The palette is already shared (`--c0`…`--c7`), but the derivations differ — the board's hue is
-    the dispatch's rank in the running history, the profiler's is per-call context. One derivation carried
-    by both surfaces.  
-- **The open design question** — the header dots' match rule: what in a running dispatch's note
-  or record names whole-document activity (an agent active on a whole design or plan, which
-  today appears on no card)
-  - ANSWER: for now it is only Drafted and Dispatchable columns
-  - Only when the entire ACTIVE_DESIGN or ACTIVE_PLAN is receiving agent attention, which is
-  - dispatched prompt engineer review, dispatched architect drafting or revision
-
 ### An introduction to the process
 
 The development skill's references serve an agent mid-process; a person arriving cold asks what
