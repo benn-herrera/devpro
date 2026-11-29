@@ -18,7 +18,7 @@ leaves and the plugin's file moving together.
 | B14 | landed: `5f00924b` + the sink wiring settled at `9328fed6` | mechanical | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
 | B15 | landed: `ceb15cfe` | mechanical | shipped | `just lint`, `just dev-check-links` |
 | B16 | landed: `844a370d` | mechanical | persistent | `just test profiler`, `just lint-runner-typescript` |
-| B17 | in progress: dispatch running on its own model | mechanical | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
+| B17 | landed: `f37d4569` — the run-level ended assertion settled with `ses_runner` | mechanical | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
 
 ### B10 The map read leaves: the idle's own array, the host's held list, the first pass at startup
 

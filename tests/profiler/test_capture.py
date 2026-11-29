@@ -874,7 +874,9 @@ def test_the_reconciliation_closes_the_child_the_idles_own_array_ends(tmp_path: 
     ]
     assert idles == [1, 0, 1, 0]
     ended = [record["session"] for record in records if record.get("event") == "ended"]
-    assert ended == ["ses_ended", "ses_running"]
+    # `ses_runner` closes here too: B16's nested case's idle names only the grandchild, so the array
+    # rule leaves the child to the close set — the close is this run's, not a second reconciliation's.
+    assert ended == ["ses_ended", "ses_running", "ses_runner"]
 
 
 def test_a_nested_array_item_names_the_grandchild_and_leaves_the_child_to_close(tmp_path: Path) -> None:
