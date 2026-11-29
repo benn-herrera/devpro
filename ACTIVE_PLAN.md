@@ -150,7 +150,7 @@ restate them.
 | P3 | Post-plan review | landed | expert | persistent |
 | P4 | Post-plan burndown: drafting | landed | expert | persistent |
 | B1 | The logging leads and their group entries | landed | mechanical | shipped |
-| B2 | One shared plain tuple for the two groups | in progress: dispatch ace7e0f2ce6c44f5c on the step-down model | mechanical | persistent |
+| B2 | One shared plain tuple for the two groups | landed | mechanical | persistent |
 | B3 | Render tests: duplicates and hand-copied oracles | dispatchable | mechanical | persistent |
 | B4 | The test-precondition, dissent and scratch texts | dispatchable | mechanical | shipped |
 | B5 | The Parallel Execution list and the `clauses.py` comments | dispatchable | mechanical | shipped |
