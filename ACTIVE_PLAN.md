@@ -323,13 +323,16 @@ a candidate of neither pass — safe because the passes skip it, not because a c
 
 Scope, in files:
 
-- `ACTIVE_DESIGN.md` (the Code body) and the sentence's copy in `setup`'s comment
-  (`profiler.ts:905-908`) — both replaced, verbatim: "the overlap is safe: the startup pass's stamps
+- `ACTIVE_DESIGN.md` (the Code body, `:199-201` as the tree holds it) and the sentence's copy in
+  `setup`'s comment (`profiler.ts:930-937` — the debug-sink assignment moved it from the `:905-908`
+  the draft cited) — both replaced, verbatim: "the overlap is safe: the startup pass's stamps
   make its discoveries no candidate for the timer's first tick, and a store either pass has closed is
   skipped by the digest and never rewritten." The sentence states the digest as the guard because the
   digest is what the code runs: `open()` answers false for a closed store, but the pass's candidate
   filter takes the true answer, so the digest's stamp is what keeps a decided store out of the next
-  pass's candidates.
+  pass's candidates. The claim re-verified against the current `open()`/digest code — `changed()`'s
+  mtime-and-size digest, the adoption loop stamping decided stores only — and the mechanism's shape
+  is what the sentence states; the correction is the polarity, not the mechanism.
 
 No failing-before test: a design sentence and its comment copy; no behavior change. Rating:
 mechanical. Lifetime: shipped — the resource file carries the comment's copy. Done-line: `just lint`,
@@ -345,11 +348,14 @@ sentence covers the close's reach, not the parent's protection.
 Scope, in files:
 
 - `tests/profiler/profiler_contract_runner.ts`, driven by `tests/profiler/test_capture.py` — the
-  runner case: the parent's idle whose array carries one nested `subagent` item (`sessionID` the
+  runner case, in the reconciliation fixture's current section (`:216-320`: the per-child
+  acknowledgment stores — `ses_reconciler`, `ses_ended`, `ses_unstarted`, `ses_running`,
+  `ses_idleonly`, `ses_nameless` — and the sink wired at `:375-386`): the parent's idle whose array
+  carries one nested `subagent` item (`sessionID` the
   child, `childSessionID` the grandchild) while the child holds an open dispatch. The case pins the
   code's actual rule, stated with the lines it rests on so the executor can arbitrate it:
-  `backgroundSession` (`:1054-1057`) returns `childSessionID` first, so the nested item is listed as
-  the grandchild and the child is not named by the array; `closed` (`:1024-1025`) keeps the
+  `backgroundSession` (`:1089-1093`) returns `childSessionID` first, so the nested item is listed as
+  the grandchild and the child is not named by the array; `closed` (`:1058`) keeps the
   candidates the array does not name, so the child's store gains the `ended` record and the
   grandchild's store gains nothing. The case's docstring names the regression it guards (a
   store-wide acknowledgment set closing a grandchild's store — the array rule collapsing to name
@@ -363,29 +369,40 @@ Rating: mechanical. Lifetime: persistent. Done-line: `just test profiler`,
 
 ### B17 The record's wording set (N-1, N-2, N-3)
 
-One package of corrections, each the substitution stated:
+One package of corrections, each the substitution stated, its sites re-verified against the tree B14
+and the extraction fix moved:
 
-- The sink's comment (`profiler.ts:72-76`) narrowed to what the sink is — the resolver's and the held
-  list's diagnostics, per observation, "one line per decision" dropped — and the pass's success line
-  carries the ids it decided beside the counts: a count of zombies and a count of discoveries are not
-  the same fact when an append throws silently, and the ids are the content a post-install reading
-  reads. The judgment this draft carries: the sink's content changes, not only the comment — the
-  counts alone hid which children, and the ids are what made the silent-dead findable (N-3). The
-  change is a behavior change, and its assertion is named: the failing-before test below pins the
-  ids' presence, so the rating stays mechanical on an enumerated change with its test named.
+- The sink's comment (`profiler.ts:72-76`) narrowed to what the sink is — per observation, "one line
+  per decision" dropped — and the narrowing now covers the full write set the instrumentation and B14
+  added: `sessionsHeld`'s four lines (`:288`, `:295`, `:299`, the `ok` at `:304`), the pass's
+  `no-pass`/`pass` pair (`:745`, `:750`), the tick's catch lines (`:938`, `:940`), the
+  reconciliation's pass and catch lines (`:1086`, `:1039`), and the extraction's failure lines with
+  keys and head (`:267-272`) — and the pass's success line carries the ids it decided beside the
+  counts: a count of zombies and a count of discoveries are not the same fact when an append throws
+  silently, and the ids are the content a post-install reading reads. The judgment this draft carries:
+  the sink's content changes, not only the comment — the counts alone hid which children, and the ids
+  are what made the silent-dead findable (N-3). The change is a behavior change, and its assertion is
+  named: the failing-before test below pins the ids' presence, so the rating stays mechanical on an
+  enumerated change with its test named.
 - The plan's witness sentence, this section's B10, corrected to what the sink holds, in the
   ambiguity-honest form: 177 lines at the review — 95 `sessionsEnded`/`no-active-on-ctx` + 82
-  `resolveDiscovered`/`no-pass` — counted by strings the stale installs also write, so the counts are
-  a dated snapshot of a live file and no fixed count is presented as durable; the shape is the fact:
-  two probes, no `sessionsHeld`, no `pass`, no `tick`. The twelve-line-surplus arithmetic is dropped —
-  an executor cannot check it, and the pairing the counts would need is not in the record (N-1).
-- The runner's pad comment (`:384-386`) names the wrong mechanism for the pad — corrected to the
-  stat-digest mechanism the `changed()` filter reads (N-2).
-- `ACTIVE_DESIGN.md`'s Code-delta line cites are pre-commit numbers — corrected to the tree B10 left
-  (N-2).
-- The wording set's remaining sites, each a substitution: the duplicated words, the test docstring
-  contradicting its own assertion, and the two fixture comments naming a list the fixture never sets
-  (`profiler_contract_runner.ts`'s candidate-comment pair at `:306-313`) (N-1).
+  `resolveDiscovered`/`no-pass` — 209 at this drafting (112 + 97) — counted by strings the stale
+  installs also write, so the counts are a dated snapshot of a live file and no fixed count is
+  presented as durable; the shape is the fact: two probes, no `sessionsHeld`, no `pass`, no `tick`.
+  The twelve-line-surplus arithmetic is dropped — an executor cannot check it, and the pairing the
+  counts would need is not in the record (N-1).
+- `ACTIVE_DESIGN.md`'s Code-delta line cites are pre-B10-commit numbers, stale again after B14 and
+  the extraction fix — corrected to the current tree: `sessionsHeld`'s `:306-326` → `:285-306`, the
+  interval's `:950` → `:939`, `RESOLVE_MS`'s `:715` → `:694`, `reconcile`'s `:1046` → `:1043`,
+  `DEBUG_FILE`'s `:70` → `:71`, and the deleted `sessionsEnded`'s `:274-296` read as the deletion it
+  is (N-2).
+- The wording set's remaining site, each a substitution: the duplicated words and the two fixture
+  comments naming a list the fixture never set no longer verify — B14's fixture reshaping rewrote the
+  comments (`profiler_contract_runner.ts:303-315` now describes the per-child stores) and the doubled
+  words are gone from the leaves and the runner — dropped. What the tree still holds: the greppable
+  name that lies — `test_the_plugin_resolver_discovers_the_child_the_active_map_omits`
+  (`test_capture.py:598`) keeps the deleted map mechanism's name over a docstring stating the
+  held-list form — renamed to the held-list form its docstring states (N-1).
 
 The test that must fail before the fix, named by case:
 
@@ -393,7 +410,7 @@ The test that must fail before the fix, named by case:
   `clauses.TEST_PRECONDITION` style naming the defect — the pass's success line carries counts alone,
   so a silent append failure is invisible to the sink and the ids a discovery names reach no reader of
   the sink): the runner drives one pass whose candidates include an omitted child, and the sink's
-  `pass` line carries the ids beside the counts. Fails today: the `pass` line at `profiler.ts:732-734`
+  `pass` line carries the ids beside the counts. Fails today: the `pass` line at `profiler.ts:749-751`
   writes `candidates` and `zombies` counts and no ids.
 
 Rating: mechanical — the change is enumerated and its failing-before test named; the behavior change
