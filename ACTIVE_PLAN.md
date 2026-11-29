@@ -27,7 +27,14 @@ untouched; no package edits `ROADMAP.md`.
 | P2 | landed | expert | persistent | ses_dd7240d16ffeGesjuiy09ZCNwz |
 | P3 | landed | mechanical | shipped | ses_dd7127206ffe29T65sja6tSeNZ |
 | PR1 | landed | expert | persistent | ses_dd7088ac7ffe2lLNoI7snuRZie |
-| PB1 | dispatchable | expert | persistent | |
+| PB1 | in progress | expert | persistent | ses_dd7048733ffedqWwqIZDuGOfLl |
+| B1 | landed | mechanical | persistent | ses_dd6fe2742ffeLX8xS89eEP0uCc |
+| B2 | dispatchable | mechanical | shipped |  |
+| B3 | dispatchable | mechanical | shipped |  |
+| B4 | dispatchable | mechanical | shipped |  |
+| B5 | dispatchable | mechanical | shipped |  |
+| B6 | dispatchable | mechanical | persistent |  |
+| B7 | dispatchable | expert | persistent |  |
 
 ## Design
 
@@ -115,14 +122,6 @@ Facts it acts on:
 - The pair application ends verified
   ([A delta application ends verified](PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-verified.md#a-delta-application-ends-verified)):
   `just dev-check-design-deltas-applied` before the commit.
-- The parked design's dangling pair:
-  `ROADMAP_DESIGNS/AGENT_TRACKING_REFACTOR_DESIGN.md:51-73` — the `plan-status-form` entry's third
-  pair quotes the leaf's `dispatch note` definition bullet as its As-it-stands, the text this
-  package's leaf edit deletes. The entry runs :15–:133 and holds seven As-it-stands blocks —
-  counted: `grep -n "As it stands"` over the file returns :17, :36, :51, :75, :89, :105, :120 within
-  it — so the pair at :51-73 is its third. The amendment, in this package's commit:
-  - remove that pair from the `plan-status-form` entry; the entry keeps its other six pairs, their
-    As labels at :17, :36, :75, :89, :105, :120;
 - The parked design's dangling pair:
   `ROADMAP_DESIGNS/AGENT_TRACKING_REFACTOR_DESIGN.md:51-73` — its `plan-status-form` entry's third
   pair quotes the leaf's `dispatch note` definition bullet as its As-it-stands, the text this
@@ -234,18 +233,296 @@ Done-line: `just test docs` reports `broken: 0` and `problems: 0`.
 
 Lifetime: persistent.
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
-
 Done-line: `just dev-check-plan` reports no problem.
 
 ## Post-plan burndown
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands. The drafting ticket: the
-section's items are drafted from the review document — work packages under this section, one per
-root-cause group, each with its own ID, status-table row, rating and one-commit close — then one
-`devpro-prompt-engineer` usability review over the drafted items together, the revision applied, and
-each item's row set by its state. Where the review finds nothing needing a fix, this ticket lands
-having drafted no items and the plan ends.
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md` — the post-plan review PR1's findings,
+reconciled to R1–R8, one item per root-cause group; F4, F5 and F7 are recorded there for the owner
+and are no items. They take one `devpro-prompt-engineer` usability review together, the revision
+applied, and each item's row set by its state. Run order stays linear, B1 through B7: B7 re-takes
+its quoted block from the skill source B2, B4 and B5 leave, so it runs after them.
 
 The items move through the states individually, and the plan lands once the last item's row is
 `landed`; this ticket stays `landed` throughout.
+
+### B1 The SPEC leaf's term pointer (review R1)
+
+Lifetime: persistent. Fixes review R1: the leaf's pointer promises its destination defines every
+term the rules below use, where it defines only the two that moved; *status table* is used
+undefined; and the pointer names a section, never a file, so it is unresolvable outside the skill's
+own install.
+
+Scope: `PROJECT_DOCS/SPEC/plan-status-form.md`, and `ACTIVE_DESIGN.md`'s plan-status-form pair (its
+Becomes block only). No other file; the skill source is untouched by this item.
+
+Facts it acts on (line numbers at drafting; re-derive each by search):
+
+- The pointer sentence, `git grep -n "the terms the rules below use" -- PROJECT_DOCS/SPEC/plan-status-form.md`
+  → :43-44, reads:
+
+  ```text
+  The terms the rules below use that this list does not define, the `development` skill's *Plan
+  status* section defines.
+  ```
+
+  It becomes:
+
+  ```text
+  **dispatch note** and **identifier** the `development` skill's *Plan status* section defines
+  (`skills/development/SKILL.md` in the install); the other terms here are this form's.
+  ```
+
+- The Terms list runs :26-41, its **rating** bullet at :38-39 and its **plan size limit** bullet at
+  :40-41. Between those two the list gains:
+
+  ```text
+  - **status table** — the one table under a plan's `## Status` heading whose headers include
+    `Package`, `State` and `Rating`, one row per work package.
+  ```
+
+- The design's one pair (`ACTIVE_DESIGN.md`, `git grep -n "plan-status-form" -- ACTIVE_DESIGN.md` →
+  :15, Becomes at :51) states the leaf as applied: its Becomes Terms list gains the same
+  **status table** bullet in the same place and its pointer sentence is replaced by the same new
+  sentence — the same bytes, so the pair keeps stating the leaf as applied. Left as it stands, the
+  deltas-applied check reports the pair drifted from this commit until the plan lands. The leaf edit
+  goes first, the pair's Becomes amendment second, so the deltas-applied run at this package's end
+  reports the pair landed.
+
+Pin: `just dev-check-design-deltas-applied` is the check this item keeps true — it confirms the
+pair's Becomes occurs in its target.
+
+Done-line: `just dev-check-design-deltas-applied` reports the pair landed (pairs: 1, landed: 1,
+problems: 0); `just test docs` reports `broken: 0` and `problems: 0`. check-design is not this
+item's check: since P2's application the pair's As-it-stands no longer occurs in its target, and
+the deltas-applied run is what holds a landed pair.
+
+### B2 The run-order sentence scoped to the last condition (review R2)
+
+Lifetime: shipped. Fixes review R2 with the reviewer's fix (a), scoped in place: the sentence as it
+stands is unconditional, where the *Plans* precondition rule has run order withhold a package whose
+condition is another package's done-line run, and states a guarantee no tool carries.
+
+Scope: `devpro/definitions/skills/development.py`, the *Plan status* State-cell bullet only.
+
+Fact it acts on: `git grep -n "Run order neither makes" -- devpro/definitions/skills/development.py`
+→ :260-261 at drafting, inside the State-cell bullet, reads:
+
+```text
+Run order neither makes a package dispatchable nor withholds the state, and
+a wait for run order is not a note's condition.
+```
+
+It becomes:
+
+```text
+Run order above the last condition neither makes a package dispatchable nor
+withholds the state, and a wait for run order above it is not a note's
+condition.
+```
+
+Pin: the render cap — `RENDERED_DEFINITION_LINE_CAP = 500` (`tests/render/conftest.py:424`, checked
+by `tests/render/test_prose.py:61`); the render sits about three lines under the cap after P1, and
+this edit adds six words to one bullet. A test failing on behavior this change does not state it
+changes is a finding, never edited to pass.
+
+Done-line: `just test render` passes (exit 0); `just lint` passes (exit 0).
+
+### B3 The architect definition carries its drafting and revision facts (review R3)
+
+Lifetime: shipped. Fixes review R3: two facts the skill holds are unknown to the architect, their
+only acting reader — that a user-driven design may be drafted by the session, and that it revises
+from a prompt-engineer review rather than owing one.
+
+Scope: `devpro/definitions/agents/architect.py`, the Seats list's **Plan drafting** and **Revision**
+bullets only. No other file.
+
+Facts it acts on (re-derive: `git grep -n "Plan drafting" -- devpro/definitions/agents/architect.py`
+→ :65; `git grep -n '"Revision"' -- devpro/definitions/agents/architect.py` → :68):
+
+- The Plan drafting bullet reads:
+
+  ```text
+  - **Plan drafting**: a plan's first draft — the skill's *Plans*, *Plan status* and
+    *Dispatchability*, with *Post-plan review* for a burndown section's items and *Periodic review*
+    for a periodic review's plan.
+  ```
+
+  It gains, as its second sentence: "A design the user drives may be drafted by the session; a
+  plan's first draft is yours."
+
+- The Revision bullet reads:
+
+  ```text
+  - **Revision**: a plan or a design revised to a `{clauses.ref(name="prompt-engineer")}` review's
+    findings — the skill's *Plans*, and the sections that state the revised artifact's form.
+  ```
+
+  It gains, as its second sentence: "The review is that seat's to run; the revision is yours."
+
+Pin: the render cap (B2), plus this item's own: `devpro/definitions/` maps to the render surface in
+the justfile's `TEST_SURFACE_MAP` (:325). A test failing on behavior this change does not state it
+changes is a finding, never edited to pass.
+
+Done-line: `just test render` passes (exit 0); `just lint` passes (exit 0).
+
+### B4 The docdicer verbs row carries the skill's name (review R4)
+
+Lifetime: shipped. Fixes review R4: the six `(*Terms*)` pointers resolve to the `{docdicer} verbs`
+row, whose cell kept the entry-point rule and dropped the parenthetical's skill name — a reader of
+the citing sentences learns the verbs and not which skill loads them.
+
+Scope: `devpro/definitions/skills/development.py`, the Terms table's `{docdicer} verbs` row only.
+The six citing sites are untouched.
+
+Fact it acts on: `git grep -n "diced document, a check runs on its" -- devpro/definitions/skills/development.py`
+→ :74 at drafting; the row's What-it-is cell reads `run on a diced document, a check runs on its
+`entry-point.md``. The cell becomes:
+
+```text
+the verbs the `{clauses.optional_ref(name="docdicer")}` skill loads; run on a diced document, a
+check runs on its `entry-point.md`
+```
+
+— the skill name spelled through the same interpolation the row's Term cell already uses.
+
+Pin: the render cap (B2), plus this item's own: the interpolated skill name renders in the cell as
+it does in the row's Term cell. A test failing on behavior this change does not state it changes is
+a finding, never edited to pass.
+
+Done-line: `just test render` passes (exit 0); `just lint` passes (exit 0).
+
+### B5 The dispatch-note prohibition's one home in the skill (review R8)
+
+Lifetime: shipped. Fixes review R8's skill half: the prohibition ("never inferred") lives in the
+leaf and the *Dispatch* return bullet but not in the skill's own definition of the note — the
+definition carries no source rule, and the return bullet restates the rule a third time. The leaf
+keeps its form sentence; it is untouched by this item.
+
+Scope: `devpro/definitions/skills/development.py`, the **dispatch note** definition bullet and the
+*Dispatch* return bullet only. The State-cell bullet is B2's (disjoint); both items re-derive by
+quoted text.
+
+Facts it acts on:
+
+- The definition bullet, `git grep -n "the identifier of the dispatched agent run" -- devpro/definitions/skills/development.py`
+  → :266-268 at drafting, reads:
+
+  ```text
+  - **dispatch note** — the identifier of the dispatched agent run a package is under, as the activity
+    capture records it, written into the package's row when the dispatch returns. The row's State
+    cell's note carries it; the form gives it no cell of its own.
+  ```
+
+  It becomes:
+
+  ```text
+  - **dispatch note** — the identifier of the dispatched agent run a package is under, as the activity
+    capture records it, written into the package's row when the dispatch returns. The row's State
+    cell's note carries it; the form gives it no cell of its own; it is never inferred from brief or
+    message text.
+  ```
+
+- The return bullet, `git grep -n "the capture's record of the dispatch" -- devpro/definitions/skills/development.py`
+  → :355-358 at drafting, reads:
+
+  ```text
+  - At the dispatch's return, a dispatch of a plan package names the package, sets its `State` cell — the
+    value the state *Plan status* defines for a dispatch — and writes its dispatch note into the row:
+    the capture's record of the dispatch is the identifier's source — never inferred. *Purpose:* the
+    board is read mid-run for what is under way, and a cell set at landing answers after the fact.
+  ```
+
+  It becomes:
+
+  ```text
+  - At the dispatch's return, a dispatch of a plan package names the package, sets its `State` cell — the
+    value the state *Plan status* defines for a dispatch — and writes its dispatch note into the row,
+    the dispatch-note definition in *Plan status* carrying its source rule. *Purpose:* the board is
+    read mid-run for what is under way, and a cell set at landing answers after the fact.
+  ```
+
+Both replacements wrap at the file's 100 columns; the review's 98-column reading is a floor, not a
+fix.
+
+Pin: the render cap as B2 states it — the two edits' word counts nearly cancel. A test failing on
+behavior this change does not state it changes is a finding, never edited to pass.
+
+Done-line: `just test render` passes (exit 0); `just lint` passes (exit 0).
+
+### B6 The active design's narration sentences deleted (review R7)
+
+Lifetime: persistent. Fixes review R7: two narrations of the landing in `ACTIVE_DESIGN.md` are
+decision history in a document that outlives the run; the commit body carries both.
+
+Scope: `ACTIVE_DESIGN.md`, the development-skill Code delta entry's C8 and S1 bullets only. No
+other file.
+
+Facts it acts on (re-derive: `git grep -n "reserved call" -- ACTIVE_DESIGN.md` → :121;
+`git grep -n "owner-approved compressed" -- ACTIVE_DESIGN.md` → :158-159):
+
+- C8's bullet carries: "At the landing the session's reserved call was exercised: the same
+  parenthetical's two further sites, in the `references/project-documents.md` and
+  `references/new-project.md` bodies, get the same `(*Terms*)` replacement — six sites in all." The
+  narration clause "At the landing the session's reserved call was exercised:" is deleted and the
+  remainder stands as its own sentence ("The parenthetical's two further sites, ... — six sites in
+  all."): the clause is the landing's history; the six-site statement is the edit's scope, which the
+  entry still states.
+- S1's bullet reads "the Dispatch network bullet becomes, in the owner-approved compressed wording
+  that holds the render at the 500 cap: ...". The phrase ", in the owner-approved compressed
+  wording that holds the render at the 500 cap," is deleted — "owner-approved" is the decision
+  history and the cap is rationale, both outside the final form; the cap itself is stated in the
+  entry's opening and enforced by the render cap test. The bullet reads "the Dispatch network
+  bullet becomes: ..." — the colon stands where the removed phrase was.
+
+Pin: none — these entries carry no pairs, so the deltas-applied count is unchanged, and check-design
+is not this item's check: the entries it edits hold no pair for the pair checks to read, and the
+render run is what pins the skill text they quote.
+
+Done-line: `just test render` passes (exit 0); `just test docs` reports `broken: 0` and
+`problems: 0`.
+
+### B7 The parked design's provenance and moment (reviews R5 + R6)
+
+Lifetime: persistent. Fixes reviews R5 and R6, one commit: the parked design's Code delta
+As-it-stands block is a hand-re-wrapped copy of the skill source's lines, a derived view held true
+by nothing; and its dispatch-note entries state the note's moment as when the capture records the
+dispatch's opening, which the design's own ARCHITECTURE entry contradicts — a synchronous claude
+dispatch's note is written at the child's end.
+
+Scope: `ROADMAP_DESIGNS/AGENT_TRACKING_REFACTOR_DESIGN.md`. No other file. Runs after B2, B4 and
+B5: the re-take below quotes the skill source those items leave.
+
+Facts it acts on (line numbers at drafting; re-derive each by search):
+
+- (R6) The moment's three sites, `git grep -n "dispatch's opening" -- ROADMAP_DESIGNS/AGENT_TRACKING_REFACTOR_DESIGN.md`
+  → :75, :274 and :521 at drafting: the plan-status-form pair's Becomes, the joined-dispatch pair's
+  Becomes and the Code delta pair's Becomes. At each, the losing phrase becomes "once the capture
+  holds the dispatch's record" — the moment the leaves can hold, harness-neutral ("when the capture
+  records the dispatch's opening" at the plan-status-form and Code delta pairs; "when it recorded
+  the dispatch's opening" at the joined-dispatch pair, whose explicit result reads "written there
+  once the capture holds the dispatch's record"). The harnesses' timing stays in the ARCHITECTURE
+  entry the dispatch note write, `git grep -n "The harnesses differ in one respect" -- ROADMAP_DESIGNS/AGENT_TRACKING_REFACTOR_DESIGN.md`
+  → :391 at drafting, which already carries it and takes no edit.
+- (R5) The Code delta entry's As-it-stands block re-wraps the two definition bullets the S5
+  insertion left in `devpro/definitions/skills/development.py` as B5 leaves them. Re-take the block
+  from the landed file: run the search below and read the two definition bullets it locates,
+  replace the block's text with them verbatim, and quote in a sentence directly above the block the
+  search command actually run, noting the span is re-derived at take-up. No check holds a
+  transcribed block to the span it quotes — that tool gap is routed to the owner's ledger, not
+  prescribed here; the locator is the search command, running through the identifier bullet's last
+  line ("note's tokens against."):
+
+  ```text
+  git grep -n "the identifier of the dispatched agent run" -- devpro/definitions/skills/development.py
+  ```
+
+Pin: the parked plan's take-up applies the Code delta pair (`ROADMAP_DESIGNS/AGENT_TRACKING_REFACTOR_PLAN.md`
+P9), and its deltas-applied run then compares the pair's As-it-stands to the source it meets — the
+command quoted here is what makes that comparison a re-run rather than a trust. The pair count is
+unchanged: the parked plan's P6 aggregate stays pairs: 24.
+
+Done-line: `just dev-devpro check-design ROADMAP_DESIGNS/AGENT_TRACKING_REFACTOR_DESIGN.md` reports
+no problem; `just dev-devpro check-design --deltas-applied ROADMAP_DESIGNS/AGENT_TRACKING_REFACTOR_DESIGN.md`
+reports `pairs: 24, landed: 0, pending: 24, drifted: 0, conflicting: 0, problems: 0` and exits 1 —
+the parked plan not yet taken up; the pass condition is the aggregate's reading, not the exit code.

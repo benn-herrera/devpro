@@ -16,8 +16,9 @@ text is not to be consistency checked. The design is authoritative.
 
 The leaf's Terms list stops defining **dispatch note** and **identifier**: their single home is the
 development skill's *Plan status* section, which the rendered skill carries into every install —
-the project documents do not travel with it. The Terms list keeps its other entries and gains one
-pointer sentence naming where the terms its rules use are defined.
+the project documents do not travel with it. The Terms list keeps its other entries, narrows its
+pointer to those two terms by name at `skills/development/SKILL.md` in the install, and adds
+**status table**.
 
 **As it stands:**
 
@@ -67,11 +68,13 @@ Terms:
   `dispatchable`, `in progress` or `landed`.
 - **rating** — a work package's rating as its plan's status table records it: `mechanical`,
   `expert`, or unrated.
+- **status table** — the one table under a plan's `## Status` heading whose headers include
+  `Package` and `State`, one row per work package.
 - **plan size limit** — the length past which the `development` skill dices a plan before
   it is approved.
 
-The terms the rules below use that this list does not define, the `development` skill's *Plan
-status* section defines.
+**dispatch note** and **identifier** the `development` skill's *Plan status* section defines
+(`skills/development/SKILL.md` in the install); the other terms here are this form's.
 ```
 
 ## Code delta

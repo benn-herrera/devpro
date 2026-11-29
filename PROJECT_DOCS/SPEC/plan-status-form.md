@@ -37,11 +37,13 @@ Terms:
   `dispatchable`, `in progress` or `landed`.
 - **rating** — a work package's rating as its plan's status table records it: `mechanical`,
   `expert`, or unrated.
+- **status table** — the one table under a plan's `## Status` heading whose headers include
+  `Package` and `State`, one row per work package.
 - **plan size limit** — the length past which the `development` skill dices a plan before
   it is approved.
 
-The terms the rules below use that this list does not define, the `development` skill's *Plan
-status* section defines.
+**dispatch note** and **identifier** the `development` skill's *Plan status* section defines
+(`skills/development/SKILL.md` in the install); the other terms here are this form's.
 
 The form:
 
