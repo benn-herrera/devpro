@@ -472,7 +472,7 @@ resolverCases.bootstrap = observations.bootstrap
 // An idle is the account of what its session still holds, and these cases read the array alone.
 const reconcileRun = join(input.directory, `.reconcile-run-${crypto.randomUUID()}`)
 const reconcileStore = join(reconcileRun, ".devpro-temp", ".profiler-opencode")
-const reconcileSink = join(reconcileRun, ".devpro-temp", "resolver-debug.jsonl")
+const reconcileSink = sink
 const child = (id: string) => ({ v: 5, harness: "opencode", at: "2026-01-01T00:01:00.000Z", session: id, tool: "shell", name: "make", ok: true })
 await Bun.write(
   join(reconcileStore, `${reconciler}.jsonl`),
@@ -490,6 +490,7 @@ await Bun.write(
     .join(""),
 )
 await Bun.write(join(reconcileStore, "ses_ended.jsonl"), `${JSON.stringify(child("ses_ended"))}\n`)
+await Bun.write(join(reconcileStore, "ses_running.jsonl"), `${JSON.stringify(child("ses_running"))}\n`)
 await Bun.write(join(reconcileStore, "ses_nameless.jsonl"), `${JSON.stringify(child("ses_nameless"))}\n`)
 await Bun.write(
   join(reconcileStore, "ses_idleonly.jsonl"),
@@ -512,7 +513,10 @@ const reconcileCases: Record<string, unknown> = { pass: undefined, raise: undefi
 // holds a call, so the idle writes its `ended` record — an event and no tool, its `session` the child's id
 // — while `ses_nameless` is no acknowledgment's child, whatever its store holds. The array's own length
 // is the record's count, whatever the idle closed.
-await profiler.reconcileIdle(reconcileContext as never, reconcileRun, { sessionID: reconciler, background: [] } as never)
+// The pass's array names `ses_running`, so it is spared while `ses_ended` and `ses_idleonly` close: the
+// array's naming is the discrimination the close set computes, witnessed here. The empty array names
+// none, so every acknowledged open child is a candidate.
+await profiler.reconcileIdle(reconcileContext as never, reconcileRun, { sessionID: reconciler, background: [{ childSessionID: "ses_running" }] } as never)
 reconcileCases.ended = {
   record: readStore(join(reconcileStore, "ses_ended.jsonl"))[endedIndex],
   nameless: readStore(join(reconcileStore, "ses_nameless.jsonl")).map((record) => record.event ?? null),
