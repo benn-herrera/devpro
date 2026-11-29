@@ -1,8 +1,6 @@
 # Direct agent model pinning — plan
 
-Parked plan. It names no `Release:` line; it is taken up only once no `ACTIVE_*` file or diced tree
-stands at the repository root. It cites its design as
-[AGENT_MODEL_PINNING_DESIGN.md](AGENT_MODEL_PINNING_DESIGN.md), in this directory. Its 5 SPEC delta
+It cites its design as [ACTIVE_DESIGN.md](ACTIVE_DESIGN.md). Its 5 SPEC delta
 and 4 ARCHITECTURE delta entries are cited by link in each package's *Applies* line below, never
 carried; each package that implements an entry applies it to its target verbatim except its
 relative links, which are rebased to the destination file — no pair's text carries a relative link,
@@ -13,15 +11,13 @@ pairs to apply, and the packages that land them name the sites and the verificat
 The plan gives the devpro settings file a `[<harness>.agent-pins]` table per harness, by which an
 operator pins a primary model, a step-down model, or both to a specific agent definition by name,
 and unifies the inherit word: `inherit` becomes every harness's one inherit word and opencode's
-`default` synonym is retired. On take-up, the taking session moves this plan to `ACTIVE_PLAN.md`
-and its design to `ACTIVE_DESIGN.md`, rewriting the citation, and runs `just dev-check-plan` over
-it. This plan is independent of the parked agent-tracking pair
-([AGENT_TRACKING_REFACTOR_PLAN.md](AGENT_TRACKING_REFACTOR_PLAN.md)); no package edits any
+`default` synonym is retired. This plan is independent of the parked agent-tracking pair
+([AGENT_TRACKING_REFACTOR_PLAN.md](ROADMAP_DESIGNS/AGENT_TRACKING_REFACTOR_PLAN.md)); no package edits any
 `ACTIVE_*` file, that pair, or `ROADMAP.md`, and no package creates an `ACTIVE_*` file.
 
 Run order is linear, P1 through P5 then PR1 then PB1; no concurrency is intended, and every package
 shares the build tree. The checkpoint gate is the one CONVENTIONS binds
-([the gates](../PROJECT_DOCS/CONVENTIONS/planning-and-execution/the-gates.md#the-gates)) — `just
+([the gates](PROJECT_DOCS/CONVENTIONS/planning-and-execution/the-gates.md#the-gates)) — `just
 test`, then `just lint`, then `just sweep-python` — and it runs once, before the plan's landing
 commit, never between edits; the landing rule there governs that final gate run.
 
@@ -39,7 +35,7 @@ commit, never between edits; the landing rule there governs that final gate run.
 
 ## Design
 
-[AGENT_MODEL_PINNING_DESIGN.md](AGENT_MODEL_PINNING_DESIGN.md). Its eleven entry headings are
+[ACTIVE_DESIGN.md](ACTIVE_DESIGN.md). Its eleven entry headings are
 unique, so each citation below resolves to one entry; the anchors are the project's own
 `github_anchor` forms (`devpro/dicing/anchors.py:13`), verified by running it over the eleven
 headings in this session.
@@ -47,10 +43,10 @@ headings in this session.
 ### P1 One inherit word — the retired word leaves the code
 
 Lifetime: shipped. Applies [Rendering — the inherit
-word](AGENT_MODEL_PINNING_DESIGN.md#rendering--the-inherit-word) (1 pair), [Harnesses and
-Families — one inherit word](AGENT_MODEL_PINNING_DESIGN.md#harnesses-and-families--one-inherit-word)
+word](ACTIVE_DESIGN.md#rendering--the-inherit-word) (1 pair), [Harnesses and
+Families — one inherit word](ACTIVE_DESIGN.md#harnesses-and-families--one-inherit-word)
 (3 pairs), and the Code delta entry [Harnesses and Families — code naming the retired
-word](AGENT_MODEL_PINNING_DESIGN.md#harnesses-and-families--code-naming-the-retired-word) (no
+word](ACTIVE_DESIGN.md#harnesses-and-families--code-naming-the-retired-word) (no
 pairs; its five named sites and the pinned test it names).
 
 Scope: `devpro/harness.py`, `devpro/harnesses/opencode.py`, `devpro/harnesses/claude.py`,
@@ -60,13 +56,13 @@ Scope: `devpro/harness.py`, `devpro/harnesses/opencode.py`, `devpro/harnesses/cl
 Facts it acts on:
 
 - The synonym machinery's sites, each read this session (each quote is today's answer, the state the
-  entry's application replaces): `devpro/harness.py:184`
+  entry's application replaces): `devpro/harness.py:188`
   `inherit_synonyms: tuple[str, ...]  # further words emitting inherit_text; model_pattern accepts them`;
-  `devpro/harnesses/opencode.py:137` `inherit_synonyms=("default",)`, `:136` `inherit_text=""`,
-  `:99` `default_category_spec="default"`, `:131`
-  `model_pattern=re.compile(r"^(inherit|default|[^/\s]+/\S+)$")`, `:132-135` the model shape reading
+  `devpro/harnesses/opencode.py:139` `inherit_synonyms=("default",)`, `:138` `inherit_text=""`,
+  `:100` `default_category_spec="default"`, `:133`
+  `model_pattern=re.compile(r"^(inherit|default|[^/\s]+/\S+)$")`, `:134-137` the model shape reading
   "or inherit, also spelled default"; `devpro/harnesses/claude.py:189` and
-  `devpro/harnesses/mage.py:66` `inherit_synonyms=()`; `devpro/context.py:110`
+  `devpro/harnesses/mage.py:68` `inherit_synonyms=()`; `devpro/context.py:110`
   `if text == INHERIT_MODEL or text in self.harness.inherit_synonyms:`, `:107-108` the `Render.model`
   docstring reading '"inherit" and the harness's inherit synonyms render harness.inherit_text',
   `:168-169` the `_bare_category_spec_expanded` docstring reading 'so `default` but not
@@ -102,7 +98,7 @@ pair those packages' *Applies* lines do not name is a failure.
 ### P2 The pins table's read and validation
 
 Lifetime: shipped. Applies [Rendering — the settings file's
-tables](AGENT_MODEL_PINNING_DESIGN.md#rendering--the-settings-files-tables) (1 pair). No render
+tables](ACTIVE_DESIGN.md#rendering--the-settings-files-tables) (1 pair). No render
 consumes the pins yet; P3 does, and this plan accounts for the gap here.
 
 Scope: `devpro/context.py` (`read_settings` and the harness settings it returns),
@@ -120,7 +116,7 @@ Facts it acts on:
   `:234-239` the map table's entries read and parsed. The pins table joins the same read: an entry
   value a model string, promoted to `{ primary = <model> }`, or an inline table naming `primary` or
   `step-down` or both — the ARCH delta's read paragraph
-  ([the pins apply at the seat](AGENT_MODEL_PINNING_DESIGN.md#harnesses-and-families--the-pins-apply-at-the-seat))
+  ([the pins apply at the seat](ACTIVE_DESIGN.md#harnesses-and-families--the-pins-apply-at-the-seat))
   states it; the entry is applied at P3, and this package implements its read half from the same
   text.
 - Referencing files of the changed settings record, from
@@ -130,7 +126,7 @@ Facts it acts on:
   A pins field the record carries beside its map touches none of the value readers; the import
   sites stand.
 - Plan-carried change, not a design delta: the CONVENTIONS leaf
-  [a-top-level-key-is-a-bare-harness-name.md](../PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-top-level-key-is-a-bare-harness-name.md#a-top-level-key-is-a-bare-harness-name)
+  [a-top-level-key-is-a-bare-harness-name.md](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-top-level-key-is-a-bare-harness-name.md#a-top-level-key-is-a-bare-harness-name)
   states: "`[<harness>.model-map]` is that harness's nested subtable — its model map." The sibling
   table makes that sentence stale: the leaf names both subtables. This package lands the sibling
   table, so it carries the leaf's edit.
@@ -162,14 +158,14 @@ names both subtables.
 ### P3 The pins apply at the seat
 
 Lifetime: shipped. Applies [Rendering — the agent
-pins](AGENT_MODEL_PINNING_DESIGN.md#rendering--the-agent-pins) (1 pair), [Rendering — the model
-shape and its refusals](AGENT_MODEL_PINNING_DESIGN.md#rendering--the-model-shape-and-its-refusals)
+pins](ACTIVE_DESIGN.md#rendering--the-agent-pins) (1 pair), [Rendering — the model
+shape and its refusals](ACTIVE_DESIGN.md#rendering--the-model-shape-and-its-refusals)
 (1 pair), [Harnesses and Families — the pins apply at the
-seat](AGENT_MODEL_PINNING_DESIGN.md#harnesses-and-families--the-pins-apply-at-the-seat) (1 pair),
+seat](ACTIVE_DESIGN.md#harnesses-and-families--the-pins-apply-at-the-seat) (1 pair),
 [Placeholders — the tun placeholder reads the seat's
-pins](AGENT_MODEL_PINNING_DESIGN.md#placeholders--the-tun-placeholder-reads-the-seats-pins) (1
+pins](ACTIVE_DESIGN.md#placeholders--the-tun-placeholder-reads-the-seats-pins) (1
 pair), and [Placeholders — the overlay reads the effective
-member](AGENT_MODEL_PINNING_DESIGN.md#placeholders--the-overlay-reads-the-effective-member) (1
+member](ACTIVE_DESIGN.md#placeholders--the-overlay-reads-the-effective-member) (1
 pair).
 
 Scope: `devpro/context.py` (`Render` and `build_render`), `devpro/render.py` (`agent_fields`,
@@ -228,7 +224,7 @@ exactly the pair P4 applies.
 ### P4 The tuning table records the pins
 
 Lifetime: shipped. Applies [Rendering — the tuning table records the
-pins](AGENT_MODEL_PINNING_DESIGN.md#rendering--the-tuning-table-records-the-pins) (1 pair).
+pins](ACTIVE_DESIGN.md#rendering--the-tuning-table-records-the-pins) (1 pair).
 
 Scope: `devpro/render.py` (`tuning_table`), `tests/install/test_tuning_table.py`, new tests.
 
@@ -263,7 +259,7 @@ landed.
 ### P5 The guide skill's settings text
 
 Lifetime: shipped. Applies the Code delta entry [Rendering — the guide skill's settings
-text](AGENT_MODEL_PINNING_DESIGN.md#rendering--the-guide-skills-settings-text) (no pairs; the two
+text](ACTIVE_DESIGN.md#rendering--the-guide-skills-settings-text) (no pairs; the two
 named places, held to the leaf the entry cites).
 
 Scope: `devpro/definitions/skills/guide.py` (the settings bullets only).
@@ -279,7 +275,7 @@ Facts it acts on:
   voice.
 - The rendered guide is model-facing text; the wording is this package's judgment, held to the leaf
   the SPEC delta landed — the agent pins behave exactly as [Rendering — the agent
-  pins](AGENT_MODEL_PINNING_DESIGN.md#rendering--the-agent-pins) states.
+  pins](ACTIVE_DESIGN.md#rendering--the-agent-pins) states.
 
 Tests: the added case names the defect it fails on — a guide text still telling an opencode or mage
 operator that an install pins none fails on a render whose pins table names an agent.
@@ -293,7 +289,7 @@ afterwards is advisory and gates nothing.
 ### PR1 Post-plan review
 
 Lifetime: persistent. The reviewers are given the project documents and
-[AGENT_MODEL_PINNING_DESIGN.md](AGENT_MODEL_PINNING_DESIGN.md), not this plan: the coder for the
+[ACTIVE_DESIGN.md](ACTIVE_DESIGN.md), not this plan: the coder for the
 changed language (Python), `devpro-architect` (structure and the project documents' claims
 changed), and `devpro-prompt-engineer` (the definitions' model-facing text and the project
 documents changed). Each reviewer writes their own review in `.devpro-temp/`, independently; the

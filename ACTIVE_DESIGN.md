@@ -14,7 +14,7 @@ The preceding is a summary of the detailed design below. Summaries are unavoidab
 
 ## SPEC delta
 
-### [Rendering — the agent pins](../PROJECT_DOCS/SPEC/rendering.md#rendering)
+### [Rendering — the agent pins](PROJECT_DOCS/SPEC/rendering.md#rendering)
 
 **As it stands:**
 
@@ -48,7 +48,7 @@ refused, with no fallback to the family.
   shipped agents carry are what the tuning table records.
 ```
 
-### [Rendering — the settings file's tables](../PROJECT_DOCS/SPEC/rendering.md#rendering)
+### [Rendering — the settings file's tables](PROJECT_DOCS/SPEC/rendering.md#rendering)
 
 **As it stands:**
 
@@ -66,7 +66,7 @@ table that is neither a supported harness's `[<harness>]` nor one of those two s
 refused, naming the table and the supported harnesses;
 ```
 
-### [Rendering — the model shape and its refusals](../PROJECT_DOCS/SPEC/rendering.md#rendering)
+### [Rendering — the model shape and its refusals](PROJECT_DOCS/SPEC/rendering.md#rendering)
 
 **As it stands:**
 
@@ -91,7 +91,7 @@ harness default, or the family that supplied it — and the text `inherit` rende
 rendering leaves the definition without a model line.
 ```
 
-### [Rendering — the inherit word](../PROJECT_DOCS/SPEC/rendering.md#rendering)
+### [Rendering — the inherit word](PROJECT_DOCS/SPEC/rendering.md#rendering)
 
 **As it stands:**
 
@@ -111,7 +111,7 @@ omitted, and where every side is, the step-down model appears nowhere. No family
 reaches it.
 ```
 
-### [Rendering — the tuning table records the pins](../PROJECT_DOCS/SPEC/rendering.md#rendering)
+### [Rendering — the tuning table records the pins](PROJECT_DOCS/SPEC/rendering.md#rendering)
 
 **As it stands:**
 
@@ -137,7 +137,7 @@ what the set is tuned for and what it dispatches on is readable from the set alo
 
 ## ARCHITECTURE delta
 
-### [Harnesses and Families — the pins apply at the seat](../PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md#harnesses-and-families)
+### [Harnesses and Families — the pins apply at the seat](PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md#harnesses-and-families)
 
 **As it stands:**
 
@@ -175,7 +175,7 @@ for the family's member-scoped tuning: the reachability check's reachable set is
 members, the category map's and the pins'.
 ```
 
-### [Harnesses and Families — one inherit word](../PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md#harnesses-and-families)
+### [Harnesses and Families — one inherit word](PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md#harnesses-and-families)
 
 **As it stands:**
 
@@ -226,7 +226,7 @@ with `inherit_text` empty; claude holds `False`,
 `inherit_text` `inherit`, and refuses a bare category spec as no `<glob>=<model>` entry.
 ```
 
-### [Placeholders — the tun placeholder reads the seat's pins](../PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md#placeholders)
+### [Placeholders — the tun placeholder reads the seat's pins](PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md#placeholders)
 
 **As it stands:**
 
@@ -245,7 +245,7 @@ which is `Render.step_down_model` — the seated definition's `step-down` pin wh
 discipline's mechanical member's rendered text where none is (Harnesses and Families).
 ```
 
-### [Placeholders — the overlay reads the effective member](../PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md#placeholders)
+### [Placeholders — the overlay reads the effective member](PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md#placeholders)
 
 **As it stands:**
 
@@ -266,7 +266,7 @@ the rules for authoring one).
 
 ## Code delta
 
-### [Rendering — the guide skill's settings text](../PROJECT_DOCS/SPEC/rendering.md#rendering)
+### [Rendering — the guide skill's settings text](PROJECT_DOCS/SPEC/rendering.md#rendering)
 
 The guide skill's settings text (`devpro/definitions/skills/guide.py`) is held to the leaf in two
 places: the settings-file bullet's opening — a claude install pins its family's members, an
@@ -277,7 +277,7 @@ lands the agent pins, that text breaks the leaf's statement of the tables: it ga
 `[<harness>.agent-pins]` table as the model map's sibling, its value forms and its refusal of an
 entry matching no agent, in the paragraph's own voice.
 
-### [Harnesses and Families — code naming the retired word](../PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md#harnesses-and-families)
+### [Harnesses and Families — code naming the retired word](PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md#harnesses-and-families)
 
 The retired word outlives itself in code a reader or a refusal meets: `devpro/context.py`'s
 `Render.model` docstring reads `"inherit" and the harness's inherit synonyms render
