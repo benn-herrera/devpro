@@ -67,6 +67,20 @@ function pluginId(): string {
 // `devpro/profiler/capture.py`'s limits and spellings, so a record from either harness renders the same way.
 const SCHEMA_VERSION = 5
 const TRACE_DIR = join(".devpro-temp", ".profiler-opencode")
+const DEBUG_FILE = join(".devpro-temp", "resolver-debug.jsonl")
+
+// debugSink is where the resolver's diagnostics append, set at setup and never cleared: the pass's
+// failing steps are silent by design — a failed map read discovers nothing — and a silence nobody can
+// read is indistinguishable from a pass that never ran. One line per decision, outside the scanned
+// store directory, so the scanners never read it.
+let debugSink: string | null = null
+function debug(payload: Record<string, unknown>): void {
+  if (debugSink === null) return
+  try {
+    mkdirSync(dirname(debugSink), { recursive: true })
+    appendFileSync(debugSink, `${JSON.stringify({ at: new Date().toISOString(), ...payload })}\n`)
+  } catch {}
+}
 const NAME_LIMIT = 80
 const ARGS_LIMIT = 200
 const RESULT_LIMIT = 300
@@ -260,15 +274,24 @@ function childSessionOf(result: unknown): string | undefined {
 async function sessionsEnded(ctx: Context, children: string[]): Promise<Set<string> | null> {
   if (children.length === 0) return new Set()
   const active = (ctx.session as unknown as { active?: () => Promise<unknown> }).active
-  if (typeof active !== "function") return null
+  if (typeof active !== "function") {
+    debug({ probe: "sessionsEnded", result: "null", why: "no-active-on-ctx", keys: Object.keys(ctx.session ?? {}).slice(0, 24) })
+    return null
+  }
   let reply: unknown
   try {
     reply = await active.call(ctx.session)
-  } catch {
+  } catch (error) {
+    debug({ probe: "sessionsEnded", result: "null", why: "active-threw", error: String(error) })
     return null
   }
-  if (!isRecord(reply)) return null
-  return new Set(children.filter((child) => !(child in reply)))
+  if (!isRecord(reply)) {
+    debug({ probe: "sessionsEnded", result: "null", why: "reply-no-record", shape: typeof reply })
+    return null
+  }
+  const ended = new Set(children.filter((child) => !(child in reply)))
+  debug({ probe: "sessionsEnded", result: "ok", named: children.length, omitted: ended.size })
+  return ended
 }
 
 // sessionsHeld is the sessions the host's own list still holds: the `session.list` read the resolver
@@ -282,14 +305,21 @@ async function sessionsEnded(ctx: Context, children: string[]): Promise<Set<stri
 // read discovers nothing: an unread list names no bracket, as an unread map ends nothing.
 async function sessionsHeld(ctx: Context): Promise<Set<string> | null> {
   const list = (ctx.session as unknown as { list?: () => Promise<unknown> }).list
-  if (typeof list !== "function") return null
+  if (typeof list !== "function") {
+    debug({ probe: "sessionsHeld", result: "null", why: "no-list-on-ctx", keys: Object.keys(ctx.session ?? {}).slice(0, 24) })
+    return null
+  }
   let reply: unknown
   try {
     reply = await list.call(ctx.session)
-  } catch {
+  } catch (error) {
+    debug({ probe: "sessionsHeld", result: "null", why: "list-threw", error: String(error) })
     return null
   }
-  if (!isRecord(reply) || !Array.isArray(reply.data)) return null
+  if (!isRecord(reply) || !Array.isArray(reply.data)) {
+    debug({ probe: "sessionsHeld", result: "null", why: "reply-no-array", shape: typeof reply })
+    return null
+  }
   const held = new Set<string>()
   for (const session of reply.data) if (isRecord(session) && typeof session.id === "string") held.add(session.id)
   return held
@@ -734,11 +764,18 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
     ctx,
     candidates.map((file) => basename(file, ".jsonl")),
   )
-  if (ended === null) return []
+  if (ended === null) {
+    debug({ probe: "resolveDiscovered", result: "no-pass", why: "map-unread" })
+    return []
+  }
   // The bracket class is read once for the pass, beside the map: a list that cannot be read names no
   // class, so the pass that found zombies writes none of them.
   const held = await sessionsHeld(ctx)
-  if (held === null) return []
+  if (held === null) {
+    debug({ probe: "resolveDiscovered", result: "no-pass", why: "list-unread" })
+    return []
+  }
+  if (candidates.length > 0) debug({ probe: "resolveDiscovered", result: "pass", candidates: candidates.length, zombies: ended.size })
   const written: string[] = []
   const at = now()
   for (const file of candidates) {
@@ -906,11 +943,12 @@ export default Plugin.define({
   async setup(ctx: Context) {
     // The opened directory is not the project root: the store sits at the checkout root.
     const root = ctx.location.project.directory
+    debugSink = join(root, DEBUG_FILE)
     // The zombie resolver: the capture's second writing mechanism, for a child the idle reconciliation
     // never reached. The timer is unref'd, so the plugin holds no host process open, and a scan that
     // raises drops away as a capture's step does, the next tick reading again.
     setInterval(() => {
-      void resolveDiscovered(ctx, root).catch(() => {})
+      void resolveDiscovered(ctx, root).catch((error) => debug({ probe: "tick", error: String(error) }))
     }, RESOLVE_MS).unref()
     await ctx.tool.hook("execute.before", (call) => {
       silently(() => {
