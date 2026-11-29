@@ -472,6 +472,7 @@ resolverCases.bootstrap = observations.bootstrap
 // An idle is the account of what its session still holds, and these cases read the array alone.
 const reconcileRun = join(input.directory, `.reconcile-run-${crypto.randomUUID()}`)
 const reconcileStore = join(reconcileRun, ".devpro-temp", ".profiler-opencode")
+const reconcileSink = join(reconcileRun, ".devpro-temp", "resolver-debug.jsonl")
 const child = (id: string) => ({ v: 5, harness: "opencode", at: "2026-01-01T00:01:00.000Z", session: id, tool: "shell", name: "make", ok: true })
 await Bun.write(
   join(reconcileStore, `${reconciler}.jsonl`),
@@ -506,7 +507,7 @@ const reconcileContext = {
   },
 }
 listed = []
-const reconcileCases: Record<string, unknown> = {}
+const reconcileCases: Record<string, unknown> = { pass: undefined, raise: undefined }
 // The array names no child it acknowledged: `ses_ended` is omitted, is no close-set member, and its store
 // holds a call, so the idle writes its `ended` record — an event and no tool, its `session` the child's id
 // — while `ses_nameless` is no acknowledgment's child, whatever its store holds. The array's own length
@@ -524,6 +525,18 @@ reconcileCases.absent = {
   ended: readStore(join(reconcileStore, "ses_ended.jsonl")).length,
   stamped: readStore(join(reconcileStore, "ses_reconciler.jsonl")).map((record) => record.background ?? null).slice(-2),
 }
+// The reconciliation's sink voice: each pass and any caught failure writes a line to the same sink the
+// resolver's passes use, so a silent reconciliation is no longer indistinguishable from one that never ran.
+// The pass line — the array's length, the children considered for a close, the closes written. The empty
+// array names none, so every acknowledged open child is a candidate; it names `ses_running`, leaving
+// `ses_ended` and `ses_idleonly` to close.
+const reconcileLines = readStore(reconcileSink).filter((line) => line.probe === "reconcileIdle")
+reconcileCases.pass = reconcileLines.find((line) => line.result === "pass")
+// The catch line — a reconciliation step that raises, its error carried on the sink line, as the
+// resolver's tick catch carries its own. `data` is absent from this context, so the stamp's directive
+// read raises and the pass leaves nothing but the line.
+await profiler.reconcileIdle({ ...(reconcileContext as object), data: undefined } as never, reconcileRun, { sessionID: reconciler, background: [{ childSessionID: "ses_running" }] } as never)
+reconcileCases.raise = reconcileLines.find((line) => line.result === "error")
 
 // The close-set's rule the reader computes, pinned: `read.py`'s `_ended` tests each close against
 // resumes alone — no close against another — and a key is ended where any of its closes no later resume

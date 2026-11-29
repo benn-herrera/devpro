@@ -876,6 +876,31 @@ def test_the_reconciliation_closes_the_child_the_idles_own_array_ends(tmp_path: 
     assert ended == ["ses_ended", "ses_running"]
 
 
+def test_the_reconciliations_pass_and_catch_leave_sink_lines(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: `reconcileIdle`'s catch swallowed its failure and
+    `reconcile` wrote no sink line — the one hook mechanism in the plugin whose passes left no
+    testimony, so a `readStore` that failed, a malformed array item that silently dropped a running
+    child from the close set, or any raise out of the hook's start was indistinguishable from a
+    reconciliation that never ran. Before the change the file's write set holds no reconciliation
+    line, and both assertions below fail.
+
+    The runner fires an idle over its own stores whose `background` array decides the close set, and
+    reads the sink the resolver's passes use: the pass's line carries the array's own length, the
+    children considered for a close and the closes written. A second run whose reconciliation step
+    raises — the stamp's directive read, on a context the runner left without `data` — and the sink's
+    line carries the error, as the resolver's tick catch carries its own."""
+    project = tmp_path / "project"
+    project.mkdir()
+    reconcile = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["reconcile"]
+    pass_line = reconcile["pass"]
+    assert pass_line["background"] == 0
+    assert pass_line["candidates"] == ["ses_idleonly", "ses_ended", "ses_running"]
+    assert pass_line["closed"] == ["ses_idleonly", "ses_ended"]
+    error_line = reconcile["raise"]
+    assert error_line is not None
+    assert "error" in error_line
+
+
 def test_the_resolver_discovers_the_child_the_host_does_not_hold(tmp_path: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: the resolver's pass gated on the same dead session map
     read, exiting before the host's held list could decide, so a child the host no longer holds was

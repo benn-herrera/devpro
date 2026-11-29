@@ -1025,7 +1025,11 @@ export default Plugin.define({
 export async function reconcileIdle(ctx: Context, root: string, idle: Idle): Promise<void> {
   try {
     await reconcile(ctx, root, idle)
-  } catch {}
+  } catch (error) {
+    // reconcileIdle was the one hook mechanism whose pass and catch both left no testimony; each now
+    // writes a sink line, the pass's carrying what it considered and closed, this one the failure it caught.
+    debug({ probe: "reconcileIdle", result: "error", error: String(error) })
+  }
 }
 
 async function reconcile(ctx: Context, root: string, idle: Idle): Promise<void> {
@@ -1069,6 +1073,9 @@ async function reconcile(ctx: Context, root: string, idle: Idle): Promise<void> 
       sessionStamp(root, session),
     ),
   )
+  // The pass's testimony, its own sink line like the resolver's: the children it considered for a close,
+  // the closes it wrote, and the array's own length — `null` where the idle carried none.
+  debug({ probe: "reconcileIdle", result: "pass", candidates, closed, background: background?.length ?? null })
 }
 
 // backgroundSession is the session an item of an idle's `background` array names, as the hook's own
