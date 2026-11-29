@@ -143,6 +143,32 @@ tests, and at the split delete the form-pins and duplicate coverage large test f
 up only after the agent-tracking plan lands: its packages touch this file and
 `tests/dashboard/test_board_panel.py`.
 
+### The renderer drops a whole table for one unfilled optional reference in any cell
+
+`devpro/render.py`'s paragraph-drop scan treats a markdown table as one paragraph: an
+`optional_ref` that fills to `""` in any single cell — for an install whose components omit the
+referenced definition — drops the entire table, so the development skill's Terms table (carrying
+the check verbs' row the `(*Terms*)` pointers rely on) silently vanishes from such an install.
+The fix is a table-row granule for the drop scan: a row with an unfilled reference drops alone.
+Found by B4's landing (`5af111e4`), where the plan's second reference in the cell was rejected
+for exactly this interaction.
+
+### The deltas-applied check reports one aggregate, never the unlanded pairs
+
+`devpro/doccheck/plancheck.py`'s deltas-applied summary prints `pairs/landed/pending/drifted/
+conflicting/problems` with no per-pair naming, so a done-line that must attribute an unlanded pair
+to its package cannot be written against the run's output — the parked tracking plan's P6 had to
+name bare counts. The fix: when `pending` or `drifted` is nonzero, list each such pair's target
+and state on the report's detail lines (the machinery already computes them).
+
+### The development skill's body spells a roadmap term outside its constant
+
+`devpro/definitions/skills/development.py:145` spells `roadmap's` as a literal inside a `body=`
+string; the terms rule requires each term spelled through its constant, and
+`test_development_bodies_spell_each_term_through_its_constant` misses it because the offending
+line sits in a form the test does not scan. Fix the spelling and widen the test to the forms the
+rule covers. Found by P1's report (`76a88e9d`).
+
 ## Testing
 
 ### The opencode capture's host-shape read is verified by live dispatch alone
