@@ -58,8 +58,8 @@ Agent: `devpro:python-coder`.
 Implements [`devpro/definitions/skills/development.py`](ARCHITECT_REFACTOR_DESIGN.md#devprodefinitionsskillsdevelopmentpy)
 and [`devpro/definitions/agents/prompt_engineer.py`](ARCHITECT_REFACTOR_DESIGN.md#devprodefinitionsagentsprompt_engineerpy).
 
-**Precondition.** The facts below were taken at `a32a6f2f`, and `development.py` has changed
-since: `git diff --stat a32a6f2f -- devpro/definitions/skills/development.py` prints a line. Before
+**Precondition.** The facts below were taken at `481b327b`, and `development.py` has changed
+since: `git diff --stat 481b327b -- devpro/definitions/skills/development.py` prints a line. Before
 dispatch, the dispatching session re-runs each fact's command against the tree, and restates in
 this plan every answer that differs.
 
@@ -73,17 +73,17 @@ this plan every answer that differs.
 **Facts.**
 
 - Insertion point for the *Plans* bullet:
-  `grep -n 'One {ACTIVE_PLAN_TERM}: kickoff' devpro/definitions/skills/development.py` → `189`. The
-  new bullet goes directly after that bullet, which ends at its *Purpose:* line (192). It is a
+  `grep -n 'One {ACTIVE_PLAN_TERM}: kickoff' devpro/definitions/skills/development.py` → `190`. The
+  new bullet goes directly after that bullet, which ends at its *Purpose:* line (193). It is a
   top-level bullet, so its continuation lines take the 2-space indent.
 - Removed *Dispatchability* bullet:
-  `grep -n 'before/after measurement done-line' devpro/definitions/skills/development.py` → `321`.
-  The bullet and its *Purpose:* line span 321–323. Nothing replaces it.
+  `grep -n 'before/after measurement done-line' devpro/definitions/skills/development.py` → `322`.
+  The bullet and its *Purpose:* line span 322–324. Nothing replaces it.
 - Step 4 sentences: `git grep -n -i 'initial design' -- devpro/definitions/skills/development.py` →
-  `558`, `559`, `560`. The replaced run starts at "Where the" at the end of line 557 and ends at
-  "not ARCHITECTURE.md content." on line 561
-  (`grep -n 'not ARCHITECTURE.md content' devpro/definitions/skills/development.py` → `561`). The
-  site is numbered item 4, whose continuation indent is 3 spaces. The text after the run on line 561,
+  `573`, `574`, `575`. The replaced run starts at "Where the" at the end of line 572 and ends at
+  "not ARCHITECTURE.md content." on line 576
+  (`grep -n 'not ARCHITECTURE.md content' devpro/definitions/skills/development.py` → `576`). The
+  site is numbered item 4, whose continuation indent is 3 spaces. The text after the run on line 576,
   `` `{clauses.ref(name="prompt-engineer")}` reviews ``, starts the next line.
 - Consistency sentence:
   `grep -n 'its skeleton or acceptance criteria contradict' devpro/definitions/agents/prompt_engineer.py`
@@ -102,7 +102,7 @@ this plan every answer that differs.
   design settles this site as a join, because the bullet's own sentence continues the clause.
 - Design-stated outcome this package completes:
   `git grep -n -i 'base commit' -- devpro ':!ACTIVE_*' ':!ROADMAP_DESIGNS/ARCHITECT_REFACTOR_*'` →
-  `devpro/definitions/skills/development.py:321` only. After P1 it returns nothing.
+  `devpro/definitions/skills/development.py:322` only. After P1 it returns nothing.
 
 **Tests pinning what changes.** Updating them is in scope only where this list says so.
 
@@ -114,9 +114,9 @@ this plan every answer that differs.
   (`grep -n '^[A-Z_]*_TERM = ' devpro/definitions/skills/development.py` lists them). Not in scope.
 - `test_no_rendered_definition_exceeds_the_line_cap` (`tests/render/test_prose.py`) caps a rendered
   body at 500 lines (`RENDERED_DEFINITION_LINE_CAP`, `tests/render/conftest.py:426`). The skill body
-  spans source lines 46–539
+  spans source lines 46–554
   (`grep -n -e 'body=f"""## Route' -e 'has been verified."""' devpro/definitions/skills/development.py`
-  → `46`, `539`), which is 494 lines. This package adds 5 lines and removes 3. Not in scope.
+  → `46`, `554`), which is 509 lines. This package adds 5 lines and removes 3. Not in scope.
 
 A failure in any other test is reported as a finding and is never edited to pass.
 
