@@ -144,7 +144,7 @@ restate them.
 | P8c | AR4: shared blocks restructured | landed | mechanical | shipped |
 | P8d | AR4: the coders' section order | landed | mechanical | shipped |
 | P8e | AR4: the platform experts' section order | landed | mechanical | shipped |
-| P3 | Post-plan review | in progress: dispatches ace358d6cce3ba867, a9e84d7ae1879ffc7, a42637ec0abf7c834 | expert | persistent |
+| P3 | Post-plan review | landed | expert | persistent |
 | P4 | Post-plan burndown: drafting | dispatchable | expert | persistent |
 
 ## P1 — The skill and prompt-engineer texts
