@@ -899,6 +899,20 @@ export default Plugin.define({
     // The opened directory is not the project root: the store sits at the checkout root.
     const root = ctx.location.project.directory
     debugSink = join(root, DEBUG_FILE)
+    // The working example's calibration: the TUI plugin reads `data.session.list` and
+    // `data.session.status(id)` — a per-session running verdict — from a client-side context. What
+    // the server-side context exposes decides whether the resolver can read the same verdict.
+    const domains = Object.keys(ctx ?? {})
+    const data = (ctx as unknown as Record<string, unknown>).data
+    debug({
+      probe: "setup",
+      domains,
+      dataKeys: data && typeof data === "object" ? Object.keys(data) : null,
+      dataSessionKeys:
+        data && typeof data === "object" && (data as Record<string, unknown>).session
+          ? Object.keys((data as Record<string, unknown>).session as object)
+          : null,
+    })
     // The zombie resolver: the capture's second writing mechanism, for a child the idle reconciliation
     // never reached. The first pass runs here, unawaited — the host's startup must not block on a scan —
     // and the interval carries it on; the overlap is safe by the close itself, a store this pass
