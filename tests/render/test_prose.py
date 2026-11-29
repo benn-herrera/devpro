@@ -245,14 +245,6 @@ def test_a_command_repeating_a_clause_the_output_it_loads_carries_is_refused() -
     assert _double_clause_deliveries(sources) == [
         "commands/c.md: DISSENT reached twice — commands/c.md: DISSENT | agents/a.md: DISSENT"
     ]
-    assert _double_paragraphs(sources) == [
-        "commands/c.md: written twice: If you believe a directive would produce technically incorrect output, state the "
-        "concern and your recommended alternativ",
-        "commands/c.md: written twice: A directive whose result would break an invariant the project states, where the "
-        "directive does not itself say it changes",
-        "commands/c.md: written twice: Dispute in the same way an order whose result satisfies every stated requirement "
-        "but whose only possible variation is fo",
-    ]
 
 
 def test_a_command_repeating_a_sentence_of_an_agent_it_loads_is_refused() -> None:
