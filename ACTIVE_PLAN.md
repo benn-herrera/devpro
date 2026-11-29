@@ -149,7 +149,7 @@ restate them.
 | P8e | AR4: the platform experts' section order | landed | mechanical | shipped |
 | P3 | Post-plan review | landed | expert | persistent |
 | P4 | Post-plan burndown: drafting | landed | expert | persistent |
-| B1 | The logging leads and their group entries | dispatchable | mechanical | shipped |
+| B1 | The logging leads and their group entries | in progress: dispatch ab75ff95eabc32736 on the step-down model | mechanical | shipped |
 | B2 | One shared plain tuple for the two groups | dispatchable | mechanical | persistent |
 | B3 | Render tests: duplicates and hand-copied oracles | dispatchable | mechanical | persistent |
 | B4 | The test-precondition, dissent and scratch texts | dispatchable | mechanical | shipped |
