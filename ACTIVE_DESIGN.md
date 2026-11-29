@@ -14,7 +14,7 @@ summary text is not to be consistency checked. The design is authoritative.
 
 ## Code delta
 
-### [Subsystem Map](../PROJECT_DOCS/ARCHITECTURE/subsystem-map.md)
+### [Subsystem Map](PROJECT_DOCS/ARCHITECTURE/subsystem-map.md)
 
 A refactor of the text three definition modules carry. The leaf names `architect` among the
 *Implementation and review seats*, `prompt-engineer` among the *Specialists*, and describes the

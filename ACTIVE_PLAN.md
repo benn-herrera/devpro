@@ -1,7 +1,7 @@
 # Plan: the architect works in the development skill's forms
 
-Design: [ARCHITECT_REFACTOR_DESIGN.md](ARCHITECT_REFACTOR_DESIGN.md), one entry under
-`## Code delta`, [Subsystem Map](ARCHITECT_REFACTOR_DESIGN.md#subsystem-map). Each package cites
+Design: [ACTIVE_DESIGN.md](ACTIVE_DESIGN.md), one entry under
+`## Code delta`, [Subsystem Map](ACTIVE_DESIGN.md#subsystem-map). Each package cites
 the parts of that entry it implements. It does not restate them.
 
 ## Kickoff decisions
@@ -55,8 +55,8 @@ the parts of that entry it implements. It does not restate them.
 
 Agent: `devpro:python-coder`.
 
-Implements [`devpro/definitions/skills/development.py`](ARCHITECT_REFACTOR_DESIGN.md#devprodefinitionsskillsdevelopmentpy)
-and [`devpro/definitions/agents/prompt_engineer.py`](ARCHITECT_REFACTOR_DESIGN.md#devprodefinitionsagentsprompt_engineerpy).
+Implements [`devpro/definitions/skills/development.py`](ACTIVE_DESIGN.md#devprodefinitionsskillsdevelopmentpy)
+and [`devpro/definitions/agents/prompt_engineer.py`](ACTIVE_DESIGN.md#devprodefinitionsagentsprompt_engineerpy).
 
 **Precondition.** The facts below were taken at `481b327b`, and `development.py` has changed
 since: `git diff --stat 481b327b -- devpro/definitions/skills/development.py` prints a line. Before
@@ -126,8 +126,8 @@ A failure in any other test is reported as a finding and is never edited to pass
 
 Agent: `devpro:python-coder`.
 
-Implements [`devpro/definitions/agents/architect.py`](ARCHITECT_REFACTOR_DESIGN.md#devprodefinitionsagentsarchitectpy),
-and with it the entry's remaining outcomes ([Subsystem Map](ARCHITECT_REFACTOR_DESIGN.md#subsystem-map)).
+Implements [`devpro/definitions/agents/architect.py`](ACTIVE_DESIGN.md#devprodefinitionsagentsarchitectpy),
+and with it the entry's remaining outcomes ([Subsystem Map](ACTIVE_DESIGN.md#subsystem-map)).
 
 **Precondition.** P1's `Status` row reads `landed`, and
 `grep -n 'skills/development.py: clauses.PROVE_REPLACEMENT_RULE' tests/render/conftest.py` prints
