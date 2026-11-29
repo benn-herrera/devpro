@@ -864,7 +864,8 @@ def test_the_reconciliation_closes_the_child_the_idles_own_array_ends(tmp_path: 
     # The capture's own run, through the idle hook: the parent's idles — an array's length is the count.
     # Its second idle, an empty array after the first idle closed `ses_ended`, closes the rest of the
     # parent's acknowledged children, `ses_running` and `ses_idleonly` among them, so the run carries both
-    # closes; `ses_nameless` is no acknowledgment's and stays open.
+    # closes; `ses_nameless` is no acknowledgment's and stays open, and the nested case's `ses_runner` is
+    # the close of a second parent, `ses_nesting`.
     records = output["records"]
     idles = [
         record["background"]
@@ -874,6 +875,35 @@ def test_the_reconciliation_closes_the_child_the_idles_own_array_ends(tmp_path: 
     assert idles == [1, 0, 1, 0]
     ended = [record["session"] for record in records if record.get("event") == "ended"]
     assert ended == ["ses_ended", "ses_running"]
+
+
+def test_a_nested_array_item_names_the_grandchild_and_leaves_the_child_to_close(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The regression: a store-wide acknowledgment set in place of the idle's
+    own array closes the grandchild's store while the child still runs, and the array's rule collapses to
+    naming nothing — the grandchild's run ended by a wait that was not its own.
+
+    The declaration lists work a descendant owns "for information only" (`session.d.ts:185-189`): an
+    array's `subagent` item carries the child it runs in `childSessionID`, its `sessionID` the session
+    that owns the job. The runner's `ses_nesting` idles on one such item, `sessionID` its child
+    `ses_runner`, `childSessionID` the grandchild it dispatched, `ses_grandchild`; both stores hold a
+    call when the parent idles. The item is read as the grandchild, so the array names no acknowledged
+    child and the child's store gains its `ended` record — the array's rule's own consequence, not a
+    defect. The grandchild is a child of the child and outside the parent's close set, so its store gains
+    nothing. What stays open, for the host's observation and the owner: whether the host's array surfaces
+    a descendant's work this way, and so whether the reconciliation should read an item's
+    `childSessionID` or its `sessionID`."""
+    project = tmp_path / "project"
+    project.mkdir()
+    records = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["records"]
+
+    nested_sessions = ("ses_runner", "ses_grandchild")
+    # The child's store gains the close and the grandchild's none: `["ses_runner"]` where the array rule
+    # holds, `["ses_runner", "ses_grandchild"]` where a store-wide acknowledgment set closes both.
+    ended = [r["session"] for r in records if r.get("event") == "ended" and r["session"] in nested_sessions]
+    assert ended == ["ses_runner"]
+    # The parent's own idle stamps its array's length, 1.
+    idles = [r for r in records if r.get("session") == "ses_nesting" and r.get("event") == "experimental.idle"]
+    assert [record["background"] for record in idles] == [1]
 
 
 def test_the_reconciliations_pass_and_catch_leave_sink_lines(tmp_path: Path) -> None:

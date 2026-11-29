@@ -237,7 +237,7 @@ await fire("experimental.idle", { sessionID: "ses_output", background: [] })
 // close-set's last-record rule closes it, and no second close is written. `ses_nameless` is omitted and
 // holds a call of its own, with no acknowledgment — no parent acknowledged it, so no parent's idle closes
 // it. Only the parent's stores witness the array: the observation's own resolver run holds the parent's
-// acknowledgment and nothing else.
+// acknowledgment and nothing else. A second parent's nested array follows the five.
 const reconciler = "ses_reconciler"
 await fire("execute.before", call("call_20", "subagent", dispatch("devpro-python-coder"), reconciler))
 await fire("execute.after", {
@@ -294,16 +294,58 @@ await fire("experimental.idle", {
 // close is idempotent across the re-observation.
 await fire("experimental.idle", { sessionID: reconciler, background: [] })
 
+// The fifth case, the nested array: a parent idle whose array carries one `subagent` item — its
+// `sessionID` the child that runs, its `childSessionID` the grandchild that item's work belongs to.
+// The child acknowledged below holds an open dispatch and is named by no item; the grandchild is a
+// child of the child, acknowledged by it and by no reach of the parent. What the declaration says of
+// such an item — work a descendant owns "is listed for information only" (`session.d.ts:185-189`) —
+// leaves the array's nested naming unobserved by every other case here.
+const nesting = "ses_nesting"
+const nestingChild = "ses_runner"
+const nestingGrandchild = "ses_grandchild"
+await fire("execute.before", call("call_30", "subagent", dispatch("devpro-go-coder"), nesting))
+await fire("execute.after", {
+  ...call("call_30", "subagent", dispatch("devpro-go-coder"), nesting),
+  status: "completed",
+  result: { sessionID: nestingChild, output: "The subagent is working..." },
+})
+await fire("execute.before", call("call_31", "subagent", dispatch("devpro-python-coder"), nestingChild))
+await fire("execute.after", {
+  ...call("call_31", "subagent", dispatch("devpro-python-coder"), nestingChild),
+  status: "completed",
+  result: { sessionID: nestingGrandchild, output: "The subagent is working..." },
+})
+// Both run: the child holds a call of its own, and the grandchild the one its dispatch wrote, so each
+// store is open when the parent idles.
+await fire("execute.before", call("call_32", "shell", { command: "make" }, nestingChild))
+await fire("execute.after", {
+  ...call("call_32", "shell", { command: "make" }, nestingChild),
+  status: "completed",
+  result: { output: "ok\n" },
+})
+await fire("execute.before", call("call_33", "shell", { command: "go build" }, nestingGrandchild))
+await fire("execute.after", {
+  ...call("call_33", "shell", { command: "go build" }, nestingGrandchild),
+  status: "completed",
+  result: { output: "" },
+})
+await fire("experimental.idle", {
+  sessionID: nesting,
+  background: [
+    { kind: "subagent", sessionID: nestingChild, childSessionID: nestingGrandchild, agent: "devpro-python-coder", description: "port" },
+  ],
+})
+
 const records: Record<string, unknown>[] = []
-for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous", "ses_output", "ses_reconciler"]) {
+for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous", "ses_output", "ses_reconciler", nesting]) {
   const file = `${run}/.devpro-temp/.profiler-opencode/${id}.jsonl`
   const text = await Bun.file(file).text()
   records.push(...text.trim().split("\n").map((line: string) => JSON.parse(line)))
 }
 // The reconciliation's cases read the run's own stores above; this root holds the cases' subjects alone —
-// the parent's stores, the children it acknowledged and the child no parent acknowledged — so the
-// observation's own resolver run re-derives the reconciliation's cases from these.
-for (const id of ["ses_reconciler", "ses_ended", "ses_unstarted", "ses_running", "ses_idleonly", "ses_nameless"]) {
+// the parent's stores, the children it acknowledged, the child no parent acknowledged and the nested case's
+// two — so the observation's own resolver run re-derives the reconciliation's cases from these.
+for (const id of ["ses_reconciler", "ses_ended", "ses_unstarted", "ses_running", "ses_idleonly", "ses_nameless", nestingChild, nestingGrandchild]) {
   const file = `${run}/.devpro-temp/.profiler-opencode/${id}.jsonl`
   if (Bun.file(file).size > 0) {
     const text = await Bun.file(file).text()
