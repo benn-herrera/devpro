@@ -9,7 +9,7 @@ leaves and the plugin's file moving together.
 
 | Package | State | Rating | Lifetime | Done-line |
 | --- | --- | --- | --- | --- |
-| B10 | landed (in the commit naming it): the map read leaves, the idle's array and the held list close in its place, the startup pass runs; the runner fixture settled | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| B10 | landed: `9f87c849` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | R1 | drafted | expert | persistent | `just dev-check-links` |
 | R2 | drafted | expert | persistent | `just dev-check-plan` |
 
