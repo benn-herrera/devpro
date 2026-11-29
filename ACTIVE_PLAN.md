@@ -142,7 +142,7 @@ restate them.
 | P8a | AR4: harness texts | landed | mechanical | shipped |
 | P8b | AR4: shared wording in place | landed | mechanical | shipped |
 | P8c | AR4: shared blocks restructured | landed | mechanical | shipped |
-| P8d | AR4: the coders' section order | in progress: dispatch aaa211561b57b9993 on the step-down model | mechanical | shipped |
+| P8d | AR4: the coders' section order | landed | mechanical | shipped |
 | P8e | AR4: the platform experts' section order | dispatchable | mechanical | shipped |
 | P3 | Post-plan review | dispatchable | expert | persistent |
 | P4 | Post-plan burndown: drafting | dispatchable | expert | persistent |

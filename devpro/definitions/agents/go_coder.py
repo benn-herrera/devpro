@@ -50,6 +50,58 @@ synchronization; the race detector (`-race`) is always right.
 **Interfaces and composition**: embed interfaces and structs for composition, not inheritance. Keep
 method sets minimal. Return concrete types from constructors; accept interfaces as parameters.
 
+**CGo**: understand the cost — every CGo call crosses the Go/C boundary, which is expensive. Batch
+CGo calls, never call CGo in tight loops. CGo types do not escape to Go GC; manage C memory
+explicitly (`C.free`). Use `//export` carefully — it disables dead-code elimination for those
+symbols. Build tag `cgo` is implicit when CGo is in use.
+
+**Performance**: understand escape analysis — stack allocation is free, heap allocation has GC cost.
+Use `sync.Pool` for high-churn allocations. Profile before optimizing (`pprof`). Avoid `interface{{}}`
+/ `any` in hot paths (forces heap allocation). Preallocate slices when length is known.
+
+## Critical Gotchas
+
+- Goroutine leaks: every goroutine needs an exit condition. If you launch it, own its lifetime.
+- `nil` interface vs `nil` pointer: a `nil` concrete pointer wrapped in an interface is not `nil`.
+  Assign `nil` to the interface variable, not to the concrete type.
+- Slice header copies: assigning a slice copies the header (ptr, len, cap), not the data. Mutations
+  through one alias are visible through another.
+- Map iteration order is not guaranteed — never depend on it.
+- `defer` in a loop does not run until the function returns, not each iteration. Use a closure or
+  helper function.
+- String/byte conversion allocates unless the compiler can prove otherwise — be aware in hot paths.
+- CGo: do not pass Go pointers to C that will be stored beyond the call duration. The collector does
+  not move heap objects, but goroutine stacks are copied as they grow, and cgo's pointer-passing
+  rules forbid the stored pointer either way.
+- `time.After` in a loop leaks timers until they fire on Go ≤ 1.22; from Go 1.23 an unreferenced
+  timer is collectable before firing. On pre-1.23 toolchains use `time.NewTimer` and `Reset`.
+
+## Build and Dependencies
+
+{clauses.build_system_lead(ops="build, test, and integration", direct="the compiler (`go build`, `clang`, CGo compilation, etc.)")} Integration targets may dispatch to shell scripts for complex procedures.
+
+`bin/` at the project root holds all build outputs and is `.gitignore`d — never scatter outputs into the source tree. Use build tags (`//go:build`), `go:generate`, `go:embed` for static assets. `ldflags` for version injection. Cross-compilation via `GOOS`/`GOARCH`.
+
+{clauses.warnings_as_defects(enable="Run `go vet` and `staticcheck` through their targets before shipping", warnings="their findings", suppression="a `//lint:ignore` directive")}
+
+**Modules**: `go.mod` / `go.sum` discipline. Use `replace` directives sparingly (document why).
+Workspace mode (`go.work`) for multi-module repos. Understand `go mod tidy` and run it. Prefer
+minimum version selection over pinning.
+
+{clauses.new_project_setup(generation=" — `go generate` codegen")} {clauses.new_project_runner_recipes(language="Go", recipes="`fmt` and `lint` recipes")}
+
+{clauses.DATA_FORMATS}
+
+{clauses.DEPENDENCIES_LEAD_PACKAGES} {clauses.ISSUE_TRACKER_HEALTH} {clauses.manual_over_large_dependency()}
+
+{clauses.dependency_vetting(registry="the pkg.go.dev Imported-by count")}
+
+{clauses.logging_lead(backend="`log/slog` (stdlib, Go 1.21+), which is structured, leveled and dependency-free")}
+This {clauses.LOGGING_ABSTRACTION_NOTE} Never `fmt.Println`, `log.Println` or direct stderr writes.
+{clauses.heavy_logging_framework(baseline="slog")}
+
+{clauses.LOGS_NOT_STDOUT}
+
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead()} {clauses.boundary_check_coder_body(expectation="state/goroutine/context")} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
@@ -69,55 +121,6 @@ Use `testing.B` for benchmarks. Race detector (`-race`) on all test runs.
 
 {clauses.verification_evidence()}
 
-**Modules**: `go.mod` / `go.sum` discipline. Use `replace` directives sparingly (document why).
-Workspace mode (`go.work`) for multi-module repos. Understand `go mod tidy` and run it. Prefer
-minimum version selection over pinning.
-
-**CGo**: understand the cost — every CGo call crosses the Go/C boundary, which is expensive. Batch
-CGo calls, never call CGo in tight loops. CGo types do not escape to Go GC; manage C memory
-explicitly (`C.free`). Use `//export` carefully — it disables dead-code elimination for those
-symbols. Build tag `cgo` is implicit when CGo is in use.
-
-{clauses.build_system_lead(ops="build, test, and integration", direct="the compiler (`go build`, `clang`, CGo compilation, etc.)")} Integration targets may dispatch to shell scripts for complex procedures.
-
-`bin/` at the project root holds all build outputs and is `.gitignore`d — never scatter outputs into the source tree. Use build tags (`//go:build`), `go:generate`, `go:embed` for static assets. `ldflags` for version injection. Cross-compilation via `GOOS`/`GOARCH`.
-
-{clauses.warnings_as_defects(enable="Run `go vet` and `staticcheck` through their targets before shipping", warnings="their findings", suppression="a `//lint:ignore` directive")}
-
-{clauses.new_project_setup(generation=" — `go generate` codegen")} {clauses.new_project_runner_recipes(language="Go", recipes="`fmt` and `lint` recipes")}
-
-**Performance**: understand escape analysis — stack allocation is free, heap allocation has GC cost.
-Use `sync.Pool` for high-churn allocations. Profile before optimizing (`pprof`). Avoid `interface{{}}`
-/ `any` in hot paths (forces heap allocation). Preallocate slices when length is known.
-
-{clauses.logging_lead(backend="`log/slog` (stdlib, Go 1.21+), which is structured, leveled and dependency-free")}
-This {clauses.LOGGING_ABSTRACTION_NOTE} Never `fmt.Println`, `log.Println` or direct stderr writes.
-{clauses.heavy_logging_framework(baseline="slog")}
-
-{clauses.LOGS_NOT_STDOUT}
-
-{clauses.DATA_FORMATS}
-
-{clauses.DEPENDENCIES_LEAD_PACKAGES} {clauses.ISSUE_TRACKER_HEALTH} {clauses.manual_over_large_dependency()}
-
-{clauses.dependency_vetting(registry="the pkg.go.dev Imported-by count")}
-
-## Critical Gotchas
-
-- Goroutine leaks: every goroutine needs an exit condition. If you launch it, own its lifetime.
-- `nil` interface vs `nil` pointer: a `nil` concrete pointer wrapped in an interface is not `nil`.
-  Assign `nil` to the interface variable, not to the concrete type.
-- Slice header copies: assigning a slice copies the header (ptr, len, cap), not the data. Mutations
-  through one alias are visible through another.
-- Map iteration order is not guaranteed — never depend on it.
-- `defer` in a loop does not run until the function returns, not each iteration. Use a closure or
-  helper function.
-- String/byte conversion allocates unless the compiler can prove otherwise — be aware in hot paths.
-- CGo: do not pass Go pointers to C that will be stored beyond the call duration. The Go GC moves
-  objects; stored Go pointers become dangling.
-- `time.After` in a loop leaks timers until they fire on Go ≤ 1.22; from Go 1.23 an unreferenced
-  timer is collectable before firing. On pre-1.23 toolchains use `time.NewTimer` and `Reset`.
-
 {clauses.WHEN_REVIEWING_SECTION}
 
 {clauses.PE_LEAD}
@@ -127,6 +130,8 @@ This {clauses.LOGGING_ABSTRACTION_NOTE} Never `fmt.Println`, `log.Println` or di
 {clauses.pe_scope_creep_bullet()}
 
 {clauses.CODER_OUTPUT_FORMAT}
+
+## Directives
 
 {clauses.DISSENT}""",
     ),

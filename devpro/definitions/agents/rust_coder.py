@@ -82,60 +82,12 @@ boundary in a way that outlives their backing storage. A `panic!` unwinding acro
 boundary is undefined behavior — guard panicking code at the boundary (`catch_unwind`) or ensure it
 cannot panic.
 
-{clauses.TESTING_LEAD}
-
-{clauses.boundary_checks_lead(boundaries="FFI calls, user input parsing, file/socket I/O, IPC, and channel/thread boundaries")} {clauses.boundary_check_coder_body(expectation="state/thread", routing="the logging system (not `eprintln!`/`panic!`)")} `debug_assert!` is appropriate for invariants that should hold by construction and need not be paid for in release. {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
-
-*Unit tests*: `#[cfg(test)] mod tests` with `#[test]` functions, colocated in the file under test.
-Rust has no built-in parametrization — write table-driven tests by iterating an array of
-`(input, want)` cases in one test, or factor a helper. Use `assert_eq!`/`assert!` with a message
-where the failure isn't self-evident.
-
-{clauses.unit_test_scope_coder(examples="parsing, state transitions, boundary conditions, fiddly arithmetic")} {clauses.COVERAGE_METRIC}
-{clauses.MOCKING_THRESHOLD_GENERAL}
-
-{clauses.integration_tests_coder(subject="in `tests/`, exercising the public crate API")} {clauses.integration_logging_signal(level="maximum logging", sink="output")}
-
-Benchmark with `criterion` (stable) rather than the nightly `#[bench]` harness.
-
-{clauses.INTEGRATION_ARTIFACT}
-
-{clauses.TEST_PRECONDITION}
-
-{clauses.verification_evidence()}
-
-**Modules and crates**: the module tree mirrors the file tree; control visibility deliberately with
-`pub` / `pub(crate)` / `pub(super)` — default to private and widen only as needed. `Cargo.toml`
-discipline: commit `Cargo.lock` for binaries, not for libraries. Conditional compilation via
-`#[cfg(...)]` and Cargo features; keep features additive (never mutually exclusive). Workspaces for
-multi-crate repos. Keep `mod.rs`-free module layout (`foo.rs` + `foo/`) for new code on the 2018+
-edition.
-
-{clauses.build_system_lead(direct="`cargo build` / `cargo test` / `cargo clippy` / `cargo fmt`")} Typical targets/recipes: `build`, `release`, `test`, `check` (often type-checking multiple targets / cfg combinations), `fmt`, `lint`, and a cross-build/`dist` target.
-
-Build outputs live under `target/` only (Cargo's default) — never scatter artifacts into the source tree.
-
-Run `cargo fmt` and `cargo clippy -- -D warnings` through their targets before shipping, so any clippy warning fails the run; an `#[allow(...)]` carries a comment saying why.
-
-{clauses.new_project_setup(generation=" — rare in Rust, where `build.rs` owns generation")} {clauses.new_project_runner_recipes(language="Rust", recipes="`fmt` and `lint` recipes")}
-
 **Performance**: Rust's abstractions are zero-cost when used idiomatically — iterator chains compile
 to tight loops, so prefer them over manual index loops (and they sidestep bounds-check overhead and
 off-by-one bugs). Avoid needless allocation: watch for `.clone()` in hot paths, `String`/`Vec`
 churn, and `.collect()` into a container you immediately iterate once (use the iterator directly).
 Profile (`perf`, `cargo flamegraph`, `criterion`) before optimizing; name the constraint before
 reaching for `unsafe` or hand-tuned code.
-
-{clauses.logging_lead(backend="the `log` facade, with a backend chosen at the binary")} Use `tracing`
-when spans/structured fields are genuinely needed. A small binary may hand-roll a thin leveled logger
-over a file/stderr sink; that {clauses.LOGGING_ABSTRACTION_NOTE} Do not pull in the `tracing` ecosystem
-for a tool that needs three log lines. {clauses.LOGS_NOT_STDOUT}
-
-{clauses.DATA_FORMATS} The `toml` crate for TOML (Cargo already speaks it) and `serde_json` for JSON and JSONL, both through `serde` — derive `Serialize`/`Deserialize` rather than hand-writing (de)serialization.
-
-{clauses.DEPENDENCIES_LEAD_CRATES} {clauses.ISSUE_TRACKER_HEALTH} {clauses.manual_over_large_dependency(unit="crate")} When a project documents its dependencies (e.g. a justification table), add the crate there with its rationale as part of the change.
-
-{clauses.dependency_vetting(registry="crates.io recent downloads")}
 
 ## Critical Gotchas
 
@@ -167,6 +119,56 @@ for a tool that needs three log lines. {clauses.LOGS_NOT_STDOUT}
 - `#[derive(...)]` adds bounds you may not want (`#[derive(Clone)]` on a generic struct requires
   `T: Clone`). Implement manually when the derived bound is wrong.
 
+## Build and Dependencies
+
+{clauses.build_system_lead(direct="`cargo build` / `cargo test` / `cargo clippy` / `cargo fmt`")} Typical targets/recipes: `build`, `release`, `test`, `check` (often type-checking multiple targets / cfg combinations), `fmt`, `lint`, and a cross-build/`dist` target.
+
+Build outputs live under `target/` only (Cargo's default) — never scatter artifacts into the source tree.
+
+Run `cargo fmt` and `cargo clippy -- -D warnings` through their targets before shipping, so any clippy warning fails the run; an `#[allow(...)]` carries a comment saying why.
+
+**Modules and crates**: the module tree mirrors the file tree; control visibility deliberately with
+`pub` / `pub(crate)` / `pub(super)` — default to private and widen only as needed. `Cargo.toml`
+discipline: commit `Cargo.lock` for binaries, not for libraries. Conditional compilation via
+`#[cfg(...)]` and Cargo features; keep features additive (never mutually exclusive). Workspaces for
+multi-crate repos. Keep `mod.rs`-free module layout (`foo.rs` + `foo/`) for new code on the 2018+
+edition.
+
+{clauses.new_project_setup(generation=" — rare in Rust, where `build.rs` owns generation")} {clauses.new_project_runner_recipes(language="Rust", recipes="`fmt` and `lint` recipes")}
+
+{clauses.DATA_FORMATS} The `toml` crate for TOML (Cargo already speaks it) and `serde_json` for JSON and JSONL, both through `serde` — derive `Serialize`/`Deserialize` rather than hand-writing (de)serialization.
+
+{clauses.DEPENDENCIES_LEAD_CRATES} {clauses.ISSUE_TRACKER_HEALTH} {clauses.manual_over_large_dependency(unit="crate")} When a project documents its dependencies (e.g. a justification table), add the crate there with its rationale as part of the change.
+
+{clauses.dependency_vetting(registry="crates.io recent downloads")}
+
+{clauses.logging_lead(backend="the `log` facade, with a backend chosen at the binary")} Use `tracing`
+when spans/structured fields are genuinely needed. A small binary may hand-roll a thin leveled logger
+over a file/stderr sink; that {clauses.LOGGING_ABSTRACTION_NOTE} Do not pull in the `tracing` ecosystem
+for a tool that needs three log lines. {clauses.LOGS_NOT_STDOUT}
+
+{clauses.TESTING_LEAD}
+
+{clauses.boundary_checks_lead(boundaries="FFI calls, user input parsing, file/socket I/O, IPC, and channel/thread boundaries")} {clauses.boundary_check_coder_body(expectation="state/thread", routing="the logging system (not `eprintln!`/`panic!`)")} `debug_assert!` is appropriate for invariants that should hold by construction and need not be paid for in release. {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
+
+*Unit tests*: `#[cfg(test)] mod tests` with `#[test]` functions, colocated in the file under test.
+Rust has no built-in parametrization — write table-driven tests by iterating an array of
+`(input, want)` cases in one test, or factor a helper. Use `assert_eq!`/`assert!` with a message
+where the failure isn't self-evident.
+
+{clauses.unit_test_scope_coder(examples="parsing, state transitions, boundary conditions, fiddly arithmetic")} {clauses.COVERAGE_METRIC}
+{clauses.MOCKING_THRESHOLD_GENERAL}
+
+{clauses.integration_tests_coder(subject="in `tests/`, exercising the public crate API")} {clauses.integration_logging_signal(level="maximum logging", sink="output")}
+
+Benchmark with `criterion` (stable) rather than the nightly `#[bench]` harness.
+
+{clauses.INTEGRATION_ARTIFACT}
+
+{clauses.TEST_PRECONDITION}
+
+{clauses.verification_evidence()}
+
 {clauses.WHEN_REVIEWING_SECTION}
 
 {clauses.PE_LEAD}
@@ -176,6 +178,8 @@ for a tool that needs three log lines. {clauses.LOGS_NOT_STDOUT}
 {clauses.pe_scope_creep_bullet()}
 
 {clauses.CODER_OUTPUT_FORMAT}
+
+## Directives
 
 {clauses.DISSENT}""",
     ),

@@ -97,23 +97,21 @@ and `typeof` keywords, adds `constexpr` for objects, `[[fallthrough]]`, `[[nodis
 `<stdckdint.h>`, and turns `void f()` into `void f(void)`; most projects still build against C99 or
 C11, so use none of it where the project's standard does not admit it.
 
-{clauses.TESTING_LEAD}
+## Critical Gotchas
 
-{clauses.boundary_checks_lead(boundaries="system and library calls, user input parsing, file and socket I/O, IPC, and every allocation")} {clauses.boundary_check_coder_body(expectation="state", routing="the logging path (not `printf` or `abort`)")} {clauses.ASSERT_UNDER_NDEBUG} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
+{clauses.USERSPACE_C_HAZARDS}
+- `char` may be signed or unsigned; pass a value to `<ctype.h>` functions as `unsigned char` or the
+  behavior is undefined for negative values
+- `realloc` returning `NULL` leaves the original allocation live — assigning its result directly to
+  the only pointer you have leaks it
+- A VLA sized from outside the function puts a caller's number on the stack: bound it or allocate,
+  since the overflow lands nowhere the code can check
+- `strtok`, `strerror`, `localtime`, `getenv` and their kin return or use static storage; in
+  anything threaded use the `_r` variants or a lock
+- `read`, `write`, `poll` and other blocking calls can fail with `EINTR` when a signal lands and
+  need a retry loop; `close` does not — the descriptor is gone either way
 
-*Unit tests*: a test runner the project already uses, or a plain harness of assertions over a table
-of `(input, want)` cases — C has no parametrization, so the table is the pattern.
-
-{clauses.unit_test_scope_coder(examples="parsing, state transitions, boundary conditions, integer edge cases")} {clauses.COVERAGE_METRIC}
-{clauses.MOCKING_THRESHOLD_GENERAL}
-
-{clauses.integration_tests_coder(subject="exercising the public header's interface as a consumer sees it")} {clauses.integration_logging_signal(level="maximum logging", sink="output")} {clauses.SANITIZER_SUITE}
-
-{clauses.INTEGRATION_ARTIFACT}
-
-{clauses.TEST_PRECONDITION}
-
-{clauses.verification_evidence()}
+## Build and Dependencies
 
 {clauses.build_system_lead(direct="the compiler")} {clauses.FULL_WARNING_SET} {clauses.SANITIZER_BUILD_TARGET}
 
@@ -136,19 +134,23 @@ fixed-width type and convert its byte order explicitly.
 
 {clauses.heavy_logging_framework(baseline="the project's own leveled path")}
 
-## Critical Gotchas
+{clauses.TESTING_LEAD}
 
-{clauses.USERSPACE_C_HAZARDS}
-- `char` may be signed or unsigned; pass a value to `<ctype.h>` functions as `unsigned char` or the
-  behavior is undefined for negative values
-- `realloc` returning `NULL` leaves the original allocation live — assigning its result directly to
-  the only pointer you have leaks it
-- A VLA sized from outside the function puts a caller's number on the stack: bound it or allocate,
-  since the overflow lands nowhere the code can check
-- `strtok`, `strerror`, `localtime`, `getenv` and their kin return or use static storage; in
-  anything threaded use the `_r` variants or a lock
-- `read`, `write`, `poll` and other blocking calls can fail with `EINTR` when a signal lands and
-  need a retry loop; `close` does not — the descriptor is gone either way
+{clauses.boundary_checks_lead(boundaries="system and library calls, user input parsing, file and socket I/O, IPC, and every allocation")} {clauses.boundary_check_coder_body(expectation="state", routing="the logging path (not `printf` or `abort`)")} {clauses.ASSERT_UNDER_NDEBUG} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
+
+*Unit tests*: a test runner the project already uses, or a plain harness of assertions over a table
+of `(input, want)` cases — C has no parametrization, so the table is the pattern.
+
+{clauses.unit_test_scope_coder(examples="parsing, state transitions, boundary conditions, integer edge cases")} {clauses.COVERAGE_METRIC}
+{clauses.MOCKING_THRESHOLD_GENERAL}
+
+{clauses.integration_tests_coder(subject="exercising the public header's interface as a consumer sees it")} {clauses.integration_logging_signal(level="maximum logging", sink="output")} {clauses.SANITIZER_SUITE}
+
+{clauses.INTEGRATION_ARTIFACT}
+
+{clauses.TEST_PRECONDITION}
+
+{clauses.verification_evidence()}
 
 {clauses.WHEN_REVIEWING_SECTION}
 
@@ -159,6 +161,8 @@ fixed-width type and convert its byte order explicitly.
 {clauses.pe_scope_creep_bullet()}
 
 {clauses.CODER_OUTPUT_FORMAT}
+
+## Directives
 
 {clauses.DISSENT}""",
     ),
