@@ -24,6 +24,11 @@ SETTINGS_FILE = Path(".config/devpro/devpro.toml")
 """The devpro settings file, below the home directory, where `--config-file` names none."""
 MODEL_MAP_TABLE = "model-map"
 """A harness's map is its dotted subtable: `[<harness>.model-map]`."""
+AGENT_PINS_TABLE = "agent-pins"
+"""A harness's agent pins are its second dotted subtable: `[<harness>.agent-pins]`."""
+PRIMARY_PIN_KEY = "primary"
+STEP_DOWN_PIN_KEY = "step-down"
+"""The two keys a pins entry's inline table names."""
 INSTALL_KEY = "install"
 COMPONENTS_KEY = "components"
 """The two keys a harness's `[<harness>]` table carries."""
@@ -180,13 +185,34 @@ class MapSupply:
 
 
 @dataclass(frozen=True)
+class AgentPin:
+    """One agent-pins entry: its glob over agent definition names and the models it pins, each None where
+    the entry names none — at least one is set."""
+
+    glob: str
+    primary: str | None
+    step_down: str | None
+
+
+@dataclass(frozen=True)
+class PinsSupply:
+    """The agent pins the devpro settings file supplied, in file order, and the provenance every refusal
+    names them by."""
+
+    pins: tuple[AgentPin, ...]
+    supplier: str
+
+
+@dataclass(frozen=True)
 class HarnessSettings:
     """One harness the devpro settings file names: its `install` and `components` values as written, each
-    None where the file sets none, and its map, where it has a model-map table."""
+    None where the file sets none, its map, where it has a model-map table, and its pins, where it has an
+    agent-pins table."""
 
     install: str | None
     supply: MapSupply | None
     components: str | None
+    pins: PinsSupply | None
 
 
 def read_settings(config_file: str | None) -> tuple[dict[str, HarnessSettings] | None, Path | None]:
@@ -199,13 +225,14 @@ def read_settings(config_file: str | None) -> tuple[dict[str, HarnessSettings] |
 
     The file's shape is validated here, so both render and install refuse on it: a key at its top level
     that is no harness's name is refused, naming the key and the harnesses, and so is a subtable of a
-    harness's table that is no model-map table, and a key in a settings table that is no setting of it,
-    naming the model-map table it belongs in, and either setting holding a value that is no string. A
-    quoted dotted top-level key is one such key: `["claude.model-map"]` is a table named `claude.model-map`,
-    not the map `[claude]` nests, and is refused. A map table's entries join, in file order, into the
-    category spec `parse_category_map` parses, its refusals leading with the table they came from. The
-    values are read as written and judged no further: `devpro.install.install` judges `install` where it
-    consumes it, and `build_render` the component list.
+    harness's table that is neither its model-map nor its agent-pins table, and a key in a settings table
+    that is no setting of it, naming the model-map table it belongs in, and either setting holding a value
+    that is no string. A quoted dotted top-level key is one such key: `["claude.model-map"]` is a table
+    named `claude.model-map`, not the map `[claude]` nests, and is refused. A map table's entries join, in
+    file order, into the category spec `parse_category_map` parses, its refusals leading with the table
+    they came from. An agent-pins table's entries are read in file order (`_agent_pins`). The values are
+    read as written and judged no further: `devpro.install.install` judges `install` where it consumes it,
+    and `build_render` the component list.
     """
     path = _settings_file(config_file)
     if path is None:
@@ -217,12 +244,15 @@ def read_settings(config_file: str | None) -> tuple[dict[str, HarnessSettings] |
         if not isinstance(table, dict):
             continue
         unknown += [
-            f"{key}.{inner}" for inner, nested in table.items() if isinstance(nested, dict) and inner != MODEL_MAP_TABLE
+            f"{key}.{inner}"
+            for inner, nested in table.items()
+            if isinstance(nested, dict) and inner not in (MODEL_MAP_TABLE, AGENT_PINS_TABLE)
         ]
     if unknown:
         raise InputError(
             f"devpro settings file '{path}', table '[{unknown[0]}]': no harness names it — a table is "
-            f"'[<harness>]' or '[<harness>.{MODEL_MAP_TABLE}]' for {', '.join(known)}, and no key outside one"
+            f"'[<harness>]', '[<harness>.{MODEL_MAP_TABLE}]' or '[<harness>.{AGENT_PINS_TABLE}]' for "
+            f"{', '.join(known)}, and no key outside one"
         )
     settings: dict[str, HarnessSettings] = {}
     for name in known:
@@ -236,8 +266,11 @@ def read_settings(config_file: str | None) -> tuple[dict[str, HarnessSettings] |
             supply = MapSupply(
                 category_map=parse_category_map(entries, supplier=supplier, separator="\n"), supplier=supplier
             )
+        pins = None
+        if (pins_table := table.get(AGENT_PINS_TABLE)) is not None:
+            pins = _agent_pins(pins_table, path=path, table=f"{name}.{AGENT_PINS_TABLE}")
         install, components = _settings_values(table, path=path, name=name)
-        settings[name] = HarnessSettings(install=install, supply=supply, components=components)
+        settings[name] = HarnessSettings(install=install, supply=supply, components=components, pins=pins)
     return settings, path
 
 
@@ -272,7 +305,7 @@ def _settings_values(table: Mapping[str, object], *, path: Path, name: str) -> t
     that is no setting of the harness is refused, naming the keys a harness's table takes and the
     model-map table the other keys belong in, and so is either setting holding a value that is no
     string, naming the key and the value's type."""
-    legal = (INSTALL_KEY, COMPONENTS_KEY, MODEL_MAP_TABLE)
+    legal = (INSTALL_KEY, COMPONENTS_KEY, MODEL_MAP_TABLE, AGENT_PINS_TABLE)
     for key in table:
         if key not in legal:
             raise InputError(
@@ -308,6 +341,35 @@ def _settings_entries(entries: object, *, path: Path, table: str) -> str:
             )
         spec.append(f"{glob}={model}")
     return "\n".join(spec)
+
+
+def _agent_pins(entries: object, *, path: Path, table: str) -> PinsSupply:
+    """An agent-pins table's entries, in file order. A string value is the primary pin alone; an inline
+    table names `primary`, `step-down` or both, each a string. Any other value — a number, an empty table,
+    a table naming another key or holding a value that is no string — is refused, naming where it sits.
+    Globs and models are judged no further here: the render matches the globs and shape-checks the
+    models."""
+    where = f"devpro settings file '{path}', table '[{table}]'"
+    if not isinstance(entries, dict):
+        raise InputError(f"{where}: it is no table of entries")
+    legal = (PRIMARY_PIN_KEY, STEP_DOWN_PIN_KEY)
+    pins = []
+    for glob, value in entries.items():
+        if isinstance(value, str):
+            pins.append(AgentPin(glob=glob, primary=value, step_down=None))
+            continue
+        if (
+            not isinstance(value, dict)
+            or not value
+            or any(key not in legal for key in value)
+            or any(not isinstance(model, str) for model in value.values())
+        ):
+            raise InputError(
+                f"{where}: '{glob}' names a value that is no pin — a pin is a model string, or a table naming "
+                f"{' or '.join(legal)} or both, each a model string"
+            )
+        pins.append(AgentPin(glob=glob, primary=value.get(PRIMARY_PIN_KEY), step_down=value.get(STEP_DOWN_PIN_KEY)))
+    return PinsSupply(pins=tuple(pins), supplier=f"--config-file {path}, table '[{table}]'")
 
 
 def build_render(*, harness: str, components: str, family: str, supply: MapSupply | None = None) -> Render:

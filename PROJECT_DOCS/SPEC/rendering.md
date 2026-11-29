@@ -54,9 +54,9 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   is refused, naming the path. Its tables are named per harness: `[<harness>]` carries the
   harness's settings, its `install` (SPEC.md, Install destination) and `components` (SPEC.md,
   Deployed Surfaces, Plugins) values among them;
-  `[<harness>.model-map]` carries its model map. A table that is neither a supported harness's
-  `[<harness>]` nor its `[<harness>.model-map]` is refused, naming the table and the supported
-  harnesses; a key in a settings table that is no setting of it is refused, naming the model-map
+  `[<harness>.model-map]` carries its model map, and `[<harness>.agent-pins]` its agent pins. A
+  table that is neither a supported harness's `[<harness>]` nor one of those two subtables is
+  refused, naming the table and the supported harnesses; a key in a settings table that is no setting of it is refused, naming the model-map
   table it belongs in; a file that does not
   parse is refused before anything is written, naming the file and the line. A harness declares the
   model shape a rendered model must have — a model outside it fails rendering before anything is

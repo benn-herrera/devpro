@@ -26,7 +26,7 @@ commit, never between edits; the landing rule there governs that final gate run.
 | Package | State | Rating | Lifetime | Dispatch |
 |---|---|---|---|---|
 | P1 | landed: no dispatch note, the claude capture recorded no record of the run | mechanical | shipped | |
-| P2 | dispatchable | expert | shipped | |
+| P2 | landed: no dispatch note, the claude capture recorded no record of the run | expert | shipped | |
 | P3 | dispatchable | expert | shipped | |
 | P4 | dispatchable | expert | shipped | |
 | P5 | dispatchable | expert | shipped | |
@@ -109,11 +109,11 @@ Facts it acts on:
 - No incumbent exists: `git grep -l 'agent-pins'` and `git grep -l 'agent_pins'` return no file
   (ran, this session) — nothing in the tree reads, writes or validates a pins table today.
 - The read and its validation, read this session: `devpro/context.py:25-26`
-  `MODEL_MAP_TABLE = "model-map"`; `:200-209` the docstring's shape rules (a top-level key no
+  `MODEL_MAP_TABLE = "model-map"`; `:199-208` the docstring's shape rules (a top-level key no
   harness's name is refused; a subtable that is no model-map table is refused; a quoted dotted
-  top-level key is refused); `:216-227` the unknown-table scan and refusal naming the table and the
-  harnesses; `:220-222` the nested-subtable scan refusing every inner table but the model-map;
-  `:234-239` the map table's entries read and parsed. The pins table joins the same read: an entry
+  top-level key is refused); `:215-226` the unknown-table scan and refusal naming the table and the
+  harnesses; `:219-221` the nested-subtable scan refusing every inner table but the model-map;
+  `:233-238` the map table's entries read and parsed. The pins table joins the same read: an entry
   value a model string, promoted to `{ primary = <model> }`, or an inline table naming `primary` or
   `step-down` or both — the ARCH delta's read paragraph
   ([the pins apply at the seat](ACTIVE_DESIGN.md#harnesses-and-families--the-pins-apply-at-the-seat))
@@ -137,8 +137,8 @@ Facts it acts on:
   assertions no longer hold.
 - Confirming what the pair does not touch: it rewords the refusal of a top-level table no harness
   names — the unknown-*subtable* refusal. The unknown-*key* refusal, a non-table key inside
-  `[<harness>]` naming the model-map table it belongs in (`devpro/context.py:203-205`,
-  `:226-227`), keeps its message, so
+  `[<harness>]` naming the model-map table it belongs in (`devpro/context.py:202-204`,
+  `:225-226`), keeps its message, so
   `tests/render/test_settings.py:161-167` `test_a_settings_table_key_that_is_no_setting_is_refused_naming_the_map_table`
   stands as pinned, and a test failing on it is a finding, never edited to pass.
 

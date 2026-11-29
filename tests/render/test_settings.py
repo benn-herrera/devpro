@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from devpro.context import MapSupply, build_render, parse_category_map, read_settings
+from devpro.context import AgentPin, MapSupply, PinsSupply, build_render, parse_category_map, read_settings
 from devpro.errors import InputError
 from devpro.vocabulary import CATEGORIES
 from tests.conftest import settings_file
@@ -190,12 +190,60 @@ def test_a_settings_value_that_is_no_string_is_refused_naming_the_table_key_and_
 
 def test_a_quoted_dotted_top_level_key_is_refused_naming_the_table(tmp_path: Path) -> None:
     """`["claude.model-map"]` is a top-level table named `claude.model-map`, not the map `[claude]` nests:
-    the grammar accepts a bare harness name or a harness's map subtable, so it is refused, naming it."""
+    the grammar accepts a bare harness name or one of a harness's subtables, so it is refused, naming it."""
     path = settings_file(tmp_path, '["claude.model-map"]\n"*" = "haiku"\n')
     with pytest.raises(InputError) as caught:
         read_settings(str(path))
     message = str(caught.value)
     assert "'[claude.model-map]'" in message and "claude, mage, opencode" in message
+
+
+def test_the_agent_pins_table_reads_in_file_order_with_a_string_promoted_to_the_primary(tmp_path: Path) -> None:
+    """Fails on a read that drops the pins table, or keeps a string value unpromoted or a table's slots
+    unread: each entry reaches the settings record as its glob and the primary and step-down it names."""
+    path = settings_file(
+        tmp_path,
+        "[claude.agent-pins]\n"
+        '"*-coder" = "sonnet"\n'
+        '"architect" = { primary = "opus", step-down = "haiku" }\n'
+        '"tech-writer" = { step-down = "inherit" }\n',
+    )
+    settings, _ = read_settings(str(path))
+    assert settings is not None
+    assert settings["claude"].pins == PinsSupply(
+        pins=(
+            AgentPin(glob="*-coder", primary="sonnet", step_down=None),
+            AgentPin(glob="architect", primary="opus", step_down="haiku"),
+            AgentPin(glob="tech-writer", primary=None, step_down="inherit"),
+        ),
+        supplier=f"--config-file {path}, table '[claude.agent-pins]'",
+    )
+    assert settings["claude"].supply is None
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["5", "[]", "{}", '{ primary = "opus", fallback = "haiku" }', "{ primary = 5 }"],
+    ids=["number", "list", "empty-table", "unknown-key", "non-string-slot"],
+)
+def test_an_agent_pins_entry_that_is_no_pin_is_refused_naming_the_table_and_entry(tmp_path: Path, value: str) -> None:
+    """Fails on a read that accepts a pin value that is neither a model string nor a table naming only
+    `primary` or `step-down`, each a string."""
+    path = settings_file(tmp_path, f'[claude.agent-pins]\n"architect" = {value}\n')
+    with pytest.raises(InputError) as caught:
+        read_settings(str(path))
+    message = str(caught.value)
+    assert "table '[claude.agent-pins]'" in message and "'architect'" in message and "no pin" in message
+
+
+def test_a_quoted_dotted_agent_pins_key_is_refused_naming_the_table(tmp_path: Path) -> None:
+    """Fails on a read that takes `["claude.agent-pins"]`, a top-level table named for the whole dotted
+    string, for the pins subtable `[claude]` nests."""
+    path = settings_file(tmp_path, '["claude.agent-pins"]\n"architect" = "opus"\n')
+    with pytest.raises(InputError) as caught:
+        read_settings(str(path))
+    message = str(caught.value)
+    assert "'[claude.agent-pins]'" in message and "no harness names it" in message
 
 
 def test_a_quoted_harness_table_is_read_as_the_table_it_names(tmp_path: Path) -> None:
