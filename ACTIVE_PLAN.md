@@ -23,7 +23,7 @@ untouched; no package edits `ROADMAP.md`.
 
 | Package | State | Rating | Lifetime | Dispatch |
 |---|---|---|---|---|
-| P1 | dispatchable | expert | shipped | |
+| P1 | landed | expert | shipped | ses_dd729cb5affeISmoYkcxWNUdZG |
 | P2 | dispatchable | expert | persistent | |
 | P3 | dispatchable | mechanical | shipped | |
 | PR1 | dispatchable | expert | persistent | |
@@ -81,8 +81,10 @@ Facts it acts on (anchors at HEAD; P1 runs first, so they are current when P1 ru
   (`tests/render/conftest.py:424`, checked by `tests/render/test_prose.py:61`) — `just test render`
   fails on the cap test at HEAD; the edits bring the render under the cap.
 
-Verification: `just test render` passes (exit 0), its message reporting the development skill's
-rendered line count; `just lint` passes (exit 0) — `clauses.py` and `development.py` are both in its
+Verification: `just test render` passes (exit 0) — the cap test prints nothing on pass, so the
+development skill's rendered line count is read from a direct verification render into
+`.devpro-temp/`, the number the run's passing implies being under the cap;
+`just lint` passes (exit 0) — `clauses.py` and `development.py` are both in its
 paths. A test failing on behavior this change does not state it changes is a finding, never edited
 to pass.
 

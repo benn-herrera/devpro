@@ -84,7 +84,10 @@ def incumbent_search(*, act: str = "write", moment: str = "implementing a capabi
     return f"""**Find the incumbent before you {act} one.** Before {moment}, search for one that already exists — by what it does, not by what you would name it: an incumbent in another package answers to a description of its behavior and never to your name for it. Your report states the search you ran and what it returned, a negative included ("looked for an existing atomic file write, found none" is reviewable; silence is not). Where you found one and went ahead with a new one anyway, name it and the specific thing it does not do — "it takes no mode argument" is a fact a reader can check by opening the incumbent, while "it is in another package" says nothing about the incumbent at all."""
 
 
-PROVE_REPLACEMENT_RULE = """**Retire a mechanism only after its replacement has done the job.** When a job moves from an existing mechanism to a new one, the new one must demonstrably do that job while the old one is still in place, and only then is the old one removed. A pure removal, where the job itself goes away, has nothing to prove."""
+PROVE_REPLACEMENT_RULE = (
+    "**Retire a mechanism only after its replacement has done the job while the old one is still in "
+    "place.** A pure removal, where the job itself goes away, has nothing to prove."
+)
 
 PROVE_REPLACEMENT_FIRST_CHANGE = f"""{PROVE_REPLACEMENT_RULE} When your assignment deletes a mechanism whose replacement no test or runner target yet shows doing its job, report that as a Blocker and leave it in place."""
 

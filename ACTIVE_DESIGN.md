@@ -115,7 +115,10 @@ root.
   from."
 - **C8** — one Fixed-terms row replaces the four repeated parentheticals: "| dicing verbs | `dice`,
   `undice`, `check-design`, `check-plan`, `check-roadmap` | the `devpro:docdicer` skill's verbs; run
-  on a diced document, a check runs on its `entry-point.md` |".
+  on a diced document, a check runs on its `entry-point.md` |". The row's name renders as the
+  docdicer reference populated (`{docdicer} verbs`) — the terms rule leaves a coined lowercase
+  literal no home there — and `check-roadmap` is spelled through its existing command constant; the
+  row's substance is as stated.
 - **C9** — the narrowly wrapped bullets in *Plan status* and *Dispatchability* are rewrapped to the
   file's 100 columns, the same words.
 - **C10** — the periodic trigger drops "— where a project carries incomplete work split across
