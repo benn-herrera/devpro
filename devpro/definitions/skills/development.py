@@ -265,7 +265,7 @@ plan the same way.
   reads the table sees which work runs on the {STEP_DOWN_MODEL_TERM}.
 - **dispatch note** — the identifier of the dispatched agent run a package is under, as the activity
   capture records it, written into the package's row when the dispatch returns. The row's State
-  cell's note carries it; the form gives it no cell of its own.
+  cell's note carries it; it is never inferred from brief or message text.
 - **identifier** — the id the capture records for a dispatched child: the child session's id under
   opencode, the child agent's id under claude — what the dispatch note names, and what a plan
   reader matches a note's tokens against.
@@ -353,9 +353,9 @@ approved can run as approved.
   within an approved plan: up to the cap, the plan's dispatches need nothing further. *Purpose:*
   a fan-out's cost shows only once it is spent.
 - At the dispatch's return, a dispatch of a plan package names the package, sets its `State` cell — the
-  value the state *Plan status* defines for a dispatch — and writes its dispatch note into the row:
-  the capture's record of the dispatch is the identifier's source — never inferred. *Purpose:* the
-  board is read mid-run for what is under way, and a cell set at landing answers after the fact.
+  value the state *Plan status* defines for a dispatch — and writes its dispatch note into the row,
+  the dispatch-note definition in *Plan status* carrying its source rule. *Purpose:* the board is
+  read mid-run for what is under way, and a cell set at landing answers after the fact.
 - Read an agent's definition before briefing it, if you have not read it this session. *Purpose:*
   the brief adds to what the agent carries instead of contradicting or repeating it.
 - A brief adds the task's facts to the agent's definition; it never widens or replaces the question
