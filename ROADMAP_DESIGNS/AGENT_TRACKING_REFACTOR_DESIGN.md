@@ -72,7 +72,7 @@ designs set aside in `ROADMAP_DESIGNS/`.
 **Becomes:**
 
 ```text
-- A dispatch note is written when the capture records the dispatch's opening, by the activity
+- A dispatch note is written once the capture holds the dispatch's record, by the activity
   capture, into the row of the package the dispatched brief's header line names, and nothing is read
   from the brief beyond that line's declaration. The Dispatch cell is the capture's to write, and no
   session edits it by hand.
@@ -270,8 +270,8 @@ runs no longer colors no dot.
 A dispatched brief opens with a header line naming its target — a package of the plan's status
 table, or the whole active design or whole active plan
 ([Plan Status Form](../../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)). A dispatch is **joined** where a row of the plan's status
-table carries its identifier in the row's `Dispatch` cell, written there by the capture when it
-recorded the dispatch's opening, and that package's card carries a dot in the dispatch's color while
+table carries its identifier in the row's `Dispatch` cell, written there once the capture holds the
+dispatch's record, and that package's card carries a dot in the dispatch's color while
 the dispatch runs. A package several running dispatches work under carries a dot for each. A dispatch no row
 names shows unjoined, and colors no dot; an identifier whose dispatch runs no longer colors no dot.
 A dispatch whose brief's line names `design` or `plan` joins no row: the Design or Drafted column's
@@ -502,12 +502,14 @@ mode shown.
 
 ### [The development skill's *Plan status* section](../devpro/definitions/skills/development.py)
 
+The block below is taken verbatim from the skill source; its span is re-derived at take-up by `git grep -n "the identifier of the dispatched agent run" -- devpro/definitions/skills/development.py`.
+
 **As it stands:**
 
 ```text
-- **dispatch note** — the identifier of the dispatched agent run a package is under, as the
-  activity capture records it, written into the package's row when the dispatch returns. The
-  row's State cell's note carries it; the form gives it no cell of its own.
+- **dispatch note** — the identifier of the dispatched agent run a package is under, as the activity
+  capture records it, written into the package's row when the dispatch returns. The row's State
+  cell's note carries it; it is never inferred from brief or message text.
 - **identifier** — the id the capture records for a dispatched child: the child session's id under
   opencode, the child agent's id under claude — what the dispatch note names, and what a plan
   reader matches a note's tokens against.
@@ -517,8 +519,8 @@ mode shown.
 
 ```text
 - **dispatch note** — the identifier of the dispatched agent run a package is under, as the
-  activity capture records it, written into the package's row's `Dispatch` cell when the capture
-  records the dispatch's opening. A dispatched brief opens with a header line,
+  activity capture records it, written into the package's row's `Dispatch` cell once the capture
+  holds the dispatch's record. A dispatched brief opens with a header line,
   `devpro-dispatch: <target>` as the first line of the brief holding a non-whitespace character,
   where `<target>` is a package ID of the plan's status table, or `design` or `plan` for a dispatch
   attending the whole active design or the whole active plan; the capture writes the note from that

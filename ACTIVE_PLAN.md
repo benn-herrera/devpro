@@ -27,14 +27,14 @@ untouched; no package edits `ROADMAP.md`.
 | P2 | landed | expert | persistent | ses_dd7240d16ffeGesjuiy09ZCNwz |
 | P3 | landed | mechanical | shipped | ses_dd7127206ffe29T65sja6tSeNZ |
 | PR1 | landed | expert | persistent | ses_dd7088ac7ffe2lLNoI7snuRZie |
-| PB1 | in progress | expert | persistent | ses_dd7048733ffedqWwqIZDuGOfLl |
+| PB1 | landed | expert | persistent | ses_dd7048733ffedqWwqIZDuGOfLl |
 | B1 | landed | mechanical | persistent | ses_dd6fe2742ffeLX8xS89eEP0uCc |
 | B2 | landed | mechanical | shipped | ses_dd6fd3142ffeLeImh9i60O4JbY |
 | B3 | landed | mechanical | shipped | ses_dd6fc9952ffe9x49cCfxOmB44G |
 | B4 | landed | mechanical | shipped | ses_dd6fc25abffeOwd1uPRZ0hfMu6 |
 | B5 | landed | mechanical | shipped | ses_dd6fb1868ffec2Ez04rMM2Tezp |
 | B6 | landed | mechanical | persistent | ses_dd6fa07a6ffe2ZYhIzheTPhzk9 |
-| B7 | dispatchable | expert | persistent |  |
+| B7 | landed | expert | persistent | ses_dd6f999a9ffeCs4tbcOpEKYa1f |
 
 ## Design
 
