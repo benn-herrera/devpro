@@ -125,9 +125,10 @@ FOREGROUND_RECIPE_RULE = """Run recipes in the foreground with the shell tool's 
 """The recipe rule under each harness whose shell tool takes a per-command timeout and can run a command
 in the background."""
 
-READ_BEFORE_EDIT_BULLET = """- **Read before touching**: read every file you will edit before making any changes."""
-"""The Parallel Execution bullet under each harness whose edit tools let a session edit a file it has not
-read."""
+READ_BEFORE_EDIT_PARAGRAPH = """**Read before touching**: read every file you will edit before making any changes."""
+"""The Parallel Execution paragraph before its list, under each harness whose edit tools let a
+session edit a file it has not read. A paragraph, not a bullet: an empty fill drops its whole
+paragraph, so as a bullet it would stand apart and leave the list loose."""
 
 
 def scratch_rule() -> str:
@@ -205,7 +206,7 @@ class Harness:
     side_by_side_rule: str = ""  # what a session does where another harness's install also reaches it; "" for none
     agents_path: str = ""  # the development skill's sentence naming the plugin's agents directory; "" for none
     cold_read_rule: str = ""  # the development skill's bullet on how a cold reader is run; "" for none
-    read_before_edit_rule: str = ""  # the Parallel Execution bullet on reading a file before editing it; "" for none
+    read_before_edit_rule: str = ""  # the Parallel Execution paragraph on reading a file before editing it; "" for none
 
     def __post_init__(self) -> None:
         """Refuse a non-IDENTIFIER name, an empty HarnessText field or

@@ -176,8 +176,8 @@ to the kernel goes.
 {clauses.PE_LEAD}
 {clauses.pe_declare_bullet()} {clauses.pe_platform_adjacent(adjacent="Kconfig, Kbuild and Makefile entries, device tree bindings and sources, UAPI headers, DKMS configuration")}
 {clauses.PE_SHARED_BULLETS}
-{clauses.pe_scope_creep_bullet()}
 {clauses.PE_EXPANSION_BULLET}
+{clauses.pe_scope_creep_bullet()}
 
 {clauses.CODER_OUTPUT_FORMAT}
 

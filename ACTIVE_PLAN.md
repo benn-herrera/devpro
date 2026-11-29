@@ -153,7 +153,7 @@ restate them.
 | B2 | One shared plain tuple for the two groups | landed | mechanical | persistent |
 | B3 | Render tests: duplicates and hand-copied oracles | landed | mechanical | persistent |
 | B4 | The test-precondition, dissent and scratch texts | landed | mechanical | shipped |
-| B5 | The Parallel Execution list and the `clauses.py` comments | in progress: dispatch aa6497c16ce9ff973 on the step-down model | mechanical | shipped |
+| B5 | The Parallel Execution list and the `clauses.py` comments | landed | mechanical | shipped |
 | B6 | The architect's run boundary and project-skeleton text | dispatchable | mechanical | shipped |
 | B7 | The skill's *Design* gives the architect the design | dispatchable | mechanical | shipped |
 | B8 | The prompt-engineer's document review and review output | dispatchable | mechanical | shipped |

@@ -71,8 +71,9 @@ under a project install and `~/.claude/skills/devpro/agents/` for a user-level o
 `harness.COLD_READ_SCRIPT_RULE`, which runs `cold-read.sh`, opencode adding that the script is not yet
 reliable there, and mage, whose copy of the script refuses to run, says to start the reader by
 hand) and `read_before_edit_rule` (supplied under opencode and mage, which share
-`harness.READ_BEFORE_EDIT_BULLET`, the *Parallel Execution* bullet that a file is read before it is
-edited; claude, whose edit tools refuse to edit a file the session has not read, supplies none);
+`harness.READ_BEFORE_EDIT_PARAGRAPH`, the *Parallel Execution* paragraph before the section's list
+that a file is read before it is edited; claude, whose edit tools refuse to edit a file the session
+has not read, supplies none);
 ```
 
 ### [Placeholders](PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md)
@@ -103,8 +104,8 @@ the `development` skill's script), which a
 `Dispatch` section), `cold_read_rule` (how a cold
 reader is run, a whole bullet of the `development` skill's project-documents reference, naming
 the `development` skill's script) and `read_before_edit_rule` (that a file is read before it is
-edited, a whole bullet of the coder and platform-expert groups' and `tech-writer`'s *Parallel
-Execution* section, in a paragraph of its own), which a
+edited, a paragraph of its own before the list of the coder and platform-expert groups' and
+`tech-writer`'s *Parallel Execution* section), which a
 ```
 
 ## Code delta

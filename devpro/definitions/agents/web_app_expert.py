@@ -131,8 +131,8 @@ projects; a browser the run did not cover is unverified. Test on mobile viewport
 {clauses.PE_LEAD}
 {clauses.pe_declare_bullet()} {clauses.pe_platform_adjacent(adjacent="package.json, tsconfig.json, vite/webpack config, service worker manifests")}
 {clauses.PE_SHARED_BULLETS}
-{clauses.pe_scope_creep_bullet()}
 {clauses.PE_EXPANSION_BULLET}
+{clauses.pe_scope_creep_bullet()}
 
 {clauses.CODER_OUTPUT_FORMAT}
 

@@ -30,8 +30,8 @@ the plugin's agents files sit, under a project install and for the user, in the 
 `Dispatch` section), `cold_read_rule` (how a cold
 reader is run, a whole bullet of the `development` skill's project-documents reference, naming
 the `development` skill's script) and `read_before_edit_rule` (that a file is read before it is
-edited, a whole bullet of the coder and platform-expert groups' and `tech-writer`'s *Parallel
-Execution* section, in a paragraph of its own), which a
+edited, a paragraph of its own before the list of the coder and platform-expert groups' and
+`tech-writer`'s *Parallel Execution* section), which a
 harness supplies as text or as the empty string, an empty one dropping the paragraph it stands in —
 and `@!fam-<anchor>!@` for an anchor, an `Anchor` member (`ask-vs-stipulate`, the one a definition
 exposes today).

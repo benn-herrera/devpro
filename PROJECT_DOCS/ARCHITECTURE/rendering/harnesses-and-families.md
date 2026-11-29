@@ -20,8 +20,9 @@ under a project install and `~/.claude/skills/devpro/agents/` for a user-level o
 `harness.COLD_READ_SCRIPT_RULE`, which runs `cold-read.sh`, opencode adding that the script is not yet
 reliable there, and mage, whose copy of the script refuses to run, says to start the reader by
 hand) and `read_before_edit_rule` (supplied under opencode and mage, which share
-`harness.READ_BEFORE_EDIT_BULLET`, the *Parallel Execution* bullet that a file is read before it is
-edited; claude, whose edit tools refuse to edit a file the session has not read, supplies none);
+`harness.READ_BEFORE_EDIT_PARAGRAPH`, the *Parallel Execution* paragraph before the section's list
+that a file is read before it is edited; claude, whose edit tools refuse to edit a file the session
+has not read, supplies none);
 the tool spellings, the model shape it accepts, the text `inherit` renders as
 (`inherit_text`) with the further `inherit_synonyms` rendering that same text, whether a bare
 category spec is the whole map (`bare_category_spec_is_all`), and `definition_form`, where a

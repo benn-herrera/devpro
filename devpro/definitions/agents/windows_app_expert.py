@@ -107,8 +107,8 @@ or UI Automation. Test across privilege levels (standard user, UAC prompt, admin
 {clauses.PE_LEAD}
 {clauses.pe_declare_bullet()} {clauses.pe_platform_adjacent(adjacent=".csproj, app manifests, WiX installer definitions, registry scripts")}
 {clauses.PE_SHARED_BULLETS}
-{clauses.pe_scope_creep_bullet()}
 {clauses.PE_EXPANSION_BULLET}
+{clauses.pe_scope_creep_bullet()}
 
 {clauses.CODER_OUTPUT_FORMAT}
 

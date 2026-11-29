@@ -151,6 +151,8 @@ CODE_PRINCIPLES_CODER = f"""{PROVE_REPLACEMENT_FIRST_CHANGE}
 
 # The platform experts' membership clause: the coder stack under a second name, which keeps the two
 # groups apart.
+# An f-string, never a plain alias: the double-delivery check follows f-string interpolations
+# only, and would find no clause below an alias.
 CODE_PRINCIPLES_PLATFORM = f"""{CODE_PRINCIPLES_CODER}"""
 
 
@@ -412,8 +414,7 @@ def pe_declare_bullet(*, act: str = "modify") -> str:
 PE_STOP_BULLET = """- **Stop on conflict**: if mid-task you discover you need to modify a file another agent may be editing, stop and report rather than proceeding."""
 
 # Opens PE_LEAD's bullet list, because it is the one bullet about how the work is split rather than
-# about what the work may touch. Worked instance, for provenance: the P4b/P4c merge (`313f95d`,
-# `c9b4cd0`). The clause names no coordinator: this seat is user-invoked directly.
+# about what the work may touch. The clause names no coordinator: this seat is user-invoked directly.
 PE_SHARED_GRAPH_BULLET = """- **Shared call graph**: where your declared files cannot pass the gate without a change to files outside them that share their call graph, report a Blocker naming the shared definitions; do not land your half alone."""
 
 PE_EXPANSION_BULLET = """- **Scope expansion**: if you discover the task is significantly larger than described — requires touching additional systems, reveals a fundamental design gap, or would affect other agents' work — stop immediately and report. Do not make unilateral expansion decisions."""
@@ -434,7 +435,7 @@ PE_SCOPED_GATE_BULLET = """- **Read a gate against your own scope**: run the nar
 # The Parallel Execution section, one line per bullet, is composed where it is used: PE_LEAD, then
 # pe_declare_bullet() (a platform expert continues that line with pe_platform_adjacent(...)), then
 # PE_SHARED_BULLETS, then PE_EXPANSION_BULLET and pe_scope_creep_bullet() — in that order for the
-# coders, swapped for the platform experts.
+# coders and platform experts.
 PE_LEAD = f"""## Parallel Execution
 
 {PE_PREAMBLE}

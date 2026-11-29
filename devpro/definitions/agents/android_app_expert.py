@@ -133,8 +133,8 @@ is unverified.
 {clauses.PE_LEAD}
 {clauses.pe_declare_bullet()} {clauses.pe_platform_adjacent(adjacent="AndroidManifest.xml, build.gradle, ProGuard rules, CMakeLists.txt")}
 {clauses.PE_SHARED_BULLETS}
-{clauses.pe_scope_creep_bullet()}
 {clauses.PE_EXPANSION_BULLET}
+{clauses.pe_scope_creep_bullet()}
 
 {clauses.CODER_OUTPUT_FORMAT}
 
