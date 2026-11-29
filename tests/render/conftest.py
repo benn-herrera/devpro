@@ -230,15 +230,6 @@ _BAITED_FAMILY = Family(
 )
 
 
-def _clause_with_a_baited_harness_value() -> tuple[Definition, Render, str]:
-    """A clause constant's own holes are filled once; the value one fills to stays as it is."""
-    harness = dataclasses.replace(CLAUDE, project_harness_dir=f"temp{_BAIT}")
-    clause = devpro.clauses.SCRATCH_SPACE
-    expected = clause.replace(hole(HarnessText.PROJECT_HARNESS_DIR), f"temp{_BAIT}")
-    defn = Definition(name="probe", kind=Kind.COMMAND, body=clause)
-    return defn, Render(harness=harness, plugin=PLAIN, family=CLAUDE_FAMILY, category_map=_ALL_INHERIT), expected
-
-
 def _baited_harness_text() -> tuple[Definition, Render, str]:
     harness = dataclasses.replace(CLAUDE, user_harness_dir=f"~/home{_BAIT}")
     defn = Definition(name="probe", kind=Kind.COMMAND, body=f"see {hole(HarnessText.USER_HARNESS_DIR)}")
@@ -431,6 +422,7 @@ _SELECTION_RENDERS = tuple(
     for components in _SELECTIONS
 )
 RENDERED_DEFINITION_LINE_CAP = 500  # a runaway guard, not a target; the 100-column wrap makes lines a fair size
+FINDING_TEXT_WIDTH = 120
 
 
 def _credited_text() -> types.SimpleNamespace:
@@ -545,7 +537,7 @@ def _uncredited_shared_paragraphs(sources: dict[str, str]) -> list[str]:
                     for unit in literal:
                         written.setdefault(unit, []).append(label)
         found.update(
-            (f"written out in {', '.join(written[unit])}: {unit.decode()[:120]}", None)
+            (f"written out in {', '.join(written[unit])}: {unit.decode()[:FINDING_TEXT_WIDTH]}", None)
             for unit in sorted(written)
             if len(written[unit]) > 1
         )
@@ -708,7 +700,9 @@ def _double_paragraphs(sources: dict[str, str]) -> list[str]:
     for prompt in _prompts(sources):
         counts = Counter(sentence for output in prompt for sentence in _sentence_list(output.text))
         found += [
-            f"{prompt[0].label}: written twice: {sentence[:120]}" for sentence, count in counts.items() if count > 1
+            f"{prompt[0].label}: written twice: {sentence[:FINDING_TEXT_WIDTH]}"
+            for sentence, count in counts.items()
+            if count > 1
         ]
     return list(dict.fromkeys(found))
 
