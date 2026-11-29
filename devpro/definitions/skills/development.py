@@ -122,6 +122,10 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   before a plan; going straight to the plan is a skip (*Skipping a step*), but a periodic review's
   plan is no skip: it has no design before it. *Purpose:* requirements are settled and reviewed
   before packages are cut from them, and the step between a request and a plan has a known place.
+- A design the session dispatches an agent to draw up goes to `{clauses.ref(name="architect")}`,
+  which also makes the one revision that follows the design's one
+  `{clauses.ref(name="prompt-engineer")}` review (*Plans*). *Purpose:* the design is drafted and
+  revised by one seat, as the plan is.
 - After its level-1 heading, a design's final form states its intent: the outcomes and for whom, in
   a few sentences, with no history or rationale. The rest is the change it makes to SPEC.md,
   ARCHITECTURE.md and the code. `references/design.md` gives the opening's form and how the entries

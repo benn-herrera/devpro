@@ -81,8 +81,10 @@ restate them.
     under that heading. `python_coder.py`'s PEP 8 sentence and `shell_dsl_coder.py`'s conventions
     sentence follow the stack's new last paragraph. P8d moves them.
 - **The line cap is left to `ROADMAP.md`.** `just test render` fails one test after P1:
-  `skills/development/SKILL.md renders at 511 lines after the banner; the cap is 500`
-  (`test_no_rendered_definition_exceeds_the_line_cap`). P1, P2, P6 and P8a–P8e leave that failure.
+  `skills/development/SKILL.md renders at <N> lines after the banner; the cap is 500`
+  (`test_no_rendered_definition_exceeds_the_line_cap`), `<N>` over 500 and growing with each
+  package that adds skill text (511 after P1, 515 after B7). P1, P2, P6, P8a–P8e and the burndown
+  items leave that failure.
   `just test devpro`, which P8a runs, covers `tests/` and reports the same one failure. The
   `ROADMAP.md` ticket *(STICKY) Periodic load-bearing-ness pruning pass* resolves it. Every other
   `render` test passes at each of those packages' ends.
@@ -155,7 +157,7 @@ restate them.
 | B4 | The test-precondition, dissent and scratch texts | landed | mechanical | shipped |
 | B5 | The Parallel Execution list and the `clauses.py` comments | landed | mechanical | shipped |
 | B6 | The architect's run boundary and project-skeleton text | landed | mechanical | shipped |
-| B7 | The skill's *Design* gives the architect the design | in progress: dispatch ac3ad7416d06bdb7b on the step-down model | mechanical | shipped |
+| B7 | The skill's *Design* gives the architect the design | landed | mechanical | shipped |
 | B8 | The prompt-engineer's document review and review output | dispatchable | mechanical | shipped |
 
 ## P1 — The skill and prompt-engineer texts
