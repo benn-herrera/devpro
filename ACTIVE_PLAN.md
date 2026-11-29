@@ -92,7 +92,7 @@ the parts of the design it implements. It does not restate them.
 |---|---|---|---|---|
 | P1 | The skill and prompt-engineer texts | landed | mechanical | shipped |
 | P2 | The architect definition | landed | mechanical | shipped |
-| P5 | AR1: prompt-engineer review | dispatchable | expert | persistent |
+| P5 | AR1: prompt-engineer review | in progress: dispatch a0d2c6a3463bc2e1c, install rendered at 203006c8 | expert | persistent |
 | P7 | AR2: coder and platform-expert review | dispatchable | expert | persistent |
 | P6 | AR3: prompt-engineer refactor | drafted: no entries yet | expert | shipped |
 | P8 | AR4: coder and platform-expert refactor | drafted: no entries yet | expert | shipped |
