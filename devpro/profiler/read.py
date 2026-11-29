@@ -50,7 +50,8 @@ RESUME = "resume"
 ENDED = "ended"
 # The event the plugin's zombie resolver writes into a child's store it finds running while the host's
 # held list omits it: a close, and no tool, its `at` the moment of the comparison — an outer bound on
-# the end, never the end itself. `profiler.ts`'s `DISCOVERED`.
+# the end, never the end itself. `profiler.ts`'s `DISCOVERED`; the later notes here name that resolver
+# as the `RESOLVE_MS` one.
 DISCOVERED = "discovered"
 
 
@@ -159,8 +160,8 @@ def running_dispatches(directory: Path | str) -> list[Dispatch]:
     return [replace(dispatch, hue=hues[dispatch.id]) for dispatch in running]
 
 
-# The events a store's record carries where it is a close — the capture's `ENDED` record and the zombie
-# resolver's `DISCOVERED` one, a close and never an episode (`child_episodes`).
+# The events a store's record carries where it is a close — the capture's `ENDED` record and the
+# `RESOLVE_MS` resolver's `DISCOVERED` one, a close and never an episode (`child_episodes`).
 CLOSES = (ENDED, DISCOVERED)
 
 
@@ -258,8 +259,8 @@ def _dispatched(
 def _ended(sessions: list[Json]) -> set[tuple[str | None, str]]:
     """The dispatches a closing record ends, keyed as the episode map and the collapse are: opencode's
     child idled with an empty `background` or with its store's last record that idle, the capture's
-    `ENDED` record for a child the idling session's own `background` array did not name, the zombie
-    resolver's `DISCOVERED` record — a close of its own, never an episode — and claude's
+    `ENDED` record for a child the idling session's own `background` array did not name, the
+    `RESOLVE_MS` resolver's `DISCOVERED` record — a close of its own, never an episode — and claude's
     `SubagentStop`, its `agent_id` the child's id — the opening `Agent` call's `child_agent_id`, the key
     the session page's stop join reads — so each stop ends the dispatch it names.
 

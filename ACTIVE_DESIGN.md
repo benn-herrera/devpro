@@ -186,20 +186,21 @@ dispatch with no close is running.
 
 ### [the-opencode-capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md)
 
-The map read is deleted: `sessionsEnded` (`profiler.ts:274-296`) — the `active` narrowing the live
-host's `ctx.session` never satisfies, the runtime object exposing no `active` among the keys the
-debug sink captured — leaves whole, and `sessionsHeld` (`profiler.ts:306-326`) stands, the
+The map read is deleted: `sessionsEnded` — the `active` narrowing the live host's `ctx.session` never
+satisfies, the runtime object exposing no `active` among the keys the debug sink captured — is gone
+from `profiler.ts` whole, no line address left to cite, and `sessionsHeld` (`profiler.ts:285-306`)
+stands, the
 `session.list` read the declarations carry (`client.d.ts:246`, `SessionDomain` picking `"list"` at
 `session.d.ts:214`) and the runtime object answering. The idle reconciliation reads no map: the idle's own `background` array decides which of the idle's
 own session's acknowledged children are ended at that idle, the `dispatched` state its input as it
 has been, the `ended`'s `at` the idle's own moment, and the stamped count the array's own length.
 `resolveDiscovered`'s pass reads `sessionsHeld` alone: a candidate the held set does not hold is
 discovered, `discovery: "post-hoc"`; a held candidate is skipped for the reconciliation. The startup
-pass: `setup` runs the pass once before the timer's registration (`profiler.ts:950`'s interval
-continuing at `RESOLVE_MS`, `:715`), fired without being awaited — the host's startup must not block
+pass: `setup` runs the pass once before the timer's registration (`profiler.ts:939`'s interval
+continuing at `RESOLVE_MS`, `:694`), fired without being awaited — the host's startup must not block
 on a scan — and the overlap is safe: the startup pass's stamps make its discoveries no candidate for
 the timer's first tick, and a store either pass has closed is skipped by the digest and never
-rewritten. The debug sink stays — `.devpro-temp/resolver-debug.jsonl`, outside the scanned store
+rewritten. The debug sink stays (`profiler.ts:71`) — `.devpro-temp/resolver-debug.jsonl`, outside the scanned store
 directory; the deleted read's probes leave with it. The record
 shape is unchanged and the schema stays 5: the `discovery` field's two classes map onto the two
 mechanisms, the reconciliation's `ended` the `in-session` bracket, the resolver's `discovered` the

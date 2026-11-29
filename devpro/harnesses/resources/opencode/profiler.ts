@@ -70,10 +70,13 @@ const SCHEMA_VERSION = 5
 const TRACE_DIR = join(".devpro-temp", ".profiler-opencode")
 const DEBUG_FILE = join(".devpro-temp", "resolver-debug.jsonl")
 
-// debugSink is where the resolver's diagnostics append, set at setup and never cleared: the pass's
-// failing steps are silent by design — a list read that fails discovers nothing — and a silence nobody
-// can read is indistinguishable from a pass that never ran. One line per decision, outside the scanned
-// store directory, so the scanners never read it.
+// debugSink is where the resolver's and the reconciliation's diagnostics append, set at setup and never
+// cleared: their failing steps are silent by design — a list read that fails discovers nothing, a
+// reconciliation that raises closes nothing — and a silence nobody can read is indistinguishable from a
+// pass that never ran. It writes per observation: `sessionsHeld`'s null exits and its `ok`, the pass's
+// `no-pass` and the ids it decided, the tick's catches, the reconciliation's `pass` and catch, and the
+// extraction's no-id miss with the result's keys and head. Outside the scanned store directory, so the
+// scanners never read it.
 let debugSink: string | null = null
 function debug(payload: Record<string, unknown>): void {
   if (debugSink === null) return
@@ -746,8 +749,17 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
     return []
   }
   const zombies = candidates.filter((file) => !held.has(basename(file, ".jsonl")))
-  if (candidates.length > 0)
-    debug({ probe: "resolveDiscovered", result: "pass", candidates: candidates.length, zombies: zombies.length })
+  // The ids, not counts: an append that throws silently leaves a discovery in no store, so counts that
+  // agree say nothing of which child was decided, and the ids are what a post-install reading reads.
+  const childOf = (file: string) => basename(file, ".jsonl")
+  if (candidates.length > 0) {
+    debug({
+      probe: "resolveDiscovered",
+      result: "pass",
+      candidates: candidates.map(childOf),
+      zombies: zombies.map(childOf),
+    })
+  }
   const written: string[] = []
   const at = now()
   for (const file of zombies) {

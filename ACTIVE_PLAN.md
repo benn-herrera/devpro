@@ -175,9 +175,11 @@ Rating: expert. Lifetime: persistent.
 
 ### B11 The silent-dead proof: the install refresh and the sink's reading (C-1, W-3)
 
-The finding: the live sink holds — at the review's count — 177 lines: 95 `sessionsEnded`/
-`no-active-on-ctx` and 82 `resolveDiscovered`/`no-pass`/`map-unread`, zero `sessionsHeld`, `pass` or
-`tick` lines — while the captured keys show `list` present on the runtime object. The landed code
+The finding: the live sink holds two probes and nothing else — at the review, 177 lines: 95
+`sessionsEnded`/`no-active-on-ctx` and 82 `resolveDiscovered`/`no-pass`; 209 at this drafting
+(112 + 97) — while the captured keys show `list` present on the runtime object. Those probe strings
+are ones the stale installs write too, so the counts are a dated snapshot of a live file and no fixed
+count is durable; the shape is the fact: no `sessionsHeld`, no `pass`, no `tick` line. The landed code
 voices `sessionsHeld`'s three null exits and its success exit both — the `ok` line at
 `profiler.ts:288`, `debug({ probe: "sessionsHeld", result: "ok", held: held.size })` — so a loaded
 copy running the landed file cannot produce this sink. The resolution: the host's loaded copy is

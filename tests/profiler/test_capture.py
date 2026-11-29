@@ -595,7 +595,7 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
     assert (anonymous["agent_type"], anonymous["model"]) == (None, "reaper/Qwen3.8-Flash-Next")
 
 
-def test_the_plugin_resolver_discovers_the_child_the_active_map_omits(tmp_path: Path) -> None:
+def test_the_plugin_resolver_discovers_the_child_the_held_list_omits(tmp_path: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: the plugin's resolver's pass gated on a session read the
     live host's context never exposed — the stub's `session.active`, which the live host's `ctx.session`
     answers no member for — so every tick exited before the host's held list could decide, and the child
@@ -968,6 +968,14 @@ def test_the_resolvers_first_pass_runs_at_setup(tmp_path: Path) -> None:
 
     assert [line["result"] for line in cases["bootstrap"]["passes"]] == ["pass"]
     assert cases["bootstrap"]["written"] == ["c1", "c2", "c5", "c6", "c7"]
+    # `clauses.TEST_PRECONDITION`. The defect: the pass's success line carried counts alone, so a
+    # discovery whose append threw silently still read as decided, and the ids a post-install reading
+    # wants reached no reader of the sink. The line names the candidates and zombies it decided.
+    # The scan's order is the directory's, so the ids are read as a set: the empty list holds none, and
+    # every candidate is a zombie.
+    [pass_line] = cases["bootstrap"]["passes"]
+    assert sorted(pass_line["candidates"]) == ["c1", "c2", "c5", "c6", "c7"]
+    assert sorted(pass_line["zombies"]) == ["c1", "c2", "c5", "c6", "c7"]
     # The first tick after the pass writes no second close: the pass's discovery stands in each store.
     assert cases["named"]["written"] == ["c7", "c2"]
     assert [record.get("event") for record in cases["named"]["stores"]["c2"]] == [None, "discovered"]
