@@ -197,11 +197,13 @@ await fire("execute.after", {
 })
 await fire("experimental.idle", { sessionID: "ses_output", background: [] })
 
-// The reconciliation's cases, over a parent that dispatches three children and then idles. `ses_ended`
+// The reconciliation's cases, over a parent that dispatches four children and then idles. `ses_ended`
 // is absent from the active map and its store holds a call: the idle writes its `ended` record. Its
 // store's last record is not the close — the child made a call after the dispatch — so only the status
 // read ends it. `ses_unstarted` is absent and holds no store: a child acknowledged and not yet started,
 // and no close is written. `ses_running` is present: a child still working, and no close.
+// `ses_idleonly` is absent and its store's last record is an idle with no background work listed: the
+// close-set's last-record rule closes it, and no second close is written.
 const reconciler = "ses_reconciler"
 await fire("execute.before", call("call_20", "subagent", dispatch("devpro-python-coder"), reconciler))
 await fire("execute.after", {
@@ -233,6 +235,13 @@ await fire("execute.after", {
   status: "completed",
   result: { output: "" },
 })
+await fire("execute.before", call("call_25", "subagent", dispatch("devpro-rust-coder"), reconciler))
+await fire("execute.after", {
+  ...call("call_25", "subagent", dispatch("devpro-rust-coder"), reconciler),
+  status: "completed",
+  result: { sessionID: "ses_idleonly", output: "The subagent is working..." },
+})
+await fire("experimental.idle", { sessionID: "ses_idleonly", background: [] })
 active = { ses_running: { type: "running" } }
 await fire("experimental.idle", {
   sessionID: reconciler,
@@ -253,7 +262,7 @@ for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous"
   records.push(...text.trim().split("\n").map((line: string) => JSON.parse(line)))
 }
 // The children the reconciliation read, whose stores may hold none — `ses_unstarted`'s.
-for (const id of ["ses_ended", "ses_unstarted", "ses_running"]) {
+for (const id of ["ses_ended", "ses_unstarted", "ses_running", "ses_idleonly"]) {
   const file = `${run}/.devpro-temp/.profiler-opencode/${id}.jsonl`
   if (Bun.file(file).size > 0) {
     const text = await Bun.file(file).text()
@@ -269,8 +278,9 @@ for (const id of ["ses_ended", "ses_unstarted", "ses_running"]) {
 // the third's read fails: neither discovers anything. The parent's close precedes its acknowledgments, so
 // it opens no dispatch and is no candidate either. `c6` is acknowledged and holds a call, and the map
 // names it while `c5` and `c2` are discovered: nothing is written to it. The map then omits it with no
-// append of its own in between, and the tick discovers it. The resolver is the capture's — its records
-// and the resolver's share one plugin.
+// append of its own in between, and the tick discovers it. Every map omits `s-dispatcher`'s open store
+// and `s-idle`'s idle-only one: no acknowledgment names `s-idle`, and the dispatcher's own store is no
+// child's. The resolver is the capture's — its records and the resolver's share one plugin.
 const resolverRun = join(input.directory, `.resolver-run-${crypto.randomUUID()}`)
 const resolverStore = join(resolverRun, ".devpro-temp", ".profiler-opencode")
 const shell = (at: string, inSession: string) => ({ v: 4, harness: "opencode", at, session: inSession, tool: "shell", ok: true })
@@ -287,8 +297,8 @@ await put(
     name: "devpro-coder",
     child_agent_id: child,
   })),
-  // The parent's own close-set idle follows its last acknowledgment, so the session it names ended and
-  // stands in no candidate set.
+  // A close stands in the parent's own store: no tick reads it as a candidate, and the discovery each
+  // other store's case asserts is not the parent's.
   { ...shell("2026-01-01T00:00:40.000Z", "s-parent"), event: "experimental.idle", background: 0 },
   { v: 4, harness: "opencode", session: "s-parent", event: "discovered", at: "2026-01-01T00:00:50.000Z" },
 )
@@ -302,6 +312,17 @@ await put(
 )
 await put("c5", shell("2026-01-01T00:00:09.000Z", "c5"))
 await put("c6", shell("2026-01-01T00:00:10.000Z", "c6"))
+// A dispatching session's own store, and no `ended` and no `discovered` in it: an acknowledgment naming
+// `c7` and the store's last record an idle with no background work listed, so the scan reads the store
+// open. The reader's last-record rule closes the session it names.
+await put(
+  "s-dispatcher",
+  { ...shell("2026-01-01T00:00:11.000Z", "s-dispatcher"), tool: "Agent", name: "devpro-coder", child_agent_id: "c7" },
+  { v: 4, harness: "opencode", session: "s-dispatcher", event: "experimental.idle", background: 0, at: "2026-01-01T00:00:12.000Z" },
+)
+await put("c7", shell("2026-01-01T00:00:13.000Z", "c7"))
+// A store no acknowledgment names, whose only record is an idle with no background work listed.
+await put("s-idle", { v: 4, harness: "opencode", session: "s-idle", event: "experimental.idle", background: 0, at: "2026-01-01T00:00:14.000Z" })
 let map: Record<string, { type: string }> | undefined = { c1: { type: "running" }, c6: { type: "running" } }
 const resolver = {
   tool: { hook: async () => {} },
@@ -316,7 +337,7 @@ const resolver = {
 const tick = () => profiler.resolveDiscovered(resolver as never, resolverRun)
 const readBack = async () => {
   const stores: Record<string, unknown[]> = {}
-  for (const id of ["c1", "c2", "c3", "c4", "c5", "c6"]) {
+  for (const id of ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "s-dispatcher", "s-idle"]) {
     const text = await Bun.file(join(resolverStore, `${id}.jsonl`)).text()
     stores[id] = text.trim() ? text.trim().split("\n").map((line: string) => JSON.parse(line)) : []
   }
@@ -343,5 +364,11 @@ resolverCases.failed = { written: await tick(), stores: await readBack() }
 await put("c1")
 map = {}
 resolverCases.empty = { written: await tick(), stores: await readBack() }
+// Every tick above ran with the map omitting `s-dispatcher` and `s-idle`: neither store is an
+// acknowledgment's, and neither gains a discovery.
+resolverCases.acknowledged = {
+  dispatcher: resolverCases.empty.stores["s-dispatcher"],
+  idle: resolverCases.empty.stores["s-idle"],
+}
 
 console.log(JSON.stringify({ records, resolver: resolverCases }))

@@ -646,6 +646,9 @@ const ENDED = "ended"
 // never the end itself. `devpro/profiler/read.py` matches the name.
 const DISCOVERED = "discovered"
 
+// The lifecycle record the idle hook writes, and the one the close-set reads as an episode's end.
+const IDLE = "experimental.idle"
+
 // How often the resolver scans the stores: the bound on how long a ghost stands on the board.
 const RESOLVE_MS = 30_000
 
@@ -661,12 +664,13 @@ const now = (): number => Date.now()
 // resolveDiscovers writes a discovery event into every child's store that is acknowledged and no close
 // ends, and whose id the host's active map omits, and answers the ids written — none where the map names
 // every child, or cannot be read: absence from a map nobody read is no end. The candidates are the
-// plugin's own store's, read from records: a child whose store holds no record was acknowledged and
-// never started (the started-store guard, `open`), and one already closed writes no second close. The
-// scan is stateless — a zombie stays discoverable until a close reaches it, whichever process wrote the
-// record — and a file the pass decided is skipped while it reads unchanged, so a discovery stands
-// across the ticks that re-observe it: a discovery's store and a store read as closed are stamped, and
-// a store the map named, or left as no candidate, is not. The timer in `setup` runs this, and its
+// stores an acknowledgment record names, read from records: a child whose store holds no record was
+// acknowledged and never started, one already closed writes no second close — both `open`'s guards —
+// and a dispatching session's own store is no child's. The scan is stateless — a zombie stays
+// discoverable until a close reaches it, whichever process wrote the record — and a file the pass
+// decided is skipped while it reads unchanged, so a discovery stands across the ticks that re-observe
+// it: a discovery's store and a store read as closed are stamped, and a store the map named, or left as
+// no candidate, is not. The timer in `setup` runs this, and its
 // callback is this function: a direct call is one tick observed.
 export async function resolveDiscovered(ctx: Context, root: string): Promise<string[]> {
   const digest = new Map(scanned)
@@ -690,7 +694,9 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
     }
   }
   const changed = (file: string) => !scanned.has(file) || digest.get(file) !== scanned.get(file)
-  const candidates = [...digest.keys()].filter((file) => changed(file) && open(file))
+  const candidates = [...digest.keys()].filter(
+    (file) => changed(file) && open(file, acknowledged(root, basename(file, ".jsonl"))),
+  )
   const ended = await sessionsEnded(
     ctx,
     candidates.map((file) => basename(file, ".jsonl")),
@@ -717,7 +723,8 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
   // the one it read at; a file the map named, or one it omitted but whose store was no candidate, is
   // left out, so the next tick re-reads and re-decides it.
   for (const file of candidates) {
-    if (ended.has(basename(file, ".jsonl")) || !open(file)) scanned.set(file, digest.get(file)!)
+    if (ended.has(basename(file, ".jsonl")) || !open(file, acknowledged(root, basename(file, ".jsonl"))))
+      scanned.set(file, digest.get(file)!)
   }
   return written
 }
@@ -943,8 +950,9 @@ export default Plugin.define({
 // child the session acknowledged whose run an `ENDED` record has not closed, the capture reads the
 // host's active map once: a child the map does not list has ended, and the capture writes the `ENDED`
 // record into the store that id names — absence ends it. A child acknowledged and not yet started holds
-// no store and is never closed this way; one already closed is no candidate, so the rule is idempotent
-// across the idles that re-observe it. The child that ends drops from the count the idle record stamps:
+// no store and is never closed this way; one already closed is no candidate — a close the close-set's
+// idles count among them — so the rule is idempotent across the idles that re-observe it. The child that
+// ends drops from the count the idle record stamps:
 // the array minus the children this idle closed, which is what the dispatching session's
 // empty-background close reads.
 async function reconcileIdle(ctx: Context, root: string, idle: Idle): Promise<void> {
@@ -965,7 +973,9 @@ async function reconcile(ctx: Context, root: string, idle: Idle): Promise<void> 
   const dispatched = readStore(sessionFile(root, session))
     .map((record) => textFrom(record.child_agent_id))
     .filter((child) => child !== "")
-  const candidates = [...new Set([...listed, ...dispatched])].filter((child) => open(sessionFile(root, child)))
+  const candidates = [...new Set([...listed, ...dispatched])].filter((child) =>
+    open(sessionFile(root, child), true),
+  )
   const ended = await sessionsEnded(ctx, candidates)
   // A read that failed, or answered no map, closes nothing: the record stamps the listing whole and
   // the next idle reads again.
@@ -986,7 +996,7 @@ async function reconcile(ctx: Context, root: string, idle: Idle): Promise<void> 
     // the record either way, and the join reads a count's zero and a `null` alike.
     eventRecord(
       idle.sessionID,
-      "experimental.idle",
+      IDLE,
       at,
       {
         background: Array.isArray(idle.background)
@@ -1028,19 +1038,42 @@ function readStore(file: string): Record<string, unknown>[] {
   return records
 }
 
-// open is a child the reconciliation may still close this way: its store holds a record no close has
-// ended. A child with no store was acknowledged and never started — the absence of a session that has
-// written nothing is no end. A close after the child's latest resume ends it and no second close is
-// written, so the rule is idempotent across the idles that re-observe it; a resume the capture wrote
-// after a close reopens the run, as `devpro/profiler/read.py` reads the reopen.
-function open(file: string): boolean {
+// open is a store an acknowledgment record names and whose run no close has ended. A child with no
+// store was acknowledged and never started — the absence of a session that has written nothing is no
+// end. A close after the store's latest resume ends it and no second close is written, so the rule is
+// idempotent across the idles that re-observe it; a resume the capture wrote after a close reopens the
+// run, as `devpro/profiler/read.py` reads the reopen.
+function open(file: string, acknowledged: boolean): boolean {
   const records = readStore(file)
-  const last = records.reduce((at, record, index) => (isClose(record) ? index : at), -1)
+  const last = records.reduce((at, record, index) => (isClose(record, index, records) ? index : at), -1)
   const resumed = records.reduce((at, record, index) => (record.event === RESUME ? index : at), -1)
-  return records.length > 0 && (last === -1 || resumed > last)
+  return acknowledged && records.length > 0 && (last === -1 || resumed > last)
 }
 
-// isClose is the record that ends a child's dispatch: the close this file writes, and the resolver's.
-function isClose(record: Record<string, unknown>): boolean {
-  return record.event === ENDED || record.event === DISCOVERED
+// acknowledged is whether the root's stores hold an acknowledgment record naming a store's id: the
+// children a dispatching session dispatched, read from records as `devpro/profiler/read.py` reads the
+// dispatch's — `child_agent_id`, under opencode the child's session id and so its store's name.
+function acknowledged(root: string, id: string): boolean {
+  let entries
+  try {
+    entries = readdirSync(join(root, TRACE_DIR), { withFileTypes: true })
+  } catch {
+    return false
+  }
+  return entries.some(
+    (entry) =>
+      entry.isFile() &&
+      entry.name.endsWith(".jsonl") &&
+      readStore(join(root, TRACE_DIR, entry.name)).some((record) => record.child_agent_id === id),
+  )
+}
+
+// isClose is the record that closes the run its store holds, as `devpro/profiler/read.py`'s close-set
+// reads one: the close this file writes, the resolver's, an idle with no background work listed — the
+// episode's end — and a store's last record when it is an idle, which ends the run whatever that idle
+// listed. A resume after the close reopens the run, `open`'s rule.
+function isClose(record: Record<string, unknown>, index: number, records: Record<string, unknown>[]): boolean {
+  if (record.event === ENDED || record.event === DISCOVERED) return true
+  if (record.event !== IDLE) return false
+  return !record.background || index === records.length - 1
 }
