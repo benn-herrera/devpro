@@ -121,9 +121,9 @@ root.
   on a diced document, a check runs on its `entry-point.md` |". The row's name renders as the
   docdicer reference populated (`{docdicer} verbs`) — the terms rule leaves a coined lowercase
   literal no home there — and `check-roadmap` is spelled through its existing command constant; the
-  row's substance is as stated. At the landing the session's reserved call was exercised: the same
-  parenthetical's two further sites, in the `references/project-documents.md` and
-  `references/new-project.md` bodies, get the same `(*Terms*)` replacement — six sites in all.
+  row's substance is as stated. The same parenthetical's two further sites, in the
+  `references/project-documents.md` and `references/new-project.md` bodies, get the same `(*Terms*)`
+  replacement — six sites in all.
 - **C9** — the narrowly wrapped bullets in *Plan status* and *Dispatchability* are rewrapped to the
   file's 100 columns, the same words.
 - **C10** — the periodic trigger drops "— where a project carries incomplete work split across
@@ -159,12 +159,11 @@ root.
 
 **Defect edits.**
 
-- **S1, skill side** — the Dispatch network bullet becomes, in the owner-approved compressed wording
-  that holds the render at the 500 cap: "A package whose code calls a network API carries that
-  API's usage guidelines in its brief; where none is published, the brief's defaults are 3 seconds
-  between calls to the same API and no concurrent calls to it, and retry, backoff, identification
-  and a per-run cap are the brief's to set. *Purpose:* the agent writing the code cannot comply with
-  limits it was never given."
+- **S1, skill side** — the Dispatch network bullet becomes: "A package whose code calls a network
+  API carries that API's usage guidelines in its brief; where none is published, the brief's
+  defaults are 3 seconds between calls to the same API and no concurrent calls to it, and retry,
+  backoff, identification and a per-run cap are the brief's to set. *Purpose:* the agent writing the
+  code cannot comply with limits it was never given."
 - **S2** — the `plan-count` sentence says the target prints "the plans landed" since the last
   periodic review, not "the commits landed".
 - **S3** — the periodic review's members sentence is clarified: a member is one of the reviews the

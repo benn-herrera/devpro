@@ -33,7 +33,7 @@ untouched; no package edits `ROADMAP.md`.
 | B3 | landed | mechanical | shipped | ses_dd6fc9952ffe9x49cCfxOmB44G |
 | B4 | landed | mechanical | shipped | ses_dd6fc25abffeOwd1uPRZ0hfMu6 |
 | B5 | landed | mechanical | shipped | ses_dd6fb1868ffec2Ez04rMM2Tezp |
-| B6 | dispatchable | mechanical | persistent |  |
+| B6 | landed | mechanical | persistent | ses_dd6fa07a6ffe2ZYhIzheTPhzk9 |
 | B7 | dispatchable | expert | persistent |  |
 
 ## Design
