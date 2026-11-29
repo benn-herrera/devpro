@@ -27,7 +27,7 @@ commit, never between edits; the landing rule there governs that final gate run.
 |---|---|---|---|---|
 | P1 | landed: no dispatch note, the claude capture recorded no record of the run | mechanical | shipped | |
 | P2 | landed: no dispatch note, the claude capture recorded no record of the run | expert | shipped | |
-| P3 | dispatchable | expert | shipped | |
+| P3 | in progress | expert | shipped | |
 | P4 | dispatchable | expert | shipped | |
 | P5 | dispatchable | expert | shipped | |
 | PR1 | dispatchable | expert | persistent | |
@@ -169,22 +169,50 @@ member](ACTIVE_DESIGN.md#placeholders--the-overlay-reads-the-effective-member) (
 pair).
 
 Scope: `devpro/context.py` (`Render` and `build_render`), `devpro/render.py` (`agent_fields`,
-`filled_text`), tests under `tests/render/` and `tests/install/`, and the three changed leaves:
+`filled_text`), `devpro/cli.py` (`_tuned`, `_supply`, and `_run`'s three `_tuned` calls — `dev-render`,
+the single-harness install, the lambda handed `install_selected`), `devpro/install/install.py`
+(`install_selected`'s `tuned` parameter, its call and its docstring), tests under `tests/render/` and `tests/install/`, and the three changed leaves:
 `PROJECT_DOCS/SPEC/rendering.md`,
 `PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md`, and
 `PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md`.
 
 Facts it acts on:
 
-- The seat's model resolution today, read this session: `devpro/context.py:106-112` `Render.model`
-  reads the category map; `:114-122` `Render.overlay` reads `category_map[category]`'s member;
-  `:125-139` `step_down_model` reads the discipline's mechanical member; `:85-99`
+- The seat's model resolution today, read after P2 landed: `devpro/context.py:111` `Render.model`
+  reads the category map; `:118` `Render.overlay` reads `category_map[category]`'s member;
+  `:129` `step_down_model` reads the discipline's mechanical member; `:90`
   `Render.__post_init__`'s reachability check — its reachable set is the family's members and the
   category map's; the entry adds the pins'. `devpro/render.py:68-82` `agent_fields` fills
   `model=ctx.model(defn.category)` at `:78`; `:155-170` `filled_text` seats the render per
   definition with `dataclasses.replace(ctx, category=defn.category)` at `:166` and fills the
   step-down from the seat at `:170`.
-- The shape check's refusal, `devpro/context.py:337-341`: "harness '{harness}' does not accept model
+- The settings file's pins reach no render today: P2 reads them into `HarnessSettings.pins`
+  (`devpro/context.py:215` `pins: PinsSupply | None`; `PinsSupply` at `:198`), and `build_render`
+  (`:375`) takes only `supply: MapSupply | None = None`. `git grep -n "build_render(" -- devpro`
+  (ran after P2) returns three lines: `devpro/context.py:375` (the definition),
+  `devpro/cli.py:153`, and `devpro/profiler/hooks.py:136`. The cli caller carries the map alone:
+  `devpro/cli.py:152-155` `_tuned` passes `supply=`, `:158-161` `_supply` returns `entry.supply`,
+  and `_run` calls `_tuned` three times — `:171` for `dev-render`, `:186-191` for the
+  `--harness`/no-settings install, and the `:202-204` lambda handing `install_selected` a
+  `tuned(harness, supply, components)` callable; `devpro/install/install.py:843` types it
+  `Callable[[str, MapSupply | None, str], Render]`, `:895` calls `tuned(name, entry.supply,
+  chosen)`, and `:852`'s docstring says the render is "built by `tuned` from its map and its
+  component list". `devpro/profiler/hooks.py:136`, in `profiler_skill_text`, calls
+  `build_render(harness="claude", components="", family="claude", supply=None)` — the profiler
+  skill's text as a claude project install renders it; it reads no settings file, so it has no
+  pins to pass, and it stands as is under the pins argument's default; the profiler is outside
+  this package's scope. The tests call `build_render` from seven files
+  (`git grep -n "build_render(" -- tests devtools`, ran after P2), each standing under the same
+  default.
+- The pins apply whichever of the three suppliers gave the map
+  ([the pins apply at the seat](ACTIVE_DESIGN.md#harnesses-and-families--the-pins-apply-at-the-seat):
+  "The pins apply after the category map is resolved — from any of the three suppliers"), so every
+  path to `build_render` that reads the settings file — `dev-render`, `install --harness`, and
+  `install_selected` — passes the harness's pins, a harness whose entry has pins and no model map
+  included: `read_settings` builds that entry with `supply` None and `pins` set
+  (`devpro/context.py:262-273`, `supply = None` unless the model-map table is present, then
+  `HarnessSettings(install=install, supply=supply, components=components, pins=pins)`).
+- The shape check's refusal, `devpro/context.py:401`: "harness '{harness}' does not accept model
   '{text}' at category {category}, supplied by {supplier}" — the pair rewords it to name the
   category or agent, the value, and the settings-file entry, the pin, the harness default, or the
   family that supplied it; a pinned value outside the shape is refused naming the entry, the agent
@@ -196,14 +224,18 @@ Facts it acts on:
   settings file supplied them, each definition's own pins resolved at its seat. `agent_pins` is the
   name this plan uses for it — P4's test populates it — and its exact shape is the executor's call,
   below the entries' level of detail.
-- Referencing sites of the changed record, from `git grep -n "Render(" -- devpro tests` (ran, this
-  session): in `devpro`, `devpro/context.py:336` (`build_render`) and `devpro/render.py:289` (the
-  agents-file render); in `tests`, the fixtures at `tests/render/conftest.py` and
-  `tests/install/conftest.py` construct `Render` directly. A pins argument with a default keeps
-  every site standing; any the change breaks is updated in scope.
+- Referencing sites of the changed record, from `git grep -ln "Render(" -- devpro tests` (ran
+  after P2): `devpro/context.py` (`build_render`, `:397`), `devpro/render.py` (`:289`, the
+  agents-file render), `tests/install/conftest.py`, `tests/install/test_agents_file.py`,
+  `tests/render/conftest.py`, `tests/render/test_families.py`, `tests/render/test_frontmatter.py`,
+  `tests/render/test_placeholders.py`, `tests/render/test_prose.py`,
+  `tests/render/test_render_refusals.py`, `tests/test_kbase_surface.py`, `tests/test_plugins.py`.
+  A pins argument with a default keeps every site standing; any the change breaks is updated in
+  scope.
 - With no pins table in the settings file, no rendered byte changes: the pins' fall-back is the
   category map's member at every slot. Tests pinning today's behavior —
-  `tests/render/test_families.py` (inherit text and step-down omission, `:75-80`, `:226`),
+  `tests/render/test_families.py` (inherit text, `:74-79`; step-down omission,
+  `test_the_step_down_paragraph_names_the_mechanical_pair_or_drops_whole`, `:206-228`),
   `tests/install/test_selection.py:101-171` (settings-file members reaching the frontmatter) —
   pass unchanged; one failing is a finding.
 
@@ -215,7 +247,9 @@ rendering the inherit text, and an agent a pin matches that the render does not 
 each fail on the read's pins applied wholesale; a pin matching no agent refused naming the glob,
 and a pinned value outside the shape refused naming entry, agent and value, each fail on a render
 that accepts them; a pinned member accepted by the reachability check fails on the check still
-refusing it.
+refusing it; a settings file pinning an agent, with no model-map table, rendered through
+`dev-render`, installed with `--harness`, and installed through `install_selected`, carries the
+pin's model on that agent each way — it fails on a path that hands `build_render` the map alone.
 
 Done-line: `just test devpro` passes (exit 0); `just test docs` prints `links checked: …, broken: 0`
 and `documents checked: …, problems: 0`; `just dev-check-design-deltas-applied` reports unlanded
