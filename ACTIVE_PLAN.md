@@ -95,14 +95,16 @@ restate them.
 
   The summary line is `design checked: ACTIVE_DESIGN.md, entries: <N>, problems: 1`, and the exit
   status is 1. P5 leaves this breakage, because the AR2 and AR4 tickets are still open when it
-  lands. P7 resolves it: it removes those tickets and the heading, and after it the run prints only
-  `design checked: ACTIVE_DESIGN.md, entries: <N>, problems: 0` and exits 0. `<N>` counts the
-  design's `###` entries. An entry that extends the existing `### [Subsystem Map]` entry does not
-  raise it, so no done-line rests on `<N>`.
+  lands. P7 resolves it: it removes those tickets and the heading. Plain `check-design` reads a
+  design before its application. With every `## ARCHITECTURE delta` pair applied (P8a, P8b), it
+  prints one `from not found` line per pair and `design checked: ACTIVE_DESIGN.md, entries: 5,
+  problems: 5`, and exits 1 (`.claude/skills/devpro/tools/devpro.sh check-design ACTIVE_DESIGN.md`).
+  No done-line after P7 runs it. The applied state is `just dev-check-design-deltas-applied`'s to
+  report.
 - **A review reports rendered lines; the entries carry the source.** P5 and P7 cite the rendered
   definitions by file and line. The entries that the user's decisions become name the source
   module or shared clause. `devpro:architect` enters them from the user's decisions, under its
-  *Active design* seat, and checks them with `DP check-design` as its definition says. The
+  *Active design* seat, and checks them with `check-design` as its definition says. The
   `development` skill's *Design* gives an entry added to an accepted design that `check-design`
   run, "checked again with `check-design` the same way", and no review of its own. The review goes
   to the package the entry adds: "A package that entry adds to the plan is a later change under
@@ -111,7 +113,8 @@ restate them.
   revision, and the session sets their rows by their state. Being found in the
   work, they do not breach the approved plan's running to completion (*Design*).
 - **The session runs the review packages' done-lines.** `devpro:architect` runs no runner target
-  (the rendered `architect.md`: "You run no runner target, build or test."). P5's and P7's
+  beyond its form checks (the rendered `architect.md`: "You run no other runner target, build or
+  test."). P5's and P7's
   done-lines run in the dispatching session after the architect's entries come back.
 - **The skill takes the replacement rule before the architect gives it up.** P1 adds the
   `clauses.PROVE_REPLACEMENT_RULE` bullet to the development skill. P2 removes the architect's
@@ -146,14 +149,14 @@ restate them.
 | P8e | AR4: the platform experts' section order | landed | mechanical | shipped |
 | P3 | Post-plan review | landed | expert | persistent |
 | P4 | Post-plan burndown: drafting | landed | expert | persistent |
-| B1 | The logging leads and their group entries | drafted | mechanical | shipped |
-| B2 | One shared plain tuple for the two groups | drafted | mechanical | persistent |
-| B3 | Render tests: duplicates and hand-copied oracles | drafted | mechanical | persistent |
-| B4 | The test-precondition, dissent and scratch texts | drafted | mechanical | shipped |
-| B5 | The Parallel Execution list and the `clauses.py` comments | drafted | mechanical | shipped |
-| B6 | The architect's run boundary and project-skeleton text | drafted | mechanical | shipped |
-| B7 | The skill's *Design* gives the architect the design | drafted | mechanical | shipped |
-| B8 | The prompt-engineer's document review and review output | drafted | mechanical | shipped |
+| B1 | The logging leads and their group entries | dispatchable | mechanical | shipped |
+| B2 | One shared plain tuple for the two groups | dispatchable | mechanical | persistent |
+| B3 | Render tests: duplicates and hand-copied oracles | dispatchable | mechanical | persistent |
+| B4 | The test-precondition, dissent and scratch texts | dispatchable | mechanical | shipped |
+| B5 | The Parallel Execution list and the `clauses.py` comments | dispatchable | mechanical | shipped |
+| B6 | The architect's run boundary and project-skeleton text | dispatchable | mechanical | shipped |
+| B7 | The skill's *Design* gives the architect the design | dispatchable | mechanical | shipped |
+| B8 | The prompt-engineer's document review and review output | dispatchable | mechanical | shipped |
 
 ## P1 — The skill and prompt-engineer texts
 
@@ -955,9 +958,9 @@ is spliced as the kickoff's *Fenced text is spliced, not reworded* states.
   `ROADMAP.md` ticket *(STICKY) Periodic load-bearing-ness pruning pass* resolves it
   (`grep -n 'Periodic load-bearing' ROADMAP.md` → `118`).
 - **A retouched pair is amended.** B4 and B5 edit leaves that a landed `## ARCHITECTURE delta`
-  pair targets. Each one re-points that pair's `**Becomes:**` block to the leaf's new wording, and
-  leaves its `**As it stands:**` block as it is (CONVENTIONS.md, *A delta application ends
-  verified*). Before B4:
+  pair targets. Each one re-points that pair's `**Becomes:**` block to the leaf's new wording. The
+  pair's `**As it stands:**` block already holds what stood when the pair was written, so it is
+  not edited. `--deltas-applied` reads a pair's state off its `**Becomes:**` block. Before B4:
   `.claude/skills/devpro/tools/devpro.sh check-design --deltas-applied ACTIVE_DESIGN.md` →
   `design checked: ACTIVE_DESIGN.md, pairs: 5, landed: 5, pending: 0, drifted: 0, conflicting: 0, problems: 0`.
 
@@ -968,11 +971,9 @@ is spliced as the kickoff's *Fenced text is spliced, not reworded* states.
 Fixes R1 and R9. Agent: `devpro:python-coder`.
 
 python-coder and go-coder use the project's logger, or the standard library directly, and never
-a wrapper. R1's fix, written as each module's own sentence, would paste `logging_lead`'s opening
-into two modules (CONVENTIONS.md, *Shared text is one constant*). So the opening becomes one
-private constant, and a second lead interpolates it. The group check holds the two leads, and the
-note on the thin wrapper, as alternative pairs. The two `LOGGING_ABSTRACTION_NOTE` exemptions that
-R9 found false become unnecessary. Each is deleted, not restated:
+a wrapper. `logging_lead`'s opening becomes one private constant, which a second lead also
+interpolates. The group check holds the two leads, and the note on the thin wrapper, as alternative
+pairs. The two `LOGGING_ABSTRACTION_NOTE` exemptions become unnecessary, and each is deleted:
 
 - python-coder no longer directs a wrapper;
 - shell-dsl-coder's `logging_lead(backend="stderr")` does direct one, so the note's subject exists
@@ -1061,9 +1062,10 @@ Fixes R8. Agent: `devpro:python-coder`.
 
 **Precondition.** B1's `Status` row reads `landed`.
 
-**Scope.** `tests/test_clause_groups.py`. A module-level tuple `SHARED_PLAIN` holds the entries
-both groups' `plain` lists hold after B1. Each group's `plain` becomes `(*SHARED_PLAIN, …)` with
-only its own entries after it. Nothing else in the file changes.
+**Scope.** `tests/test_clause_groups.py`. A module-level tuple `SHARED_PLAIN`, directly above
+`GROUPS`, holds the entries both groups' `plain` lists hold after B1, in the order listed below.
+Each group's `plain` becomes `(*SHARED_PLAIN, …)`, with only its own entries after it, in the order
+listed below. Nothing else in the file changes.
 
 - `SHARED_PLAIN`: `CODER_OUTPUT_FORMAT`, `DISSENT`, `INTEGRATION_ARTIFACT`, `KEY_GUIDELINE`,
   `LOGS_NOT_STDOUT`, `PE_EXPANSION_BULLET`, `PE_LEAD`, `PE_SHARED_BULLETS`, `TESTING_LEAD`,
@@ -1101,20 +1103,29 @@ Fixes R11. Agent: `devpro:python-coder`.
     (`grep -n 'def _clause_with_a_baited_harness_value' tests/render/conftest.py` → `233`);
   - a module constant `FINDING_TEXT_WIDTH = 120` is added beside `RENDERED_DEFINITION_LINE_CAP`,
     and the `[:120]` at lines `547` and `710` becomes `[:FINDING_TEXT_WIDTH]`.
-- `tests/render/test_families.py`: the `_clause_with_a_baited_harness_value` import (`49`), its
-  `parametrize` entry (`349`) and its `"clause"` id (`356`) are deleted.
+- `tests/render/test_families.py`: the `_clause_with_a_baited_harness_value` import (`49`) and
+  its `parametrize` entry (`349`) are deleted, and the `ids=` list at `356` loses its first element,
+  `"clause"`.
 - `tests/render/test_prose.py`:
   - `test_the_paragraph_check_finds_nothing_in_the_real_renderings` (`150`–`154`) is deleted;
   - lines `55`–`56` of `test_the_claude_development_skill_names_the_plugins_agents_directory`, the
     two claude agents-directory literals, are deleted;
   - `test_a_clause_a_composite_already_delivers_is_refused_with_both_paths` (`179`–`187`) keeps
-    its name and its claim, and stops reading the real `clauses.py`. It builds its graph with
-    `clause_graph('OUTER = f"{INNER}"\nINNER = "inner"\n')`. It passes one label's roots,
-    `ClauseRoot("OUTER", frozenset())` then `ClauseRoot("INNER", frozenset())`, to
-    `repeated_clause_reaches(..., uncounted=frozenset())`. It asserts that the result is the one
-    repeat `INNER`, first reached through `("OUTER", "INNER")` and again through `("INNER",)`.
-    `clause_graph`, `ClauseRoot` and `repeated_clause_reaches` come from `tests._structure`;
-  - line `269`'s `[:120]` becomes `[:FINDING_TEXT_WIDTH]`, imported from `.conftest`.
+    its name and stops reading the real `clauses.py`. Its body, everything below the `def` line,
+    becomes:
+
+    ```python
+    graph = clause_graph('OUTER = f"{INNER}"\nINNER = "inner"\n')
+    rooted = [("commands/a.md", (ClauseRoot("OUTER", frozenset()), ClauseRoot("INNER", frozenset())))]
+    assert repeated_clause_reaches(graph, rooted, uncounted=frozenset()) == [
+        ("INNER", ("commands/a.md", ("OUTER", "INNER")), ("commands/a.md", ("INNER",)))
+    ]
+    ```
+
+    The existing line `from tests._structure import body_roots, carried_clauses` (`14`) becomes
+    `from tests._structure import ClauseRoot, body_roots, carried_clauses, clause_graph, repeated_clause_reaches`;
+  - line `269`'s `[:120]` becomes `[:FINDING_TEXT_WIDTH]`, and `FINDING_TEXT_WIDTH` joins the
+    `from .conftest import (` list directly before `RENDERED_DEFINITION_LINE_CAP`.
 
 `tests/render/test_families.py:262`'s `[:120]` truncates that test's own message, which no oracle
 copies. Not in scope.
@@ -1132,6 +1143,12 @@ copies. Not in scope.
   fails when that sentence is reworded although no claim of the test has changed. The test's own
   lines 57–59 survive: the sentence stands in its own paragraph under claude, and is absent under
   opencode with no empty paragraph left.
+- The rewritten composite test keeps its claim: a clause that a composite already delivers is
+  reached a second time, and both reaches are reported, the composite's chain included. It stops
+  checking how `_double_clause_deliveries` joins a chain of more than one step into its message
+  (` → `). A person reads that message; no program consumes it. The refusal and its two-reach
+  message survive in `test_a_clause_passed_to_a_parameter_interpolated_twice_is_refused` and
+  `test_a_command_repeating_a_clause_the_output_it_loads_carries_is_refused`.
 
 **Facts.** Reference searches, `-- tests devtools`:
 `git grep -n -w '_clause_with_a_baited_harness_value'` → `tests/render/conftest.py:233`,
@@ -1153,25 +1170,26 @@ paragraph. Agent: `devpro:python-coder`.
 
 Each change states a rule once, where its reader acts on it.
 
-- `TESTS_PROTECT_LOGIC` keeps the checksum rule. It is the only statement of it that carries the
-  "where the form is the contract" exception.
+- `TESTS_PROTECT_LOGIC` keeps the checksum rule, with its "where the form is the contract"
+  exception.
 - `TEST_PRECONDITION` loses its absolute restatement of that rule.
-- `DISSENT` names the order it disputes.
+- `DISSENT` names the order it disputes, with the same exception.
 - The Output Format holds the statement that the precondition asks for.
-- `SCRATCH_SPACE` keeps only what the agents file's `SCRATCH_PARAGRAPH` does not say. Every claude
-  and opencode project install writes the agents file, and so does mage below its project root
-  (SPEC.md, Agents File).
+- `SCRATCH_SPACE` drops its list of what scratch holds, which the agents file's
+  `SCRATCH_PARAGRAPH` carries.
 
 **Precondition.** B3's `Status` row reads `landed`.
 
 **Scope.**
 
 - `devpro/clauses.py`:
-  - `DISSENT` (`grep -n '^DISSENT = ' devpro/clauses.py` → `118`). Its last sentence, from
-    "Dispute in the same way" to the closing `"""`, becomes:
+  - `DISSENT` (`grep -n '^DISSENT = ' devpro/clauses.py` → `118`). Its last sentence runs from
+    "Dispute in the same way" to the period before the closing `"""`. It becomes the sentence
+    below. The closing `"""` stays on the same line, directly after the new sentence's period,
+    and the string gains no newline:
 
     ```
-    Dispute in the same way an order for a test or check that only a change to the artifact's own wording or structure could fail.
+    Dispute in the same way an order for a test or check that only a change to the artifact's own wording or structure could fail, where that form is not itself a contract another program or reader consumes.
     ```
 
   - `TEST_PRECONDITION` (`173`): its last sentence, "A test whose only possible failure is the
@@ -1186,7 +1204,7 @@ Each change states a rule once, where its reader acts on it.
   - `SCRATCH_SPACE` (`125`) becomes:
 
     ```python
-    SCRATCH_SPACE = f"""`{PROJECT_TEMP_DIR}/` sits beside `{PROJECT_HARNESS_DIR}/`, never inside it — writes under `{PROJECT_HARNESS_DIR}/` trip the permission system's own-settings protections."""
+    SCRATCH_SPACE = f"""Scratch space, `{PROJECT_TEMP_DIR}/` under the project root, sits beside `{PROJECT_HARNESS_DIR}/`, never inside it — writes under `{PROJECT_HARNESS_DIR}/` trip the permission system's own-settings protections."""
     ```
 
 - `PROJECT_DOCS/ARCHITECTURE/subsystem-map.md`, lines `13`–`21`. They read:
@@ -1214,7 +1232,8 @@ Each change states a rule once, where its reader acts on it.
 
     `clauses.DISSENT`, which nineteen definitions carry, directs the dispute its closing sentence
     names: an order for a test or check that only a change to the artifact's own wording or
-    structure could fail.
+    structure could fail, where that form is not itself a contract another program or reader
+    consumes.
   ```
 
 - `ACTIVE_DESIGN.md`, the `### [Subsystem Map]` `## ARCHITECTURE delta` pair: its `**Becomes:**`
@@ -1232,7 +1251,8 @@ Each change states a rule once, where its reader acts on it.
 
 **Tests pinning what changes.** No test pins a replaced text:
 `git grep -l -F -e 'only possible variation' -e 'names what it protects' -e 'what they returned' -e 'scratch space' -- tests devtools`
-→ no output. A failure in any test is reported as a finding and is never edited to pass.
+→ no output. A failure in any test other than the line-cap test the opening names is reported as
+a finding and is never edited to pass.
 
 **Done-line.** `just test render`, `just test dupe_sweep`, `just lint`, `just test docs`,
 `just dev-check-design-deltas-applied`.
@@ -1247,9 +1267,9 @@ Fixes R10 and R12's last three notes: the bullet order, the loose list and the
 
 Under opencode and mage the list is loose because `read_before_edit_rule` fills a bullet that
 stands in a paragraph of its own. It needs that paragraph, because a fill to `""` drops its whole
-paragraph (`render.filled_text`). So the harness text becomes a paragraph before the list. Then
-`PE_SHARED_GRAPH_BULLET` opens the list under every harness, which makes R10's comment true. The
-platform experts take the coders' order for the last two bullets.
+paragraph (`render.filled_text`). So the harness text becomes a paragraph before the list, and
+`PE_SHARED_GRAPH_BULLET` opens the list under every harness. The platform experts take the coders'
+order for the last two bullets.
 
 **Precondition.** B4's `Status` row reads `landed`.
 
@@ -1276,16 +1296,22 @@ platform experts take the coders' order for the last two bullets.
 - `devpro/harnesses/mage.py` (`10`, `46`) and `devpro/harnesses/opencode.py` (`15`, `106`): the
   import and the field value take the new name.
 - `devpro/clauses.py`:
-  - the `PE_SHARED_GRAPH_BULLET` comment (`404`–`406`) becomes:
+  - the `PE_SHARED_GRAPH_BULLET` comment, three lines
+    (`grep -n '^# Opens PE_LEAD' devpro/clauses.py` → `404`;
+    `grep -n 'Worked instance, for provenance' devpro/clauses.py` → `405`), becomes:
 
     ```
     # Opens PE_LEAD's bullet list, because it is the one bullet about how the work is split rather than
     # about what the work may touch. The clause names no coordinator: this seat is user-invoked directly.
     ```
 
-  - the `PE_LEAD` comment (`424`–`427`): "— in that order for the coders, swapped for the platform
-    experts." becomes "— in that order.";
-  - the `CODE_PRINCIPLES_PLATFORM` comment (`152`–`153`) gains a last sentence:
+  - the `PE_LEAD` comment (`grep -n '^# The Parallel Execution section' devpro/clauses.py` →
+    `424`; `grep -n 'swapped for the platform experts' devpro/clauses.py` → `427`): "— in that
+    order for the coders, swapped for the platform experts." becomes "— in that order, in the coders
+    and platform experts." `tech_writer.py` composes its own list and is not edited;
+  - the `CODE_PRINCIPLES_PLATFORM` comment, two lines
+    (`grep -n 'membership clause: the coder stack' devpro/clauses.py` → `152`), gains a last
+    sentence:
 
     ```
     # An f-string, never a plain alias: the double-delivery check follows f-string interpolations
@@ -1326,10 +1352,17 @@ platform experts take the coders' order for the last two bullets.
   `tech-writer`'s *Parallel Execution* section), which a
   ```
 
-- `ACTIVE_DESIGN.md`: in the `### [Harnesses and families]` entry's second pair, the
-  `**Becomes:**` block's last two lines (`74`–`75`) become the leaf's new lines. In the
-  `### [Placeholders]` entry's second pair, the `**Becomes:**` block's last two lines (`106`–`107`)
-  become that leaf's new lines.
+- `ACTIVE_DESIGN.md`:
+  - In the `### [Harnesses and families]` entry's second pair, the `**Becomes:**` block's last two
+    lines become the leaf's new lines
+    (``grep -n -F '`harness.READ_BEFORE_EDIT_BULLET`, the' ACTIVE_DESIGN.md`` → `74`, the first of
+    the two).
+  - In the `### [Placeholders]` entry's second pair, the `**Becomes:**` block's last two lines
+    become that leaf's new lines (`grep -n 'whole bullet of the coder' ACTIVE_DESIGN.md` → `106`,
+    the first of the two).
+  - The `## Code delta` entry *Harnesses and families* still names `READ_BEFORE_EDIT_BULLET`
+    (`grep -n -F 'READ_BEFORE_EDIT_BULLET' ACTIVE_DESIGN.md` → `74`, `3227`, `3248`, `3253`,
+    `3258`, `3263`). It records P8a's landed change and is not edited.
 
 **Facts.**
 
@@ -1340,7 +1373,19 @@ platform experts take the coders' order for the last two bullets.
 - `PE_LEAD` reaches seventeen definitions, the sixteen and `tech-writer`
   (`git grep -l -F 'clauses.PE_LEAD' -- devpro/definitions | wc -l` → `17`). Under opencode and mage
   each one's *Parallel Execution* renders the preamble, then the read-before-edit paragraph, then a
-  tight list. Under claude it renders as before.
+  tight list. Under claude it renders as before, except for the seven platform experts' swapped
+  pair.
+- The session's audit observes the render, after the coder reports and before the commit. These
+  commands' expected output is the changed tree's, so they were not run when this plan was written:
+  - `just render b5-opencode --harness=opencode`, then
+    `grep -rl -F 'Read before touching' rendered/b5-opencode/devpro` lists the rendered agent
+    files, python-coder's among them;
+  - in python-coder's file, `grep -n -A2 -F '**Read before touching**' <file>` prints the
+    paragraph's line, an empty line, then a line opening `- **Shared call graph**`;
+  - in the same file, `grep -n -A1 -F -e '- **Shared call graph**' <file>` prints a second line
+    opening `- `, with no empty line between the two;
+  - `just render b5-claude`, then
+    `grep -rl -F 'Read before touching' rendered/b5-claude/devpro` → no output.
 - Doc-set search: `git grep -n -F -e 'READ_BEFORE_EDIT_BULLET' -e 'Parallel Execution* bullet' -e 'whole bullet of the coder' -- PROJECT_DOCS`
   → `PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md:23` and
   `PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md:33`, both in this item's scope. After it, the
@@ -1351,8 +1396,8 @@ platform experts take the coders' order for the last two bullets.
 **Tests pinning what changes.** No test pins the bullet, its order or the comments:
 `git grep -l -F -e 'Read before touching' -e 'READ_BEFORE_EDIT' -e 'swapped for the platform' -e 'Shared call graph' -- tests devtools`
 → no output. `test_the_text_module_spells_each_render_placeholder_as_the_renderer_fills_it`
-iterates `OptionalHarnessText`, whose members do not change. A failure in any test is reported as a
-finding and is never edited to pass.
+iterates `OptionalHarnessText`, whose members do not change. A failure in any test other than the
+line-cap test the opening names is reported as a finding and is never edited to pass.
 
 **Done-line.** `just test render`, `just test dupe_sweep`, `just lint`, `just test devpro`,
 `just test wheel`, `just test docs`, `just dev-check-design-deltas-applied`.
@@ -1365,7 +1410,7 @@ finding and is never edited to pass.
 Fixes R3 and R4. Agent: `devpro:python-coder`.
 
 The architect keeps its run boundary: read-only queries and the form checks. It runs the form
-checks the way the `docdicer` skill names them. R4's description finding is not a defect:
+checks the way the `docdicer` skill names them. The description is not edited:
 `architect.py:12-13` already names "a new project's skeleton (invariants, module skeleton,
 acceptance criteria)".
 
@@ -1400,17 +1445,14 @@ acceptance criteria)".
   change"). The drafting rule survives in the `development` skill's `references/new-project.md`
   step 4 (`devpro/definitions/skills/development.py:575`).
 
-At this item's commit the session also updates two quotes in this plan's kickoff, the
-`architect.md` quote in *The session runs the review packages' done-lines* and "with `DP
-check-design` as its definition says" in *A review reports rendered lines*, to the new sentence.
-
 **Facts.** Locators: `grep -n -e 'paragraph after next' -e 'observable behavioral outcomes' -e 'raised with the user' devpro/definitions/agents/architect.py`
 → `28`, `158`, `175`. The kickoff's join-site run over `architect.py` lists its current keys
 unchanged, because `clauses.optional_ref` fills a reference, not a clause.
 
 **Tests pinning what changes.** None:
 `git grep -l -F -e 'paragraph after next' -e 'never through a runner recipe' -e 'observable behavioral outcomes' -e 'structural acceptance' -- tests devtools`
-→ no output. A failure in any test is reported as a finding and is never edited to pass.
+→ no output. A failure in any test other than the line-cap test the opening names is reported as
+a finding and is never edited to pass.
 
 **Done-line.** `just test render`, `just test dupe_sweep`, `just lint`.
 
@@ -1418,9 +1460,7 @@ unchanged, because `clauses.optional_ref` fills a reference, not a clause.
 
 Fixes R2. Agent: `devpro:python-coder`.
 
-The owner settled who draws up a design: "When the session dispatches an agent to draw up the
-design, the architect gets it." The skill's *Design* is the side that lacks this, and the
-architect's seats are not edited.
+The architect's seats are not edited.
 
 **Precondition.** B6's `Status` row reads `landed`.
 
@@ -1430,14 +1470,16 @@ top-level bullet goes directly after the first bullet. That bullet ends at line 
 
 ```
 - A design the session dispatches an agent to draw up goes to `{clauses.ref(name="architect")}`,
-  which also revises it to the design's one `{clauses.ref(name="prompt-engineer")}` review
-  (*Plans*). *Purpose:* the design is drafted and revised by one seat, as the plan is.
+  which also makes the one revision that follows the design's one
+  `{clauses.ref(name="prompt-engineer")}` review (*Plans*). *Purpose:* the design is drafted and
+  revised by one seat, as the plan is.
 ```
 
 **Facts.** The "one review" the bullet cites is *Plans*' "Each section of a plan or design gets one
 `devpro:prompt-engineer` review and one revision" (`.claude/skills/devpro/skills/development/SKILL.md:197`,
-rendered). The rendered `SKILL.md` grows by the bullet's three lines, and the named line-cap
-failure's count grows with it.
+rendered). The rendered `SKILL.md` grows by the bullet's four lines, and the named line-cap
+failure's count grows with it. The kickoff's join-site run over `development.py` lists its current
+keys unchanged, because `clauses.ref` fills a reference, not a clause.
 
 **Tests pinning what changes.** None: `git grep -l -F 'has a known place' -- tests devtools` → no
 output. Only the named line-cap test fails, on the `skills/development/SKILL.md` line.
@@ -1453,8 +1495,10 @@ Fixes R5 and R12's third note, the Searched field. Agent: `devpro:python-coder`.
 **Scope.** `devpro/definitions/agents/prompt_engineer.py`:
 
 - *Doc review*'s lead paragraph: after "A criterion that yields no location and fix has found
-  nothing." (`grep -n 'has found' devpro/definitions/agents/prompt_engineer.py` → `165`, the
-  sentence ending on `166`), the paragraph continues:
+  nothing." (`grep -n 'has found' devpro/definitions/agents/prompt_engineer.py` → `165`; line
+  `166` reads `nothing.` alone), the paragraph continues. Line `166` becomes `nothing. Two
+  findings under …`, holding the fence's first line after `nothing. `. The fence's later lines
+  follow with no indent:
 
   ```
   Two findings under *Definitions, commands and skills* apply to every document this seat reviews,
@@ -1469,6 +1513,11 @@ Fixes R5 and R12's third note, the Searched field. Agent: `devpro:python-coder`.
 
 **Tests pinning what changes.** None:
 `git grep -l -F -e 'has found nothing' -e 'keep their shape' -e 'Doc review' -e 'Searched' -- tests devtools`
-→ no output. A failure in any test is reported as a finding and is never edited to pass.
+→ no output. The kickoff's join-site run over `prompt_engineer.py` lists its current keys
+unchanged. The *Doc review* lead holds no `clauses.*` interpolation. The *Output* paragraph keeps
+its one key, `"devpro/definitions/agents/prompt_engineer.py: clauses.REVIEW_LEAVES_WORK_UNCHANGED"`,
+because the edit adds no clause to it. A failure in any test
+other than the line-cap test the opening names is reported as a finding and is never edited to
+pass.
 
 **Done-line.** `just test render`, `just test dupe_sweep`, `just lint`.
