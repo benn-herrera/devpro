@@ -71,7 +71,7 @@ A reference is read only when its row is reached; the rest of this file applies 
 | {REFERENCE_SEARCH_TERM} | `git grep -l '<name>'` | lists every file that references a name |
 | {POST_PLAN_REVIEWERS_TERM} | the agent for each domain the plan changed substantively — a change where a defect would pass unseen without that seat: the coder for each changed language, `{clauses.ref(name="architect")}` where structure, or the project documents' claims about the code, changed, `{clauses.ref(name="tech-writer")}` where READMEs or human-facing guides changed, `{clauses.ref(name="prompt-engineer")}` where model-facing text, the project documents or ROADMAP.md changed | the agents that review a finished plan |
 | {REVIEW_DOCUMENT_TERM} | `ACTIVE_PLAN_REVIEW.md` at the repository root | the post-plan review's findings, which the burndown items are drafted from |
-| `{clauses.optional_ref(name="docdicer")}` verbs | `dice`, `undice`, `check-design`, `check-plan`, `{CHECK_ROADMAP_COMMAND}` | run on a diced document, a check runs on its `entry-point.md` |
+| `{clauses.optional_ref(name="docdicer")}` verbs | `dice`, `undice`, `check-design`, `check-plan`, `{CHECK_ROADMAP_COMMAND}` | the `{clauses.optional_ref(name="docdicer")}` skill's verbs; run on a diced document, a check runs on its `entry-point.md` |
 
 **Bindable terms.** A project binds one with a line `<term>: <value>` in CONVENTIONS.md, and a
 binding replaces the default. A term marked — has no default.
