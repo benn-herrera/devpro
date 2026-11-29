@@ -369,8 +369,11 @@ approved can run as approved.
 - Every brief carries the verification discipline: verification is proportionate to the edit — the
   default is reading the file; a test runs only where the edit's correctness is genuinely in doubt,
   and it is the smallest test that could fail. The done-line's battery runs once, at the package's
-  end. *Purpose:* verification cost that exceeds the edit's risk is waste, and an hour of suites
-  behind thirty seconds of edits is the failure mode this rule exists to stop.
+  end. Briefs state the battery's measured cost in seconds beside the discipline, because models
+  are time-blind: they see one more checklist item, not minutes aggregating across a run.
+  *Purpose:* verification cost that exceeds the edit's risk is waste, and an hour of suites
+  behind thirty seconds of edits is the failure mode this rule exists to stop — the numbers make
+  the aggregation visible before it happens, which "don't over-verify" never does.
 - A brief removing a concern the user ruled out says to delete every site that handles it and
   offers no category of site to keep; a site survives only where the agent shows it is not about
   that concern. A brief never poses as a problem to design what a standard answer settles.
