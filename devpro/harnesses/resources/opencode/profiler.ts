@@ -931,10 +931,10 @@ export default Plugin.define({
     })
     // The zombie resolver: the capture's second writing mechanism, for a child the idle reconciliation
     // never reached. The first pass runs here, unawaited — the host's startup must not block on a scan —
-    // and the interval carries it on; the overlap is safe by the close itself, a store this pass
-    // discovered being closed, so the first tick's `open()` excludes it. The timer is unref'd, so the
-    // plugin holds no host process open, and a scan that raises drops away as a capture's step does, the
-    // next tick reading again.
+    // and the interval carries it on; the overlap is safe: this pass's stamps make its discoveries no
+    // candidate for the first tick, and a store either pass has closed is skipped by the digest. The
+    // timer is unref'd, so the plugin holds no host process open, and a scan that raises drops away as a
+    // capture's step does, the next tick reading again.
     void resolveDiscovered(ctx, root).catch((error) => debug({ probe: "tick", error: String(error) }))
     setInterval(() => {
       void resolveDiscovered(ctx, root).catch((error) => debug({ probe: "tick", error: String(error) }))

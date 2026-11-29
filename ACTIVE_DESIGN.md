@@ -197,10 +197,10 @@ has been, the `ended`'s `at` the idle's own moment, and the stamped count the ar
 discovered, `discovery: "post-hoc"`; a held candidate is skipped for the reconciliation. The startup
 pass: `setup` runs the pass once before the timer's registration (`profiler.ts:950`'s interval
 continuing at `RESOLVE_MS`, `:715`), fired without being awaited — the host's startup must not block
-on a scan — and the overlap with the timer's first tick is safe by the close itself: a store the
-startup pass discovered is closed, and the tick's `open()` excludes it. The debug sink stays —
-`.devpro-temp/resolver-debug.jsonl`, outside the scanned store directory; the deleted read's probes
-leave with it. The record
+on a scan — and the overlap is safe: the startup pass's stamps make its discoveries no candidate for
+the timer's first tick, and a store either pass has closed is skipped by the digest and never
+rewritten. The debug sink stays — `.devpro-temp/resolver-debug.jsonl`, outside the scanned store
+directory; the deleted read's probes leave with it. The record
 shape is unchanged and the schema stays 5: the `discovery` field's two classes map onto the two
 mechanisms, the reconciliation's `ended` the `in-session` bracket, the resolver's `discovered` the
 `post-hoc` one.

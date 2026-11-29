@@ -334,8 +334,18 @@ Scope, in files:
   mtime-and-size digest, the adoption loop stamping decided stores only — and the mechanism's shape
   is what the sentence states; the correction is the polarity, not the mechanism.
 
-No failing-before test: a design sentence and its comment copy; no behavior change. Rating:
-mechanical. Lifetime: shipped — the resource file carries the comment's copy. Done-line: `just lint`,
+No failing-before test: a design sentence and its comment copy; no behavior change.
+
+**Scope note — the re-verification.** The sentence was re-checked against the current code and holds.
+`open()` (`profiler.ts:1122`) answers `acknowledged && records.length > 0 && (last === -1 || resumed
+> last)` — false for a store a `DISCOVERED` record has closed — while the candidate filter (`:739`)
+takes `changed(file) && open(...)`, and `changed` (`:737`) is the concern of the `scanned` map's
+`mtimeMs\0size` stamp (`:732`, `:779`). So a discovered store is kept out of the next tick's
+candidates by its stamp, not by `open()`, which guards the second close. A discovered store carries
+the digest its own append left (`:766-779`), so "the digest is what prevents the double write" names
+the mechanism the code runs — the correction is the polarity, not the mechanism.
+
+Rating: mechanical. Lifetime: shipped — the resource file carries the comment's copy. Done-line: `just lint`,
 `just dev-check-links`.
 
 ### B16 The nested-array case pinned (W-4)
