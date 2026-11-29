@@ -145,7 +145,15 @@ restate them.
 | P8d | AR4: the coders' section order | landed | mechanical | shipped |
 | P8e | AR4: the platform experts' section order | landed | mechanical | shipped |
 | P3 | Post-plan review | landed | expert | persistent |
-| P4 | Post-plan burndown: drafting | dispatchable | expert | persistent |
+| P4 | Post-plan burndown: drafting | landed | expert | persistent |
+| B1 | The logging leads and their group entries | drafted | mechanical | shipped |
+| B2 | One shared plain tuple for the two groups | drafted | mechanical | persistent |
+| B3 | Render tests: duplicates and hand-copied oracles | drafted | mechanical | persistent |
+| B4 | The test-precondition, dissent and scratch texts | drafted | mechanical | shipped |
+| B5 | The Parallel Execution list and the `clauses.py` comments | drafted | mechanical | shipped |
+| B6 | The architect's run boundary and project-skeleton text | drafted | mechanical | shipped |
+| B7 | The skill's *Design* gives the architect the design | drafted | mechanical | shipped |
+| B8 | The prompt-engineer's document review and review output | drafted | mechanical | shipped |
 
 ## P1 — The skill and prompt-engineer texts
 
@@ -927,6 +935,540 @@ their own review in the scratch directory. The session synthesizes the reviews i
 
 ## Post-plan burndown
 
+The items below were drafted from `ACTIVE_PLAN_REVIEW.md`, findings R1–R12. Its *Not for
+burndown* entries have no items. No item has a design entry. Each one fixes code against what the
+project documents and the owner's settled decisions say, and states its change itself. Fenced text
+is spliced as the kickoff's *Fenced text is spliced, not reworded* states.
+
+- **Strictly serial: B1 → B2 → B3 → B4 → B5 → B6 → B7 → B8.** No item is dispatched until the one
+  before it has landed. B1 and B2 both edit `tests/test_clause_groups.py`, and B2's tables are
+  the ones B1 leaves. B1 and B3 both edit `tests/render/conftest.py`. B1, B4 and B5 each edit
+  `devpro/clauses.py`. B4 and B5 each amend a pair in `ACTIVE_DESIGN.md`. Every item runs the
+  `render` surface.
+- **The kickoff holds for B1–B8 as it does for P6 and P8a–P8e.** That covers *Tracked before
+  dispatch*, *Reference searches exclude this plan and its design*, *Locators are re-run at each
+  dispatch*, *Join sites move with the text*, *One commit per package* and *Done-lines*. Each
+  item's facts were taken at `9585ee2f`.
+- **The line cap stays left to `ROADMAP.md`.** Each `just test render` and `just test devpro` run
+  below fails one test, `test_no_rendered_definition_exceeds_the_line_cap`, on its
+  `skills/development/SKILL.md` line, and passes every other test. B7 raises that line's count. The
+  `ROADMAP.md` ticket *(STICKY) Periodic load-bearing-ness pruning pass* resolves it
+  (`grep -n 'Periodic load-bearing' ROADMAP.md` → `118`).
+- **A retouched pair is amended.** B4 and B5 edit leaves that a landed `## ARCHITECTURE delta`
+  pair targets. Each one re-points that pair's `**Becomes:**` block to the leaf's new wording, and
+  leaves its `**As it stands:**` block as it is (CONVENTIONS.md, *A delta application ends
+  verified*). Before B4:
+  `.claude/skills/devpro/tools/devpro.sh check-design --deltas-applied ACTIVE_DESIGN.md` →
+  `design checked: ACTIVE_DESIGN.md, pairs: 5, landed: 5, pending: 0, drifted: 0, conflicting: 0, problems: 0`.
+
 ### P4 — Post-plan burndown: drafting
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+### B1 — The logging leads and their group entries
+
+Fixes R1 and R9. Agent: `devpro:python-coder`.
+
+python-coder and go-coder use the project's logger, or the standard library directly, and never
+a wrapper. R1's fix, written as each module's own sentence, would paste `logging_lead`'s opening
+into two modules (CONVENTIONS.md, *Shared text is one constant*). So the opening becomes one
+private constant, and a second lead interpolates it. The group check holds the two leads, and the
+note on the thin wrapper, as alternative pairs. The two `LOGGING_ABSTRACTION_NOTE` exemptions that
+R9 found false become unnecessary. Each is deleted, not restated:
+
+- python-coder no longer directs a wrapper;
+- shell-dsl-coder's `logging_lead(backend="stderr")` does direct one, so the note's subject exists
+  and shell-dsl-coder carries the note.
+
+**Scope.**
+
+- `devpro/clauses.py`: `logging_lead` (`grep -n 'def logging_lead(' devpro/clauses.py` → `357`).
+  The function and its `return` line become:
+
+  ```python
+  _LOGGING_LEAD = """**Logging**: when the task requires logging, use the project's logger where it has one; where it has none,"""
+
+
+  def logging_lead(*, backend: str) -> str:
+      return f"""{_LOGGING_LEAD} a thin leveled module over {backend}."""
+
+
+  # For a seat whose standard library is already the leveled logger, which a wrapper would only hide.
+  def logging_lead_direct(*, backend: str) -> str:
+      return f"""{_LOGGING_LEAD} {backend} directly."""
+  ```
+
+- `devpro/definitions/agents/python_coder.py`, line `151`: `clauses.logging_lead(` becomes
+  `clauses.logging_lead_direct(`. Its argument and the rest of the line stay.
+- `devpro/definitions/agents/go_coder.py`, lines `99`–`100`. They read:
+
+  ```
+  {clauses.logging_lead(backend="`log/slog` (stdlib, Go 1.21+), which is structured, leveled and dependency-free")}
+  This {clauses.LOGGING_ABSTRACTION_NOTE} Never `fmt.Println`, `log.Println` or direct stderr writes.
+  ```
+
+  They become:
+
+  ```
+  {clauses.logging_lead_direct(backend="`log/slog` (stdlib, Go 1.21+)")} `slog` is already
+  structured, leveled and dependency-free. Never `fmt.Println`, `log.Println` or direct stderr writes.
+  ```
+
+- `devpro/definitions/agents/shell_dsl_coder.py`, line `98`: `{clauses.logging_lead(backend="stderr")}`
+  becomes `{clauses.logging_lead(backend="stderr")} That {clauses.LOGGING_ABSTRACTION_NOTE}`.
+- `tests/test_clause_groups.py`, the `coders` group:
+  - `"LOGGING_ABSTRACTION_NOTE"` and `"logging_lead"` leave `plain`;
+  - `alternatives` gains `("logging_lead", "logging_lead_direct")` and
+    `("LOGGING_ABSTRACTION_NOTE", "logging_lead_direct")`;
+  - the `EXEMPTIONS` entries `("shell-dsl-coder", "LOGGING_ABSTRACTION_NOTE")` and
+    `("python-coder", "LOGGING_ABSTRACTION_NOTE")` are deleted.
+
+  The `platform-experts` group is not edited.
+- `tests/render/conftest.py`: the `_CORPUS_JOIN_SITES` keys of the three modules above.
+
+**Facts.**
+
+- Reference search, with the kickoff's exclusions: `git grep -l -w 'logging_lead_direct'` → no
+  output. `git grep -l -w 'logging_lead'` → `devpro/clauses.py`, the sixteen coder and
+  platform-expert modules except `linux_kernel_driver_expert.py`, `tests/render/conftest.py` and
+  `tests/test_clause_groups.py`. Only the three modules above change their calls.
+- After this item, each of the nine coders carries exactly one clause of each new pair. python-coder
+  and go-coder carry `logging_lead_direct`. The other seven carry `logging_lead` and
+  `LOGGING_ABSTRACTION_NOTE`.
+- The join sites this item's text produces: python_coder.py's `clauses.logging_lead` key becomes
+  `clauses.logging_lead_direct`. go_coder.py's
+  `clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.heavy_logging_framework`
+  becomes `clauses.logging_lead_direct + clauses.heavy_logging_framework`. shell_dsl_coder.py gains
+  `clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE`, which CONVENTIONS.md *Clause paragraphs*
+  keeps joined. Any other listed site is a finding.
+
+**Tests pinning what changes.** Updating them is in scope only where this list says so.
+
+- `test_every_member_carries_what_its_group_carries`: the `coders` table and the two exemptions
+  are in scope.
+- `test_the_join_sites_are_the_ones_the_corpus_holds`: the three modules' keys are in scope.
+- `test_every_exemption_quote_occurs_in_its_definition_module`: neither deleted reason holds a
+  quote. Not in scope.
+- No test pins a replaced text:
+  `git grep -l -F -e 'thin leveled module' -e 'dependency-free' -e 'no logging facility to wrap' -- tests devtools`
+  → `tests/test_clause_groups.py`, the shell-dsl-coder reason this item deletes.
+
+A failure in any other test is reported as a finding and is never edited to pass.
+
+**Done-line.** `just test render`, `just test dupe_sweep`, `just lint`.
+
+### B2 — One shared plain tuple for the two groups
+
+Fixes R8. Agent: `devpro:python-coder`.
+
+**Precondition.** B1's `Status` row reads `landed`.
+
+**Scope.** `tests/test_clause_groups.py`. A module-level tuple `SHARED_PLAIN` holds the entries
+both groups' `plain` lists hold after B1. Each group's `plain` becomes `(*SHARED_PLAIN, …)` with
+only its own entries after it. Nothing else in the file changes.
+
+- `SHARED_PLAIN`: `CODER_OUTPUT_FORMAT`, `DISSENT`, `INTEGRATION_ARTIFACT`, `KEY_GUIDELINE`,
+  `LOGS_NOT_STDOUT`, `PE_EXPANSION_BULLET`, `PE_LEAD`, `PE_SHARED_BULLETS`, `TESTING_LEAD`,
+  `TEST_PRECONDITION`, `WHEN_REVIEWING_SECTION`, `boundary_check_coder_body`,
+  `boundary_checks_lead`, `dependency_vetting`, `incumbent_search`, `integration_logging_signal`,
+  `new_project_setup`, `pe_declare_bullet`, `pe_scope_creep_bullet`, `verification_evidence`,
+  `warnings_as_defects` (21).
+- `coders` own: `BOUNDARY_CHECK_CONSUMERS_CODER`, `COVERAGE_METRIC`, `ISSUE_TRACKER_HEALTH`,
+  `MOCKING_THRESHOLD_GENERAL`, `heavy_logging_framework`, `integration_tests_coder`,
+  `manual_over_large_dependency`, `new_project_runner_recipes`, `unit_test_scope_coder` (9).
+- `platform-experts` own: `DATA_FORMATS`, `DEPENDENCIES_LEAD_PACKAGES`, `LOGGING_ABSTRACTION_NOTE`,
+  `MOCKING_THRESHOLD_PLATFORM`, `PLATFORM_SDK_FIRST`, `build_system`, `logging_lead`,
+  `pe_platform_adjacent`, `platform_boundary_consumers`, `unit_test_scope` (10).
+
+**Facts.** The three lists partition both groups' current `plain` sets: 21 + 9 is the coders' 30
+after B1, and 21 + 10 is the platform experts' 31 (`tests/test_clause_groups.py:39-72` and
+`:90-122` at `9585ee2f`). The session's audit compares the two groups' `plain` sets before and
+after the item, and finds them equal.
+
+**Tests pinning what changes.** `test_every_member_carries_what_its_group_carries` reads the
+tables. Each group's set is unchanged, so its result is unchanged. No test is edited.
+
+**Done-line.** `just test render`, `just lint`.
+
+### B3 — Render tests: duplicates and hand-copied oracles
+
+Fixes R11. Agent: `devpro:python-coder`.
+
+**Precondition.** B2's `Status` row reads `landed`.
+
+**Scope.**
+
+- `tests/render/conftest.py`:
+  - `_clause_with_a_baited_harness_value` is deleted
+    (`grep -n 'def _clause_with_a_baited_harness_value' tests/render/conftest.py` → `233`);
+  - a module constant `FINDING_TEXT_WIDTH = 120` is added beside `RENDERED_DEFINITION_LINE_CAP`,
+    and the `[:120]` at lines `547` and `710` becomes `[:FINDING_TEXT_WIDTH]`.
+- `tests/render/test_families.py`: the `_clause_with_a_baited_harness_value` import (`49`), its
+  `parametrize` entry (`349`) and its `"clause"` id (`356`) are deleted.
+- `tests/render/test_prose.py`:
+  - `test_the_paragraph_check_finds_nothing_in_the_real_renderings` (`150`–`154`) is deleted;
+  - lines `55`–`56` of `test_the_claude_development_skill_names_the_plugins_agents_directory`, the
+    two claude agents-directory literals, are deleted;
+  - `test_a_clause_a_composite_already_delivers_is_refused_with_both_paths` (`179`–`187`) keeps
+    its name and its claim, and stops reading the real `clauses.py`. It builds its graph with
+    `clause_graph('OUTER = f"{INNER}"\nINNER = "inner"\n')`. It passes one label's roots,
+    `ClauseRoot("OUTER", frozenset())` then `ClauseRoot("INNER", frozenset())`, to
+    `repeated_clause_reaches(..., uncounted=frozenset())`. It asserts that the result is the one
+    repeat `INNER`, first reached through `("OUTER", "INNER")` and again through `("INNER",)`.
+    `clause_graph`, `ClauseRoot` and `repeated_clause_reaches` come from `tests._structure`;
+  - line `269`'s `[:120]` becomes `[:FINDING_TEXT_WIDTH]`, imported from `.conftest`.
+
+`tests/render/test_families.py:262`'s `[:120]` truncates that test's own message, which no oracle
+copies. Not in scope.
+
+**What each deletion removes, and what survives.**
+
+- The `clause` case: duplicate coverage, a second case of one claim (a filled value is not
+  refilled) that any change to the fill breaks alongside the first. It survives as
+  `test_a_filled_value_carrying_a_hole_reaches_the_body_literally[harness-text]`.
+- `test_the_paragraph_check_finds_nothing_in_the_real_renderings`: duplicate coverage, plus a
+  docstring count copied by hand that goes stale on any definition edit. It survives as
+  `test_no_prompt_delivers_a_span_twice[_double_paragraphs]`, which makes the same call with the
+  same assertion.
+- Lines 55–56: an oracle copied by hand from `devpro/harnesses/claude.py`'s `agents_path`, which
+  fails when that sentence is reworded although no claim of the test has changed. The test's own
+  lines 57–59 survive: the sentence stands in its own paragraph under claude, and is absent under
+  opencode with no empty paragraph left.
+
+**Facts.** Reference searches, `-- tests devtools`:
+`git grep -n -w '_clause_with_a_baited_harness_value'` → `tests/render/conftest.py:233`,
+`tests/render/test_families.py:49`, `:349`.
+`git grep -n -w 'test_the_paragraph_check_finds_nothing_in_the_real_renderings'` →
+`tests/render/test_prose.py:150`. `git grep -n -F '[:120]' -- tests` →
+`tests/render/conftest.py:547`, `:710`, `tests/render/test_families.py:262`,
+`tests/render/test_prose.py:269`.
+
+**Tests pinning what changes.** Only the tests named in Scope. No test is added. A failure in
+any other test is reported as a finding and is never edited to pass.
+
+**Done-line.** `just test render`, `just lint`.
+
+### B4 — The test-precondition, dissent and scratch texts
+
+Fixes R6, R7 and R12's first two notes, the checksum rule stated four times and the scratch
+paragraph. Agent: `devpro:python-coder`.
+
+Each change states a rule once, where its reader acts on it.
+
+- `TESTS_PROTECT_LOGIC` keeps the checksum rule. It is the only statement of it that carries the
+  "where the form is the contract" exception.
+- `TEST_PRECONDITION` loses its absolute restatement of that rule.
+- `DISSENT` names the order it disputes.
+- The Output Format holds the statement that the precondition asks for.
+- `SCRATCH_SPACE` keeps only what the agents file's `SCRATCH_PARAGRAPH` does not say. Every claude
+  and opencode project install writes the agents file, and so does mage below its project root
+  (SPEC.md, Agents File).
+
+**Precondition.** B3's `Status` row reads `landed`.
+
+**Scope.**
+
+- `devpro/clauses.py`:
+  - `DISSENT` (`grep -n '^DISSENT = ' devpro/clauses.py` → `118`). Its last sentence, from
+    "Dispute in the same way" to the closing `"""`, becomes:
+
+    ```
+    Dispute in the same way an order for a test or check that only a change to the artifact's own wording or structure could fail.
+    ```
+
+  - `TEST_PRECONDITION` (`173`): its last sentence, "A test whose only possible failure is the
+    artifact's own wording or structure changing is not written.", and the space before it, are
+    deleted.
+  - `DONE_FORMAT`'s Verification line (`460`) becomes:
+
+    ```
+    - **Verification**: the runner targets or commands you ran, and what they returned; for each test you added, what it protects, as the test precondition names it; the target you wrote for (language version, runtime, platform or host), what established it, and each one the tests ran under — a target they did not run under is unverified
+    ```
+
+  - `SCRATCH_SPACE` (`125`) becomes:
+
+    ```python
+    SCRATCH_SPACE = f"""`{PROJECT_TEMP_DIR}/` sits beside `{PROJECT_HARNESS_DIR}/`, never inside it — writes under `{PROJECT_HARNESS_DIR}/` trip the permission system's own-settings protections."""
+    ```
+
+- `PROJECT_DOCS/ARCHITECTURE/subsystem-map.md`, lines `13`–`21`. They read:
+
+  ```
+    platform-expert groups carry the test-precondition clause, one constant in `clauses.py` beside
+    `clauses.TESTS_PROTECT_LOGIC`, which keeps defining the checksum the precondition refuses: a test
+    the seat adds names what it protects — a stated invariant or acceptance criterion no test
+    exercises, or the defect a fix closes, with the run that fails before the change — and a test
+    whose only possible failure is the artifact's own wording or structure changing is not written.
+
+    `clauses.DISSENT`, which nineteen definitions carry, directs the dispute its closing sentence
+    names: an order whose result satisfies every stated requirement but whose only possible variation
+    is form.
+  ```
+
+  They become:
+
+  ```
+    platform-expert groups carry the test-precondition clause, one constant in `clauses.py` beside
+    `clauses.TESTS_PROTECT_LOGIC`, which defines the checksum a test must not be: a test the seat
+    adds names what it protects — a stated invariant or acceptance criterion no test exercises, or
+    the defect a fix closes, with the run that fails before the change — and the seat's report
+    names it under Verification.
+
+    `clauses.DISSENT`, which nineteen definitions carry, directs the dispute its closing sentence
+    names: an order for a test or check that only a change to the artifact's own wording or
+    structure could fail.
+  ```
+
+- `ACTIVE_DESIGN.md`, the `### [Subsystem Map]` `## ARCHITECTURE delta` pair: its `**Becomes:**`
+  block (`33`–`37`) becomes the leaf's new lines 13–17.
+
+**Facts.**
+
+- Carriers: `git grep -l -w 'DISSENT' -- devpro/definitions | wc -l` → `19`. `TEST_PRECONDITION`,
+  `DONE_FORMAT` (through `CODER_OUTPUT_FORMAT`) and `SCRATCH_SPACE` (through
+  `CODE_PRINCIPLES_CODER`) reach the same sixteen coder and platform-expert modules:
+  `git grep -l -w 'TEST_PRECONDITION' -- devpro` → `devpro/clauses.py` and the sixteen.
+- Doc-set search: `git grep -n -F -e 'only possible variation' -e 'is not written.' -- PROJECT_DOCS`
+  → `PROJECT_DOCS/ARCHITECTURE/subsystem-map.md:17`, `:20`, both in this item's scope. After it,
+  the same command returns nothing.
+
+**Tests pinning what changes.** No test pins a replaced text:
+`git grep -l -F -e 'only possible variation' -e 'names what it protects' -e 'what they returned' -e 'scratch space' -- tests devtools`
+→ no output. A failure in any test is reported as a finding and is never edited to pass.
+
+**Done-line.** `just test render`, `just test dupe_sweep`, `just lint`, `just test docs`,
+`just dev-check-design-deltas-applied`.
+
+- `just dev-check-design-deltas-applied` exits 0. Its summary ends
+  `ACTIVE_DESIGN.md, pairs: 5, landed: 5, pending: 0, drifted: 0, conflicting: 0, problems: 0`.
+
+### B5 — The Parallel Execution list and the `clauses.py` comments
+
+Fixes R10 and R12's last three notes: the bullet order, the loose list and the
+`CODE_PRINCIPLES_PLATFORM` comment. Agent: `devpro:python-coder`.
+
+Under opencode and mage the list is loose because `read_before_edit_rule` fills a bullet that
+stands in a paragraph of its own. It needs that paragraph, because a fill to `""` drops its whole
+paragraph (`render.filled_text`). So the harness text becomes a paragraph before the list. Then
+`PE_SHARED_GRAPH_BULLET` opens the list under every harness, which makes R10's comment true. The
+platform experts take the coders' order for the last two bullets.
+
+**Precondition.** B4's `Status` row reads `landed`.
+
+**Scope.**
+
+- `devpro/harness.py`:
+  - `READ_BEFORE_EDIT_BULLET` (`128`) is renamed `READ_BEFORE_EDIT_PARAGRAPH`, and its value
+    loses its leading `- `:
+
+    ```python
+    READ_BEFORE_EDIT_PARAGRAPH = """**Read before touching**: read every file you will edit before making any changes."""
+    ```
+
+  - Its docstring (`129`–`130`) becomes:
+
+    ```
+    """The Parallel Execution paragraph before its list, under each harness whose edit tools let a
+    session edit a file it has not read. A paragraph, not a bullet: an empty fill drops its whole
+    paragraph, so as a bullet it would stand apart and leave the list loose."""
+    ```
+
+  - The `read_before_edit_rule` field comment (`208`): "the Parallel Execution bullet" becomes
+    "the Parallel Execution paragraph".
+- `devpro/harnesses/mage.py` (`10`, `46`) and `devpro/harnesses/opencode.py` (`15`, `106`): the
+  import and the field value take the new name.
+- `devpro/clauses.py`:
+  - the `PE_SHARED_GRAPH_BULLET` comment (`404`–`406`) becomes:
+
+    ```
+    # Opens PE_LEAD's bullet list, because it is the one bullet about how the work is split rather than
+    # about what the work may touch. The clause names no coordinator: this seat is user-invoked directly.
+    ```
+
+  - the `PE_LEAD` comment (`424`–`427`): "— in that order for the coders, swapped for the platform
+    experts." becomes "— in that order.";
+  - the `CODE_PRINCIPLES_PLATFORM` comment (`152`–`153`) gains a last sentence:
+
+    ```
+    # An f-string, never a plain alias: the double-delivery check follows f-string interpolations
+    # only, and would find no clause below an alias.
+    ```
+
+- The seven platform-expert modules, `android_app_expert.py`, `ios_app_expert.py`,
+  `linux_app_expert.py`, `linux_kernel_driver_expert.py`, `macos_app_expert.py`,
+  `web_app_expert.py` and `windows_app_expert.py`: each one's `{clauses.pe_scope_creep_bullet()}`
+  and `{clauses.PE_EXPANSION_BULLET}` lines swap. `{clauses.PE_EXPANSION_BULLET}` comes first, as in
+  the nine coders.
+- `PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md`, lines `23`–`24`. They read:
+
+  ```
+  `harness.READ_BEFORE_EDIT_BULLET`, the *Parallel Execution* bullet that a file is read before it is
+  edited; claude, whose edit tools refuse to edit a file the session has not read, supplies none);
+  ```
+
+  They become:
+
+  ```
+  `harness.READ_BEFORE_EDIT_PARAGRAPH`, the *Parallel Execution* paragraph before the section's list
+  that a file is read before it is edited; claude, whose edit tools refuse to edit a file the session
+  has not read, supplies none);
+  ```
+
+- `PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md`, lines `33`–`34`. They read:
+
+  ```
+  edited, a whole bullet of the coder and platform-expert groups' and `tech-writer`'s *Parallel
+  Execution* section, in a paragraph of its own), which a
+  ```
+
+  They become:
+
+  ```
+  edited, a paragraph of its own before the list of the coder and platform-expert groups' and
+  `tech-writer`'s *Parallel Execution* section), which a
+  ```
+
+- `ACTIVE_DESIGN.md`: in the `### [Harnesses and families]` entry's second pair, the
+  `**Becomes:**` block's last two lines (`74`–`75`) become the leaf's new lines. In the
+  `### [Placeholders]` entry's second pair, the `**Becomes:**` block's last two lines (`106`–`107`)
+  become that leaf's new lines.
+
+**Facts.**
+
+- Reference search, with the kickoff's exclusions: `git grep -l -w 'READ_BEFORE_EDIT_BULLET'` →
+  `PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md`, `devpro/harness.py`,
+  `devpro/harnesses/mage.py`, `devpro/harnesses/opencode.py`. After this item, it returns no
+  output.
+- `PE_LEAD` reaches seventeen definitions, the sixteen and `tech-writer`
+  (`git grep -l -F 'clauses.PE_LEAD' -- devpro/definitions | wc -l` → `17`). Under opencode and mage
+  each one's *Parallel Execution* renders the preamble, then the read-before-edit paragraph, then a
+  tight list. Under claude it renders as before.
+- Doc-set search: `git grep -n -F -e 'READ_BEFORE_EDIT_BULLET' -e 'Parallel Execution* bullet' -e 'whole bullet of the coder' -- PROJECT_DOCS`
+  → `PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md:23` and
+  `PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md:33`, both in this item's scope. After it, the
+  same command returns nothing.
+- Join sites: no line this item moves in the seven modules joins a clause to the module's own
+  text, so the kickoff's join-site run lists their current keys unchanged.
+
+**Tests pinning what changes.** No test pins the bullet, its order or the comments:
+`git grep -l -F -e 'Read before touching' -e 'READ_BEFORE_EDIT' -e 'swapped for the platform' -e 'Shared call graph' -- tests devtools`
+→ no output. `test_the_text_module_spells_each_render_placeholder_as_the_renderer_fills_it`
+iterates `OptionalHarnessText`, whose members do not change. A failure in any test is reported as a
+finding and is never edited to pass.
+
+**Done-line.** `just test render`, `just test dupe_sweep`, `just lint`, `just test devpro`,
+`just test wheel`, `just test docs`, `just dev-check-design-deltas-applied`.
+
+- `just dev-check-design-deltas-applied` exits 0. Its summary ends
+  `ACTIVE_DESIGN.md, pairs: 5, landed: 5, pending: 0, drifted: 0, conflicting: 0, problems: 0`.
+
+### B6 — The architect's run boundary and project-skeleton text
+
+Fixes R3 and R4. Agent: `devpro:python-coder`.
+
+The architect keeps its run boundary: read-only queries and the form checks. It runs the form
+checks the way the `docdicer` skill names them. R4's description finding is not a defect:
+`architect.py:12-13` already names "a new project's skeleton (invariants, module skeleton,
+acceptance criteria)".
+
+**Precondition.** B5's `Status` row reads `landed`.
+
+**Scope.** `devpro/definitions/agents/architect.py`:
+
+- line `28`: "same way, by the paragraph after next." becomes "same way, as *The contract documents
+  change by your recommendation, never your edit*, below, states.";
+- lines `30`–`33` (`grep -n 'never through a runner recipe' devpro/definitions/agents/architect.py`
+  → `33`) become:
+
+  ```
+  You run read-only queries and the form checks, and nothing else. The form checks are
+  `check-design` and `check-plan`, run as the `{clauses.optional_ref(name="docdicer")}` skill names
+  them: through the project runner's recipe where one covers the file, and through the
+  installation's wrapper — `DP check-design <path>`, `DP check-plan <path>` — for any other. You run
+  no other runner target, build or test.
+  ```
+
+- lines `158`–`159`, item 3's first two lines, become:
+
+  ```
+  3. **Acceptance criteria** — observable outcomes that must be true when the task is complete:
+     structural ones, facts about the code's shape such as a dependency direction, and behavioral
+     ones, outcomes a consumer of the system sees. State *what* must be true, not *how* to verify it.
+  ```
+
+- lines `172`–`175`, the blank line after "Keep the whole output short enough to hold in working
+  memory." and the paragraph "ARCHITECTURE.md is drafted from … raised with the user.", are
+  deleted. The SPEC-gap rule survives at line `45` ("is a SPEC.md gap: recommend the SPEC.md
+  change"). The drafting rule survives in the `development` skill's `references/new-project.md`
+  step 4 (`devpro/definitions/skills/development.py:575`).
+
+At this item's commit the session also updates two quotes in this plan's kickoff, the
+`architect.md` quote in *The session runs the review packages' done-lines* and "with `DP
+check-design` as its definition says" in *A review reports rendered lines*, to the new sentence.
+
+**Facts.** Locators: `grep -n -e 'paragraph after next' -e 'observable behavioral outcomes' -e 'raised with the user' devpro/definitions/agents/architect.py`
+→ `28`, `158`, `175`. The kickoff's join-site run over `architect.py` lists its current keys
+unchanged, because `clauses.optional_ref` fills a reference, not a clause.
+
+**Tests pinning what changes.** None:
+`git grep -l -F -e 'paragraph after next' -e 'never through a runner recipe' -e 'observable behavioral outcomes' -e 'structural acceptance' -- tests devtools`
+→ no output. A failure in any test is reported as a finding and is never edited to pass.
+
+**Done-line.** `just test render`, `just test dupe_sweep`, `just lint`.
+
+### B7 — The skill's *Design* gives the architect the design
+
+Fixes R2. Agent: `devpro:python-coder`.
+
+The owner settled who draws up a design: "When the session dispatches an agent to draw up the
+design, the architect gets it." The skill's *Design* is the side that lacks this, and the
+architect's seats are not edited.
+
+**Precondition.** B6's `Status` row reads `landed`.
+
+**Scope.** `devpro/definitions/skills/development.py`, the skill body's *Design* section. A new
+top-level bullet goes directly after the first bullet. That bullet ends at line `124`
+(`grep -n 'has a known place' devpro/definitions/skills/development.py` → `124`):
+
+```
+- A design the session dispatches an agent to draw up goes to `{clauses.ref(name="architect")}`,
+  which also revises it to the design's one `{clauses.ref(name="prompt-engineer")}` review
+  (*Plans*). *Purpose:* the design is drafted and revised by one seat, as the plan is.
+```
+
+**Facts.** The "one review" the bullet cites is *Plans*' "Each section of a plan or design gets one
+`devpro:prompt-engineer` review and one revision" (`.claude/skills/devpro/skills/development/SKILL.md:197`,
+rendered). The rendered `SKILL.md` grows by the bullet's three lines, and the named line-cap
+failure's count grows with it.
+
+**Tests pinning what changes.** None: `git grep -l -F 'has a known place' -- tests devtools` → no
+output. Only the named line-cap test fails, on the `skills/development/SKILL.md` line.
+
+**Done-line.** `just test render`, `just test dupe_sweep`, `just lint`.
+
+### B8 — The prompt-engineer's document review and review output
+
+Fixes R5 and R12's third note, the Searched field. Agent: `devpro:python-coder`.
+
+**Precondition.** B7's `Status` row reads `landed`.
+
+**Scope.** `devpro/definitions/agents/prompt_engineer.py`:
+
+- *Doc review*'s lead paragraph: after "A criterion that yields no location and fix has found
+  nothing." (`grep -n 'has found' devpro/definitions/agents/prompt_engineer.py` → `165`, the
+  sentence ending on `166`), the paragraph continues:
+
+  ```
+  Two findings under *Definitions, commands and skills* apply to every document this seat reviews,
+  at the severity that list gives them: a claim about the owner's intent, permission or practice
+  that the owner's own words do not authorize, and two-dimensional structure or an unchecked
+  derived view.
+  ```
+
+- *Output*'s opening paragraph (`grep -n 'In review Changed and Removed' devpro/definitions/agents/prompt_engineer.py`
+  → `249`): "while Unverified and Blockers keep their shape." becomes "while Searched, Unverified and
+  Blockers keep their shape, Searched holding the search behind each clause a finding's fix adds."
+
+**Tests pinning what changes.** None:
+`git grep -l -F -e 'has found nothing' -e 'keep their shape' -e 'Doc review' -e 'Searched' -- tests devtools`
+→ no output. A failure in any test is reported as a finding and is never edited to pass.
+
+**Done-line.** `just test render`, `just test dupe_sweep`, `just lint`.
