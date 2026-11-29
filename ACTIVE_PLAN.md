@@ -13,8 +13,8 @@ leaves and the plugin's file moving together.
 | R1 | landed: synthesis in `ACTIVE_PLAN_REVIEW.md` from three seats' reviews | expert | persistent | `just dev-check-links` |
 | R2 | in progress: the burndown items drafting from the review | expert | persistent | `just dev-check-plan` |
 | B11 | drafted | expert | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
-| B12 | drafted | mechanical | persistent | `just test profiler`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
-| B13 | drafted | mechanical | persistent | `just dev-check-links` |
+| B12 | in progress: dispatch running on the step-down model | mechanical | persistent | `just test profiler`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| B13 | in progress: dispatch running on the step-down model | mechanical | persistent | `just dev-check-links` |
 | B14 | drafted | mechanical | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
 | B15 | drafted | mechanical | shipped | `just lint`, `just dev-check-links` |
 | B16 | drafted | mechanical | persistent | `just test profiler`, `just lint-runner-typescript` |
