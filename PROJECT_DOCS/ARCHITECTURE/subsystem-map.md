@@ -11,15 +11,15 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   A *group* is narrower than this list and is the defined term: the definitions whose own
   `Definition(...)` call names one membership clause (CONVENTIONS.md, Group membership). The coder and
   platform-expert groups carry the test-precondition clause, one constant in `clauses.py` beside
-  `clauses.TESTS_PROTECT_LOGIC`, which keeps defining the checksum the precondition forbids ordering:
-  a package that adds a test states the defect the test fails on before the change — the defect, and
-  the run that fails before the fix and passes after — and where the only failure the test can catch
-  is the artifact's own text or structure changing, the test is a checksum and is not written; a
-  property two renders are held to together is not such a pin.
+  `clauses.TESTS_PROTECT_LOGIC`, which defines the checksum a test must not be: a test the seat
+  adds names what it protects — a stated invariant or acceptance criterion no test exercises, or
+  the defect a fix closes, with the run that fails before the change — and the seat's report
+  names it under Verification.
 
   `clauses.DISSENT`, which nineteen definitions carry, directs the dispute its closing sentence
-  names: an order whose result satisfies every stated requirement but whose only possible variation
-  is form.
+  names: an order for a test or check that only a change to the artifact's own wording or
+  structure could fail, where that form is not itself a contract another program or reader
+  consumes.
 - **kbase component + kbase** — the `kbase` skill alone: the definition the kbase component adds to
   the devpro set, named among the component's contents in SPEC.md, Deployed Surfaces, Plugins
   (`devpro/components.py`). `kbase.py` owns a directory,

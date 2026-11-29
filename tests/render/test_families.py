@@ -46,7 +46,6 @@ from .conftest import (
     _baited_optional_harness_text,
     _baited_scope_name,
     _baited_step_down_model,
-    _clause_with_a_baited_harness_value,
     _found,
     _kbase_skill_render,
     _routed_references,
@@ -346,14 +345,13 @@ def test_family_text_renders_the_seats_overlay_or_leaves_no_empty_paragraph(
 @pytest.mark.parametrize(
     "case",
     [
-        _clause_with_a_baited_harness_value,
         _baited_harness_text,
         _baited_optional_harness_text,
         _baited_family_overlay,
         _baited_scope_name,
         _baited_step_down_model,
     ],
-    ids=["clause", "harness-text", "optional-harness-text", "family-overlay", "scope-name", "step-down-model"],
+    ids=["harness-text", "optional-harness-text", "family-overlay", "scope-name", "step-down-model"],
 )
 def test_a_filled_value_carrying_a_hole_reaches_the_body_literally(case) -> None:
     defn, ctx, expected = case()

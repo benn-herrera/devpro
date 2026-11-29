@@ -7,6 +7,7 @@ from devpro import clauses
 from devpro.harness import (
     FOREGROUND_RECIPE_RULE,
     PLUGIN_MANIFEST,
+    READ_BEFORE_EDIT_PARAGRAPH,
     FrontmatterForm,
     Harness,
     agent_frontmatter,
@@ -42,6 +43,7 @@ HARNESS = Harness(
     memory_file="the mage plugin's `CLAUDE.md` (outside its marker lines)",
     recipe_rule=FOREGROUND_RECIPE_RULE,
     kbase_project_rule=_KBASE_PROJECT_RULE,
+    read_before_edit_rule=READ_BEFORE_EDIT_PARAGRAPH,
     # mage's copy of cold-read.sh refuses to run, so the reader is started by hand
     cold_read_rule=(
         "- Write a brief holding the question and the documents, pasted in full, and run each reader by "

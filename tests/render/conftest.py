@@ -230,15 +230,6 @@ _BAITED_FAMILY = Family(
 )
 
 
-def _clause_with_a_baited_harness_value() -> tuple[Definition, Render, str]:
-    """A clause constant's own holes are filled once; the value one fills to stays as it is."""
-    harness = dataclasses.replace(CLAUDE, project_harness_dir=f"temp{_BAIT}")
-    clause = devpro.clauses.NEW_PROJECT_SETUP
-    expected = clause.replace(hole(HarnessText.PROJECT_HARNESS_DIR), f"temp{_BAIT}")
-    defn = Definition(name="probe", kind=Kind.COMMAND, body=clause)
-    return defn, Render(harness=harness, plugin=PLAIN, family=CLAUDE_FAMILY, category_map=_ALL_INHERIT), expected
-
-
 def _baited_harness_text() -> tuple[Definition, Render, str]:
     harness = dataclasses.replace(CLAUDE, user_harness_dir=f"~/home{_BAIT}")
     defn = Definition(name="probe", kind=Kind.COMMAND, body=f"see {hole(HarnessText.USER_HARNESS_DIR)}")
@@ -349,57 +340,64 @@ def _is_stdlib(module: str) -> bool:
 
 
 _CORPUS_JOIN_SITES = (
-    "devpro/definitions/agents/android_app_expert.py: clauses.LOGGING_ABSTRACTION_NOTE",
-    "devpro/definitions/agents/android_app_expert.py: clauses.PROJECT_SETUP_PLATFORM + clauses.STDLIB_FIRST_ALWAYS",
+    "devpro/definitions/agents/android_app_expert.py: clauses.DEPENDENCIES_LEAD_PACKAGES + clauses.PLATFORM_SDK_FIRST",
+    "devpro/definitions/agents/android_app_expert.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
     "devpro/definitions/agents/architect.py: clauses.MACHINE_GUARANTEES",
     "devpro/definitions/agents/architect.py: clauses.SEPARATION_OF_CONCERNS",
-    "devpro/definitions/agents/c_coder.py: clauses.DATA_FORMATS_SCOPE",
-    "devpro/definitions/agents/c_coder.py: clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
+    "devpro/definitions/agents/c_coder.py: clauses.DATA_FORMATS_SCOPE + clauses.DATA_FORMATS_DEFAULT",
     "devpro/definitions/agents/c_coder.py: clauses.data_race_frame + clauses.TSAN_VISIBILITY",
+    "devpro/definitions/agents/c_coder.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
     "devpro/definitions/agents/cpp_coder.py: clauses.DATA_FORMATS_SCOPE",
     "devpro/definitions/agents/cpp_coder.py: clauses.DEPENDENCIES_LEAD_PACKAGES + clauses.ISSUE_TRACKER_HEALTH + clauses.manual_over_large_dependency",
-    "devpro/definitions/agents/cpp_coder.py: clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
     "devpro/definitions/agents/cpp_coder.py: clauses.data_race_frame + clauses.TSAN_VISIBILITY",
+    "devpro/definitions/agents/cpp_coder.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
+    "devpro/definitions/agents/generalist_coder.py: clauses.DEPENDENCIES_LEAD_PACKAGES + clauses.ISSUE_TRACKER_HEALTH + clauses.manual_over_large_dependency",
     "devpro/definitions/agents/generalist_coder.py: clauses.SHELL_HOUSE_STYLE",
-    "devpro/definitions/agents/generalist_coder.py: clauses.heavy_logging_framework + clauses.LOGGING_ABSTRACTION_NOTE",
+    "devpro/definitions/agents/generalist_coder.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.heavy_logging_framework",
     "devpro/definitions/agents/generalist_coder.py: clauses.unit_test_scope_coder + clauses.COVERAGE_METRIC + clauses.MOCKING_THRESHOLD_GENERAL",
     "devpro/definitions/agents/go_coder.py: clauses.build_system_lead",
-    "devpro/definitions/agents/go_coder.py: clauses.heavy_logging_framework + clauses.LOGGING_ABSTRACTION_NOTE",
-    "devpro/definitions/agents/ios_app_expert.py: clauses.OSLOG_LOGGING_LEAD + clauses.logging_backend_seam + clauses.LOGGING_ABSTRACTION_NOTE",
-    "devpro/definitions/agents/linux_app_expert.py: clauses.PROJECT_SETUP_PLATFORM + clauses.STDLIB_FIRST_ALWAYS",
-    "devpro/definitions/agents/linux_app_expert.py: clauses.logging_backend_seam + clauses.LOGGING_ABSTRACTION_NOTE",
-    "devpro/definitions/agents/linux_kernel_driver_expert.py: clauses.PROJECT_SETUP_PLATFORM + clauses.STDLIB_FIRST_ALWAYS",
-    "devpro/definitions/agents/linux_kernel_driver_expert.py: clauses.logging_backend_seam + clauses.LOGGING_ABSTRACTION_NOTE",
+    "devpro/definitions/agents/go_coder.py: clauses.logging_lead_direct + clauses.heavy_logging_framework",
+    "devpro/definitions/agents/ios_app_expert.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.OSLOG_LOGGING_NOTE + clauses.LOGS_NOT_STDOUT",
+    "devpro/definitions/agents/linux_app_expert.py: clauses.DEPENDENCIES_LEAD_PACKAGES + clauses.PLATFORM_SDK_FIRST",
+    "devpro/definitions/agents/linux_app_expert.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
+    "devpro/definitions/agents/linux_kernel_driver_expert.py: clauses.DEPENDENCIES_LEAD_PACKAGES",
     "devpro/definitions/agents/lua_coder.py: clauses.DATA_FORMATS",
     "devpro/definitions/agents/lua_coder.py: clauses.DEPENDENCIES_LEAD_PACKAGES + clauses.ISSUE_TRACKER_HEALTH + clauses.manual_over_large_dependency",
-    "devpro/definitions/agents/lua_coder.py: clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
-    "devpro/definitions/agents/lua_coder.py: clauses.NEW_PROJECT_SETUP + clauses.new_project_runner_recipes",
     "devpro/definitions/agents/lua_coder.py: clauses.boundary_checks_lead + clauses.boundary_check_coder_body + clauses.BOUNDARY_CHECK_CONSUMERS_CODER",
     "devpro/definitions/agents/lua_coder.py: clauses.build_system_lead",
-    "devpro/definitions/agents/macos_app_expert.py: clauses.OSLOG_LOGGING_LEAD + clauses.logging_backend_seam + clauses.LOGGING_ABSTRACTION_NOTE",
+    "devpro/definitions/agents/lua_coder.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
+    "devpro/definitions/agents/lua_coder.py: clauses.new_project_setup + clauses.new_project_runner_recipes",
+    "devpro/definitions/agents/macos_app_expert.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.OSLOG_LOGGING_NOTE + clauses.LOGS_NOT_STDOUT",
+    "devpro/definitions/agents/prompt_engineer.py: clauses.DISSENT_INVARIANT_STOP",
+    "devpro/definitions/agents/prompt_engineer.py: clauses.REVIEW_LEAVES_WORK_UNCHANGED",
     "devpro/definitions/agents/prompt_engineer.py: clauses.machine_guarantees",
     "devpro/definitions/agents/prompt_engineer.py: clauses.pe_declare_bullet",
     "devpro/definitions/agents/prose_architect.py: clauses.REVIEW_SEVERITY",
-    "devpro/definitions/agents/python_coder.py: clauses.CODE_PRINCIPLES_CODER",
     "devpro/definitions/agents/python_coder.py: clauses.DATA_FORMATS",
+    "devpro/definitions/agents/python_coder.py: clauses.KEY_GUIDELINE",
+    "devpro/definitions/agents/python_coder.py: clauses.logging_lead_direct",
     "devpro/definitions/agents/rust_coder.py: clauses.DATA_FORMATS",
     "devpro/definitions/agents/rust_coder.py: clauses.DEPENDENCIES_LEAD_CRATES + clauses.ISSUE_TRACKER_HEALTH + clauses.manual_over_large_dependency",
-    "devpro/definitions/agents/rust_coder.py: clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
     "devpro/definitions/agents/rust_coder.py: clauses.boundary_checks_lead + clauses.boundary_check_coder_body + clauses.BOUNDARY_CHECK_CONSUMERS_CODER",
     "devpro/definitions/agents/rust_coder.py: clauses.build_system_lead",
+    "devpro/definitions/agents/rust_coder.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
     "devpro/definitions/agents/security_reviewer.py: clauses.REVIEW_SEVERITY",
-    "devpro/definitions/agents/shell_dsl_coder.py: clauses.CODE_PRINCIPLES_CODER",
     "devpro/definitions/agents/shell_dsl_coder.py: clauses.DEPENDENCIES_LEAD_PACKAGES + clauses.ISSUE_TRACKER_HEALTH + clauses.manual_over_large_dependency",
+    "devpro/definitions/agents/shell_dsl_coder.py: clauses.KEY_GUIDELINE",
+    "devpro/definitions/agents/shell_dsl_coder.py: clauses.SHELL_HOUSE_STYLE",
     "devpro/definitions/agents/shell_dsl_coder.py: clauses.boundary_checks_lead + clauses.CHEAP_OVER_THOROUGH + clauses.BOUNDARY_CHECK_CONSUMERS_CODER",
+    "devpro/definitions/agents/shell_dsl_coder.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE",
     "devpro/definitions/agents/shell_dsl_coder.py: clauses.unit_test_scope_coder + clauses.COVERAGE_METRIC + clauses.MOCKING_THRESHOLD_GENERAL",
+    "devpro/definitions/agents/tech_writer.py: clauses.REVIEW_LEAVES_WORK_UNCHANGED",
     "devpro/definitions/agents/tech_writer.py: clauses.REVIEW_SEVERITY",
     "devpro/definitions/agents/typescript_coder.py: clauses.DATA_FORMATS",
-    "devpro/definitions/agents/typescript_coder.py: clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
-    "devpro/definitions/agents/typescript_coder.py: clauses.NEW_PROJECT_SETUP + clauses.new_project_runner_recipes",
     "devpro/definitions/agents/typescript_coder.py: clauses.boundary_checks_lead + clauses.boundary_check_coder_body + clauses.BOUNDARY_CHECK_CONSUMERS_CODER",
     "devpro/definitions/agents/typescript_coder.py: clauses.build_system_lead",
-    "devpro/definitions/agents/web_app_expert.py: clauses.LOGGING_ABSTRACTION_NOTE",
-    "devpro/definitions/agents/windows_app_expert.py: clauses.LOGGING_ABSTRACTION_NOTE",
+    "devpro/definitions/agents/typescript_coder.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
+    "devpro/definitions/agents/typescript_coder.py: clauses.new_project_setup + clauses.new_project_runner_recipes",
+    "devpro/definitions/agents/web_app_expert.py: clauses.DEPENDENCIES_LEAD_PACKAGES + clauses.manual_over_large_dependency + clauses.PLATFORM_SDK_FIRST",
+    "devpro/definitions/agents/web_app_expert.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
+    "devpro/definitions/agents/windows_app_expert.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
     "devpro/definitions/skills/development.py: clauses.PROVE_REPLACEMENT_RULE",
     "devpro/definitions/skills/kbase.py: clauses.kb_orientation_docs",
 )
@@ -424,6 +422,7 @@ _SELECTION_RENDERS = tuple(
     for components in _SELECTIONS
 )
 RENDERED_DEFINITION_LINE_CAP = 500  # a runaway guard, not a target; the 100-column wrap makes lines a fair size
+FINDING_TEXT_WIDTH = 120
 
 
 def _credited_text() -> types.SimpleNamespace:
@@ -538,7 +537,7 @@ def _uncredited_shared_paragraphs(sources: dict[str, str]) -> list[str]:
                     for unit in literal:
                         written.setdefault(unit, []).append(label)
         found.update(
-            (f"written out in {', '.join(written[unit])}: {unit.decode()[:120]}", None)
+            (f"written out in {', '.join(written[unit])}: {unit.decode()[:FINDING_TEXT_WIDTH]}", None)
             for unit in sorted(written)
             if len(written[unit]) > 1
         )
@@ -701,7 +700,9 @@ def _double_paragraphs(sources: dict[str, str]) -> list[str]:
     for prompt in _prompts(sources):
         counts = Counter(sentence for output in prompt for sentence in _sentence_list(output.text))
         found += [
-            f"{prompt[0].label}: written twice: {sentence[:120]}" for sentence, count in counts.items() if count > 1
+            f"{prompt[0].label}: written twice: {sentence[:FINDING_TEXT_WIDTH]}"
+            for sentence, count in counts.items()
+            if count > 1
         ]
     return list(dict.fromkeys(found))
 

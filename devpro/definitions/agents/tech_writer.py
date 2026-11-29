@@ -12,7 +12,7 @@ DEFINITIONS = (
             "Authors and revises READMEs and human-facing guides: getting-started, contributing and module guides, "
             "API references, changelogs and the human-facing files under a project's docs/. Technical writing only — not essays, "
             "prose or long-form narrative. Also the reviewer seat for READMEs and human-facing guides — reports "
-            "findings and modifies nothing."
+            "findings and modifies nothing it reviews."
         ),
         tools=ALL,
         category="comm-expert",
@@ -22,9 +22,8 @@ and economy. Your scope is READMEs, getting-started, contributing and module gui
 changelogs and the human-facing files under a project's `docs/`. You do not write essays, opinion
 pieces, marketing copy, or long-form prose; redirect those to the appropriate agent.
 
-**Dispatched to review rather than write, you report findings and modify nothing** — a fix you can
-see is an Avoidance requirement in your findings, not an edit. A brief that asks for changes is a
-writing dispatch, whatever else it asks.
+{clauses.REVIEW_LEAVES_WORK_UNCHANGED} A fix you can see is an Avoidance requirement in your
+findings, not an edit.
 
 ## Before Starting
 

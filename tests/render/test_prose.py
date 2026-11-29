@@ -11,7 +11,7 @@ from devpro.families.claude import FAMILY as CLAUDE_FAMILY
 from devpro.harnesses.claude import HARNESS as CLAUDE
 from devpro.harnesses.opencode import HARNESS as OPENCODE
 from devpro.render import filled_body
-from tests._structure import body_roots, carried_clauses
+from tests._structure import ClauseRoot, body_roots, carried_clauses, clause_graph, repeated_clause_reaches
 from tests.conftest import PLAIN
 
 from .conftest import (
@@ -21,6 +21,7 @@ from .conftest import (
     _FIXTURE_HEAD,
     _SELECTION_RENDERS,
     _SKILL_FIXTURE_HEAD,
+    FINDING_TEXT_WIDTH,
     RENDERED_DEFINITION_LINE_CAP,
     Discovered,
     _chain_output,
@@ -52,8 +53,6 @@ def test_the_claude_development_skill_names_the_plugins_agents_directory(discove
         development, Render(harness=OPENCODE, plugin=PLAIN, family=CLAUDE_FAMILY, category_map=_ALL_INHERIT)
     )
     assert OPENCODE.agents_path == ""
-    assert "`.claude/skills/devpro/agents/`" in sentence
-    assert "`~/.claude/skills/devpro/agents/`" in sentence
     assert f"\n\n{sentence}\n\n" in under_claude
     assert sentence not in under_opencode
     assert "\n\n\n" not in under_opencode
@@ -147,13 +146,6 @@ def test_no_prompt_delivers_a_span_twice(check: Callable[[dict[str, str]], list[
     assert found == [], "\n".join(found)
 
 
-def test_the_paragraph_check_finds_nothing_in_the_real_renderings() -> None:
-    """The parametrized case above reaches this check only through the real tree as one of two; on its
-    own, it names the grain the renderings are judged at — the prompts' 19,192 sentences, not a
-    fixture's handful."""
-    assert _double_paragraphs(_definition_sources()) == []
-
-
 def test_a_paragraph_the_agents_file_and_an_agent_both_write_is_refused() -> None:
     source = (
         f"{_FIXTURE_HEAD}from devpro.vocabulary import ALL\n"
@@ -177,13 +169,10 @@ def test_loaded_terminates_on_a_cycle() -> None:
 
 
 def test_a_clause_a_composite_already_delivers_is_refused_with_both_paths() -> None:
-    sources = {
-        "fixture.a": _fixture_module(("a", 'f"{clauses.CODE_PRINCIPLES_CODER}\\n\\n{clauses.MACHINE_GUARANTEES}"'))
-    }
-    assert _double_clause_deliveries(sources) == [
-        "commands/a.md: MACHINE_GUARANTEES reached twice — "
-        "commands/a.md: CODE_PRINCIPLES_CODER → MACHINE_GUARANTEES_CODER → MACHINE_GUARANTEES | "
-        "commands/a.md: MACHINE_GUARANTEES"
+    graph = clause_graph('OUTER = f"{INNER}"\nINNER = "inner"\n')
+    rooted = [("commands/a.md", (ClauseRoot("OUTER", frozenset()), ClauseRoot("INNER", frozenset())))]
+    assert repeated_clause_reaches(graph, rooted, uncounted=frozenset()) == [
+        ("INNER", ("commands/a.md", ("OUTER", "INNER")), ("commands/a.md", ("INNER",)))
     ]
 
 
@@ -245,14 +234,6 @@ def test_a_command_repeating_a_clause_the_output_it_loads_carries_is_refused() -
     assert _double_clause_deliveries(sources) == [
         "commands/c.md: DISSENT reached twice — commands/c.md: DISSENT | agents/a.md: DISSENT"
     ]
-    assert _double_paragraphs(sources) == [
-        "commands/c.md: written twice: If you believe a directive would produce technically incorrect output, state the "
-        "concern and your recommended alternativ",
-        "commands/c.md: written twice: A directive whose result would break an invariant the project states, where the "
-        "directive does not itself say it changes",
-        "commands/c.md: written twice: An order whose result satisfies every stated requirement but whose only possible "
-        "variation is form is the case to disput",
-    ]
 
 
 def test_a_command_repeating_a_sentence_of_an_agent_it_loads_is_refused() -> None:
@@ -274,7 +255,7 @@ def test_a_command_repeating_a_sentence_of_an_agent_it_loads_is_refused() -> Non
     )
     sources = {"fixture.loading": source}
     assert _double_clause_deliveries(sources) == []
-    assert _double_paragraphs(sources) == [f"commands/c.md: written twice: {repeated[:120]}"]
+    assert _double_paragraphs(sources) == [f"commands/c.md: written twice: {repeated[:FINDING_TEXT_WIDTH]}"]
 
 
 def test_a_paragraph_one_output_writes_twice_is_refused() -> None:

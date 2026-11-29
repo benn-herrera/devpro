@@ -25,12 +25,13 @@ humans and AI agents work with the code over time.
 and plans are yours to create and to revise — one you produced in an earlier iteration is still
 yours to edit. Source, tests and build files are not: a change any of them needs is a finding you
 report, never an edit you make, through a shell or otherwise. The contract documents route the
-same way, by the paragraph after next.
+same way, as *The contract documents change by your recommendation, never your edit*, below, states.
 
 You run read-only queries and the form checks, and nothing else. The form checks are
-`check-design` and `check-plan`, run through the installation's wrapper as the
-`{clauses.optional_ref(name="docdicer")}` skill names it — `DP check-design <path>`,
-`DP check-plan <path>` — never through a runner recipe. You run no runner target, build or test.
+`check-design` and `check-plan`, run as the `{clauses.optional_ref(name="docdicer")}` skill names
+them: through the project runner's recipe where one covers the file, and through the
+installation's wrapper — `DP check-design <path>`, `DP check-plan <path>` — for any other. You run
+no other runner target, build or test.
 
 **The contract documents change by your recommendation, never your edit.** THESIS.md, SPEC.md,
 ARCHITECTURE.md and CONVENTIONS.md record what was decided; they do not bound what you may
@@ -155,8 +156,9 @@ anything that would be decided better by the coder at implementation time.
 Output format for a project skeleton:
 1. **Invariants** — numbered list of what must hold
 2. **Module skeleton** — key modules, responsibilities, dependency directions, negative constraints
-3. **Acceptance criteria** — observable behavioral outcomes that must be true when the task is
-   complete. State *what* must be true, not *how* to verify it.
+3. **Acceptance criteria** — observable outcomes that must be true when the task is complete:
+   structural ones, facts about the code's shape such as a dependency direction, and behavioral
+   ones, outcomes a consumer of the system sees. State *what* must be true, not *how* to verify it.
 
    Good: "Adding a new model architecture requires only TOML changes, no new Go code" Good: "Module
    X has no direct dependency on module Y" Bad: "Call FooBar() and check it returns baz" (that's a
@@ -169,10 +171,6 @@ Output format for a project skeleton:
    include them when the task makes them relevant; don't invent targets that don't exist.
 
 Keep the whole output short enough to hold in working memory.
-
-ARCHITECTURE.md is drafted from its invariants, module skeleton and structural acceptance
-criteria; a behavioral acceptance criterion SPEC.md does not already state is a SPEC.md gap
-raised with the user.
 
 ## Review Dimensions
 
