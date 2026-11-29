@@ -16,7 +16,7 @@ leaves and the plugin's file moving together.
 | B12 | landed: `534e503d` | mechanical | persistent | `just test profiler`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | B13 | landed: `20205f6a` | mechanical | persistent | `just dev-check-links` |
 | B14 | landed: `5f00924b` + the sink wiring settled at `9328fed6` | mechanical | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
-| B15 | in progress: dispatch running on its own model | mechanical | shipped | `just lint`, `just dev-check-links` |
+| B15 | landed: `ceb15cfe` | mechanical | shipped | `just lint`, `just dev-check-links` |
 | B16 | in progress: dispatch running on its own model | mechanical | persistent | `just test profiler`, `just lint-runner-typescript` |
 | B17 | dispatchable | mechanical | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
 
@@ -53,8 +53,8 @@ Scope, in files and symbols:
     `sessionsHeld`'s answer decides — a candidate the held set does not hold is discovered,
     `discovery: "post-hoc"`; a held candidate is skipped, staying for the idle reconciliation; the
     failed-list no-pass stands.
-  - The startup pass: `setup` (`:943`) runs the pass once before the timer's registration (`:950`),
-    the interval continuing at `RESOLVE_MS` (`:715`); the pass's failure drops as a tick's does.
+  - The startup pass: `setup` (`:914`) runs the pass once before the timer's registration (`:939`),
+    the interval continuing at `RESOLVE_MS` (`:694`); the pass's failure drops as a tick's does.
   - The debug sink stays: `DEBUG_FILE` (`:70`), `debugSink` set at setup (`:946`) — the mechanism's
     testimony, every silent path keeping its voice; the deleted read's probes leave with
     `sessionsEnded`, and `sessionsHeld`'s success path gains its voice — the sink's post-change lines
@@ -120,7 +120,7 @@ Facts, each with the command run and its answer, or the quoted line:
   `sessionsEnded` defined `:274`, called `:763` (the resolver's pass) and `:1061` (the
   reconciliation); `sessionsHeld` defined `:306`, called `:773` — the deletion's sites and the read
   that stands.
-- `RESOLVE_MS = 30_000` (`profiler.ts:715`); the interval registered in `setup` at `:950`,
+- `RESOLVE_MS = 30_000` (`profiler.ts:694`); the interval registered in `setup` at `:939`,
   `debugSink` set at `:946` — the startup pass runs beside them, before the interval's first fire.
 - The declared surface: `client.d.ts:246` declares `list`; `SessionDomain` picks it
   (`session.d.ts:214`); the runtime object carries it (the captured keys) — the held list is declared
