@@ -589,25 +589,31 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
 
 
 def test_the_plugin_resolver_discovers_the_child_the_active_map_omits(tmp_path: Path) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect: the plugin exports no resolver, so the contract runner's
-    call raises and no `discovered` record is written — the child the host has ended stands in the
-    stores' running set forever, and the board draws its card beside no session the host holds.
+    """`clauses.TEST_PRECONDITION`. The defect: the plugin's resolver's pass gated on a session read the
+    live host's context never exposed — the stub's `session.active`, which the live host's `ctx.session`
+    answers no member for — so every tick exited before the host's held list could decide, and the child
+    the host has ended stood in the stores' running set forever, its card beside no session the host
+    holds.
 
-    The runner writes its stores and calls the shipped `profiler.ts`'s resolver with a stub context whose
-    `session.active` answers a map naming `c1` and `c6`: the children it omits are `c2`, `c5` and `c7`, each
-    acknowledged and holding a call, and each gains the discovery record of the accepted shape — `v` at the
-    capture's `SCHEMA_VERSION`, `harness`, `session`, the `event` naming the discovery, its `discovery`
-    field and `at` the
-    comparison's own moment, no tool beside them — one discovery per omission, and `c5`'s store holds its
-    call and its discovery alone. `c3` holds no store, and `c4`'s store holds a close: neither gains a
-    record. The cycles after omit the discovered children, and the close stands as the record that ends
-    them: no second close is written."""
+    The runner's stub carries no session status at all and its held list names `c1`, `c6` and `c8` and no
+    other candidate: of the acknowledged open children, `c2`, `c5` and `c7` are omitted and `c1`, `c6` and
+    `c8` are held. The omissions are discovered — `c2`, `c5` and `c7` each gain the discovery record of the
+    accepted shape, `v` at the capture's `SCHEMA_VERSION`, `harness`, `session`, the `event` naming the
+    discovery, its `discovery` field `post-hoc` and `at` the comparison's own moment, no tool beside them —
+    `c1` is not, and `c5`'s store holds its call and its discovery alone. `c3` holds no store, and `c4`'s
+    store holds a close: neither gains a record. The cycles after omit the discovered children, and the
+    close stands as the record that ends them: no second close is written."""
     project = tmp_path / "project"
     project.mkdir()
     out = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
     omitting = out["named"]
 
-    assert omitting["written"] == ["c5", "c7", "c2"]
+    # Three discoveries, one per omission: `c7` and `c2` land on the turn that omits them, and `c5`'s with
+    # `c6`'s and `c8`'s on the turn after — `c5`'s store the lift left is read late, and `c6` and `c8` were
+    # the first list's held children, omitted by the second.
+    assert sorted({*omitting["written"], *out["omitted"]["written"]}) == ["c2", "c5", "c6", "c7", "c8"]
+    assert [record.get("event") for record in out["named"]["stores"]["c8"]] == [None]
+    assert "c8" not in out["bootstrap"]["written"] and "c8" not in omitting["written"]
     call = {
         "v": 5,
         "harness": "opencode",
@@ -616,15 +622,16 @@ def test_the_plugin_resolver_discovers_the_child_the_active_map_omits(tmp_path: 
         "tool": "shell",
         "ok": True,
     }
-    stamped, discovered = omitting["stores"]["c5"]
+    stamped, discovered = out["closed"]["stores"]["c5"]
     assert {key: value for key, value in discovered.items() if key != "at"} == {
         "v": 5,
         "harness": "opencode",
         "session": "c5",
         "event": "discovered",
-        "discovery": "in-session",
+        "discovery": "post-hoc",
     }
-    # Each omission its own close, of the one shape: `c2`'s names `c2`.
+    # Each omission its own close, of the one shape: `c2`'s names `c2`, and the held list's omission is its
+    # bracket class.
     assert {key: value for key, value in omitting["stores"]["c2"][1].items() if key != "at"} == {
         "v": 5,
         "harness": "opencode",
@@ -636,32 +643,36 @@ def test_the_plugin_resolver_discovers_the_child_the_active_map_omits(tmp_path: 
     # comparison's time, not a termination.
     assert datetime.fromisoformat(discovered["at"].replace("Z", "+00:00")).tzinfo is not None
     assert stamped == call
-    # The close is idempotent: the map's next cycle omits the discovered children, and the stores they
+    # The close is idempotent: the list's next cycle omits the discovered children, and the stores they
     # stand in write no second record.
-    assert out["closed"]["stores"]["c5"] == omitting["stores"]["c5"]
+    assert [record.get("event") for record in out["closed"]["stores"]["c5"]] == [None, "discovered"]
     assert out["closed"]["stores"]["c2"] == omitting["stores"]["c2"]
-    # `c1` is a live child the first cycle named and this one omits: the pass discovers it.
+    # `c1` is a live child the first list held and this one omits: the pass discovers it.
     assert out["closed"]["written"] == ["c1"]
 
 
-def test_the_plugin_resolver_discovers_a_child_the_next_tick_after_the_map_omits_it(tmp_path: Path) -> None:
+def test_the_plugin_resolver_discovers_a_child_the_next_tick_after_the_list_omits_it(tmp_path: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: the scan adopts every store's digest and not only the
-    candidates it decided, so a child the active map names is stamped with the bytes it held while
-    named. The map's next tick omits it and nothing appends to its store — a session idle between ticks
-    writes nothing — so the digest is unchanged, the child is in no candidate set, and no tick
-    discovers it: the ghost stands on the board forever.
+    candidates it decided, so a child the host's held list names is stamped with the bytes it held while
+    held. The list's next tick omits it and nothing appends to its store — a session idle between ticks
+    writes nothing — so the digest is unchanged, the child is in no candidate set, and no tick discovers
+    it: the ghost stands on the board forever.
 
-    `c6` is acknowledged and holds a call, and the first map names it: that tick writes nothing and
-    `c6`'s store gains no record. The second map omits it with no intervening append, and the tick
-    discovers it. Without the fix the second tick writes nothing."""
+    `c8` is acknowledged and its child makes a call after the runner's startup pass, and the first held
+    list names it: the tick that reads the call writes nothing, and `c8`'s store holds the call and no
+    record beside it. The second list omits it with no intervening append, and the tick discovers it.
+    Without the fix the second tick writes nothing. `c6` is the same child one turn earlier: the startup
+    pass closed it, the first list held it, and the omitted list writes its discovery beside `c8`'s."""
     project = tmp_path / "project"
     project.mkdir()
     out = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
 
-    # The pass that names `c6` writes its store nothing.
-    assert [record.get("event") for record in out["named"]["stores"]["c6"]] == [None]
+    # The pass that holds `c8` writes its store nothing: the call alone.
+    assert [record.get("event") for record in out["named"]["stores"]["c8"]] == [None]
     # The tick that omits it discovers it, and the close stands in its store.
-    assert out["omitted"]["written"] == ["c6"]
+    assert "c8" in out["omitted"]["written"]
+    assert [record.get("event") for record in out["omitted"]["stores"]["c8"]] == [None, "discovered"]
+    # `c6` — held by the first list, omitted by the second, its store moved by neither — writes its close.
     assert [record.get("event") for record in out["omitted"]["stores"]["c6"]] == [None, "discovered"]
 
 
@@ -672,9 +683,9 @@ def test_the_plugin_resolver_leaves_a_dispatchers_own_store_undiscovered(tmp_pat
 
     The runner's `s-dispatcher` acknowledges `c7` and idles, and that idle is its last record. The
     scan reads nothing as a close there — no `ENDED` and no `discovered` — so the dispatcher's store
-    stands open, the map omits it, and only the acknowledgment rule keeps it out of the candidates.
+    stands open, the held list omits it, and only the acknowledgment rule keeps it out of the candidates.
     The store's records are pinned whole: the acknowledgment and the idle, no event beside them.
-    `c7` is an acknowledgment's child, and the map omits it: its discovery is written."""
+    `c7` is an acknowledgment's child, and the held list omits it: its discovery is written."""
     project = tmp_path / "project"
     project.mkdir()
     out = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
@@ -694,7 +705,7 @@ def test_the_plugin_resolver_leaves_a_dispatchers_own_store_undiscovered(tmp_pat
         "harness": "opencode",
         "session": "s-dispatcher",
         "event": "experimental.idle",
-        "background": 0,
+        "background": [],
         "at": "2026-01-01T00:00:12.000Z",
     }
     assert out["acknowledged"]["dispatcher"] == [dispatch, idle]
@@ -706,9 +717,9 @@ def test_the_plugin_resolver_writes_no_second_close_for_an_idle_only_store(tmp_p
     alone, so a store the reader's last-record rule closes stands open to the scan and receives a
     false `discovered` record.
 
-    The runner's `s-idle` holds one record, an idle with no background work listed, and the map omits
-    its id. The reader closes the run the idle names; the scan writes nothing, and the store stands as
-    the one idle."""
+    The runner's `s-idle` holds one record, an idle with an empty background array, and the held list
+    omits its id. The reader closes the run the idle names; the scan writes nothing, and the store
+    stands as the one idle."""
     project = tmp_path / "project"
     project.mkdir()
     out = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
@@ -719,7 +730,7 @@ def test_the_plugin_resolver_writes_no_second_close_for_an_idle_only_store(tmp_p
             "harness": "opencode",
             "session": "s-idle",
             "event": "experimental.idle",
-            "background": 0,
+            "background": [],
             "at": "2026-01-01T00:00:14.000Z",
         }
     ]
@@ -727,34 +738,32 @@ def test_the_plugin_resolver_writes_no_second_close_for_an_idle_only_store(tmp_p
 
 def test_the_discovery_record_names_its_bracket_class(tmp_path: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: the discovery write path carries no `discovery` field, so
-    the record cannot say which bracket it bounds — a cadence's width where the host still held the
-    child's session, as wide as the child's unrecorded quiet where it did not.
+    the record cannot say which bracket it bounds — the class the host's held list decides.
 
-    The runner's stub host lists `c5` and no other candidate. The tick that omits `c2`, `c5` and `c7`
-    discovers all three, and the host's list splits them: `c5` was discovered in its session, `c2` and
-    `c7` post hoc. The list read fails on the tick that omits `c5`, and that tick writes nothing —
-    absence from the host's memory nobody read names no bracket, as absence from a map nobody read
-    ends nothing. The record's `v` is the capture's `SCHEMA_VERSION`, the field's arrival the schema's
-    own bump."""
+    The runner's stub host holds none of the candidates, and the turn that omits every open child
+    discovers each, and each record names the `post-hoc` bracket the held list's omission is. The list
+    read then fails on every tick after, and those write nothing — a list nobody read discovers nothing,
+    and names no bracket. The record's `v` is the capture's `SCHEMA_VERSION`, the field's arrival the
+    schema's own bump."""
     project = tmp_path / "project"
     project.mkdir()
     cases = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
 
-    discovered = {child: cases["named"]["stores"][child][1]["discovery"] for child in ("c2", "c5", "c7")}
-    assert discovered == {"c2": "post-hoc", "c5": "in-session", "c7": "post-hoc"}
-    assert cases["unlisted"]["written"] == []
-    assert [record.get("event") for record in cases["unlisted"]["stores"]["c5"]] == [None, "discovered"]
+    discovered = {child: cases["closed"]["stores"][child][1]["discovery"] for child in ("c2", "c5")}
+    assert discovered == {"c2": "post-hoc", "c5": "post-hoc"}
+    assert cases["failed"]["written"] == []
+    assert [record.get("event") for record in cases["failed"]["stores"]["c5"]] == [None, "discovered"]
     assert cases["schema"] == SCHEMA_VERSION
 
 
-def test_the_plugin_resolver_discovers_nothing_for_a_named_child_or_a_failed_read(tmp_path: Path) -> None:
+def test_the_plugin_resolver_discovers_nothing_for_a_held_child_or_a_failed_read(tmp_path: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: an export absent from the plugin — the call raises — so
-    neither the child the map names nor the read that failed is shown to write nothing.
+    neither the child the held list holds nor the read that failed is shown to write nothing.
 
-    One runner run, the resolver called over the same stores. Where the map names `c1`, `c2` and `c5`,
-    every candidate is one the map holds and nothing is written. Where the map's read fails, `c5` gains
-    nothing either — absence from a map nobody read is no end. An empty store — a child acknowledged and
-    never started — gains none: the started-store guard, the module's `open()`."""
+    One runner run, the resolver called over the same stores. Where the list holds `c1`, `c2` and `c5`,
+    every candidate is one the list holds and nothing is written. Where the list's read fails, `c5` gains
+    nothing either — a list nobody read discovers nothing. An empty store — a child acknowledged and never
+    started — gains none: the started-store guard, the module's `open()`."""
     project = tmp_path / "project"
     project.mkdir()
     cases = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
@@ -813,34 +822,92 @@ def test_a_follow_up_to_a_dispatched_child_writes_the_resume_record(tmp_path: Pa
     assert (resume["session"], "tool" in resume) == ("ses_output", False)
 
 
-def test_the_capture_closes_the_child_the_hosts_active_map_omits(tmp_path: Path) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect: a child whose end signal never came stayed as the
-    acknowledgment wrote it, while the capture could ask the host — the idle event's status read names
-    the child the active map omits, and the capture kept its store open and the dispatching session's
-    `background` count whole.
+def test_the_reconciliation_closes_the_child_the_idles_own_array_ends(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the reconciliation's close consulted a session map the
+    live host's context never exposed — `ctx.session.active` among the keys the debug sink captured —
+    so every idle's close was silently dead, and the sink's reconciliation-only `no-active-on-ctx` lines,
+    carrying no `map-unread` sibling, are the field's witness. The fixture's stub carries no `active` at
+    all, the live sink's captured keys.
 
-    The runner's parent dispatches four children and idles. `ses_ended` is absent from the active map
-    and its store holds a call: the idle writes its `ended` record — an event and no tool, its
-    `session` the child's id — and drops it from the idle record's count, 2 to 1. `ses_running` is in
-    the map and no close is written; `ses_unstarted` holds no store and, absent, is no end. The parent's
-    second idle, the re-observation, writes no second `ended` record, and its count is empty. The child
-    with no store wrote none."""
+    The runner's parent dispatches five children and idles over stores holding their calls. Its first
+    idle's `background` array names one of them: the acknowledged child the array omits, `ses_ended`,
+    gains its `ended` record — an event and no tool, its `session` the child's id, its `at` the idle's
+    own moment — and the idle stamps its array's own length, 1, with no subtraction for the child it
+    closed. The array's next idle is empty, and it closes the acknowledged children still open,
+    `ses_running` among them; the parent idles again on the close it wrote and writes no second. A child
+    whose own store holds a call but which no parent acknowledged, `ses_nameless`, keeps its store. An
+    idle carrying no array closes nothing — the array's absence is not its emptiness — and stamps
+    `null`."""
     project = tmp_path / "project"
     project.mkdir()
-    records = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["records"]
+    output = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)
 
-    ended = [record for record in records if record.get("event") == "ended"]
-    assert [(record["session"], "tool" in record) for record in ended] == [("ses_ended", False)]
-    # `ses_idleonly` is absent and its store's last record is an idle: the close-set closes it, and the
-    # idle listing that names it writes no second close.
-    assert [record.get("event") for record in records if record.get("session") == "ses_idleonly"] == [
-        "experimental.idle"
+    record = output["reconcile"]["ended"]["record"]
+    # The close: an event and no tool, its `session` the child's id, its `at` the idle's own moment —
+    # after every record the replay's store held.
+    assert (record["session"], record["event"], "tool" in record) == ("ses_ended", "ended", False)
+    assert record["at"] > "2026-01-01T00:02:00.000Z"
+    # The child no parent acknowledged keeps its store: no close beside its call.
+    assert output["reconcile"]["ended"]["nameless"] == [None]
+    # The idle's count is its array's own length, 0, and no subtraction counts the child it closed.
+    assert output["reconcile"]["ended"]["stamped"] == [0]
+    # The idle carrying no array: no close written over the one the empty array's idle wrote, and the
+    # count stamped `null` beside the empty array's own 0.
+    assert output["reconcile"]["absent"] == {"ended": 2, "stamped": [0, None]}
+    # The capture's own run, through the idle hook: the parent's idles — an array's length is the count.
+    # Its second idle, an empty array after the first idle closed `ses_ended`, closes the rest of the
+    # parent's acknowledged children, `ses_running` and `ses_idleonly` among them, so the run carries both
+    # closes; `ses_nameless` is no acknowledgment's and stays open.
+    records = output["records"]
+    idles = [
+        record["background"]
+        for record in records
+        if record.get("session") == "ses_reconciler" and record.get("event") == "experimental.idle"
     ]
-    reconciler = [record for record in records if record.get("session") == "ses_reconciler"]
-    idles = [record["background"] for record in reconciler if record.get("event") == "experimental.idle"]
-    # The first idle lists two children the host held; the one it ended drops off that count. The second
-    # idles with an empty listing, and the ended child is off no count there.
-    assert idles == [1, 0]
-    # The child the map named a close for holds a call and no close; the unstarted child wrote no store.
-    assert [record.get("event") for record in records if record.get("session") == "ses_running"] == [None]
-    assert not [record for record in records if record.get("session") == "ses_unstarted"]
+    assert idles == [1, 0, 1, 0]
+    ended = [record["session"] for record in records if record.get("event") == "ended"]
+    assert ended == ["ses_ended", "ses_running"]
+
+
+def test_the_resolver_discovers_the_child_the_host_does_not_hold(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the resolver's pass gated on the same dead session map
+    read, exiting before the host's held list could decide, so a child the host no longer holds was
+    never discovered.
+
+    The fixture drops the `active` stand-in entirely — the map cannot discriminate what cannot be read —
+    and the held list's answer is the case: the stub's `list` omitting an acknowledged open child writes
+    its discovery, `discovery: "post-hoc"`; the stub's `list` holding a second acknowledged open child
+    writes none, and it stays for the idle reconciliation."""
+    project = tmp_path / "project"
+    project.mkdir()
+    cases = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
+
+    # `c1`, `c6` and `c8` are held by the first list; `c2` and `c5` are omitted and discovered, `c7`
+    # omitted and left undecided by that turn; `c1` is no zombie.
+    assert cases["named"]["written"] == ["c7", "c2"]
+    assert sorted({*cases["named"]["written"], "c5"}) == ["c2", "c5", "c7"]
+    assert cases["named"]["stores"]["c2"][1]["discovery"] == "post-hoc"
+    # The list holds `c1`, `c2` and `c5`: no candidate is written.
+    assert cases["naming"]["written"] == []
+
+
+def test_the_resolvers_first_pass_runs_at_setup(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the plugin's setup registered the resolver's timer and ran
+    no pass, so the post-hoc backlog waited one `RESOLVE_MS` at best after the host started.
+
+    The same active-less fixture — the stub's `session.active` absent, the live sink's captured keys — and
+    setup's own run writes the discoveries while it runs: the runner's stores all stand before the second
+    setup, no tick is fired and no interval awaited. The held list names none of the candidates, so the
+    pass discovers every acknowledged open child that has started, `c1`, `c2`, `c5`, `c6` and `c7` — `c4`
+    no candidate, its store's last record a close; `c8` acknowledged and its child's call made after the
+    pass, so `c8`'s store stands empty when the pass reads it; `c3`'s empty beside it. The sink's pass
+    line is its witness, and the run's first tick reads them as closed and writes none beside them."""
+    project = tmp_path / "project"
+    project.mkdir()
+    cases = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
+
+    assert [line["result"] for line in cases["bootstrap"]["passes"]] == ["pass"]
+    assert cases["bootstrap"]["written"] == ["c1", "c2", "c5", "c6", "c7"]
+    # The first tick after the pass writes no second close: the pass's discovery stands in each store.
+    assert cases["named"]["written"] == ["c7", "c2"]
+    assert [record.get("event") for record in cases["named"]["stores"]["c2"]] == [None, "discovered"]

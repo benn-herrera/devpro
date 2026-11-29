@@ -70,8 +70,8 @@ const TRACE_DIR = join(".devpro-temp", ".profiler-opencode")
 const DEBUG_FILE = join(".devpro-temp", "resolver-debug.jsonl")
 
 // debugSink is where the resolver's diagnostics append, set at setup and never cleared: the pass's
-// failing steps are silent by design — a failed map read discovers nothing — and a silence nobody can
-// read is indistinguishable from a pass that never ran. One line per decision, outside the scanned
+// failing steps are silent by design — a list read that fails discovers nothing — and a silence nobody
+// can read is indistinguishable from a pass that never ran. One line per decision, outside the scanned
 // store directory, so the scanners never read it.
 let debugSink: string | null = null
 function debug(payload: Record<string, unknown>): void {
@@ -258,51 +258,14 @@ function childSessionOf(result: unknown): string | undefined {
   return isRecord(result) && typeof result.sessionID === "string" ? result.sessionID : undefined
 }
 
-// sessionsEnded is the sessions the host's active map does not list: the `session.active` read the
-// two callers make — the idle reconciliation and the resolver's tick — `{ [id]: { type } }` of the
-// sessions the host holds running, so a child it does not name has no run in flight. They read one
-// map and write two closes: the reconciliation writes the `ended` record the `experimental.idle`
-// hook's status read states, and the resolver's tick the `discovered` one — one map, two closes. The
-// read is the host's session status, which the plugin's declared `SessionDomain` carries no member for
-// (the declarations are narrower than the runtime, lines 11-13 above): the narrowing is this file's,
-// local, and the map's shape is checked as the guards above check theirs — a reply that is no record
-// ends nothing. A read that fails answers `null`, and the hook writes no close.
-// `SessionActive` at the pin is `{ type: "running" }`, so the map names its sessions and no verdict;
-// absence is the one end it states. Absence alone is no end: `open` keeps out the child whose store is
-// empty or already closed, so a child acknowledged and not yet started holds its dispatch open until it
-// writes a record, and a closed one writes no second close.
-async function sessionsEnded(ctx: Context, children: string[]): Promise<Set<string> | null> {
-  if (children.length === 0) return new Set()
-  const active = (ctx.session as unknown as { active?: () => Promise<unknown> }).active
-  if (typeof active !== "function") {
-    debug({ probe: "sessionsEnded", result: "null", why: "no-active-on-ctx", keys: Object.keys(ctx.session ?? {}).slice(0, 24) })
-    return null
-  }
-  let reply: unknown
-  try {
-    reply = await active.call(ctx.session)
-  } catch (error) {
-    debug({ probe: "sessionsEnded", result: "null", why: "active-threw", error: String(error) })
-    return null
-  }
-  if (!isRecord(reply)) {
-    debug({ probe: "sessionsEnded", result: "null", why: "reply-no-record", shape: typeof reply })
-    return null
-  }
-  const ended = new Set(children.filter((child) => !(child in reply)))
-  debug({ probe: "sessionsEnded", result: "ok", named: children.length, omitted: ended.size })
-  return ended
-}
-
 // sessionsHeld is the sessions the host's own list still holds: the `session.list` read the resolver
-// makes, one page of a `SessionsResponse` — `{ data: [{ id }], cursor }` at the pin — whose ids decide
-// the bracket class a discovery carries. The host holds a child's session after it ends, and for as
-// long as it keeps it, so a child the list names was discovered in its session and one it does not was
-// discovered post hoc, a restart or a session boundary between the end and the discovery. The
-// declarations this file is checked against carry the read (`client.d.ts:246`), their `SessionDomain`
-// picking `list` (`session.d.ts:214`); the narrowing is `sessionsEnded`'s. A read that fails, or a
-// reply that is no record or carries no array of records, answers `null`, and a class nobody could
-// read discovers nothing: an unread list names no bracket, as an unread map ends nothing.
+// makes, one page of a `SessionsResponse` — `{ data: [{ id }], cursor }` at the pin. A candidate the
+// list does not hold is the resolver's zombie, and one it holds is still the host's, left to the idle
+// reconciliation; the list's answer is also the only class a discovery carries, the `post-hoc` bracket
+// an omitted child was discovered in. The declarations this file is checked against carry the read
+// (`client.d.ts:246`), their `SessionDomain` picking `list` (`session.d.ts:214`). A read that fails, or
+// a reply that is no record or carries no array of records, answers `null`, and a list that cannot be
+// read discovers nothing.
 async function sessionsHeld(ctx: Context): Promise<Set<string> | null> {
   const list = (ctx.session as unknown as { list?: () => Promise<unknown> }).list
   if (typeof list !== "function") {
@@ -322,6 +285,7 @@ async function sessionsHeld(ctx: Context): Promise<Set<string> | null> {
   }
   const held = new Set<string>()
   for (const session of reply.data) if (isRecord(session) && typeof session.id === "string") held.add(session.id)
+  debug({ probe: "sessionsHeld", result: "ok", held: held.size })
   return held
 }
 
@@ -692,20 +656,19 @@ function storeStamp(root: string, session: string): Stamp | null {
 // matches the idle's.
 const RESUME = "resume"
 
-// The record the capture writes where the idle event's status read names a child the host's active map
-// does not and the child's store holds records: the dispatch's close, an event and no tool, its
-// `session` the child's id, as the resume record is. `devpro/profiler/read.py` matches the name.
+// The record the capture writes where the idle's own session has a child acknowledged, its store holds
+// records, and the idle's `background` array does not name it: the dispatch's close, an event and no
+// tool, its `session` the child's id, as the resume record is. `devpro/profiler/read.py` matches the name.
 const ENDED = "ended"
 
-// The record the resolver writes into a child's store it finds running while the host's active map omits
+// The record the resolver writes into a child's store it finds running while the host's held list omits
 // it: a close, an event and no tool, its `at` the comparison's moment — an outer bound on the end and
 // never the end itself. `devpro/profiler/read.py` matches the name.
 const DISCOVERED = "discovered"
 
 // `discovered`'s `discovery` field, the bracket class the record carries: the true end lies between the
-// child's last record and this one, a cadence's width where the host still held the child's session at
-// the discovery, and as wide as the child's unrecorded quiet where it did not.
-const IN_SESSION = "in-session"
+// child's last record and this one, as wide as the child's unrecorded quiet where the host no longer held
+// it. The resolver writes only the `post-hoc` bracket; `in-session` is the reconciliation's.
 const POST_HOC = "post-hoc"
 
 // The lifecycle record the idle hook writes, and the one the close-set reads as an episode's end.
@@ -716,7 +679,7 @@ const RESOLVE_MS = 30_000
 
 // Which store files the scan has read, and the stat digest it read each at, for the files the pass
 // decided: one it discovered, whose append re-stats it, and one it read as closed. A file whose digest
-// still matches since is skipped; a file the active map named is left out, so the next tick reads it and
+// still matches since is skipped; a file the held list named is left out, so the next tick reads it and
 // decides it again.
 const scanned = new Map<string, string>()
 
@@ -724,17 +687,16 @@ const scanned = new Map<string, string>()
 const now = (): number => Date.now()
 
 // resolveDiscovers writes a discovery event into every child's store that is acknowledged and no close
-// ends, and whose id the host's active map omits, and answers the ids written — none where the map names
-// every child, or cannot be read: absence from a map nobody read is no end, and none where the host's
-// session list cannot be read: a record names no bracket class nobody read. The candidates are the
-// stores an acknowledgment record names, read from records: a child whose store holds no record was
-// acknowledged and never started, one already closed writes no second close — both `open`'s guards —
-// and a dispatching session's own store is no child's. The scan is stateless — a zombie stays
-// discoverable until a close reaches it, whichever process wrote the record — and a file the pass
-// decided is skipped while it reads unchanged, so a discovery stands across the ticks that re-observe
-// it: a discovery's store and a store read as closed are stamped, and a store the map named, or left as
-// no candidate, is not. The timer in `setup` runs this, and its
-// callback is this function: a direct call is one tick observed.
+// ends, and whose id the host's held list omits, and answers the ids written — none where the list holds
+// every child, or none where it cannot be read: a list nobody read discovers nothing, and names no
+// bracket class either. The candidates are the stores an acknowledgment record names, read from records:
+// a child whose store holds no record was acknowledged and never started, one already closed writes no
+// second close — both `open`'s guards — and a dispatching session's own store is no child's. The scan is
+// stateless — a zombie stays discoverable until a close reaches it, whichever process wrote the record —
+// and a file the pass decided is skipped while it reads unchanged, so a discovery stands across the ticks
+// that re-observe it: a discovery's store and a store read as closed are stamped, and a store the held
+// list named, or left as no candidate, is not. `setup` runs this once before the timer's registration and
+// the timer thereafter, its callback being this function: a direct call is one tick observed.
 export async function resolveDiscovered(ctx: Context, root: string): Promise<string[]> {
   const digest = new Map(scanned)
   const store = join(root, TRACE_DIR)
@@ -760,33 +722,26 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
   const candidates = [...digest.keys()].filter(
     (file) => changed(file) && open(file, acknowledged(root, basename(file, ".jsonl"))),
   )
-  const ended = await sessionsEnded(
-    ctx,
-    candidates.map((file) => basename(file, ".jsonl")),
-  )
-  if (ended === null) {
-    debug({ probe: "resolveDiscovered", result: "no-pass", why: "map-unread" })
-    return []
-  }
-  // The bracket class is read once for the pass, beside the map: a list that cannot be read names no
-  // class, so the pass that found zombies writes none of them.
+  // The held list is read once for the pass: it decides both which candidates are zombies and the class
+  // each discovery carries, and a list that cannot be read discovers nothing.
   const held = await sessionsHeld(ctx)
   if (held === null) {
     debug({ probe: "resolveDiscovered", result: "no-pass", why: "list-unread" })
     return []
   }
-  if (candidates.length > 0) debug({ probe: "resolveDiscovered", result: "pass", candidates: candidates.length, zombies: ended.size })
+  const zombies = candidates.filter((file) => !held.has(basename(file, ".jsonl")))
+  if (candidates.length > 0)
+    debug({ probe: "resolveDiscovered", result: "pass", candidates: candidates.length, zombies: zombies.length })
   const written: string[] = []
   const at = now()
-  for (const file of candidates) {
+  for (const file of zombies) {
     const child = basename(file, ".jsonl")
-    if (!ended.has(child)) continue
     const record = {
       v: SCHEMA_VERSION,
       harness: "opencode",
       session: child,
       event: DISCOVERED,
-      discovery: held.has(child) ? IN_SESSION : POST_HOC,
+      discovery: POST_HOC,
       at: new Date(at).toISOString(),
     }
     silently(() => append(root, child, record))
@@ -801,10 +756,10 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
   }
   scanned.clear()
   // A discovered file's digest is the one its append left, and a store the pass read as closed keeps
-  // the one it read at; a file the map named, or one it omitted but whose store was no candidate, is
-  // left out, so the next tick re-reads and re-decides it.
+  // the one it read at; a file the held list named, or one it omitted but whose store was no candidate,
+  // is left out, so the next tick re-reads and re-decides it.
   for (const file of candidates) {
-    if (ended.has(basename(file, ".jsonl")) || !open(file, acknowledged(root, basename(file, ".jsonl"))))
+    if (zombies.includes(file) || !open(file, acknowledged(root, basename(file, ".jsonl"))))
       scanned.set(file, digest.get(file)!)
   }
   return written
@@ -945,8 +900,12 @@ export default Plugin.define({
     const root = ctx.location.project.directory
     debugSink = join(root, DEBUG_FILE)
     // The zombie resolver: the capture's second writing mechanism, for a child the idle reconciliation
-    // never reached. The timer is unref'd, so the plugin holds no host process open, and a scan that
-    // raises drops away as a capture's step does, the next tick reading again.
+    // never reached. The first pass runs here, unawaited — the host's startup must not block on a scan —
+    // and the interval carries it on; the overlap is safe by the close itself, a store this pass
+    // discovered being closed, so the first tick's `open()` excludes it. The timer is unref'd, so the
+    // plugin holds no host process open, and a scan that raises drops away as a capture's step does, the
+    // next tick reading again.
+    void resolveDiscovered(ctx, root).catch((error) => debug({ probe: "tick", error: String(error) }))
     setInterval(() => {
       void resolveDiscovered(ctx, root).catch((error) => debug({ probe: "tick", error: String(error) }))
     }, RESOLVE_MS).unref()
@@ -1028,16 +987,20 @@ export default Plugin.define({
 // awaits the hook's return, and a status read awaited inside it would hold the session's own
 // continuation open, so the hook starts this and returns; a failure raises out of neither.
 //
-// The closes are the host's ended children. For every session the `background` array names, and every
-// child the session acknowledged whose run an `ENDED` record has not closed, the capture reads the
-// host's active map once: a child the map does not list has ended, and the capture writes the `ENDED`
-// record into the store that id names — absence ends it. A child acknowledged and not yet started holds
-// no store and is never closed this way; one already closed is no candidate — a close the close-set's
-// idles count among them — so the rule is idempotent across the idles that re-observe it. The child that
-// ends drops from the count the idle record stamps:
-// the array minus the children this idle closed, which is what the dispatching session's
-// empty-background close reads.
-async function reconcileIdle(ctx: Context, root: string, idle: Idle): Promise<void> {
+// The closes are the session's own children the idle's `background` array does not name. The array is
+// the idling session's account of the background work it still holds, each item naming a session — a
+// `subagent` item the child session it runs, the others the session that owns it — so a child the
+// session acknowledged, whose store holds records and which an `ENDED` record has not closed, has ended
+// where the array omits it, and the capture writes the `ENDED` record into the store that id names at
+// the idle's own moment. The close set is the session's own acknowledged children: a child of a child
+// is outside its reach. A child acknowledged and not yet started holds no store and is never closed
+// this way; one already closed is no candidate — a close the close-set's idles count among them — so
+// the rule is idempotent across the idles that re-observe it. An idle carrying no `background` array
+// closes nothing and stamps `null`; an array's own length is the count stamped, the parent's report of
+// its outstanding work.
+// Exported for the contract runner, which fires the idle's admission directly: the hook's own
+// reconciliation is otherwise unreachable from outside the plugin.
+export async function reconcileIdle(ctx: Context, root: string, idle: Idle): Promise<void> {
   try {
     await reconcile(ctx, root, idle)
   } catch {}
@@ -1049,22 +1012,18 @@ async function reconcile(ctx: Context, root: string, idle: Idle): Promise<void> 
     if (key.startsWith(`${session}.`)) started.delete(key)
   }
   const reported = models.get(session)
-  const background = idle.background ?? []
-  const listed = background.map(backgroundSession).filter((child): child is string => child !== undefined)
-  if (background.length === 0) models.delete(session)
+  const background = Array.isArray(idle.background) ? idle.background : null
+  const listed = (background ?? []).map(backgroundSession).filter((child): child is string => child !== undefined)
+  if (background?.length === 0) models.delete(session)
   const dispatched = readStore(sessionFile(root, session))
     .map((record) => textFrom(record.child_agent_id))
     .filter((child) => child !== "")
-  const candidates = [...new Set([...listed, ...dispatched])].filter((child) =>
-    open(sessionFile(root, child), true),
-  )
-  const ended = await sessionsEnded(ctx, candidates)
-  // A read that failed, or answered no map, closes nothing: the record stamps the listing whole and
-  // the next idle reads again.
-  const closed = ended ?? new Set<string>()
+  const candidates = [...new Set(dispatched)].filter((child) => open(sessionFile(root, child), true))
+  // An idle carrying no array closes nothing — its absence is not the array's emptiness — and the record
+  // it writes stamps `null`.
+  const closed = background === null ? [] : candidates.filter((child) => !listed.includes(child))
   const at = Date.now()
-  for (const child of candidates) {
-    if (!closed.has(child)) continue
+  for (const child of closed) {
     append(
       root,
       child,
@@ -1074,16 +1033,14 @@ async function reconcile(ctx: Context, root: string, idle: Idle): Promise<void> 
   append(
     root,
     idle.sessionID,
-    // A listing the idle carries is reported by its count; one it does not, as `null` — the field is on
-    // the record either way, and the join reads a count's zero and a `null` alike.
+    // An array's length is reported; an idle carrying none, as `null` — the field is on the record either
+    // way, and the join reads a count's zero and a `null` alike.
     eventRecord(
       idle.sessionID,
       IDLE,
       at,
       {
-        background: Array.isArray(idle.background)
-          ? background.length - listed.filter((child) => closed.has(child)).length
-          : null,
+        background: background?.length ?? null,
         agent_type: reported?.agent ?? null,
         model: reported?.model ?? null,
       },

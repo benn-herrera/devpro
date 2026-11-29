@@ -4,6 +4,8 @@
 // Usage: bun tests/profiler_contract_runner.ts
 // Stdin: JSON {directory}: a directory the run writes its own root under, its store in that root's
 // `.devpro-temp/.profiler-opencode/` — a root per run, so a second run re-reads nothing the first wrote.
+// The capture's cases write under a root of one name per run each, the resolver's and the reconciliation's
+// beside them: a root the capture's store does not stand in, so neither case's scan reads the other's.
 // Stdout: JSON {records} — the records the shipped `profiler.ts` wrote through a stub plugin context:
 // a completed call, a failed one, a skill call, a subagent dispatch whose result names the child's
 // id at its top level — the one home the capture's floor reports — one whose
@@ -21,6 +23,7 @@
 // measure is the capture: what its construction writes for these inputs.
 
 import "../opencode_plugin_stub.ts"
+import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 type Callback = (event: unknown) => unknown
@@ -36,25 +39,44 @@ const profiler = await import(source)
 // resumes and no dispatch record for its own first four.
 const run = join(input.directory, `.profiler-run-${crypto.randomUUID()}`)
 
+// The host's session list, as `session.list` reports it — `{ data: [{ id }] }` of the sessions the host
+// still holds. It is the only session read the plugin makes: the live host's `ctx.session` exposes no
+// `active`, so this stub carries none, and the list is every case's input, set before the run that reads
+// it. A list no case set cannot be read. The startup pass runs over the setup run's own empty store, so
+// the list it reads decides nothing. The reconciliation cases fire over a root the capture call writes no
+// store under.
+let listed: string[] | undefined = []
+
 const hooks = new Map<string, Callback[]>()
 const add = (name: string, callback: Callback) => hooks.set(name, [...(hooks.get(name) ?? []), callback])
-// The host's session status, as `session.active` reports it: `{ [id]: { type } }` of the sessions the
-// host holds running. `active` stands for the map a run's idles read, and each case sets it before the
-// idle that reads it.
-let active: Record<string, { type: string }> = {}
 await profiler.default.setup({
   location: { project: { directory: run } },
   tool: { hook: async (name: string, callback: Callback) => void add(name, callback) },
   session: {
     hook: async (name: string, callback: Callback) => void add(name, callback),
-    active: async () => active,
+    list: async () => {
+      if (listed === undefined) throw new Error("the session list's read failed")
+      return { data: listed.map((id) => ({ id })) }
+    },
   },
 } as never)
 const fire = async (name: string, event: unknown) => {
   for (const callback of hooks.get(name) ?? []) await callback(event)
   // The idle hook starts its reconciliation and returns; the run settles it before the next event, so a
-  // later read sees the close the status stated.
+  // later read sees the close the idle's array stated.
   await new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+// readStore is a session's store as its records stand: the observation's read of what a pass wrote.
+function readStore(file: string): Record<string, unknown>[] {
+  try {
+    return readFileSync(file, "utf8")
+      .split("\n")
+      .filter((line) => line.trim())
+      .map((line) => JSON.parse(line))
+  } catch {
+    return []
+  }
 }
 
 const session = "ses_capture"
@@ -62,7 +84,7 @@ const call = (id: string, tool: string, callInput: unknown, inSession: string = 
   tool,
   sessionID: inSession,
   agent: "build",
-  messageID: "msg_1",
+  ...(inSession === session ? { messageID: "msg_1" } : {}),
   id,
   input: callInput,
 })
@@ -123,7 +145,6 @@ await fire("execute.after", {
 await fire("experimental.idle", { sessionID: session, background: [] })
 
 // A second session whose completed call runs with no request fired for it: the record names no model.
-// Each session has a store file of its own, so the read below walks both.
 const modelless = "ses_modelless"
 await fire("execute.before", call("call_8", "shell", { command: "uname -s" }, modelless))
 await fire("execute.after", {
@@ -197,13 +218,16 @@ await fire("execute.after", {
 })
 await fire("experimental.idle", { sessionID: "ses_output", background: [] })
 
-// The reconciliation's cases, over a parent that dispatches four children and then idles. `ses_ended`
-// is absent from the active map and its store holds a call: the idle writes its `ended` record. Its
-// store's last record is not the close — the child made a call after the dispatch — so only the status
-// read ends it. `ses_unstarted` is absent and holds no store: a child acknowledged and not yet started,
-// and no close is written. `ses_running` is present: a child still working, and no close.
-// `ses_idleonly` is absent and its store's last record is an idle with no background work listed: the
-// close-set's last-record rule closes it, and no second close is written.
+// The reconciliation's cases, over a parent that dispatches five children and then idles. The idle's
+// own `background` array omits `ses_ended`, whose store holds a call: the idle writes its `ended` record.
+// Its store's last record is not the close — the child made a call after the dispatch — so only the
+// array's omission ends it. `ses_unstarted` is omitted and holds no store: a child acknowledged and not
+// yet started, and no close is written. `ses_running` is named: a child still working, and no close.
+// `ses_idleonly` is omitted and its store's last record is an idle with no background work listed: the
+// close-set's last-record rule closes it, and no second close is written. `ses_nameless` is omitted and
+// holds a call of its own, with no acknowledgment — no parent acknowledged it, so no parent's idle closes
+// it. Only the parent's stores witness the array: the observation's own resolver run holds the parent's
+// acknowledgment and nothing else.
 const reconciler = "ses_reconciler"
 await fire("execute.before", call("call_20", "subagent", dispatch("devpro-python-coder"), reconciler))
 await fire("execute.after", {
@@ -242,17 +266,22 @@ await fire("execute.after", {
   result: { sessionID: "ses_idleonly", output: "The subagent is working..." },
 })
 await fire("experimental.idle", { sessionID: "ses_idleonly", background: [] })
-active = { ses_running: { type: "running" } }
+await fire("execute.before", call("call_26", "shell", { command: "make" }, "ses_nameless"))
+await fire("execute.after", {
+  ...call("call_26", "shell", { command: "make" }, "ses_nameless"),
+  status: "completed",
+  result: { output: "ok\n" },
+})
 await fire("experimental.idle", {
   sessionID: reconciler,
   background: [
-    { kind: "subagent", sessionID: reconciler, childSessionID: "ses_ended", agent: "devpro-python-coder", description: "port" },
     { kind: "subagent", sessionID: reconciler, childSessionID: "ses_running", agent: "devpro-go-coder", description: "port" },
   ],
 })
 
-// The fourth case: the parent idles again after the close stands. `ses_ended` is still absent, and no
-// second `ended` record is written for it — the close is idempotent across the re-observation.
+// The fourth case: the parent idles again with an empty array — every acknowledged child it holds is
+// ended. `ses_ended` was closed by the first idle, and no second `ended` record is written for it: the
+// close is idempotent across the re-observation.
 await fire("experimental.idle", { sessionID: reconciler, background: [] })
 
 const records: Record<string, unknown>[] = []
@@ -261,8 +290,10 @@ for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous"
   const text = await Bun.file(file).text()
   records.push(...text.trim().split("\n").map((line: string) => JSON.parse(line)))
 }
-// The children the reconciliation read, whose stores may hold none — `ses_unstarted`'s.
-for (const id of ["ses_ended", "ses_unstarted", "ses_running", "ses_idleonly"]) {
+// The reconciliation's cases read the run's own stores above; this root holds the cases' subjects alone —
+// the parent's stores, the children it acknowledged and the child no parent acknowledged — so the
+// observation's own resolver run re-derives the reconciliation's cases from these.
+for (const id of ["ses_reconciler", "ses_ended", "ses_unstarted", "ses_running", "ses_idleonly", "ses_nameless"]) {
   const file = `${run}/.devpro-temp/.profiler-opencode/${id}.jsonl`
   if (Bun.file(file).size > 0) {
     const text = await Bun.file(file).text()
@@ -272,71 +303,105 @@ for (const id of ["ses_ended", "ses_unstarted", "ses_running", "ses_idleonly"]) 
 
 // The resolver's cases, driven by the shipped export directly — the tick observed, not the timer. The
 // stores those calls read are the resolver run's own, under its root's `.devpro-temp/.profiler-opencode/`:
-// `c1` and `c5` are acknowledged and hold a call, and the first map omits both; `c2` is the same and the
-// map names it; `c3` holds no store and `c4`'s store holds a call and a close, so neither is a candidate —
-// the started-store guard's two sides, a closed store included. The second map names every candidate and
-// the third's read fails: neither discovers anything. The parent's close precedes its acknowledgments, so
-// it opens no dispatch and is no candidate either. `c6` is acknowledged and holds a call, and the map
-// names it while `c5` and `c2` are discovered: nothing is written to it. The map then omits it with no
-// append of its own in between, and the tick discovers it. Every map omits `s-dispatcher`'s open store
-// and `s-idle`'s idle-only one: no acknowledgment names `s-idle`, and the dispatcher's own store is no
-// child's. The resolver is the capture's — its records and the resolver's share one plugin.
+// the host's held list is the whole discriminator, so a candidate the list omits is a zombie and one it
+// holds is not. `acknowledged` is the directory's read and not a parent's — `d-c1` … `d-c8` each carry the
+// one acknowledgment naming their child — so `c1`, `c2`, `c5`, `c6`, `c7` and `c8` are candidates; `c3`'s
+// store holds no record, `c4`'s a call and a close, and `s-dispatcher`'s only an answer's store, so none
+// of the three is. The startup pass below runs over the candidates' calls alone and discovers five, `c1`,
+// `c2`, `c5`, `c6` and `c7`: its discoveries are lifted back out, and the scans below open on stores
+// carrying a call and nothing else. `c8` is no call when the pass runs — its store is empty — and the call
+// its acknowledgment's child makes comes after. Every list below omits `s-dispatcher`'s open store and
+// `s-idle`'s idle-only one: no acknowledgment names `s-idle`, and the dispatcher's own store is no child's.
+// The resolver is the capture's — its records and the resolver's share one plugin.
 const resolverRun = join(input.directory, `.resolver-run-${crypto.randomUUID()}`)
 const resolverStore = join(resolverRun, ".devpro-temp", ".profiler-opencode")
 const shell = (at: string, inSession: string) => ({ v: 5, harness: "opencode", at, session: inSession, tool: "shell", ok: true })
-const put = async (inSession: string, ...lines: unknown[]) =>
-  Bun.write(
-    join(resolverStore, `${inSession}.jsonl`),
-    lines.map((line) => `${JSON.stringify(line)}\n`).join(""),
-  )
-await put(
-  "s-parent",
-  ...["c1", "c2", "c3", "c4", "c5", "c6"].map((child, n) => ({
-    ...shell(`2026-01-01T00:00:0${n}.000Z`, "s-parent"),
-    tool: "Agent",
-    name: "devpro-coder",
-    child_agent_id: child,
-  })),
-  // A close stands in the parent's own store: no tick reads it as a candidate, and the discovery each
-  // other store's case asserts is not the parent's.
-  { ...shell("2026-01-01T00:00:40.000Z", "s-parent"), event: "experimental.idle", background: 0 },
-  { v: 5, harness: "opencode", session: "s-parent", event: "discovered", at: "2026-01-01T00:00:50.000Z" },
+const sink = join(resolverRun, ".devpro-temp", "resolver-debug.jsonl")
+const observations: Record<string, unknown> = {}
+const candidate = (id: string, n: number) => shell(`2026-01-01T00:00:0${n}.000Z`, id)
+const dispatchRecord = (dispatcher: string, child: string) => ({
+  ...shell("2026-01-01T00:00:11.000Z", dispatcher),
+  tool: "Agent",
+  name: "devpro-coder",
+  child_agent_id: child,
+})
+// The candidates a scan may discover, their stores' calls: canonical, since the scans below append here.
+const candidates: Record<string, Record<string, unknown>[]> = {
+  c1: [candidate("c1", 6)],
+  c2: [candidate("c2", 7)],
+  c3: [],
+  c4: [
+    { ...candidate("c4", 8), event: "experimental.idle", background: 0 },
+    { v: 5, harness: "opencode", session: "c4", event: "discovered", at: "2026-01-01T00:00:08.500Z" },
+  ],
+  c5: [candidate("c5", 9)],
+  c6: [candidate("c6", 10)],
+  c7: [candidate("c7", 11)],
+  c8: [],
+}
+// The dispatching stores: `d-<child>` acknowledges that child, and `s-dispatcher` is a session whose own
+// store holds an acknowledgment for `c7` and then an idle — no `ended` and no `discovered` in it, so the
+// reader's last-record rule, not a close, ends it. Its two records are lifted back out before the scans too.
+const dispatchStores: Record<string, Record<string, unknown>[]> = Object.fromEntries(
+  ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"].map((child) => [
+    `d-${child}`,
+    [{ ...dispatchRecord(`d-${child}`, child), session: `d-${child}` }],
+  ]),
 )
-await put("c1", shell("2026-01-01T00:00:06.000Z", "c1"))
-await put("c2", shell("2026-01-01T00:00:07.000Z", "c2"))
-await put("c3")
-await put(
-  "c4",
-  { ...shell("2026-01-01T00:00:08.000Z", "c4"), event: "experimental.idle", background: 0 },
-  { v: 5, harness: "opencode", session: "c4", event: "discovered", at: "2026-01-01T00:00:08.500Z" },
-)
-await put("c5", shell("2026-01-01T00:00:09.000Z", "c5"))
-await put("c6", shell("2026-01-01T00:00:10.000Z", "c6"))
-// A dispatching session's own store, and no `ended` and no `discovered` in it: an acknowledgment naming
-// `c7` and the store's last record an idle with no background work listed, so the scan reads the store
-// open. The reader's last-record rule closes the session it names.
-await put(
-  "s-dispatcher",
-  { ...shell("2026-01-01T00:00:11.000Z", "s-dispatcher"), tool: "Agent", name: "devpro-coder", child_agent_id: "c7" },
-  { v: 5, harness: "opencode", session: "s-dispatcher", event: "experimental.idle", background: 0, at: "2026-01-01T00:00:12.000Z" },
-)
-await put("c7", shell("2026-01-01T00:00:13.000Z", "c7"))
-// A store no acknowledgment names, whose only record is an idle with no background work listed.
-await put("s-idle", { v: 5, harness: "opencode", session: "s-idle", event: "experimental.idle", background: 0, at: "2026-01-01T00:00:14.000Z" })
-let map: Record<string, { type: string }> | undefined = { c1: { type: "running" }, c6: { type: "running" } }
-// The host's own session list, as `session.list` reports it — `{ data: [{ id }] }` of the sessions the
-// host still holds — and the resolver's bracket discriminator: a child it names was discovered in the
-// host's session, one it does not post hoc. The first list holds `c5` and no other candidate, so the
-// map's omissions split.
-let listed: string[] | undefined = ["c5"]
+dispatchStores["s-dispatcher"] = [
+  dispatchRecord("s-dispatcher", "c7"),
+  { v: 5, harness: "opencode", session: "s-dispatcher", event: "experimental.idle", background: [], at: "2026-01-01T00:00:12.000Z" },
+]
+// A store no acknowledgment names, whose only record is an idle with an empty background array.
+const idleStore = { "s-idle": [{ v: 5, harness: "opencode", session: "s-idle", event: "experimental.idle", background: [], at: "2026-01-01T00:00:14.000Z" }] }
+const write = async (id: string, lines: Record<string, unknown>[]) =>
+  Bun.write(join(resolverStore, `${id}.jsonl`), lines.map((line) => `${JSON.stringify(line)}\n`).join(""))
+await Promise.all(Object.entries({ ...candidates, ...dispatchStores, ...idleStore }).map(([id, lines]) => write(id, lines)))
+const before = (await Bun.file(sink).exists()) ? (await Bun.file(sink).text()).trim().split("\n").length : 0
+// The startup pass, before the first tick: the run's root is set up a second time over the stores above,
+// and the pass runs while that setup runs — no tick fired, no interval awaited. It discovers the five
+// candidates whose file its list omits. The pass's own line in the sink is its witness, since the scan's
+// digests are the module's.
+
+await profiler.default.setup({
+  location: { project: { directory: resolverRun } },
+  tool: { hook: async (name: string, callback: Callback) => void add(name, callback) },
+  session: {
+    hook: async (name: string, callback: Callback) => void add(name, callback),
+    list: async () => ({ data: [] }),
+  },
+} as never)
+observations.bootstrap = {
+  passes: readStore(sink).slice(before).filter((line) => line.probe === "resolveDiscovered"),
+  written: ["c1", "c2", "c5", "c6", "c7"]
+    .flatMap((id) => readStore(join(resolverStore, `${id}.jsonl`)))
+    .filter((record) => record.event === "discovered")
+    .map((record) => record.session),
+}
+// The pass's discoveries are lifted off every candidate, so each tick below reads the case it sets. Each
+// store is rewritten to its own lines, which is a size the pass did not stat — the scan compares
+// modification time with size, and the clock's is coarse enough that a rewrite can fall inside the second
+// the pass stat at, so the size is what moves. `c3`'s file stays the empty one the pass found, and `d-c7`
+// and `d-c8` — dispatching stores no case's records are read from — each take a `pad` beside their
+// acknowledgment, so the picks below read `c7` and `c8` afresh.
+for (const id of ["c1", "c2", "c4", "c5", "c6", "c7"]) await write(id, candidates[id])
+for (const id of ["d-c7", "d-c8"]) await write(id, [...dispatchStores[id], { pad: 1 }])
+
+// `c8`'s store is written after the startup pass: the pass read the empty file, and the child its
+// acknowledgment names makes a call after it. That is what the pass's own line states — five candidates,
+// the five calls — and the call is a candidate of the first tick, which the list that holds `c8` writes
+// nothing beside.
+await write("c8", [candidate("c8", 13)])
+
+// The host's held list, as `session.list` reports it, and the resolver's whole decision: a child it does
+// not hold is discovered post hoc, one it holds is no zombie. The first list holds `c1`, `c6` and `c8` and
+// no other candidate, so `c2`'s, `c5`'s and `c7`'s omissions are one class; `c5`'s store stands last
+// written with `c2`, which the run's first tick left undecided, and its discovery lands on the turn after.
+listed = ["c5", "c1", "c6", "c8"]
 const resolver = {
   tool: { hook: async () => {} },
   session: {
     hook: async () => {},
-    active: async () => {
-      if (map === undefined) throw new Error("the active map's read failed")
-      return map
-    },
     list: async () => {
       if (listed === undefined) throw new Error("the session list's read failed")
       return { data: listed.map((id) => ({ id })) }
@@ -346,39 +411,41 @@ const resolver = {
 const tick = () => profiler.resolveDiscovered(resolver as never, resolverRun)
 const readBack = async () => {
   const stores: Record<string, unknown[]> = {}
-  for (const id of ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "s-dispatcher", "s-idle"]) {
+  for (const id of ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "s-dispatcher", "s-idle"]) {
     const text = await Bun.file(join(resolverStore, `${id}.jsonl`)).text()
     stores[id] = text.trim() ? text.trim().split("\n").map((line: string) => JSON.parse(line)) : []
   }
   return stores
 }
 const resolverCases: Record<string, unknown> = {}
-// The map names `c1` and `c6`, and omits `c5` and `c2`: two discoveries, for the two omissions.
+// The list holds `c1`, `c6` and `c8`, and omits `c5`, `c7` and `c2`: the three omissions are one class, but
+// only `c7` and `c2` land on this turn — `c5`'s store the lift left is the scan reaches later, and `c8`'s
+// call, held here, is left for the turn that omits it.
 resolverCases.named = { written: await tick(), stores: await readBack() }
-// `c6` is the candidate the first map named and this one omits, and no record stands in its store since
-// — the pass that named it wrote none — so the digest stands as the map left it: one discovery, for the
-// omission.
-map = { c1: { type: "running" } }
+// `c6` is the candidate the first list held and this one omits, and no record stands in its store since —
+// the pass that held it wrote none — so its digest stands as the lift left it and the tick discovers it.
+// `c8` is held by both lists — a child the host still holds — and the call the first tick read stands alone.
+listed = ["c1"]
+// `c6` and `c8` are the candidates the first list held and this one omits, and no record stands in either
+// store since — the turn that held them wrote none — so both are discovered here. `c5`'s call, read on this
+// turn and closed by the same omission, lands beside them.
 resolverCases.omitted = { written: await tick(), stores: await readBack() }
-// The map omits `c5` and `c2`, each a store a discovery closed: neither is written again, and the ghost
-// is resolved once — the close is what ends it. `c1` the first map named is still untaken, so this pass
-// reads it afresh and discovers it: a child the host has ended, found on the tick after.
-map = {}
+// The list holds no candidate, and `c5` and `c2` are each a store a discovery closed: neither is written
+// again, and the ghost is resolved once — the close is what ends it. `c1`, which the list held before, is
+// still untaken, so this pass reads it afresh and discovers it: a child the host has ended, found on the
+// tick after.
+listed = []
 resolverCases.closed = { written: await tick(), stores: await readBack() }
-// The map names `c1`, `c2` and `c5`: `c1` is a candidate the map names, and none is written.
-map = { c1: { type: "running" }, c2: { type: "running" }, c5: { type: "running" } }
+// The list holds `c1`, `c2` and `c5`: `c1` is a candidate the list holds, and none is written.
+listed = ["c1", "c2", "c5"]
 resolverCases.naming = { written: await tick(), stores: await readBack() }
-map = undefined
-resolverCases.failed = { written: await tick(), stores: await readBack() }
-// The session list cannot be read, and `c5` is open and omitted by the map: a discrimination nobody
-// could make writes no discovery, as the map's own failed read writes none.
+// The held list cannot be read while open candidates stand: nothing is written.
 listed = undefined
-map = {}
-resolverCases.unlisted = { written: await tick(), stores: await readBack() }
-await put("c1")
-map = {}
+resolverCases.failed = { written: await tick(), stores: await readBack() }
+await write("c1", [])
+listed = []
 resolverCases.empty = { written: await tick(), stores: await readBack() }
-// Every tick above ran with the map omitting `s-dispatcher` and `s-idle`: neither store is an
+// Every tick above ran with the list omitting `s-dispatcher` and `s-idle`: neither store is an
 // acknowledgment's, and neither gains a discovery.
 resolverCases.acknowledged = {
   dispatcher: resolverCases.empty.stores["s-dispatcher"],
@@ -388,5 +455,64 @@ resolverCases.acknowledged = {
 // The discovery's schema, pinned off the record the resolver writes: `discovered` at the capture's
 // constant, unaltered by the field it carries.
 resolverCases.schema = resolverCases.empty.stores["c2"][1].v
+resolverCases.bootstrap = observations.bootstrap
 
-console.log(JSON.stringify({ records, resolver: resolverCases }))
+// The reconciliation, driven through the idle hook's own callback beside the shipped export, over its own
+// stores: the records carry `at`s the replay dates, since a copy of the capture's carries the wall clock.
+// An idle is the account of what its session still holds, and these cases read the array alone.
+const reconcileRun = join(input.directory, `.reconcile-run-${crypto.randomUUID()}`)
+const reconcileStore = join(reconcileRun, ".devpro-temp", ".profiler-opencode")
+const child = (id: string) => ({ v: 5, harness: "opencode", at: "2026-01-01T00:01:00.000Z", session: id, tool: "shell", name: "make", ok: true })
+await Bun.write(
+  join(reconcileStore, `${reconciler}.jsonl`),
+  [
+    ...["ses_ended", "ses_unstarted", "ses_running", "ses_idleonly"].map((id) => ({
+      ...child(id),
+      session: reconciler,
+      tool: "Agent",
+      name: "devpro-coder",
+      child_agent_id: id,
+    })),
+    { v: 5, harness: "opencode", session: reconciler, event: "experimental.idle", background: [], at: "2026-01-01T00:02:00.000Z" },
+  ]
+    .map((record) => `${JSON.stringify(record)}\n`)
+    .join(""),
+)
+await Bun.write(join(reconcileStore, "ses_ended.jsonl"), `${JSON.stringify(child("ses_ended"))}\n`)
+await Bun.write(join(reconcileStore, "ses_nameless.jsonl"), `${JSON.stringify(child("ses_nameless"))}\n`)
+await Bun.write(
+  join(reconcileStore, "ses_idleonly.jsonl"),
+  `${JSON.stringify({ v: 5, harness: "opencode", session: "ses_idleonly", event: "experimental.idle", background: [], at: "2026-01-01T00:01:30.000Z" })}\n`,
+)
+// `ses_ended`'s position, its call and the close the first idle writes: the case reads the write, not
+// the store's length.
+const endedIndex = readStore(join(reconcileStore, "ses_ended.jsonl")).length
+const reconcileContext = {
+  location: { project: { directory: reconcileRun } },
+  tool: { hook: async () => {} },
+  session: {
+    hook: async () => {},
+    list: async () => ({ data: [] }),
+  },
+}
+listed = []
+const reconcileCases: Record<string, unknown> = {}
+// The array names no child it acknowledged: `ses_ended` is omitted, is no close-set member, and its store
+// holds a call, so the idle writes its `ended` record — an event and no tool, its `session` the child's id
+// — while `ses_nameless` is no acknowledgment's child, whatever its store holds. The array's own length
+// is the record's count, whatever the idle closed.
+await profiler.reconcileIdle(reconcileContext as never, reconcileRun, { sessionID: reconciler, background: [] } as never)
+reconcileCases.ended = {
+  record: readStore(join(reconcileStore, "ses_ended.jsonl"))[endedIndex],
+  nameless: readStore(join(reconcileStore, "ses_nameless.jsonl")).map((record) => record.event ?? null),
+  stamped: readStore(join(reconcileStore, "ses_reconciler.jsonl")).map((record) => record.background ?? null).slice(-1),
+}
+// An idle carrying no array closes nothing — the array's absence is not its emptiness — and stamps
+// `null`: `ses_ended`'s store gains nothing beside its close.
+await profiler.reconcileIdle(reconcileContext as never, reconcileRun, { sessionID: reconciler } as never)
+reconcileCases.absent = {
+  ended: readStore(join(reconcileStore, "ses_ended.jsonl")).length,
+  stamped: readStore(join(reconcileStore, "ses_reconciler.jsonl")).map((record) => record.background ?? null).slice(-2),
+}
+
+console.log(JSON.stringify({ records, resolver: resolverCases, reconcile: reconcileCases }))

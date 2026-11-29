@@ -44,11 +44,12 @@ IDLE = "experimental.idle"
 # The event a follow-up writes into the child's store when it reopens the child's run: the child's
 # next episode's opening. It is no closing record, and it reopens the dispatch its `session` names.
 RESUME = "resume"
-# The event the capture writes into the child's store where the host's active map no longer lists it:
-# the close the session status states, and no tool. `profiler.ts`'s `ENDED`.
+# The event the capture writes into the child's store where the idling session's `background` array does
+# not name a child it acknowledged: the close the idle's own array states, and no tool. `profiler.ts`'s
+# `ENDED`.
 ENDED = "ended"
 # The event the plugin's zombie resolver writes into a child's store it finds running while the host's
-# active map omits it: a close, and no tool, its `at` the moment of the comparison — an outer bound on
+# held list omits it: a close, and no tool, its `at` the moment of the comparison — an outer bound on
 # the end, never the end itself. `profiler.ts`'s `DISCOVERED`.
 DISCOVERED = "discovered"
 
@@ -257,10 +258,10 @@ def _dispatched(
 def _ended(sessions: list[Json]) -> set[tuple[str | None, str]]:
     """The dispatches a closing record ends, keyed as the episode map and the collapse are: opencode's
     child idled with an empty `background` or with its store's last record that idle, the capture's
-    `ENDED` record for a child the host's active map no longer lists, the zombie resolver's `DISCOVERED`
-    record — a close of its own, never an episode — and claude's `SubagentStop`, its `agent_id` the
-    child's id — the opening `Agent` call's `child_agent_id`, the key the session page's stop join
-    reads — so each stop ends the dispatch it names.
+    `ENDED` record for a child the idling session's own `background` array did not name, the zombie
+    resolver's `DISCOVERED` record — a close of its own, never an episode — and claude's
+    `SubagentStop`, its `agent_id` the child's id — the opening `Agent` call's `child_agent_id`, the key
+    the session page's stop join reads — so each stop ends the dispatch it names.
 
     A resume record reopens the dispatch it names: a closing record older than a resume is no end of
     the run the resume opened, so the dispatch runs again until a closing record follows the latest
