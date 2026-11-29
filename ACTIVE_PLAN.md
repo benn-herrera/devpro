@@ -29,7 +29,7 @@ commit, never between edits; the landing rule there governs that final gate run.
 | P2 | landed: no dispatch note, the claude capture recorded no record of the run | expert | shipped | |
 | P3 | landed: no dispatch note, the claude capture recorded no record of the run | expert | shipped | |
 | P4 | landed: no dispatch note, the claude capture recorded no record of the run | expert | shipped | |
-| P5 | dispatchable | expert | shipped | |
+| P5 | landed: no dispatch note, the claude capture recorded no record of the run | expert | shipped | |
 | PR1 | dispatchable | expert | persistent | |
 | PB1 | dispatchable | expert | persistent | |
 

@@ -153,7 +153,8 @@ rendered files, so that install proceeds where the set was otherwise up to date.
 
 - What a rendering pins by default: a claude install pins its family's members; an opencode or mage
   install pins none — under opencode the definitions carry no model, under mage they carry
-  `model: inherit` — unless the devpro settings file carries entries for the harness.
+  `model: inherit` — unless the devpro settings file carries a model map or agent pins for the
+  harness.
 - The devpro settings file: `~/.config/devpro/devpro.toml`, or the file `--config-file` names. It is
   TOML, with each harness given a table named after it. `[<harness>]` holds that harness's settings:
   its `install` value — `always`, `detect` or `never` — settles whether an install into a target
@@ -162,7 +163,13 @@ rendered files, so that install proceeds where the set was otherwise up to date.
   names it, and one install then installs for every harness the file names; `--harness` installs for
   that one harness alone. `[<harness>.model-map]` holds the harness's model map, one
   `"<glob>" = "<model>"` entry each: the `<model>` is assigned to every category the glob matches,
-  later entries overwriting earlier ones.
+  later entries overwriting earlier ones. `[<harness>.agent-pins]` holds its agent pins, applied over
+  the model map at each agent, one entry each: the glob is matched against agent names as their
+  definitions declare them, without the plugin's namespace (`"*-coder"` matches every coder), later
+  entries overwriting earlier ones. `"<glob>" = "<model>"` sets the model the agent renders with;
+  `"<glob>" = {{ primary = "<model>", step-down = "<model>" }}` names either or both, `step-down`
+  being the model the agent's text names for its mechanical work. A model an entry does not name
+  stays the model map's. An entry whose glob matches no agent is refused.
 
 ## Cold reads
 

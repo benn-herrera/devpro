@@ -9,7 +9,7 @@ import pytest
 
 import devpro
 import devpro.clauses
-from devpro.context import MODEL_MAP_TABLE, SETTINGS_FILE, MapSupply, Render, build_render, harnesses
+from devpro.context import AGENT_PINS_TABLE, MODEL_MAP_TABLE, SETTINGS_FILE, MapSupply, Render, build_render, harnesses
 from devpro.definition import Definition, SkillFile
 from devpro.definitions import discover
 from devpro.families.claude import FAMILY as CLAUDE_FAMILY
@@ -135,6 +135,16 @@ def test_the_installing_reference_names_the_settings_file_and_its_map_table(harn
     [text] = [text for path, text in render_all(ctx) if str(path).endswith("guide/references/installing.md")]
     assert f"~/{SETTINGS_FILE}" in text
     assert f"[<harness>.{MODEL_MAP_TABLE}]" in text
+
+
+@pytest.mark.parametrize("harness", ["opencode", "mage"])
+def test_the_installing_reference_names_the_agent_pins_table_that_overrides_pinning_none(harness: str) -> None:
+    """Fails on a page telling an opencode or mage reader their install pins none while the settings
+    reader takes a model for an agent from `AGENT_PINS_TABLE`: the reader cannot learn the table that
+    pins one."""
+    ctx = build_render(components="", harness=harness, family="claude")
+    [text] = [text for path, text in render_all(ctx) if str(path).endswith("guide/references/installing.md")]
+    assert f"[<harness>.{AGENT_PINS_TABLE}]" in text
 
 
 @pytest.mark.parametrize("harness", harnesses(), ids=lambda name: name)
