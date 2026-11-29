@@ -32,17 +32,6 @@ after a compaction.
 ideally: we could tell which of development and/or kbase skills were active at the time the compaction
 started and then automatically reload it/them.
 
-### Direct agent model pinning
-
-Expand the model category map assignment scheme to allow specifying a specific model
-to a specific agent. Allow globbing for agent names, e.g. *-coder
-
-add a new config section `[<provider>.agent-pins]` – regardless of where placed it has
-higher precedence (is processed after) `[<provider>.model-map]`. unlike the model-map
-it does not require exhaustive definition, even in the absence of the model map.
-for opencode or other non-vendor harnesses the default model pin is 'unspecified' or 'inherit'
-or whatever lets the dispatched agent use the same model as the main session.
-
 ### Dashboard doc state indicator
 
 When roadmap, design, or plan are not kanban compliant an indication should show on the kanban
