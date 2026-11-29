@@ -155,7 +155,7 @@ restate them.
 | B4 | The test-precondition, dissent and scratch texts | landed | mechanical | shipped |
 | B5 | The Parallel Execution list and the `clauses.py` comments | landed | mechanical | shipped |
 | B6 | The architect's run boundary and project-skeleton text | landed | mechanical | shipped |
-| B7 | The skill's *Design* gives the architect the design | dispatchable | mechanical | shipped |
+| B7 | The skill's *Design* gives the architect the design | in progress: dispatch ac3ad7416d06bdb7b on the step-down model | mechanical | shipped |
 | B8 | The prompt-engineer's document review and review output | dispatchable | mechanical | shipped |
 
 ## P1 — The skill and prompt-engineer texts
