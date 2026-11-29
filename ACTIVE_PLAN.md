@@ -46,7 +46,7 @@ the parts of that entry it implements. It does not restate them.
 
 | Package | Title | State | Rating | Lifetime |
 |---|---|---|---|---|
-| P1 | The skill and prompt-engineer texts | dispatchable | mechanical | shipped |
+| P1 | The skill and prompt-engineer texts | in progress: dispatch afb99353fd9e6511c on the step-down model | mechanical | shipped |
 | P2 | The architect definition | dispatchable | mechanical | shipped |
 | P3 | Post-plan review | dispatchable | expert | persistent |
 | P4 | Post-plan burndown: drafting | dispatchable | expert | persistent |
