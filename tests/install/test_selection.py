@@ -108,6 +108,31 @@ def test_the_settings_file_reaches_the_render(tmp_path: Path, monkeypatch) -> No
     assert "\nmodel: inherit\n" in (out / "agents/python-coder.md").read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("path", ["dev-render", "install --harness", "install from the settings file"])
+def test_an_agent_pin_with_no_model_map_reaches_the_agent_on_every_path(tmp_path: Path, monkeypatch, path: str) -> None:
+    """Fails on a path that hands `build_render` the map alone: the pinned agent's model line is the pin's,
+    and an agent no pin names keeps its category member's."""
+    monkeypatch.setenv("DEVPRO_DEV", "1")
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    settings = settings_file(tmp_path, '[claude.agent-pins]\n"python-coder" = "haiku"\n')
+    if path == "dev-render":
+        main(["dev-render", "--out", str(project), "--harness=claude", f"--config-file={settings}"])
+        agents = project / "agents"
+    else:
+        main(
+            [
+                "install",
+                str(project),
+                *(["--harness=claude"] if path == "install --harness" else []),
+                f"--config-file={settings}",
+            ]
+        )
+        agents = _claude_plugin(project / ".claude") / "agents"
+    assert "\nmodel: haiku\n" in (agents / "python-coder.md").read_text(encoding="utf-8")
+    assert "\nmodel: haiku\n" not in (agents / "go-coder.md").read_text(encoding="utf-8")
+
+
 def test_the_settings_file_refuses_a_glob_naming_no_category(tmp_path: Path, capsys, monkeypatch) -> None:
     monkeypatch.setenv("DEVPRO_DEV", "1")
     out = tmp_path / "out"

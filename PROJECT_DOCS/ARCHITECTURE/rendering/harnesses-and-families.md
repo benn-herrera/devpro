@@ -98,16 +98,28 @@ keys each by its module name with `_` read as `-` (`gemma_4.py` is `gemma-4`). T
 the validator: an instance missing a field, or a family not staffing exactly the six categories,
 fails at import. The `Render` record (`devpro/context.py`) carries the harness, the selection, the family
 and the invocation's category map, and resolves a category to its rendered model text and an anchor
-to its tuning text: a category whose text is `inherit` or a synonym becomes `inherit_text`. The
+to its tuning text: a category whose text is `inherit` becomes `inherit_text`. The
 map's suppliers, in the order `build_render` applies them:
 
 1. the devpro settings file's `[<harness>.model-map]` table for the harness — its keys, one
    `"<glob>" = "<model>"` entry each under the grammar; read and validated by
-   `devpro/context.py` with `tomllib`.
+   `devpro/context.py` with `tomllib`, beside the harness's `[<harness>.agent-pins]` table, whose
+   entries the same read validates: each value a model string, promoted to `{ primary = <model> }`,
+   or an inline table naming `primary` or `step-down` or both.
 2. the harness's `default_category_spec` — the bare reading's remaining home (a non-empty value
    holding neither `=` nor `,` is the whole map where the harness reads it so), where the harness
    declares one.
 3. the family's own map.
+
+The pins apply after the category map is resolved — from any of the three suppliers: each pin's
+glob is matched against the discovered agent definitions'
+names, and the values a render's agents carry are resolved per definition at the seat — the render
+seated for a definition holds that definition's pins, so its model is the `primary` pin's rendered
+text — the harness's inherit text where the pin is `inherit` — and its tuning member the
+`primary` pin's value, and its `step_down_model` the `step-down` pin's rendered text, each falling
+back to the category map's member where the entry names none. A pinned value counts as reachable
+for the family's member-scoped tuning: the reachability check's reachable set is the family's
+members, the category map's and the pins'.
 
 `Render` carries the selection — the plugin and the components turned on — and `Render.bound_harness`
 binds the harness to the plugin, so the bound values a render reads are always its own and no

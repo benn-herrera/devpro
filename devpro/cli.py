@@ -15,7 +15,6 @@ from devpro.context import (
     DEFAULT_FAMILY,
     DEFAULT_HARNESS,
     HarnessSettings,
-    MapSupply,
     Render,
     build_render,
     families,
@@ -149,16 +148,22 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _tuned(args: argparse.Namespace, *, harness: str, supply: MapSupply | None, components: str) -> Render:
-    ctx = build_render(harness=harness, components=components, family=args.family, supply=supply)
+def _tuned(args: argparse.Namespace, *, harness: str, entry: HarnessSettings | None, components: str) -> Render:
+    """The render for `harness`, tuned by `entry`'s map and pins where the settings file names it."""
+    ctx = build_render(
+        harness=harness,
+        components=components,
+        family=args.family,
+        supply=None if entry is None else entry.supply,
+        pins=None if entry is None else entry.pins,
+    )
     print(f"tuning: family={ctx.family.name} category[{map_spec(ctx.category_map)}] harness={ctx.harness.name}")
     return ctx
 
 
-def _supply(settings: dict[str, HarnessSettings] | None, harness: str) -> MapSupply | None:
-    """The devpro settings file's map for `harness`, where there is a file and it names that harness."""
-    entry = None if settings is None else settings.get(harness)
-    return None if entry is None else entry.supply
+def _settings_entry(settings: dict[str, HarnessSettings] | None, harness: str) -> HarnessSettings | None:
+    """The devpro settings file's entry for `harness`, where there is a file and it names that harness."""
+    return None if settings is None else settings.get(harness)
 
 
 def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
@@ -168,7 +173,7 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
         settings, _ = read_settings(args.config_file)
         components = args.components or ""
         renders = render_all(
-            _tuned(args, harness=args.harness, supply=_supply(settings, args.harness), components=components)
+            _tuned(args, harness=args.harness, entry=_settings_entry(settings, args.harness), components=components)
         )
         for path in write_renders(args.out, renders):
             print(f"wrote {path}")
@@ -186,7 +191,7 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
                 _tuned(
                     args,
                     harness=target.harness,
-                    supply=_supply(settings, target.harness),
+                    entry=_settings_entry(settings, target.harness),
                     components=components_value(args.components, settings, target.harness),
                 ),
                 verbose=args.verbose,
@@ -199,8 +204,8 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
                 args.target,
                 settings,
                 path=settings_path,
-                tuned=lambda harness, supply, components: _tuned(
-                    args, harness=harness, supply=supply, components=components
+                tuned=lambda harness, entry, components: _tuned(
+                    args, harness=harness, entry=entry, components=components
                 ),
                 components=args.components,
                 subdir=args.subdir,

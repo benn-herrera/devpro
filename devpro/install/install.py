@@ -52,7 +52,7 @@ from devpro.agents_file import (
     write_followed_agents_file,
 )
 from devpro.components import NAME
-from devpro.context import HarnessSettings, MapSupply, Render, harness_named
+from devpro.context import HarnessSettings, Render, harness_named
 from devpro.errors import InputError
 from devpro.harness import KBASE_OWNER, GuardrailHook, Harness, HarnessFile
 from devpro.preflight import run_preflighted
@@ -840,7 +840,7 @@ def install_selected(
     settings: Mapping[str, HarnessSettings],
     *,
     path: Path | None,
-    tuned: Callable[[str, MapSupply | None, str], Render],
+    tuned: Callable[[str, HarnessSettings, str], Render],
     components: str | None,
     subdir: str | None,
     verbose: bool,
@@ -849,8 +849,8 @@ def install_selected(
 ) -> None:
     """Install for every harness the devpro settings file names, in name order, each as its own install:
     the setting judged first — `never` skips, `detect` where the target holds the harness's own harness
-    directory — then the harness's target resolved and its render built by `tuned` from its map and its
-    component list, `components` replacing the file's wherever it is given. The target's existence and
+    directory — then the harness's target resolved and its render built by `tuned` from its settings
+    entry — its map and its pins — and its component list, `components` replacing the file's wherever it is given. The target's existence and
     `--subdir`'s reach into it are refused before the file's harnesses are judged, so the refusals hold
     whatever the settings say. A file naming no harness installs nothing, and reports the file's path and
     the ways an install happens, on stderr, and returns without writing. Every named harness's setting is
@@ -892,7 +892,7 @@ def install_selected(
             )
             preflighted_install(
                 resolved.harness_dir,
-                tuned(name, entry.supply, chosen),
+                tuned(name, entry, chosen),
                 verbose=verbose,
                 project_root=resolved.project_root,
                 uncommitted=uncommitted,

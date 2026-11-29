@@ -44,7 +44,8 @@ root, of the wrapper the plugin's project install under the render's harness wri
 The agents file alone also carries `@!agf-<key>!@` for its scope name and the package version. A
 body of any kind may carry `@!tun-<key>!@` for a derived value, one computed from the `Render`'s
 category map and harness rather than supplied by either: `TuningText`'s one member, `step_down_model`,
-which is `Render.step_down_model` (Harnesses and Families). A body or description may carry
+which is `Render.step_down_model` — the seated definition's `step-down` pin where one is set, the
+discipline's mechanical member's rendered text where none is (Harnesses and Families). A body or description may carry
 `@!ref-<name>!@`, spelled by `vocabulary.reference` and written in definitions as
 `clauses.ref(name=…)`, for a reference to another definition. Its closed set is the shipped set,
 the definitions the render's plugin carries, each filled with
@@ -76,6 +77,7 @@ drops a paragraph that fills to nothing, with its blank line. It drops a paragra
 holds a `tun` placeholder that fills to nothing, an `OptionalHarnessText` placeholder that fills to
 the empty string, or an optional reference that fills to nothing,
 whatever else the paragraph says, so a sentence that cites the value goes with it. `Render.overlay` gives an anchor's text: the family's text for
-the definition's category-mapped member, else the family-wide text, else nothing (`family.py` states
+the definition's effective member — its `primary` pin where one is set, the category-mapped member
+where none is — else the family-wide text, else nothing (`family.py` states
 the rules for authoring one).
 

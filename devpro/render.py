@@ -24,7 +24,6 @@ from devpro.vocabulary import (
     ALL,
     AgentsFileText,
     Anchor,
-    Category,
     HarnessText,
     Kind,
     OptionalHarnessText,
@@ -65,17 +64,23 @@ def definitions() -> tuple[tuple[str, Definition], ...]:
     )
 
 
+def seated(defn: Definition, ctx: Render) -> Render:
+    """`ctx` seated for `defn`: bound to its category and, where `ctx.agent_pins` holds one, its pin."""
+    return dataclasses.replace(ctx, category=defn.category, pin=ctx.agent_pins.get(defn.name))
+
+
 def agent_fields(defn: Definition, ctx: Render) -> AgentFields:
-    """Map an agent through ctx.harness: description filled as `filled_description` fills it; model via
-    ctx.model(defn.category); tools to spellings (None for ALL); governed as the de-duplicated image of
-    ctx.harness.tools in table order."""
+    """Map an agent through ctx.harness: description filled as `filled_description` fills it; model the
+    rendered text of the seat's member (`Render.member`); tools to spellings (None for ALL); governed as
+    the de-duplicated image of ctx.harness.tools in table order."""
     table = ctx.harness.tools
     # An agent's `tools` and `category` are non-None by `Definition.__post_init__`'s refusal.
     tools = cast(Tools, defn.tools)
+    seat = seated(defn, ctx)
     return AgentFields(
         name=defn.name,
         description=filled_description(defn, ctx),
-        model=ctx.model(cast(Category, defn.category)),
+        model=seat.rendered_model(seat.member),
         color=defn.color,
         tools=None if tools is ALL else tuple(spelling for tool in tools for spelling in table[tool]),
         governed=tuple(dict.fromkeys(spelling for spellings in table.values() for spelling in spellings)),
@@ -154,20 +159,20 @@ def _references(prefix: str, shipped: frozenset[str]) -> dict[str, str]:
 
 def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
     """`body` with every placeholder filled in one pass: a harness text from ctx.bound_harness, the
-    plugin's name from ctx.plugin and its project install's wrapper from ctx.bound_harness, an anchor from ctx.overlay for the definition's category ("" where the
-    family fills none), the step-down model from the render seated at the definition's category for every
-    kind, a reference to a definition
+    plugin's name from ctx.plugin and its project install's wrapper from ctx.bound_harness, an anchor from
+    the overlay of the render seated for the definition (`seated`; "" where the family fills none), the
+    step-down model from that seat for every kind, a reference to a definition
     the render ships as ctx.bound_harness.reference_prefix and its name, and for the agents file alone its
     scope name and the package version. A paragraph that fills to nothing is dropped with its blank
     line, so an unfilled anchor standing as its own paragraph leaves no empty one. A paragraph whose
     source holds a tuning hole or an optional harness text that fills to "", or an optional reference
     to a definition the render does not ship, is dropped whole, whatever else it says. A plain reference to a definition the render does not ship is refused, naming `where` and the
     definition; so is a placeholder-shaped span naming no key. Filled text is not rescanned."""
-    seated = dataclasses.replace(ctx, category=defn.category)
+    seat = seated(defn, ctx)
     shipped = frozenset(name for name in _referents().values() if ctx.plugin.ships(name))
     values = {hole(part): ctx.bound_harness.text(part) for part in (*HarnessText, *OptionalHarnessText)}
-    values.update({hole(anchor): seated.overlay(anchor) for anchor in Anchor})
-    values[hole(TuningText.STEP_DOWN_MODEL)] = seated.step_down_model
+    values.update({hole(anchor): seat.overlay(anchor) for anchor in Anchor})
+    values[hole(TuningText.STEP_DOWN_MODEL)] = seat.step_down_model
     values[hole(PluginText.NAME)] = ctx.plugin.name
     values[hole(PluginText.PROJECT_WRAPPER)] = ctx.bound_harness.project_wrapper
     references = _references(ctx.bound_harness.reference_prefix, shipped)

@@ -48,6 +48,24 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   entry matching no category is refused, and a table leaving a category unnamed at its end is
   refused, with no fallback to the family.
 
+  The settings file may also carry `[<harness>.agent-pins]` for the harness, the **agent pins**:
+  one `"<glob>" = "<value>"` entry, each glob matched against every agent definition's declared
+  name — the name it declares, with no plugin's namespace (`"*"` names every agent;
+  `"*-coder"` names every coder) — and its value assigned to every agent it matches, later
+  entries overwriting earlier ones, as the category map's globs are. The value is a model — the
+  **primary pin** — or a table naming `primary` or `step-down` or both; a string value is the
+  primary alone. A pinned agent's primary is the model it renders with and its member for tuning —
+  family and model overlays reach it exactly as if the category member had been set to it. The
+  `step-down` value, where the entry names one, is the model the agent's base text names for its
+  discipline's mechanical category, in place of that category's member; a slot the entry names
+  nothing for falls back to the category map, so a string value's step-down is the discipline's
+  mechanical member and a table naming only `step-down` leaves the primary the category member's.
+  `inherit` is legal in either slot and renders as the inherit text. An entry matching no agent is
+  refused, naming the glob; an entry whose value is no model and no such table, or a pinned value
+  outside the harness's model shape, is refused, naming the entry, the agent and the value. Agents
+  a pin matches that the render does not ship are untouched by that render, and the pins its
+  shipped agents carry are what the tuning table records.
+
   The devpro settings file is `~/.config/devpro/devpro.toml`, or the file `--config-file` names;
   the path is taken as given — there is no search, the default path or the one named — and the
   default file's absence is no config at all, while an explicitly named file that does not exist
@@ -60,10 +78,9 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   table it belongs in; a file that does not
   parse is refused before anything is written, naming the file and the line. A harness declares the
   model shape a rendered model must have — a model outside it fails rendering before anything is
-  written, naming the category, the value, and the settings-file entry, the harness default, or the
-  family that supplied it — and the text each of
-  its inherit words renders as, `inherit` among them; an empty rendering leaves the definition
-  without a model line. The rendered set's tuning table, one per install under the install directory, beside the rendered definitions, records the
+  written, naming the category or agent, the value, and the settings-file entry, the pin, the
+  harness default, or the family that supplied it — and the text `inherit` renders as; an empty
+  rendering leaves the definition without a model line. The rendered set's tuning table, one per install under the install directory, beside the rendered definitions, records the
   family's name, the effective category map, the full category list in `CATEGORIES` order,
   comma-joined, `none` when empty (as `stock=`), and the harness it was rendered for, so what the set
   is tuned for and what it dispatches on is readable from the set alone. A definition's category and

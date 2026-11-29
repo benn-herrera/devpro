@@ -4,17 +4,18 @@ build it, and the settings file's reader, its validation and the map's parse. Co
 import functools
 import tomllib
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import cast
 
 from devpro.components import Components, selection
+from devpro.definitions import discover
 from devpro.errors import InputError
 from devpro.family import Family
 from devpro.harness import Harness
 from devpro.loading import load
-from devpro.vocabulary import CATEGORIES, Anchor, Category
+from devpro.vocabulary import CATEGORIES, Anchor, Category, Kind
 
 CategoryMap = Mapping[Category, str]
 INHERIT_MODEL = "inherit"
@@ -76,25 +77,29 @@ def map_spec(mapping: CategoryMap) -> str:
 @dataclass(frozen=True)
 class Render:
     """The one parameter a render receives: harness, selection, family, the invocation's category map,
-    and the category of the definition being rendered. `harness` is the harness as given;
-    `bound_harness` is it bound to the selection's one name, for every value a `{plugin}` template
-    fills."""
+    the pins its shipped agents carry, and the category and pin of the definition being rendered.
+    `harness` is the harness as given; `bound_harness` is it bound to the selection's one name, for every
+    value a `{plugin}` template fills."""
 
     harness: Harness
     plugin: Components
     family: Family
     category_map: CategoryMap  # effective category -> member; total
+    # shipped agent name -> the last pins entry matching it, in name order
+    agent_pins: Mapping[str, "AgentPin"] = field(default_factory=dict)
     category: Category | None = None  # render_definition binds it
+    pin: "AgentPin | None" = None  # the seated definition's own entry of agent_pins; the seat binds it
     scope: str = ""  # the agents file's scope name; render_agents_file binds it
 
     def __post_init__(self) -> None:
         """Refuse a non-total map, a category outside the vocabulary, or a family member override no
-        category reaches (family categories ∪ category_map)."""
+        category reaches (family categories ∪ category_map ∪ the primary pins)."""
         if set(self.category_map) != set(CATEGORIES):
             raise InputError(f"a category map must name exactly {', '.join(CATEGORIES)}")
         if self.category is not None and self.category not in CATEGORIES:
             raise InputError(f"category '{self.category}' is not one of {', '.join(CATEGORIES)}")
         reachable = set(self.family.categories.values()) | set(self.category_map.values())
+        reachable |= {pin.primary for pin in self.agent_pins.values() if pin.primary is not None}
         declared = {member for overlay in self.family.overlays.values() for member in overlay.members}
         unreachable = sorted(declared - reachable)
         if unreachable:
@@ -108,32 +113,44 @@ class Render:
         """The harness bound to this render's one name (`Harness.bound`)."""
         return self.harness.bound(self.plugin.name)
 
+    def rendered_model(self, value: str) -> str:
+        """`value`, a member or a pin, as rendered text: "inherit" renders harness.inherit_text."""
+        return self.harness.inherit_text if value == INHERIT_MODEL else value
+
     def model(self, category: Category) -> str:
-        """The category's rendered model text: "inherit" renders harness.inherit_text."""
-        text = self.category_map[category]
-        if text == INHERIT_MODEL:
-            return self.harness.inherit_text
-        return text
+        """The category's rendered model text."""
+        return self.rendered_model(self.category_map[category])
+
+    @property
+    def member(self) -> str:
+        """The seated definition's tuning member: its primary pin where one is set, else its category's
+        member. Only a seat with a category has one."""
+        primary = None if self.pin is None else self.pin.primary
+        return primary if primary is not None else self.category_map[cast(Category, self.category)]
 
     def overlay(self, anchor: Anchor) -> str:
-        """The anchor's text: category_map[category]'s member override, else family-wide text, else ""
-        (category None: family-wide only)."""
+        """The anchor's text: the seat's member override, else family-wide text, else "" (category None:
+        family-wide only)."""
         overlay = self.family.overlays.get(anchor)
         if overlay is None:
             return ""
-        if self.category is not None and self.category_map[self.category] in overlay.members:
-            return overlay.members[self.category_map[self.category]]
+        if self.category is not None and self.member in overlay.members:
+            return overlay.members[self.member]
         return overlay.text or ""
 
     @property
     def step_down_model(self) -> str:
-        """The step-down model text: for a definition that declares a category, its own discipline's
-        mechanical member's rendered text; for one that declares none, both disciplines' as
-        `stem-mechanical=<text>, comm-mechanical=<text>`. A side whose member renders as the harness's
-        inherit text is omitted, and the value is empty where every side is."""
+        """The step-down model text: for a definition that declares a category, its step-down pin's
+        rendered text where one is set, else its own discipline's mechanical member's; for one that
+        declares none, both disciplines' as `stem-mechanical=<text>, comm-mechanical=<text>`. A side whose
+        text is the harness's inherit text is omitted, and the value is empty where every side is."""
         if self.category is not None:
-            # A discipline's mechanical member: the prefix of this category's own, one of the six.
-            text = self.model(cast(Category, f"{self.category.rsplit('-', 1)[0]}-mechanical"))
+            step_down = None if self.pin is None else self.pin.step_down
+            if step_down is not None:
+                text = self.rendered_model(step_down)
+            else:
+                # A discipline's mechanical member: the prefix of this category's own, one of the six.
+                text = self.model(cast(Category, f"{self.category.rsplit('-', 1)[0]}-mechanical"))
             return "" if text == self.harness.inherit_text else text
         sides = []
         for name in ("stem-mechanical", "comm-mechanical"):
@@ -372,14 +389,33 @@ def _agent_pins(entries: object, *, path: Path, table: str) -> PinsSupply:
     return PinsSupply(pins=tuple(pins), supplier=f"--config-file {path}, table '[{table}]'")
 
 
-def build_render(*, harness: str, components: str, family: str, supply: MapSupply | None = None) -> Render:
+def _shipped_agent_pins(supply: PinsSupply, plugin: Components) -> dict[str, AgentPin]:
+    """Each agent `plugin` ships that a pin's glob matches, in name order, mapped to the last entry
+    matching it. Globs match every discovered agent's declared name, so an entry matching no agent at all
+    is refused, naming the glob, while one matching only agents this render does not ship is not."""
+    agents = [defn.name for _, entries in discover() for defn in entries if defn.kind is Kind.AGENT]
+    matched: dict[str, AgentPin] = {}
+    for pin in supply.pins:
+        names = [name for name in agents if fnmatchcase(name, pin.glob)]
+        if not names:
+            raise InputError(f"{supply.supplier}: '{pin.glob}' names no agent — a glob matches agent definition names")
+        matched.update((name, pin) for name in names)
+    return {name: matched[name] for name in sorted(matched) if plugin.ships(name)}
+
+
+def build_render(
+    *, harness: str, components: str, family: str, supply: MapSupply | None = None, pins: PinsSupply | None = None
+) -> Render:
     """The CLI's Render. Unknown harness/family names are refused, listing the names there are (a
     path-shaped --family included), and so is a component list naming no optional component, or a
     component whose member list names a definition discovery does not find (`components.selection`). The
     map comes from `supply`, the devpro settings file's for this harness, where the read gave one;
     otherwise from the harness's `default_category_spec` — a bare value read as `*=<value>` where the
-    harness reads it so — and otherwise from the family. Then every category's model text is checked
-    against harness.model_pattern, refusing with category, value, supplier and model_shape."""
+    harness reads it so — and otherwise from the family. `pins`, the settings file's agent pins for this
+    harness, apply over that map whichever supplied it (`_shipped_agent_pins`). Then every category's
+    model text is checked against harness.model_pattern, refusing with category, value, supplier and
+    model_shape, and every pinned value of a shipped agent, refusing with the agent, the value, the pins'
+    supplier and the entry."""
     loaded_harness = harness_named(harness)
     loaded_components = selection(components)
     known_families = families()
@@ -394,11 +430,29 @@ def build_render(*, harness: str, components: str, family: str, supply: MapSuppl
         category_map = parse_category_map(defaulted, supplier=supplier)
     else:
         category_map, supplier = dict(loaded.categories), f"the family '{family}' categories (--family)"
-    render = Render(harness=loaded_harness, plugin=loaded_components, family=loaded, category_map=category_map)
+    agent_pins: dict[str, AgentPin] = {}
+    pins_supplier = ""
+    if pins is not None:
+        agent_pins, pins_supplier = _shipped_agent_pins(pins, loaded_components), pins.supplier
+    render = Render(
+        harness=loaded_harness,
+        plugin=loaded_components,
+        family=loaded,
+        category_map=category_map,
+        agent_pins=agent_pins,
+    )
+    shape = render.harness.model_shape
     for category, text in category_map.items():
         if render.harness.model_pattern.fullmatch(text) is None:
             raise InputError(
                 f"harness '{harness}' does not accept model '{text}' at category {category}, supplied by {supplier} — "
-                f"a model for this harness is {render.harness.model_shape}"
+                f"a model for this harness is {shape}"
             )
+    for name, pin in agent_pins.items():
+        for pinned in (pin.primary, pin.step_down):
+            if pinned is not None and render.harness.model_pattern.fullmatch(pinned) is None:
+                raise InputError(
+                    f"harness '{harness}' does not accept model '{pinned}' at agent '{name}', pinned by "
+                    f"{pins_supplier}, entry '{pin.glob}' — a model for this harness is {shape}"
+                )
     return render
