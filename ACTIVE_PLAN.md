@@ -12,6 +12,13 @@ leaves and the plugin's file moving together.
 | B10 | landed: `9f87c849` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | R1 | landed: synthesis in `ACTIVE_PLAN_REVIEW.md` from three seats' reviews | expert | persistent | `just dev-check-links` |
 | R2 | in progress: the burndown items drafting from the review | expert | persistent | `just dev-check-plan` |
+| B11 | drafted | expert | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
+| B12 | drafted | mechanical | persistent | `just test profiler`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| B13 | drafted | mechanical | persistent | `just dev-check-links` |
+| B14 | drafted | mechanical | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
+| B15 | drafted | mechanical | shipped | `just lint`, `just dev-check-links` |
+| B16 | drafted | mechanical | persistent | `just test profiler`, `just lint-runner-typescript` |
+| B17 | drafted | mechanical | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
 
 ### B10 The map read leaves: the idle's own array, the host's held list, the first pass at startup
 
@@ -141,17 +148,254 @@ Rating: expert. Lifetime: persistent.
 
 ## Post-plan burndown
 
-The items are drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands: work packages
-under this section, one per root-cause group, each with its own ID, status-table row, rating and
-one-commit close; the plan lands once the last item's row is `landed`.
+The items are drafted from `ACTIVE_PLAN_REVIEW.md`, the synthesis of the three seats' reviews of B10
+(`9f87c849`): the burndown items one per root-cause group, each with its own ID, status-table row,
+rating and one-commit close; the plan lands once the last item's row is `landed`. Each item is one
+commit, its lifetime the status row's, and they dispatch in this section's order — B11's proof is the
+exception its own item states, taken last, after B17. `dev-check-design` reads the two ARCHITECTURE
+pairs' historical froms `from not found` — the applied pairs' documented state, no item's to fix.
+
+Held out, one line each. H-1's class semantics — what `in-session`/`post-hoc` mean once the map read
+is gone, the two applied leaves, the design summary and the commit carrying diverging readings, the
+`c8`/`c6` fixture case where they diverge — the owner decides, and the leaves and code then state one
+reading. The descendant-work question — whether a parent's idle array names a still-running child
+whose own subagent work is the item the array surfaces, the declaration's "listed for information
+only" clause — the host's answer releases it, and B16's runner case pins the fixture's shape
+meanwhile. The standing owner items — the record coinages, the SPEC second-writer clause, the capture
+leaf's trigger sentence — as `ACTIVE_PLAN_REVIEW.md`'s closing section records them: future items or
+owner decisions, not work this plan folds in.
 
 ### R2 Post-plan burndown
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
-
-The work, in the rule's order: a `devpro-architect` dispatch drafting the section's items from
-`ACTIVE_PLAN_REVIEW.md` — work packages under this section, one per root-cause group, each with its
-own ID, status-table row, rating and one-commit close — then one `devpro-prompt-engineer` usability
-review over the drafted items together, the revision applied, and each item's row set by its state.
+The items B11–B17 are drafted above from `ACTIVE_PLAN_REVIEW.md`; the placeholder's condition is met,
+the review having landed. The ticket's remaining work: one `devpro-prompt-engineer` usability review
+over the drafted items together, the revision applied, and each item's row set by its state.
 
 Rating: expert. Lifetime: persistent.
+
+### B11 The silent-dead proof: the install refresh and the sink's reading (C-1, W-3)
+
+The finding: the live sink holds — at the review's count — 177 lines: 95 `sessionsEnded`/
+`no-active-on-ctx` and 82 `resolveDiscovered`/`no-pass`/`map-unread`, zero `sessionsHeld`, `pass` or
+`tick` lines — while the captured keys show `list` present on the runtime object. The landed code
+voices `sessionsHeld`'s three null exits and its success exit both — the `ok` line at
+`profiler.ts:288`, `debug({ probe: "sessionsHeld", result: "ok", held: held.size })` — so a loaded
+copy running the landed file cannot produce this sink. The resolution: the host's loaded copy is
+stale — the git-ignored installs carry the pre-amendment resolver, whose `sessionsEnded` still
+defines the read and whose pass exits before `sessionsHeld` is ever reached; the sink's 95+82 shape
+is theirs. The stale install is the confirmed live cause, and the `ok` line's existence means no code
+change is needed for the voice.
+
+Scope: none in tracked files — the package is the settlement and the proof, not a diff.
+
+- The install refresh: the owner's operational step — reinstalling this checkout's set so the host's
+  loaded copy is the landed one.
+- The proof, the post-install sink reading, taken in order: `sessionsHeld`'s lines first — `ok` or
+  null, naming which and what the host's list held; then a `pass` line naming the ids it decided;
+  then a discovery in the stores those ids name. On a quiet host the healthy reading is the
+  alternative: `ok` lines, zero candidates, and no `pass` line — the reading states which host state
+  was observed, and neither reading alone proves the mechanism without the stores' discovery.
+- The receipt: the refresh's fact and the reading taken after it, recorded in this item's row note
+  when the proof is taken — the row's `landed` is that record.
+
+No failing-before test, stated plainly: an operational step has no failing-before test — the package
+changes no code path, and the code paths the proof exercises are the landed ones, whose exits the
+sink's lines name.
+
+Facts, each with the command run and its answer, or the quoted line:
+
+- Quoted, `profiler.ts:288` — `debug({ probe: "sessionsHeld", result: "ok", held: held.size })` — the
+  success exit speaks in the landed file; the fact that turns the three-way contradiction into the
+  stale-install conclusion.
+- The sink's counts, the ambiguity-honest form: 177 lines at the review (95 `sessionsEnded`/
+  `no-active-on-ctx` + 82 `resolveDiscovered`/`no-pass`), 201 at this drafting (108 + 93) — the file
+  grows about two lines every 30 s while the stale copy runs, so the counts are a dated snapshot and
+  no fixed count is durable; the shape, not the number, is the fact: two probes, no `sessionsHeld`,
+  no `pass`, no `tick`.
+- The stale installed copies, the W-3 fact: `.opencode/plugins/devpro/tools/devpro/…/profiler.ts` and
+  `.claude/skills/devpro/tools/devpro/…/profiler.ts` still define `sessionsEnded` — git-ignored
+  installs last written by an install predating B10, and the sink's lines are theirs.
+
+Rating: expert — the rating covers the settlement's form, reading the sink against the loaded copies
+and stating the proof, not a diff; the package's diff is empty. Lifetime: persistent — the package's
+product is the recorded reading, a tracked claim. Done-line: no runner target checks an observation —
+the package changes no tracked file — its check is the receipt and the sink reading recorded in the
+row's note.
+
+### B12 The close-set's rule stated as the reader computes it (H-2)
+
+The locator verifies and the tree argues the cheaper direction: `read.py`'s `_ended` compares no
+close against another — each close is tested against resumes alone, and no end time is read from any
+close. The timing makes two phrasings one rule: the resolver fires exactly when the parent's
+`background` has been non-empty throughout the child's run, so on this record set "no resume follows
+the close" and "the close is the latest" coincide — the leaf's "reads the earliest" names no
+distinction the reader makes or could make. Nothing is deleted: the leaf's sentence is re-worded to
+the computed rule, the code unchanged, and the design's matching sentence corrected with it.
+
+Scope, in files:
+
+- `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md` — the two-closes sentence
+  replaced, verbatim: "Where two closes stand — the capture's `ended` record and a discovery event —
+  both stand as closes, and each is tested against resumes alone: a close ends where no resume of the
+  same dispatch follows it, and the closes accumulate — a discovery followed by a newer `ended` still
+  ends from the discovery, the elementwise rule — with the bracket the discovery's record names
+  `post-hoc`."
+- `ACTIVE_DESIGN.md` — the pair's Becomes' matching sentences corrected to the same text and applied;
+  the pair's application this item's own.
+- `tests/profiler/profiler_contract_runner.ts`, driven by `tests/profiler/test_capture.py` — the
+  pinning cases: (a) a child's store holding a `discovered` close and a later resume — the dispatch
+  runs again, the synthetic close not surviving the resume; (b) a `discovered` close followed by a
+  newer `ended` — the dispatch stays ended, the closes accumulating elementwise. The cases' docstrings
+  name the precedence reading they guard against.
+- The tooling gap this item's done-line closes: no recipe type-checks the runner —
+  `tests/tsconfig.json` includes only `opencode_entry_runner.ts` — so the include gains
+  `profiler_contract_runner.ts` and `just lint-runner-typescript`'s claim, here and in B14, B16 and
+  B17, becomes true for the file; the recipe itself unchanged.
+
+No failing-before test: the reader already computes the stated rule — the cases pin the newly stated
+leaf against regressing to a precedence reading. The settled question the sentence now answers: a
+discovery followed by a newer `ended` does still end the dispatch — that is the reader's elementwise
+rule, stated as it computes it; whether it should be is the owner's, and the leaf follows the reader.
+
+Rating: mechanical — the replacement sentence is stated verbatim and the pins' fixtures and assertions
+named. Lifetime: persistent.
+
+### B13 The version-claims clause re-earns the floor on reads that exist (H-3)
+
+`a-harness-resource-s-version-claims-testing.md:14` earns `profiler.ts`'s 2.4.2 floor on "the session
+status the capture's reconciliation reads" — the read B10 deleted; the contract leaf a mechanism
+change invalidated and did not update. The clause's own form — the host serves the shape the capture
+reads — supports the two reads that exist: the idle payload's `background` array
+(`SessionIdle`, `session.d.ts:193`) the reconciliation reads, and `session.list`
+(`client.d.ts:246`, `SessionDomain` picking it) the resolver's tick reads.
+
+Scope, in files:
+
+- `PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-harness-resource-s-version-claims-testing.md` —
+  the earning sentence replaced, verbatim: "profiler.ts's floor is 2.4.2, and the floor holds on the
+  reads that exist: the host's idle payload carries the `background` array the capture's
+  reconciliation reads, and the host serves `session.list`, whose held set the resolver's tick reads;
+  the child's session id is read at the result's top level, and the resources' observations stand on
+  hosts of the 2.4 line, latest 2.4.2." The sentence keeps the floor as the contract word it is ("is",
+  the floor holds) with the reads ordered after it as the observations earning it; the id-homes tail is
+  the clause's own statement and stands as written — whether the leaf's three-homes sentence at `:9-11`
+or the file's top-level read is the settled form is not this item's and nothing here changes it.
+
+Facts: the deleted read named at `:14` (quoted above); the two reads' declarations cited —
+`session.d.ts:193` and `:214`, `client.d.ts:246`.
+
+No failing-before test: a document substitution. Rating: mechanical. Lifetime: persistent. Done-line:
+`just dev-check-links`.
+
+### B14 The reconciliation's sink voice (W-1)
+
+`reconcileIdle`'s catch (`:1043`) swallows silently and `reconcile` writes no sink line — the one
+mechanism in the file whose passes leave no testimony, against the plan's own "every silent path
+keeping its voice". Silent paths now unwitnessed: a `readStore` failure closing nothing, a malformed
+array item silently omitting a running child from the close set, any raise out of the hook's start.
+
+Scope, in files:
+
+- `devpro/harnesses/resources/opencode/profiler.ts` — one debug line per reconciliation pass (the
+  children considered, the closes written, whether the array stood) and a debug line in
+  `reconcileIdle`'s catch carrying the error — the resolver's pattern, one mechanism over.
+
+The test that must fail before the fix, named by case:
+
+- `test_the_reconciliations_pass_and_catch_leave_sink_lines`
+  (`tests/profiler/test_capture.py`, the style naming the defect — the reconciliation's passes append
+  nothing, so a close written or swallowed leaves no testimony): two assertions, both named. The
+  pass's line: the runner fires an idle over the stub whose array decides, and the sink's line carries
+  the payload the scope states — the children considered, the closes written, whether the array stood.
+  The catch's line: a second run whose reconciliation step raises, and the sink's line carries the
+  error. Fails today on both: no reconciliation line exists in the file's write set — an
+  implementation writing only the catch's line fails the pass's assertion, and one writing only the
+  pass's fails the catch's.
+
+Rating: mechanical. Lifetime: shipped. Done-line: `just test profiler`, `just lint`,
+`just lint-runner-typescript`, `just dev-check-links`.
+
+### B15 The overlap-safety sentence stated in `open()`'s sense (W-2)
+
+The design's overlap sentence states the inverse of what `open()` returns: `open()` answers false for
+a closed store and the passes' candidate filters take the true answer, so a store a pass discovered is
+a candidate of neither pass — safe because the passes skip it, not because a check excludes it.
+
+Scope, in files:
+
+- `ACTIVE_DESIGN.md` (the Code body) and the sentence's copy in `setup`'s comment
+  (`profiler.ts:905-908`) — both replaced, verbatim: "the overlap is safe: the startup pass's stamps
+  make its discoveries no candidate for the timer's first tick, and a store either pass has closed is
+  skipped by the digest and never rewritten." The sentence states the digest as the guard because the
+  digest is what the code runs: `open()` answers false for a closed store, but the pass's candidate
+  filter takes the true answer, so the digest's stamp is what keeps a decided store out of the next
+  pass's candidates.
+
+No failing-before test: a design sentence and its comment copy; no behavior change. Rating:
+mechanical. Lifetime: shipped — the resource file carries the comment's copy. Done-line: `just lint`,
+`just dev-check-links`.
+
+### B16 The nested-array case pinned (W-4)
+
+No fixture covers a parent idle whose array names only a grandchild while the child runs — the
+declaration's informational-listing clause (`session.d.ts:185-189`: work a descendant owns "is listed
+for information only") leaves the array's nested naming unobserved, and the leaf's grandchild
+sentence covers the close's reach, not the parent's protection.
+
+Scope, in files:
+
+- `tests/profiler/profiler_contract_runner.ts`, driven by `tests/profiler/test_capture.py` — the
+  runner case: the parent's idle whose array carries one nested `subagent` item (`sessionID` the
+  child, `childSessionID` the grandchild) while the child holds an open dispatch. The case pins the
+  code's actual rule, stated with the lines it rests on so the executor can arbitrate it:
+  `backgroundSession` (`:1054-1057`) returns `childSessionID` first, so the nested item is listed as
+  the grandchild and the child is not named by the array; `closed` (`:1024-1025`) keeps the
+  candidates the array does not name, so the child's store gains the `ended` record and the
+  grandchild's store gains nothing. The case's docstring names the regression it guards (a
+  store-wide acknowledgment set closing a grandchild's store — the array rule collapsing to name
+  nothing) and the unsettled live question — whether the host's array surfaces descendant work this
+  way, and whether the reconciliation's naming should follow the item's `childSessionID` or its
+  `sessionID` — which stays with the host observation and the owner.
+
+No failing-before test: the case pins the landed rule's consequence, and no red run is claimed.
+Rating: mechanical. Lifetime: persistent. Done-line: `just test profiler`,
+`just lint-runner-typescript`.
+
+### B17 The record's wording set (N-1, N-2, N-3)
+
+One package of corrections, each the substitution stated:
+
+- The sink's comment (`profiler.ts:72-76`) narrowed to what the sink is — the resolver's and the held
+  list's diagnostics, per observation, "one line per decision" dropped — and the pass's success line
+  carries the ids it decided beside the counts: a count of zombies and a count of discoveries are not
+  the same fact when an append throws silently, and the ids are the content a post-install reading
+  reads. The judgment this draft carries: the sink's content changes, not only the comment — the
+  counts alone hid which children, and the ids are what made the silent-dead findable (N-3). The
+  change is a behavior change, and its assertion is named: the failing-before test below pins the
+  ids' presence, so the rating stays mechanical on an enumerated change with its test named.
+- The plan's witness sentence, this section's B10, corrected to what the sink holds, in the
+  ambiguity-honest form: 177 lines at the review — 95 `sessionsEnded`/`no-active-on-ctx` + 82
+  `resolveDiscovered`/`no-pass` — counted by strings the stale installs also write, so the counts are
+  a dated snapshot of a live file and no fixed count is presented as durable; the shape is the fact:
+  two probes, no `sessionsHeld`, no `pass`, no `tick`. The twelve-line-surplus arithmetic is dropped —
+  an executor cannot check it, and the pairing the counts would need is not in the record (N-1).
+- The runner's pad comment (`:384-386`) names the wrong mechanism for the pad — corrected to the
+  stat-digest mechanism the `changed()` filter reads (N-2).
+- `ACTIVE_DESIGN.md`'s Code-delta line cites are pre-commit numbers — corrected to the tree B10 left
+  (N-2).
+- The wording set's remaining sites, each a substitution: the duplicated words, the test docstring
+  contradicting its own assertion, and the two fixture comments naming a list the fixture never sets
+  (`profiler_contract_runner.ts`'s candidate-comment pair at `:306-313`) (N-1).
+
+The test that must fail before the fix, named by case:
+
+- `test_the_pass_line_names_the_ids_it_decided` (`tests/profiler/test_capture.py`, the file's
+  `clauses.TEST_PRECONDITION` style naming the defect — the pass's success line carries counts alone,
+  so a silent append failure is invisible to the sink and the ids a discovery names reach no reader of
+  the sink): the runner drives one pass whose candidates include an omitted child, and the sink's
+  `pass` line carries the ids beside the counts. Fails today: the `pass` line at `profiler.ts:732-734`
+  writes `candidates` and `zombies` counts and no ids.
+
+Rating: mechanical — the change is enumerated and its failing-before test named; the behavior change
+is the ids' addition alone. Lifetime: shipped — the resource file carries the sink's change. Done-line:
+`just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links`.
