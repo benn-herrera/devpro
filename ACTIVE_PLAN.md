@@ -11,7 +11,7 @@ leaves and the plugin's file moving together.
 | --- | --- | --- | --- | --- |
 | B10 | landed: `9f87c849` | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | R1 | landed: synthesis in `ACTIVE_PLAN_REVIEW.md` from three seats' reviews | expert | persistent | `just dev-check-links` |
-| R2 | in progress: the burndown items drafting from the review | expert | persistent | `just dev-check-plan` |
+| R2 | landed: B11–B17 drafted from the review, the usability round applied, the items dispatched | expert | persistent | `just dev-check-plan` |
 | B11 | landed: the sink's `pass` line and the ghost's discovery record on disk — the receipt the live fix produced | expert | shipped | `just test profiler`, `just lint`, `just lint-runner-typescript`, `just dev-check-links` |
 | B12 | landed: `534e503d` | mechanical | persistent | `just test profiler`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | B13 | landed: `20205f6a` | mechanical | persistent | `just dev-check-links` |
