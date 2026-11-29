@@ -1,9 +1,10 @@
 # Plan: the architect works in the development skill's forms
 
-Design: [ACTIVE_DESIGN.md](ACTIVE_DESIGN.md), one entry under
-`## Code delta`, [Subsystem Map](ACTIVE_DESIGN.md#subsystem-map), and the four `## Drafts`
-tickets AR1–AR4. P5 and P7 replace the tickets with entries. Each package cites
-the parts of the design it implements. It does not restate them.
+Design: [ACTIVE_DESIGN.md](ACTIVE_DESIGN.md). Its `## Code delta` entry
+[Subsystem Map](ACTIVE_DESIGN.md#subsystem-map-1) carries P1's and P2's changes and the AR3 and AR4
+entries P5 and P7 entered; its `## ARCHITECTURE delta` and the Harnesses and families Code delta
+entry carry the rest of AR4. Each package cites the parts of the design it implements. It does not
+restate them.
 
 ## Kickoff decisions
 
@@ -93,9 +94,9 @@ the parts of the design it implements. It does not restate them.
 | P1 | The skill and prompt-engineer texts | landed | mechanical | shipped |
 | P2 | The architect definition | landed | mechanical | shipped |
 | P5 | AR1: prompt-engineer review | landed | expert | persistent |
-| P7 | AR2: coder and platform-expert review | in progress: dispatch abb707752b27417c6, install rendered at ea6fa7ef | expert | persistent |
-| P6 | AR3: prompt-engineer refactor | drafted: no entries yet | expert | shipped |
-| P8 | AR4: coder and platform-expert refactor | drafted: no entries yet | expert | shipped |
+| P7 | AR2: coder and platform-expert review | landed | expert | persistent |
+| P6 | AR3: prompt-engineer refactor | drafted: package text not yet written | expert | shipped |
+| P8 | AR4: coder and platform-expert refactor | drafted: package text not yet written | expert | shipped |
 | P3 | Post-plan review | dispatchable | expert | persistent |
 | P4 | Post-plan burndown: drafting | dispatchable | expert | persistent |
 
@@ -175,7 +176,7 @@ A failure in any other test is reported as a finding and is never edited to pass
 Agent: `devpro:python-coder`.
 
 Implements [`devpro/definitions/agents/architect.py`](ACTIVE_DESIGN.md#devprodefinitionsagentsarchitectpy),
-and with it the entry's remaining outcomes ([Subsystem Map](ACTIVE_DESIGN.md#subsystem-map)).
+and with it the entry's remaining outcomes ([Subsystem Map](ACTIVE_DESIGN.md#subsystem-map-1)).
 
 **Precondition.** P1's `Status` row reads `landed`, and
 `grep -n 'skills/development.py: clauses.PROVE_REPLACEMENT_RULE' tests/render/conftest.py` prints
