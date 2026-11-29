@@ -263,7 +263,16 @@ const BACKGROUND_CHILD = /\(sessionID:\s*(ses_[A-Za-z0-9]+)\)/
 function childSessionOf(result: unknown): string | undefined {
   if (isRecord(result) && typeof result.sessionID === "string") return result.sessionID
   const prose = typeof result === "string" ? result : isRecord(result) && typeof result.output === "string" ? result.output : ""
-  return BACKGROUND_CHILD.exec(prose)?.[1]
+  const child = BACKGROUND_CHILD.exec(prose)?.[1]
+  if (child === undefined)
+    debug({
+      probe: "childSessionOf",
+      why: "no-id",
+      shape: typeof result,
+      keys: isRecord(result) ? Object.keys(result).slice(0, 20) : null,
+      head: String(result).slice(0, 140),
+    })
+  return child
 }
 
 // sessionsHeld is the sessions the host's own list still holds: the `session.list` read the resolver
