@@ -9,7 +9,7 @@ leaves and the plugin's file moving together.
 
 | Package | State | Rating | Lifetime | Done-line |
 | --- | --- | --- | --- | --- |
-| B10 | in progress: dispatch running on its own model | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
+| B10 | in progress: the production change is in the tree verified in isolation; a continuation settles the runner fixture | expert | shipped | `just test profiler`, `just test kanban`, `just lint`, `just lint-runner-typescript`, `just dev-check-design-deltas-applied`, `just dev-check-links` |
 | R1 | drafted | expert | persistent | `just dev-check-links` |
 | R2 | drafted | expert | persistent | `just dev-check-plan` |
 
