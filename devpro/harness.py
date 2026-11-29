@@ -121,10 +121,13 @@ COLD_READ_SCRIPT_RULE = (
 )
 """The development skill's cold-read bullet under each harness whose install runs `cold-read.sh`."""
 
-FOREGROUND_RECIPE_RULE = """A dispatched agent runs recipes in the foreground with the shell tool's timeout set to cover them.
-If a recipe times out, the agent hands back naming it instead of rerunning it in the background."""
+FOREGROUND_RECIPE_RULE = """Run recipes in the foreground with the shell tool's timeout set to cover them; a recipe that times out is reported by name, never rerun in the background."""
 """The recipe rule under each harness whose shell tool takes a per-command timeout and can run a command
 in the background."""
+
+READ_BEFORE_EDIT_BULLET = """- **Read before touching**: read every file you will edit before making any changes."""
+"""The Parallel Execution bullet under each harness whose edit tools let a session edit a file it has not
+read."""
 
 
 def scratch_rule() -> str:
@@ -202,6 +205,7 @@ class Harness:
     side_by_side_rule: str = ""  # what a session does where another harness's install also reaches it; "" for none
     agents_path: str = ""  # the development skill's sentence naming the plugin's agents directory; "" for none
     cold_read_rule: str = ""  # the development skill's bullet on how a cold reader is run; "" for none
+    read_before_edit_rule: str = ""  # the Parallel Execution bullet on reading a file before editing it; "" for none
 
     def __post_init__(self) -> None:
         """Refuse a non-IDENTIFIER name, an empty HarnessText field or

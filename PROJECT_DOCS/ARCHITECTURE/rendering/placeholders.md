@@ -17,7 +17,7 @@ for the seven harness strings, the `HarnessText` members, which every harness su
 name, project harness directory, display name — the harness's name in prose, which the `development`
 skill's attribution postscript names — user harness directory, MCP tool prefix, `scratch_rule`, the
 agents file's rule for where scratch goes, and `memory_file`, the agents file's name for the
-operator's own instructions file), and for the seven harness-specific
+operator's own instructions file), and for the eight harness-specific
 paragraphs, the `OptionalHarnessText` members, each
 a whole rule: `recipe_rule` (the rule a dispatched agent follows running recipes),
 `kbase_project_rule` (how a kbase session locates its project where the server serves many),
@@ -27,9 +27,11 @@ tools are not offered, in its own paragraph of the `kbase` skill entry file and 
 reference), `side_by_side_rule` (what to do where a claude install of any plugin the devpro project
 ships also reaches an opencode session, in its own paragraph of that reference), `agents_path` (where
 the plugin's agents files sit, under a project install and for the user, in the `development` skill's
-`Dispatch` section) and `cold_read_rule` (how a cold
+`Dispatch` section), `cold_read_rule` (how a cold
 reader is run, a whole bullet of the `development` skill's project-documents reference, naming
-the `development` skill's script), which a
+the `development` skill's script) and `read_before_edit_rule` (that a file is read before it is
+edited, a whole bullet of the coder and platform-expert groups' and `tech-writer`'s *Parallel
+Execution* section, in a paragraph of its own), which a
 harness supplies as text or as the empty string, an empty one dropping the paragraph it stands in —
 and `@!fam-<anchor>!@` for an anchor, an `Anchor` member (`ask-vs-stipulate`, the one a definition
 exposes today).

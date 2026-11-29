@@ -12,6 +12,7 @@ from devpro.harness import (
     KBASE_NAME,
     KBASE_OWNER,
     KBASE_SERVER,
+    READ_BEFORE_EDIT_BULLET,
     AgentFields,
     Harness,
     HarnessFile,
@@ -102,6 +103,7 @@ HARNESS = Harness(
     memory_file=f"`{_USER_HARNESS_DIR}/{_AGENTS_FILE}`",
     recipe_rule="",
     kbase_project_rule="",
+    read_before_edit_rule=READ_BEFORE_EDIT_BULLET,
     cold_read_rule=(
         f"{COLD_READ_SCRIPT_RULE} Under opencode the script is not yet reliable: a provider plugin's models are "
         "unavailable in its fresh run directory."

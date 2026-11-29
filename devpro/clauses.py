@@ -38,6 +38,7 @@ TOOLS_RELOAD_RULE = "@!hrn-tools-reload-rule!@"
 SIDE_BY_SIDE_RULE = "@!hrn-side-by-side-rule!@"
 AGENTS_PATH = "@!hrn-agents-path!@"
 COLD_READ_RULE = "@!hrn-cold-read-rule!@"
+READ_BEFORE_EDIT_RULE = "@!hrn-read-before-edit-rule!@"
 STEP_DOWN_MODEL = "@!tun-step-down-model!@"
 
 PLAN_SIZE_LIMIT_DEFAULT = "800 lines"
@@ -410,8 +411,6 @@ USERSPACE_C_HAZARDS = """- Signed overflow is undefined; unsigned wraps. Check b
 
 PE_PREAMBLE = """You may be dispatched as one of several agents working on the same codebase simultaneously."""
 
-PE_READ_BULLET = """- **Read before touching**: read every file you will edit before making any changes."""
-
 
 def pe_declare_bullet(*, act: str = "modify") -> str:
     return f"""- **Declare scope**: state which files you will {act} before starting. Do not touch files outside this set without explicit instruction."""
@@ -419,10 +418,10 @@ def pe_declare_bullet(*, act: str = "modify") -> str:
 
 PE_STOP_BULLET = """- **Stop on conflict**: if mid-task you discover you need to modify a file another agent may be editing, stop and report rather than proceeding."""
 
-# Sits in PE_LEAD after PE_READ_BULLET, because it is the one bullet about how the work is split
-# rather than about what the work may touch. Worked instance, for provenance: the P4b/P4c merge
-# (`313f95d`, `c9b4cd0`). The clause names no coordinator: this seat is user-invoked directly.
-PE_SHARED_GRAPH_BULLET = """- **Halves that share a call graph merge**: where two commits' halves share a call graph such that either alone leaves the gate red, the split is a Blocker naming the shared definitions, and the halves land as one."""
+# Opens PE_LEAD's bullet list, because it is the one bullet about how the work is split rather than
+# about what the work may touch. Worked instance, for provenance: the P4b/P4c merge (`313f95d`,
+# `c9b4cd0`). The clause names no coordinator: this seat is user-invoked directly.
+PE_SHARED_GRAPH_BULLET = """- **Shared call graph**: where your declared files cannot pass the gate without a change to files outside them that share their call graph, report a Blocker naming the shared definitions; do not land your half alone."""
 
 PE_EXPANSION_BULLET = """- **Scope expansion**: if you discover the task is significantly larger than described — requires touching additional systems, reveals a fundamental design gap, or would affect other agents' work — stop immediately and report. Do not make unilateral expansion decisions."""
 
@@ -447,7 +446,8 @@ PE_LEAD = f"""## Parallel Execution
 
 {PE_PREAMBLE}
 
-{PE_READ_BULLET}
+{READ_BEFORE_EDIT_RULE}
+
 {PE_SHARED_GRAPH_BULLET}"""
 
 PE_SHARED_BULLETS = f"""{PE_STOP_BULLET}
