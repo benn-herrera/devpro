@@ -352,7 +352,6 @@ _CORPUS_JOIN_SITES = (
     "devpro/definitions/agents/android_app_expert.py: clauses.LOGGING_ABSTRACTION_NOTE",
     "devpro/definitions/agents/android_app_expert.py: clauses.PROJECT_SETUP_PLATFORM + clauses.STDLIB_FIRST_ALWAYS",
     "devpro/definitions/agents/architect.py: clauses.MACHINE_GUARANTEES",
-    "devpro/definitions/agents/architect.py: clauses.PROVE_REPLACEMENT_RULE",
     "devpro/definitions/agents/architect.py: clauses.SEPARATION_OF_CONCERNS",
     "devpro/definitions/agents/c_coder.py: clauses.DATA_FORMATS_SCOPE",
     "devpro/definitions/agents/c_coder.py: clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",

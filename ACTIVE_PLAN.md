@@ -52,7 +52,7 @@ the parts of that entry it implements. It does not restate them.
 | Package | Title | State | Rating | Lifetime |
 |---|---|---|---|---|
 | P1 | The skill and prompt-engineer texts | landed | mechanical | shipped |
-| P2 | The architect definition | in progress: dispatch acad88024e01ab1d5 on the step-down model | mechanical | shipped |
+| P2 | The architect definition | landed | mechanical | shipped |
 | P2a | Concision pass over the development skill body | drafted | expert | shipped |
 | P3 | Post-plan review | dispatchable | expert | persistent |
 | P4 | Post-plan burndown: drafting | dispatchable | expert | persistent |
