@@ -20,8 +20,11 @@ no reader of the stores reads as one.
 ## Dispatched children
 
 A `subagent` or `task` call also records the child
-session it dispatched: the child's id is the result's `sessionID` — the one home the capture's floor
-reports it at — read under the host's own string guard, and it
+session it dispatched: the child's id is the result's top-level `sessionID` — read under the host's
+own string guard — or, where the result reports none, the id a background result's prose carries as
+`(sessionID: ses_…)`, held to the `ses_`-prefixed token's shape so prose never yields a false one; both
+homes are observed live, the 20:52 acknowledgment carrying the field and the 01:53 one carrying the
+prose alone. The id
 fills the record's `child_agent_id` — where the index groups the child one level under its dispatcher,
 the tree on the session's page drawing the dispatch as a context — and the dispatch links to
 that child's page. The dispatch record is written at the call's return, the launch acknowledgment:

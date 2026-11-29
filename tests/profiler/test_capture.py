@@ -515,16 +515,19 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
     """The shipped `profiler.ts` through a stub plugin context: a completed call, a failed one, a
     skill call and subagent dispatches each append their record. The failed call's text is its
     `Tool.Error`'s message, the skill and subagent carry the host's own names, and a dispatch's child
-    session is the one its result names — at the result's top level, the one home the capture's floor
-    reports — with a
-    top-level id that is not a string refused, the read falling through to the output's id. Each
-    session's idle appends its lifecycle record, the signal's keys on it whether or not the host named
-    them; a dispatch's return carries `background: true`, every other call `false`.
+    session is the one its result names — at the result's top level, or in a background result
+    string's `(sessionID: ses_…)` prose — with a top-level id that is not a string refused, the read
+    falling through to the prose. Each session's idle appends its lifecycle record, the signal's keys
+    on it whether or not the host named them; a dispatch's return carries `background: true`, every
+    other call `false`.
 
     `clauses.TEST_PRECONDITION`. The defect: an opencode record that names no model where its
-    session's request named one, or one that names a model no request reported. Each `ses_capture`
-    call carries the model the one fired `model.request` named, and a call in a session that fired
-    none carries `null`. The idle stamp's own defects are the same paragraph's second half above.
+    session's request named one, or one that names a model no request reported, or — the background
+    dispatch's, seen live — a dispatch whose result is the prose string alone, which recorded
+    `child_agent_id` `null` and left the running subagent off the board's agents column. Each
+    `ses_capture` call carries the model the one fired `model.request` named, a call in a session that
+    fired none carries `null`, and `call_6`'s record carries `ses_background`. The idle stamp's own
+    defects are the same paragraph's second half above.
 
     The host shapes and the plugin context are inputs, both shaped here: nothing the test asserts is a
     claim about what the host reports, only about what the capture builds from them."""
@@ -540,6 +543,7 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
         ("Skill", "profiler"),
         ("Agent", "devpro-python-coder"),
         ("Agent", "devpro-typescript-coder"),
+        ("Agent", "devpro-go-coder"),
     ]
     # The completed and failed texts, the failure's being the host's error object's message.
     assert calls[0]["result"] == "hi"
@@ -547,17 +551,19 @@ def test_the_capture_builds_its_record_over_host_shape_inputs(tmp_path: Path) ->
     assert calls[2]["result"] == "loaded"
     # A subagent dispatch: the child's id the result names, and the kind its input names.
     assert (calls[3]["child_agent_id"], calls[3]["child_agent_type"]) == ("ses_output", "devpro-python-coder")
-    # The top-level id is not a string: the guard refuses it, and no read follows — the floor reports
-    # one home, and a non-string there is no child.
+    # The top-level id is not a string: the guard refuses it, and no read follows — a non-string there
+    # is no child.
     assert (calls[4]["child_agent_id"], calls[4]["child_agent_type"]) == (None, "devpro-typescript-coder")
+    # A background result carrying no field: the child's id is the one its prose names.
+    assert (calls[5]["child_agent_id"], calls[5]["child_agent_type"]) == ("ses_background", "devpro-go-coder")
     # A dispatch returns at once and its child runs in the background; any other call runs in its own
     # session's foreground. The dispatch rows carry no joined field: the join is the render's, at read.
-    assert [record["background"] for record in calls] == [False, False, False, True, True]
+    assert [record["background"] for record in calls] == [False, False, False, True, True, True]
     assert {record["event"] for record in records if record.get("event")} == {"experimental.idle", "resume", "ended"}
     # The model: the one request `ses_capture` fired, `providerID/id`, on every call the session made
     # after it; `null` on a call in a session that fired none.
     fired = "wafer.ai/GLM-5.3-Flash"
-    assert [record["model"] for record in calls] == [fired] * 5
+    assert [record["model"] for record in calls] == [fired] * 6
     [modelless] = [record for record in records if record.get("session") == "ses_modelless"]
     assert modelless["model"] is None
     # The child's own idles: the agent and the model its call request named are stamped on each, and

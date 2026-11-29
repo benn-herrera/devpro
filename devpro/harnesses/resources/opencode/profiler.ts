@@ -8,8 +8,9 @@
 // because the same render reads both, and the masking is its masking: this file is that record rebuilt
 // against opencode's hook surface, which reports different things than claude's hooks do.
 // The floor is behavioral: the child's session id, which the dispatch's tie to its child is read from,
-// is the result's `sessionID` — the one home the capture's floor reports it at, read under the host's
-// own string guard. These reads are observed, shipped behavior: the host's
+// is the result's top-level `sessionID`, or the id a background result's prose carries — both observed
+// live, and read under the host's own string guard and the `ses_`-prefixed token's shape. These reads
+// are observed, shipped behavior: the host's
 // published declarations are narrower than what its runtime reports, a gap in the opencode doc.
 //
 // `execute.before` carries no result, so it is where a call's start is taken; `execute.after` is where
@@ -248,14 +249,21 @@ function resultOf(call: Finished): string | undefined {
   return clip(mask(firstLine(textOf)), RESULT_LIMIT) || undefined
 }
 
-// childSessionOf is the session a subagent call dispatched: the result's `sessionID` — the one home
-// the capture's floor reports it at — read
-// under the host's own string guard, so a non-string there is no child. Each
-// opencode session owns its own trace file, so this id names the child's page and its row in the
-// index, never a context in the parent's file. A result carrying none — a bare output
-// string among them, and a result with none — is a valid no-child state, and the record keeps `null`.
+// The background result's prose: the host's launch acknowledgment, whose only word of the child is
+// `(sessionID: ses_…)`. The id is read by the pattern and held to the `ses_`-prefixed token's shape, so
+// prose naming no id yields none.
+const BACKGROUND_CHILD = /\(sessionID:\s*(ses_[A-Za-z0-9]+)\)/
+
+// childSessionOf is the session a subagent call dispatched: the result's top-level `sessionID`, read
+// under the host's own string guard, so a non-string there is no child — or, where the host reports no
+// such field, the id a background result's prose carries. Each opencode session owns its own trace
+// file, so this id names the child's page and its row in the index, never a context in the parent's
+// file. A result carrying neither — a result with none, and an output string naming no id — is a valid
+// no-child state, and the record keeps `null`.
 function childSessionOf(result: unknown): string | undefined {
-  return isRecord(result) && typeof result.sessionID === "string" ? result.sessionID : undefined
+  if (isRecord(result) && typeof result.sessionID === "string") return result.sessionID
+  const prose = typeof result === "string" ? result : isRecord(result) && typeof result.output === "string" ? result.output : ""
+  return BACKGROUND_CHILD.exec(prose)?.[1]
 }
 
 // sessionsHeld is the sessions the host's own list still holds: the `session.list` read the resolver

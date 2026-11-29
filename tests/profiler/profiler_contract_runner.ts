@@ -8,8 +8,9 @@
 // beside them: a root the capture's store does not stand in, so neither case's scan reads the other's.
 // Stdout: JSON {records} — the records the shipped `profiler.ts` wrote through a stub plugin context:
 // a completed call, a failed one, a skill call, a subagent dispatch whose result names the child's
-// id at its top level — the one home the capture's floor reports — one whose
-// top-level id is not a string, and the session's idle —
+// id at its top level, one whose
+// top-level id is not a string, one whose bare result string names the child in its prose, and the
+// session's idle —
 // then a second session's completed call, made with no `model.request` fired for it — then a
 // dispatched child's own idle records, its request's agent and model stamped on each, a session whose
 // only request is the host's own title request, and one whose primary request names no agent — then a
@@ -134,12 +135,21 @@ await fire("execute.after", {
 })
 
 // A top-level id the host did not report as a string: the guard refuses it, and no read follows —
-// the floor reports one home, and a non-string there is no child.
+// a non-string there is no child.
 await fire("execute.before", call("call_5", "subagent", dispatch("devpro-typescript-coder")))
 await fire("execute.after", {
   ...call("call_5", "subagent", dispatch("devpro-typescript-coder")),
   status: "completed",
   result: { sessionID: 5, output: { sessionID: "ses_guard", status: "running" } },
+})
+
+// The background launch acknowledgment: a bare result string naming the child in its prose, no field at
+// all — the shape a live background dispatch returned, and the one the capture dropped.
+await fire("execute.before", call("call_6", "subagent", dispatch("devpro-go-coder")))
+await fire("execute.after", {
+  ...call("call_6", "subagent", dispatch("devpro-go-coder")),
+  status: "completed",
+  result: "The subagent is working in the background (sessionID: ses_background)",
 })
 
 await fire("experimental.idle", { sessionID: session, background: [] })
