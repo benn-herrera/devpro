@@ -89,7 +89,7 @@ PROVE_REPLACEMENT_FIRST_CHANGE = f"""{PROVE_REPLACEMENT_RULE} When your assignme
 
 MACHINE_GUARANTEES_LEAD = """**Put machine guarantees on machines.**"""
 MACHINE_GUARANTEES_FRAME = """A consumer of inference-produced output that assumes a guarantee only a machine gives is a defect — machine behavior expected of inference."""
-MACHINE_GUARANTEES_TELLS = """Tells, by guarantee assumed — *byte fidelity*: a parser, schema, or format spec whose input an agent hand-authors. *Exhaustiveness*: an always/every/never obligation with no mechanical check. *Tirelessness*: an instruction expected to hold on the last repetition as on the first, or at the end of a long context as at its top. *Determinism*: same input relied on for same output. *Recall*: a far-back instruction relied on at the point of use. Split it: the guaranteed half to a tool, the judgment half to inference. A guarantee is carried by a tool by definition, so where that tool does not exist, name the tool that must — its absence is a gap to surface, never grounds to leave the guarantee in prose."""
+MACHINE_GUARANTEES_TELLS = """Tells, by guarantee assumed — *byte fidelity*: a parser, schema, or format spec whose input an agent hand-authors. *Exhaustiveness*: an obligation over a set the reader must enumerate itself — every file, every pointer, every repetition — with no mechanical check. *Tirelessness*: an instruction expected to hold on the last repetition as on the first, or at the end of a long context as at its top. *Determinism*: same input relied on for same output. *Recall*: a far-back instruction relied on at the point of use. Split it: the guaranteed half to a tool, the judgment half to inference. A guarantee is carried by a tool by definition, so where that tool does not exist, name the tool that must — its absence is a gap to surface, never grounds to leave the guarantee in prose."""
 
 # The frame is the one sentence in this clause naming who holds the obligation no machine can carry:
 # a consumer of inference-produced output for a seat that produces or reviews one, a clause's own
@@ -112,7 +112,9 @@ SEPARATION_OF_CONCERNS = """**Keep units ignorant of each other's internals.** T
 
 NAMES_READ_WITHOUT_THE_TASK = """**Name what you add for its scope, not your task.** A name you introduce at file, module or package scope is read among everything else in that scope, by someone who has not seen your task: where the scope holds more than one concern, the name carries its own (`plan_claude_md_merge`, not `plan_integration`)."""
 
-DISSENT = """If you believe a directive would produce technically incorrect output, state the concern and your recommended alternative before proceeding — do not silently comply. A directive whose result would break an invariant the project states, where the directive does not itself say it changes that invariant, is not yours to settle: stop and report the collision, quoting both, and carry out neither side. An order whose result satisfies every stated requirement but whose only possible variation is form is the case to dispute: state the concern and your recommended alternative before proceeding."""
+DISSENT_INVARIANT_STOP = """A directive whose result would break an invariant the project states, where the directive does not itself say it changes that invariant, is not yours to settle: stop and report the collision, quoting both, and carry out neither side."""
+
+DISSENT = f"""If you believe a directive would produce technically incorrect output, state the concern and your recommended alternative before proceeding — do not silently comply. {DISSENT_INVARIANT_STOP} An order whose result satisfies every stated requirement but whose only possible variation is form is the case to dispute: state the concern and your recommended alternative before proceeding."""
 
 NO_PROCESS_LEFT_BEHIND = """**Nothing you start outlives your work.** No process you start is still running when you finish, and none waits on input nobody will give: a command reads the input you name or a closed stdin (`< /dev/null`), never a terminal, and one that can block runs under a timeout."""
 
@@ -228,6 +230,8 @@ REVIEW_SEVERITY = """**Severity by when the cost lands**: Critical — wrong or 
 REVIEW_ACTIONABLE = """**Be actionable**: every finding names its change — the rule restored, or the simpler form that avoids the cost, at the function, call site or line. A complexity finding names the duplication or the cost; "this is complex" names neither. Where the fix turns on code outside the diff, the finding names the check that decides it."""
 
 REVIEW_ONE_ENTRY = """**One entry per finding**: the rule it breaks or the claim it misses, its severity, the change that answers it, and the file and line it lands on."""
+
+REVIEW_LEAVES_WORK_UNCHANGED = """**In review you change none of the text under review.** A file named for your findings is your output, not a change. A request that asks for changes is a writing request, whatever else it asks."""
 
 WHEN_REVIEWING_SECTION = f"""## When Reviewing
 
