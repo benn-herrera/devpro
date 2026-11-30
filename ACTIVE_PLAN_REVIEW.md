@@ -8,49 +8,46 @@ work. Every finding below cites its file and line. A finding marked *verified* w
 the code by the dispatching session. Its seats are the reviewers who reported it.
 
 Already in `ROADMAP.md`, not repeated here: `capture.py` importing `ticketedit`'s private
-exceptions; the status table's notes moving to a `Notes` column.
+exceptions.
 
-## Decisions for the owner
+## Owner decisions
 
-1. **Do session State writes go through the verb?**
-   - The development skill has the session edit status-table rows by hand (*Dispatch*).
-   - The capture now writes the same file through `edit-plan-ticket` under its lock, and a hand edit
-     skips that lock.
-   - The verb cannot add a row, so a package added mid-plan gets its row by hand. P6b's row was added
-     that way in this plan.
-   - Options:
-     - route every State change through `edit-plan-ticket --set-state/--note`, and give the verb a way
-       to add a row;
-     - or cut `--set-state` and `--note` as unused.
-   - Seats: architect W5, prompt-engineer F2.
-2. **Palette size.**
-   - SPEC `kanban/the-agents-column.md` and the design say "sixteen hues", distinct among running
-     dispatches.
-   - The web seat's measurements suggest sixteen colors that are told apart on a 9 px dot, in both
-     modes and clear of `--accent`, may not exist, and that a smaller palette of about 10–12 may be
-     needed.
-   - Reordering the palette alone fixes the case seen live, two consecutive dispatches in near-identical
-     pinks. It does not fix the non-adjacent near-duplicates (E1).
-3. **A browser test target.**
-   - Nothing runs `board.js`, so the board's dots and header dots are unverified in any browser
-     engine.
-   - The only test of them pins source text (F2).
-   - Options: add a browser target (e.g. Playwright) to the `justfile`, or accept the gap.
-   - Seats: web F5 / Blockers, Python W9.
-4. **Which status table does `check-plan <plan>` read for a named plan?**
-   - SPEC `dicing-and-checks/check-plan.md` defines the status document only for the no-argument case.
-   - Proposed statement:
-     - the root's `ACTIVE_PLAN_STATUS.md` where the named plan is the active plan, in either form;
-     - `<topic>_PLAN_STATUS.md` beside a parked `<topic>_PLAN.md`;
-     - otherwise none.
-   - This is a SPEC change. Seats: architect W3, Python W7, prompt-engineer F18.
-5. **Does every brief carry the header line?**
-   - The skill says every dispatched brief opens with `devpro-dispatch: <target>`.
-   - A dispatch outside the plan, such as a survey, a cold read or an ad-hoc review, has no legal
-     target.
-   - Proposed: only a brief dispatched under a package, or attending the whole design or plan, carries
-     the line.
+1. **Status-table writes go through `edit-plan-ticket`.**
+   - The development skill describes the verb and directs every status-table write a session makes
+     through it: State and its note (`--set-state`, `--note`). No row is edited freehand.
+   - The verb gains adding a row and deleting a row, so a plan's packages can change mid-run without
+     a freehand edit of the table. This changes SPEC `deployed-surfaces/edit-plan-ticket.md`.
+   - `--set-state` and `--note` stay.
+   - Closes architect W5 and prompt-engineer F2, and shapes G1 and G2.
+2. **The palette stays at sixteen colors.**
+   - SPEC and the design keep "sixteen hues".
+   - E1's reorder and near-duplicate replacement, E2's contrast and E3's test apply within sixteen.
+3. **No browser test target.**
+   - The board is checked by the owner's daily use, outside the automatic suite.
+   - F2's form pin is deleted, keeping only the `HEADER_TARGET` mapping assertion, with no browser
+     harness to replace it.
+4. **`check-plan <plan>` reads the named plan's own status document.**
+   - A plan has exactly one status table. The defect is the reader's lookup: it searches the named
+     file's directory, which misses the root's `ACTIVE_PLAN_STATUS.md` for
+     `ACTIVE_PLAN/entry-point.md`, and misses `<topic>_PLAN_STATUS.md` for a parked
+     `<topic>_PLAN.md`.
+   - Fix the lookup. SPEC `dicing-and-checks/check-plan.md` states which status document a named plan
+     is read with.
+   - Seats: architect W3, Python W7, prompt-engineer F18.
+5. **Only plan work carries the header line.**
+   - A brief dispatched under a package, or attending the whole active design or plan, opens with
+     `devpro-dispatch: <target>`. Any other brief carries none.
    - Seat: prompt-engineer F9.
+6. **The status table's notes get their own column.**
+   - The status table gains a `Notes` column. The State cell holds the state word alone, and the
+     Rating cell the rating word alone.
+   - `edit-plan-ticket --note=<text>` writes the `Notes` cell.
+   - The change spans:
+     - SPEC `plan-status-form.md` and `deployed-surfaces/edit-plan-ticket.md`;
+     - the development skill's *Plan status* section;
+     - the plan-form reader and `check-plan`;
+     - the rows that carry a note when it lands.
+   - It lands with decision 1's verb changes.
 
 ## A. `edit-plan-ticket` correctness — `devpro/doccheck/ticketedit.py`
 

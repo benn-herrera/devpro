@@ -47,15 +47,6 @@ started and then automatically reload it/them.
 When roadmap, design, or plan are not kanban compliant an indication should show on the kanban
 board or in the nav area - maybe an 'errors' top level nav
 
-### The status table's notes get their own column
-
-The plan status form puts a row's note in its State cell, after the state word, and in its Rating
-cell, after the rating word. The status table gains a `Notes` column; the State cell holds the state
-word alone and the Rating cell the rating word alone. `edit-plan-ticket --note=<text>` writes the
-`Notes` cell. The change spans SPEC's plan status form and edit-plan-ticket leaves, the
-development skill's *Plan status* section, the plan-form reader and `check-plan`, and the rows
-that carry a note at the time it lands.
-
 ### An introduction to the process
 
 The development skill's references serve an agent mid-process; a person arriving cold asks what

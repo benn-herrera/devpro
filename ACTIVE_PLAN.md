@@ -1,8 +1,9 @@
 # Agent tracking refactor — plan
 
-It cites its design as [ACTIVE_DESIGN.md](ACTIVE_DESIGN.md), at the repository root. Its
-8 SPEC delta, 1 Code delta and 5 ARCHITECTURE delta entries are cited by link in each package's
-*Applies* line below, never carried; each package that implements an entry
+It cites its design, diced at the repository root, through
+[ACTIVE_DESIGN/entry-point.md](ACTIVE_DESIGN/entry-point.md). Its 10 SPEC delta, 7 ARCHITECTURE
+delta and 1 Code delta entries are each cited by a link to its leaf in each package's *Applies*
+line below, never carried; each package that implements an entry
 applies it to its target verbatim except its relative links, which are rebased to the destination
 file, and `just dev-check-design-deltas-applied` verifies the application.
 
@@ -34,14 +35,13 @@ The status table lives in [ACTIVE_PLAN_STATUS.md](ACTIVE_PLAN_STATUS.md), which 
 
 ## Design
 
-[ACTIVE_DESIGN.md](ACTIVE_DESIGN.md). Five of its entries share
-two headings and so two anchors — `index` (the kanban index, the deployed-surfaces index, the
-harness-profiler index) and `the-agents-column` (the SPEC delta's, the ARCHITECTURE delta's) — so
-each citation below names which delta's entry it applies.
+[ACTIVE_DESIGN/entry-point.md](ACTIVE_DESIGN/entry-point.md). Two of its entries share the name
+`the-agents-column`, one leaf under each delta (`spec-delta/`, `architecture-delta/`), so each
+citation of it below names which delta's entry it applies.
 
 ### P1 Status document in the plan-form readers
 
-Lifetime: shipped. Applies [check-plan](ACTIVE_DESIGN.md#check-plan) (all 3 pairs).
+Lifetime: shipped. Applies [check-plan](ACTIVE_DESIGN/spec-delta/check-plan.md) (all 3 pairs).
 
 Scope: `devpro/doccheck/planform.py`, `devpro/doccheck/plancheck.py`, and their tests
 `tests/dicing/test_planform.py`, `tests/dicing/test_plancheck.py`.
@@ -71,8 +71,10 @@ apply — a pair no later package applies is a failure.
 ### P2 The edit-plan-ticket verb
 
 Lifetime: shipped. Applies
-[edit-plan-ticket](ACTIVE_DESIGN.md#edit-plan-ticket) (whole new leaf, no pairs)
-and the deployed-surfaces [index](ACTIVE_DESIGN.md#index) entry (1 pair).
+the design's edit-plan-ticket entry (whole new leaf, no pairs; its text is now [the moved
+leaf's](ACTIVE_DESIGN/spec-delta/project-docs-spec-dicing-and-checks-edit-plan-ticket-md.md), which BD2 applies),
+and lists the leaf in `PROJECT_DOCS/SPEC/deployed-surfaces/index.md`. BD2 moves the leaf to
+`dicing-and-checks/` with the entry's revised text, and removes that index line.
 
 Scope: `devpro/doccheck/ticketedit.py` (new), registration in
 `devpro/cli.py`, new tests, and the two document changes above.
@@ -101,9 +103,9 @@ Done-line: `just test devpro` passes (exit 0); `just test docs` reports `broken:
 ### P3 The dispatch note write, opencode capture
 
 Lifetime: shipped. Applies [the opencode
-capture](ACTIVE_DESIGN.md#the-opencode-capture) (1 pair), [the dispatch note
-write](ACTIVE_DESIGN.md#the-dispatch-note-write) (whole new leaf, no pairs), and
-the harness-profiler [index](ACTIVE_DESIGN.md#index) entry (1 pair).
+capture](ACTIVE_DESIGN/architecture-delta/the-opencode-capture.md) (1 pair), [the dispatch note
+write](ACTIVE_DESIGN/architecture-delta/the-dispatch-note-write.md) (whole new leaf, no pairs), and
+the [harness-profiler/index](ACTIVE_DESIGN/architecture-delta/harness-profiler-index.md) entry (1 pair).
 
 Scope: `devpro/harnesses/resources/opencode/profiler.ts` and
 `devpro/harnesses/resources/opencode/index.ts`; their TypeScript stand-in/tests; the ARCHITECTURE
@@ -135,15 +137,16 @@ The pairs' links arrive destination-relative and need no rebasing: the opencode-
 links `the-dispatch-note-write.md` in its own directory and
 `../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form` from
 `PROJECT_DOCS/ARCHITECTURE/harness-profiler/`, both read as written in the design
-(ACTIVE_DESIGN.md:393-405); `just test docs` is the check that confirms it.
+(`ACTIVE_DESIGN/architecture-delta/the-opencode-capture.md`); `just test docs` is the check that
+confirms it.
 
 ### P4 The board joins the Dispatch cell
 
 Lifetime: shipped. Applies
-[plan-status-form](ACTIVE_DESIGN.md#plan-status-form) (all 6 pairs), the kanban
-[index](ACTIVE_DESIGN.md#index) entry (2 pairs), [the plan columns are
-read-only](ACTIVE_DESIGN.md#the-plan-columns-are-read-only) (1 pair), and the
-ARCHITECTURE delta's [the-agents-column](ACTIVE_DESIGN.md#the-agents-column) entry's
+[plan-status-form](ACTIVE_DESIGN/spec-delta/plan-status-form.md) (all 6 pairs), the
+[kanban/index](ACTIVE_DESIGN/spec-delta/kanban-index.md) entry (2 pairs), [the plan columns are
+read-only](ACTIVE_DESIGN/spec-delta/the-plan-columns-are-read-only.md) (1 pair), and the
+ARCHITECTURE delta's [the-agents-column](ACTIVE_DESIGN/architecture-delta/the-agents-column.md) entry's
 mode pair (the status table read from the status document where one exists).
 
 Scope: `devpro/kanban/server.py`, `devpro/kanban/board.py`, `devpro/profiler/read.py`
@@ -177,10 +180,10 @@ Done-line: `just test kanban` passes (exit 0) — with the new map row it runs
 ### P5 Sixteen hues, one color home
 
 Lifetime: shipped. Applies the ARCHITECTURE delta's
-[the-agents-column](ACTIVE_DESIGN.md#the-agents-column) entry's palette pair (the
+[the-agents-column](ACTIVE_DESIGN/architecture-delta/the-agents-column.md) entry's palette pair (the
 one-home derivation) and [the page template and its
-presentation](ACTIVE_DESIGN.md#the-page-template-and-its-presentation) (1 pair),
-and the SPEC delta's [the-agents-column](ACTIVE_DESIGN.md#the-agents-column)
+presentation](ACTIVE_DESIGN/architecture-delta/the-page-template-and-its-presentation.md) (1 pair),
+and the SPEC delta's [the-agents-column](ACTIVE_DESIGN/spec-delta/the-agents-column.md)
 entry's color pair (sixteen hues).
 
 Scope: `devpro/profiler/read.py`, `devpro/kanban/assets/board.css`, `devpro/kanban/assets/board.js`,
@@ -223,9 +226,9 @@ exactly P6's pairs.
 ### P6 Column header dots and the plan_target payload
 
 Lifetime: shipped. Applies
-[columns-and-cards](ACTIVE_DESIGN.md#columns-and-cards) (2 pairs), the SPEC delta's
-[the-agents-column](ACTIVE_DESIGN.md#the-agents-column) entry's join pair, and the
-ARCHITECTURE delta's [the-agents-column](ACTIVE_DESIGN.md#the-agents-column)
+[columns-and-cards](ACTIVE_DESIGN/spec-delta/columns-and-cards.md) (2 pairs), the SPEC delta's
+[the-agents-column](ACTIVE_DESIGN/spec-delta/the-agents-column.md) entry's join pair, and the
+ARCHITECTURE delta's [the-agents-column](ACTIVE_DESIGN/architecture-delta/the-agents-column.md)
 entry's payload pair. With this package's run, `just dev-check-design-deltas-applied` reports
 nothing.
 
@@ -294,7 +297,7 @@ fixture `tests/profiler/claude-launch-fixture.json` is in the closing commit.
 ### P8 The claude capture's dispatch-note write
 
 Lifetime: shipped. No entry left to apply — [the dispatch note
-write](ACTIVE_DESIGN.md#the-dispatch-note-write) leaf landed with P3; this package
+write](ACTIVE_DESIGN/architecture-delta/the-dispatch-note-write.md) leaf landed with P3; this package
 completes its claude paragraph.
 
 Scope: `devpro/profiler/capture.py`, tests `tests/profiler/test_claude_dispatch_note.py`.
@@ -311,7 +314,7 @@ Facts it acts on:
 - A synchronous call's timing is the design leaf's own account, not this plan's assertion: a
   synchronous `Agent` call completes before its `PostToolUse` fires, so its note is written at the
   child's end and the dispatch's dot is post-hoc
-  ([the dispatch note write](ACTIVE_DESIGN.md#the-dispatch-note-write), the
+  ([the dispatch note write](ACTIVE_DESIGN/architecture-delta/the-dispatch-note-write.md), the
   harnesses' timing paragraph).
 
 Tests: the write path's cases run against P7's fixture and fail on a capture that writes the note
@@ -324,7 +327,7 @@ Done-line: `just test profiler` passes (exit 0), with the write-path cases in
 ### P9 Definitions and skill text
 
 Lifetime: shipped. Applies the Code delta's [the development skill's *Plan status*
-section](ACTIVE_DESIGN.md#the-development-skills-plan-status-section) entry — the
+section](ACTIVE_DESIGN/code-delta/the-development-skill-s-plan-status-section.md) entry — the
 model-facing text is brought to the form the applied entries state.
 
 Scope: `devpro/definitions/skills/development.py`,
@@ -368,9 +371,9 @@ breakage is resolved.
 ### P2a The verb writes the form's state word
 
 Lifetime: shipped. No design entry to apply — the fix implements the edit-plan-ticket contract
-`ACTIVE_DESIGN.md` already states, which P2's implementation writes through verbatim. The written
-spelling's authority is the SPEC's: `in-progress` meaning the form's `in progress`
-([edit-plan-ticket](PROJECT_DOCS/SPEC/deployed-surfaces/edit-plan-ticket.md#edit-plan-ticket)),
+the design already states, which P2's implementation writes through verbatim. The written
+spelling's authority is the SPEC's: `in-progress` meaning the form's `in progress` (SPEC's
+edit-plan-ticket leaf),
 and the state word the form defines is `in progress`
 ([Plan Status Form](PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)) — the design's line
 states the input spelling's meaning; the SPEC's terms pin what the cell carries.
@@ -382,7 +385,8 @@ hyphenated `in-progress` today, and the note case before it asserts `in-progress
 
 Facts it acts on:
 
-- `ACTIVE_DESIGN.md:312-314`: "`--set-state=<word>`: `<word>` is one of `drafted`, `dispatchable`,
+- `ACTIVE_DESIGN/spec-delta/project-docs-spec-dicing-and-checks-edit-plan-ticket-md.md`, its
+  `--set-state` bullet: "`--set-state=<word>`: `<word>` is one of `drafted`, `dispatchable`,
   `in-progress`, `landed`, matched without regard to case, `in-progress` meaning the form's
   `in progress`." The written cell carries the form's word, never the input spelling.
 - Today's behavior, observed live in this session:
@@ -401,7 +405,7 @@ Done-line: `just test devpro` passes (exit 0); `just dev-check-plan` reports no 
 
 ### Z1 The resolver discovers the spawn that never ran
 
-Lifetime: shipped. Applies [the started-store guard](ACTIVE_DESIGN.md#the-started-store-guard)
+Lifetime: shipped. Applies [the started-store guard](ACTIVE_DESIGN/architecture-delta/the-started-store-guard.md)
 (1 pair).
 
 Scope: `devpro/harnesses/resources/opencode/profiler.ts` (the resolver's candidate derivation and
@@ -655,7 +659,7 @@ store.
 ### PR1 Post-plan review
 
 Lifetime: persistent. The reviewers are given the project documents and
-[ACTIVE_DESIGN.md](ACTIVE_DESIGN.md), not this plan: the coder for
+[ACTIVE_DESIGN/entry-point.md](ACTIVE_DESIGN/entry-point.md), not this plan: the coder for
 each changed language (Python; TypeScript — the opencode plugin resources), `devpro-architect`
 (structure and the project documents' claims changed), and `devpro-prompt-engineer` (the
 definitions' model-facing text and the project documents changed). Each reviewer writes their own
@@ -667,23 +671,699 @@ before.
 
 Done-line: `just test docs` reports `broken: 0` and no orphan.
 
+## Post-plan burndown
+
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md` — its findings, and its *Owner decisions*,
+which govern where a finding's suggested fix differs. Each finding ID below (A1, B2, …) is the
+review's. The items move through the states individually, and the plan lands once the last item's
+row is `landed`; PB1 stays `landed` throughout.
+
+Run order, serial: BD1, BD0, BD2, BD3, BD4, BD5, BD6, BD7, BD8, BD9. Every item shares the build
+tree, so none runs concurrently with another. BD0 runs before BD2 because BD2's done-line onward
+reads the diced design through `check-design`. BD2 builds on BD1's table access and BD3 describes BD2's
+verb; BD5 builds on BD1's edit and BD4's opencode half; BD6 follows BD4 in `profiler.ts`; BD8
+follows BD7 in `tests/dashboard/`.
+
+Each item closes in one commit carrying its work and its status row.
+
+Contract changes these items make are entries in the design,
+[ACTIVE_DESIGN/entry-point.md](ACTIVE_DESIGN/entry-point.md). Every
+*Becomes* block and every fenced whole text is applied to its target byte for byte: its links are
+already written relative to the target file. Only links outside fences would be rebased, and the
+entries these items apply carry none. `just dev-check-design-deltas-applied` stands at `pairs: 40,
+landed: 15, pending: 25` before BD1, and each item that applies an entry names in its done-line
+the count it leaves.
+
+Every brief carries: no dispatched agent edits `ACTIVE_PLAN.md`, `ACTIVE_PLAN_STATUS.md`,
+`ACTIVE_DESIGN/`, `ACTIVE_PLAN_REVIEW.md` or `ROADMAP.md`.
+
+One review finding takes no change: D's first note, on the capture's module-scope `ticketedit`
+import, is settled by the structural import rule (`test_every_import_is_at_module_level`).
+
 ### PB1 Post-plan burndown drafting
 
-Lifetime: persistent.
-
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+Lifetime: persistent. The items below are this ticket's draft; one `devpro-prompt-engineer`
+usability review over them together, the `devpro-architect` revision, and each item's row set by
+its state, complete it.
 
 Done-line: `just dev-check-plan` reports no problem.
 
-## Post-plan burndown
+### BD1 The edit-plan-ticket verb reads and writes the table as the plan-form reader does
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands. The drafting ticket: a
-dispatch to `devpro-architect`, which drafts the section's items from the review document — work
-packages under this section, one per root-cause group, each with its own ID, status-table row,
-rating and one-commit close — then one `devpro-prompt-engineer` usability review over the drafted
-items together, the revision applied, and each item's row set by its state. The main session drafts
-the items itself only when the user asks the session itself to. Where the review finds nothing
-needing a fix, this ticket lands having drafted no items and the plan ends.
+Lifetime: shipped. Rating: expert — the lock's retry, the public planform surface and the cell-span
+rewrite are designed here. No design entry: the fix keeps SPEC's edit-plan-ticket leaf as it
+stands; BD2 changes that leaf.
 
-The items move through the states individually, and the plan lands once the last item's row is
-`landed`; this ticket stays `landed` throughout.
+Covers A1, A2, A3, A5; the A notes (architect N3, N4; Python W11, N4, N5, N6, N7); the A tests to
+cut; and D's note on architect N5's other half (the note write re-reading every store).
+
+Scope: `devpro/doccheck/ticketedit.py`, `devpro/doccheck/planform.py`, `devpro/doccheck/cli.py`,
+`devpro/profiler/read.py` (`_NOTE_TOKENS` and its one use only), `tests/dicing/test_ticketedit.py`,
+`tests/dicing/test_planform.py`. `devpro/profiler/capture.py` is not edited: its call
+`apply_edit(root, package, Edit(agent_id=agent_id))` (`capture.py:329`) already passes by keyword,
+and with the check moved into `run` it simply no longer re-reads the stores. `apply_edit`'s
+signature stays `(root, package, edit)`.
+
+Facts it acts on:
+
+- A1, the lock. `ticketedit.py:183-199` `_locked` opens `path + ".lock"`, `flock`s it, and
+  `os.remove`s it on exit. A run blocked on the old inode then holds a lock no new run sees. The fix
+  keeps SPEC's "removed as the verb exits, so overlapping invocations serialize": after `flock`,
+  compare `os.fstat(fd).st_ino` with `os.stat(lock).st_ino`; where they differ or the path is gone,
+  close and retry. On exit, remove the lockfile only while it is still this run's inode.
+- A2, columns and row shape. `ticketedit.py:160`:
+  `if found is None or not found or found[0] != package:` refuses any table whose Package column is
+  not first. `ticketedit.py:273-283` `_row_line` re-splits with its own `_PIPE` (`:48`) and writes
+  `parts[1 + k]`, assuming a leading `|`; `planform._cells` (`planform.py:281-287`) strips a leading
+  `|` only where present. So on a row with no leading pipe, `--set-state` overwrites the Rating
+  cell. The fix:
+  - locate each cell by its span on the row line, through planform's own splitter;
+  - index the cells by the header's columns through one header-to-column function in planform,
+    which `planform._packages` (`:462-465`, the `header.index(...)` lines) and the verb share;
+  - delete `_PIPE` and `_column`.
+- A3, a diced plan with no status document. `ticketedit.py:145-160` locks and re-reads `held`, the
+  plan's `entry-point.md`; a table in a leaf fails `table.path != held` (`:157`) and is refused as
+  `no such package`. The fix: lock and rewrite `row.path` (`WorkPackage.path`, `planform.py:122`,
+  "the file holding the package's status row").
+- Architect N3: `apply_edit` reads the plan outside the lock (`:150`), then re-reads inside it
+  (`:155`), matching rows by line number (`:159`). Read once, inside the lock.
+- A5: `ticketedit.py:24-36` imports planform's private `_STATE`, `_opening_word` and
+  `_status_table`. Give planform a public surface for what the verb needs: the status table's file,
+  its rows, each row's cell spans, and the state-cell split. Reference search
+  `git grep -n '_status_table\|_opening_word\|[^A-Z_]_STATE\b\|_cells(' -- devpro tests` (ran)
+  returns `planform.py:281,304,306,319,417,445,487,499` and `ticketedit.py:25,28,29,156,255`.
+- Architect N4: the Dispatch-cell id splitter, `ticketedit.py:267` (`cell.split()`), differs from
+  the board's `read.py:375` `_NOTE_TOKENS = re.compile(r"[\s,;]+")`, used at `read.py:371`. One
+  splitter, in planform beside the Dispatch column it reads, used by both.
+- Python W11: `Edit` (`ticketedit.py:54-61`) takes three fields of one type positionally; make it
+  `kw_only`. Reference search `git grep -n 'Edit(' -- devpro tests` (ran) returns
+  `ticketedit.py:121` and `capture.py:329` (`Edit(agent_id=agent_id)`, already by keyword).
+- Architect N5, its other half. `apply_edit` calls `_refuse_unknown_dispatch` (`:143-144`), which
+  reads every store through `read_sessions`, although `capture.py`'s caller has just appended the
+  record that check looks for. Move the check from `apply_edit` into the verb's `run`, so the CLI
+  path still refuses an unknown id as SPEC states, and the capture's in-process call does not
+  re-read the stores. `git grep -n 'apply_edit(' -- devpro tests` (ran) returns
+  `ticketedit.py:106,135` and `capture.py:329`. A test that expects `apply_edit` itself to refuse an
+  unknown id moves to the verb's `run`.
+- Python N5: `EDIT_PLAN_TICKET = "edit-plan-ticket"` is in both `cli.py:20` and `ticketedit.py:38`.
+  The stream reconfigure in `ticketedit.py:96-97` duplicates the setup `cli.py`'s `run` already does
+  for the other verbs. Keep one of each, in `cli.py`.
+- Python N6: `_edit` (`:117-121`) and `_word` (`:124-132`) each have one caller; inline them.
+  Python N7: the quoted annotation `"list[dict[str, object]]"` at `:210` needs no quotes.
+- Python N4: `planform.py:445`
+  `table = _status_table(status or files, [h for f in status for h in file_headings(f)] or headings)`.
+  Where the status document holds no headings, the `or headings` fallback passes the plan's
+  headings, which `_status_table` filters to `h.path == f.path` (`:324`), so it can never find a
+  table. Drop the fallback.
+
+Tests:
+
+- A1: with the fix, a third run waits. Run one, holding the lock, exits. A second run, which was
+  blocked on it, now holds the lock. A third run that starts at that point must not obtain the lock
+  until the second exits. Drive the three runs with threads and events around `_locked`. The test
+  fails on today's lock, where the third run creates a new inode and locks it at once. This replaces
+  the review's N ≥ 4 concurrent-runs case, which detects the race only when the timing happens to
+  hit it.
+- A2: a status table whose Package column is not first is edited (it fails on the `found[0]`
+  refusal today). A row with no leading `|`, edited with `--set-state`, leaves its Rating cell as
+  it stands (it fails today on the overwritten Rating cell).
+- A3: a diced plan with no status document, its status table in a leaf, takes an
+  `--add-agent-id` into the leaf (it fails today on `no such package`).
+- Cut, naming the survivor:
+  - `test_the_set_state_spelling_writes_the_form_word` (`test_ticketedit.py:83`) re-proves the
+    spelling P2a's case pins;
+  - `test_the_parsed_verb_takes_its_package_and_options` (`:210`) asserts argparse's own mapping.
+
+Done-line: `just test devpro` passes (exit 0).
+
+### BD0 check-design reads a diced design as it reads the monolith
+
+Lifetime: shipped. Rating: expert — the cause is established before any fix. No design entry: the
+fix brings the code to what SPEC's `check-design` leaf already states, a design being "a monolith or
+a diced tree given by its `entry-point.md`" (`PROJECT_DOCS/SPEC/dicing-and-checks/check-design.md:12-13`).
+
+Scope: `devpro/doccheck/planform.py` and/or `devpro/doccheck/plancheck.py`, and their tests in
+`tests/dicing/` (`test_planform.py`, `test_plancheck.py`, and fixtures under `tests/dicing/data/`).
+`devpro/dicing/` is out of scope: where the cause is the dicer's output rather than the reader, stop
+and report it, since the tree's form is SPEC's `the-diced-tree/file-content.md`.
+
+The defect, observed this session:
+
+- `just dev-devpro check-design ACTIVE_DESIGN/entry-point.md` reports
+  `ACTIVE_DESIGN/entry-point.md:1: design has no delta` and `entries: 0, problems: 1`.
+- With `--deltas-applied` it reports `pairs: 0, … problems: 1`.
+- The same design as the monolith `ACTIVE_DESIGN.md` gives `entries: 18` and
+  `pairs: 40, landed: 15, pending: 25`.
+- `read_design` (`planform.py:745`) states it reads "a monolith or a diced tree's entry point",
+  through `design_from_files` (`:752`) and `read_layout(files, cut=...)` (`:571`).
+
+The first act is establishing the cause, and the report states it with the commands that showed it.
+These are the candidates and the facts that bear on them:
+
+- **The owner's candidate: the status-table breakout.** `95a4eaec` (2026-11-29, "P1: the plan-form
+  readers take the status table from the status document") changed `planform.py` (43 lines) and
+  `plancheck.py` (24 lines), per `git show 95a4eaec --stat`. Check whether it touched
+  `design_files`, `read_layout` or `design_from_files`: run
+  `git show 95a4eaec -- devpro/doccheck/planform.py devpro/doccheck/plancheck.py`, and
+  `git log -L '/^def design_from_files/,+30:devpro/doccheck/planform.py'`, and the same `-L` form
+  for `design_files` (`:228`) and `read_layout`. The `planform.py` history
+  (`git log --oneline -- devpro/doccheck/planform.py`) runs `c5c4d089`, `95a4eaec`, `0b922ced`,
+  `e667853e`, `278d229b`, `04d6121d`.
+- **The other candidate: the dicer's heading re-base.** `9b0f8df4` (2026-11-25, "P1: the dicer
+  writes a section's heading ladder re-based to an H1 top") made each diced file's top heading
+  level 1 (SPEC `the-diced-tree/file-content.md:7`). In `ACTIVE_DESIGN/`,
+  `head -1 ACTIVE_DESIGN/spec-delta/index.md` returns `# SPEC delta`, and
+  `head -1 ACTIVE_DESIGN/spec-delta/plan-status-form.md` returns `# [plan-status-form](…)`. Yet
+  `check-design` recognizes a delta only at a level-2 heading (SPEC `check-design.md:26-29`).
+- **Whether a diced design was ever read correctly.** The search
+  `git grep -ln 'entry-point.md' -- tests/dicing` (ran) names the fixture
+  `tests/dicing/data/check-design-conforming-diced/`, driven by `tests/dicing/test_dicer.py` over
+  `TESTDATA` (`:31`, `:47`). The search
+  `git grep -n 'def test.*diced.*design\|def test.*design.*diced' -- tests` (ran) names
+  `tests/dicing/test_planform.py:693` (`test_design_parts_of_a_diced_design`) and `:709`
+  (`test_delta_content_in_a_later_file_of_a_diced_design`), plus board tests in
+  `tests/dicing/test_board.py` and `tests/dashboard/test_board_panel.py`. Every one of these feeds
+  hand-written trees at source levels:
+  - the fixture's `expected/tree/design/spec-delta/index.md` opens `## SPEC delta`, and its leaves
+    `### …`;
+  - `test_planform.py:693` writes `"## SPEC delta"` and `"### a"`.
+
+  So no test feeds the reader a tree as the dicer writes it today. The fixture was last changed in
+  `a8c5004c` (2026-11-20), before `9b0f8df4`. Confirm or refute this, and say whether a diced
+  design was ever read correctly after `9b0f8df4`.
+
+Fix: once the cause is established, the reader reads a tree as the dicer writes it, giving the
+entries, pairs and breaches the monolith gives. Its lines and files stay the tree's own, so a breach
+is still reported at its leaf's line. `planform.py:23` already imports
+`from ..dicing.reassemble import own_end` from the dicer's reassembly. Where a hand-written
+source-level tree, as in the existing tests, is still valid input, it keeps reading as it does now.
+Where it is not, say so: those tests are updated in scope only if the cause shows their form is no
+longer one the dicer produces or SPEC admits.
+
+Tests: a fixture monolith with `## SPEC delta` and `## ARCHITECTURE delta` entries, each holding
+`**As it stands:**` / `**Becomes:**` pairs, diced at `--split-level 3` with the repository's own
+dicer. Build it in the test through the dicer's function, or commit its output as a fixture
+generated by `just dice`. `check-design` over the tree's `entry-point.md` reports the same entries
+and pairs, and with `--deltas-applied` the same states, as over the monolith. It fails today, on
+`design has no delta` and `entries: 0`.
+
+Done-line:
+
+- `just test devpro` passes (exit 0), and `just lint` exits 0.
+- `just dev-devpro check-design ACTIVE_DESIGN/entry-point.md` reports `entries: 18` and the 12
+  `from not found` problems the monolith gives for the pairs already landed.
+- `just dev-devpro check-design --deltas-applied ACTIVE_DESIGN/entry-point.md` reports `pairs: 40,
+  landed: 15, pending: 25, drifted: 0, conflicting: 0, problems: 0`, the counts the monolith gives
+  before BD2.
+
+After BD0 lands, the session deletes `ACTIVE_DESIGN.md`, and the tree is the design. From then on,
+BD2 onward's no-argument `just dev-check-design` and `just dev-check-design-deltas-applied` read the
+tree through `ACTIVE_DESIGN/entry-point.md`. While both forms exist those recipes refuse with
+`both forms of the active design exist`, which is why BD0's done-line names the tree explicitly.
+
+### BD2 The status table's Notes column, row add and delete, and each plan's own status document
+
+Lifetime: shipped. Rating: expert. Applies:
+
+- [plan-status-form](ACTIVE_DESIGN/spec-delta/plan-status-form.md): its six pending pairs;
+- [check-plan](ACTIVE_DESIGN/spec-delta/check-plan.md): its eight pending pairs;
+- [PROJECT_DOCS/SPEC/dicing-and-checks/edit-plan-ticket.md](ACTIVE_DESIGN/spec-delta/project-docs-spec-dicing-and-checks-edit-plan-ticket-md.md):
+  the fenced whole text, written byte for byte as the new leaf, its `# edit-plan-ticket` title
+  included;
+- [PROJECT_DOCS/SPEC/deployed-surfaces/edit-plan-ticket.md](ACTIVE_DESIGN/spec-delta/project-docs-spec-deployed-surfaces-edit-plan-ticket-md.md):
+  removes the old leaf;
+- the [dicing-and-checks/index](ACTIVE_DESIGN/spec-delta/dicing-and-checks-index.md) entry (1 pair);
+- the [SPEC](ACTIVE_DESIGN/spec-delta/spec.md) entry-point entry (1 pair).
+
+Covers owner decisions 1 (the verb half), 4, 5 (its SPEC half: plan-status-form's header-line
+bullet) and 6; A4; Python N8 (a write failure reported as `cannot read`); H1; H5's first and third
+items (the status document used before it is defined, and the leaf filed under Deployed Surfaces).
+
+Scope: `devpro/doccheck/ticketedit.py`, `devpro/doccheck/planform.py`,
+`devpro/doccheck/plancheck.py`, `devpro/doccheck/cli.py` (the verb's options);
+`tests/dicing/test_ticketedit.py`, `tests/dicing/test_planform.py`,
+`tests/dicing/test_plancheck.py`, the fixtures under `tests/dicing/data/` that carry a State-cell
+note, and any test in `tests/dicing/test_board.py` or `tests/dashboard/test_server.py` that asserts a
+State cell's note as read. Six SPEC leaves:
+
+- `PROJECT_DOCS/SPEC/plan-status-form.md`;
+- `PROJECT_DOCS/SPEC/dicing-and-checks/check-plan.md`;
+- `PROJECT_DOCS/SPEC/dicing-and-checks/edit-plan-ticket.md` (new);
+- `PROJECT_DOCS/SPEC/deployed-surfaces/edit-plan-ticket.md` (removed);
+- `PROJECT_DOCS/SPEC/dicing-and-checks/index.md`;
+- `PROJECT_DOCS/SPEC/entry-point.md`.
+
+Beside them, one line is removed from `PROJECT_DOCS/SPEC/deployed-surfaces/index.md`:
+`- [Edit-plan-ticket](edit-plan-ticket.md)`, which no pair carries.
+
+Facts it acts on:
+
+- Decision 6. A State cell holds its word alone, a Rating cell its word alone, and a row's note is
+  its `Notes` cell. `WorkPackage.note` (`planform.py:117`, "the State cell after its state word")
+  becomes the Notes cell's text. `rating_note` (`:120`) goes: `git grep -n 'rating_note' -- devpro
+  tests` (ran) returns `planform.py:120,497,499,520` and `tests/dicing/test_planform.py:219` only.
+  `git grep -n '\.note\b' -- devpro tests` (ran) returns `devpro/doccheck/ticketedit.py:98,121,225,258,259`,
+  `tests/dicing/test_planform.py:152` and `tests/dicing/test_ticketedit.py:213`: no board or server
+  use. So the board's cards are unchanged: a State cell holding text after its word still opens
+  with that word.
+- The new check-plan breaches report a cell holding text after its word. Fixtures and tests that
+  carry such text: `git grep -ln 'in progress: \|landed: ' -- tests` (ran) returns
+  `tests/dashboard/test_server.py`, `tests/dicing/data/check-plan-conforming-monolith/expected/tree/plan.md`,
+  `tests/dicing/data/check-plan-conforming-monolith/input/plan.md`, `tests/dicing/test_board.py`,
+  `tests/dicing/test_plancheck.py` and `tests/dicing/test_planform.py`. A conforming fixture moves
+  its note to a `Notes` column. A board test whose State-cell text is incidental is left alone.
+- Decision 4. `plancheck.py:310-315` `_read_plan_with` looks for a named plan's status document in
+  `os.path.dirname(path)`, through `active_plan_status` (`planform.py:810-818`). That lookup misses
+  the root's `ACTIVE_PLAN_STATUS.md` for `ACTIVE_PLAN/entry-point.md`, and misses
+  `<topic>_PLAN_STATUS.md` for `<topic>_PLAN.md`. The entry's rule is the plan's name with
+  `_STATUS.md` appended, beside the monolith or the tree's directory. That is one planform function
+  of the plan's path. `active_plan_status` and `_read_plan_with` both use it. Reference search
+  `git grep -n 'active_plan_status' -- devpro tests` (ran) returns `plancheck.py:24,315,330`,
+  `ticketedit.py:31,146`, `kanban/board.py:45,178`, `tests/dicing/test_board.py:12,159` and
+  `tests/dicing/test_planform.py:17,271,281`.
+- Decision 1, the verb half. The entry adds `--rating`, `--lifetime`, `--add-row` and
+  `--delete-row`. The verb gains `--rating` because a row added without a rating word breaches
+  check-plan. It gains `--lifetime` because this plan's table carries a `Lifetime` column, which the
+  board shows. `--set-state` and `--note` stay, `--note` now writing the Notes cell.
+- A4. `ticketedit.py:256-257` returns a State cell with no state word unchanged, and the run exits
+  0 and prints `edited`. Under the entry, `--set-state` writes the whole cell, so the edit is real
+  and names its before and after. The silent no-op is gone without a refusal. The entry's exit table
+  adds the two refusals the review found missing. One is the no-column refusal at `:229`. The other,
+  `:279`'s "row is not the table's own", has no condition left once BD1 reads the row once, inside
+  the lock: delete it.
+- Python N8. `ticketedit.py:167-170` reports a `replace_lines` failure as `_Unreadable`, which
+  prints `cannot read`. It becomes the entry's `cannot write: <file>`.
+- No real status table carries a note today: every State cell in `ACTIVE_PLAN_STATUS.md` is a bare
+  state word (read this session). The session adds the `Notes` header, its delimiter cell and an
+  empty cell in each row to `ACTIVE_PLAN_STATUS.md`, in BD2's closing commit. That is a one-time
+  migration of the table's shape, which the verb cannot perform. Once BD2 lands, every row write
+  goes through the verb.
+- Links: `git grep -n 'edit-plan-ticket.md' -- PROJECT_DOCS` (ran) returns only
+  `deployed-surfaces/index.md:10`.
+
+Tests:
+
+- each new refusal in the entry's exit table, each case failing without its refusal: `no status
+  table`, `package exists`, `package ID holds a space`, `not a rating`, the no-column refusal,
+  `cannot write`, and the usage errors for `--add-row` without both `--set-state` and `--rating` and
+  for `--delete-row` with another option;
+- `--add-row` appends a row after the last that `check-plan` reads with no breach (fails on a verb
+  with no row add);
+- `--delete-row` leaves every other line of the file unchanged (fails on a verb with no row delete);
+- `--note` writes the Notes cell and leaves the State cell alone (fails on today's State-cell note);
+- `check-plan <topic>_PLAN.md` reads `<topic>_PLAN_STATUS.md` beside it, and `check-plan
+  ACTIVE_PLAN/entry-point.md` reads the root's `ACTIVE_PLAN_STATUS.md` (each fails on today's
+  directory lookup);
+- the two new breaches, each a cell with text after its word (each fails on today's reader, which
+  takes the text as a note).
+
+The tests and fixtures that pin a State-cell note are updated in scope.
+
+Done-line:
+
+- `just test devpro` passes (exit 0).
+- `just test docs` reports `broken: 0` and no orphan.
+- `just dev-check-plan` reports no problem.
+- `just dev-check-design-deltas-applied` reports `pairs: 40, landed: 31, pending: 9, drifted: 0,
+  conflicting: 0, problems: 0`.
+- `command ls PROJECT_DOCS/SPEC/dicing-and-checks/edit-plan-ticket.md` prints the path, and
+  `command ls PROJECT_DOCS/SPEC/deployed-surfaces/edit-plan-ticket.md` reports
+  `No such file or directory`.
+
+Reinstall step, after those runs pass: run `just agents`. Then
+`.claude/skills/devpro/tools/devpro.sh edit-plan-ticket --help | grep -c -- '--add-row'` returns `1`.
+The report gives the count. `.claude/` is untracked, so the step changes no file the commit carries.
+
+The breakage this item leaves: the development skill still describes a note after the state word,
+and status-table writes made by hand, until BD3.
+
+### BD3 The development skill directs status-table writes through the verb
+
+Lifetime: shipped. Rating: expert — model-facing text written to the stated rules. Applies:
+
+- the Code delta [The development skill's *Plan status*
+  section](ACTIVE_DESIGN/code-delta/the-development-skill-s-plan-status-section.md) entry, its one pair now
+  carrying the final dispatch-note bullet and dropping the status-document bullet;
+- [subsystem-map](ACTIVE_DESIGN/architecture-delta/subsystem-map.md) (2 pairs).
+
+Covers decision 1 (the skill half), decision 5, decision 6 (the skill half), G1–G5, and H5's
+fourth item (the hand-counted skill files).
+
+Scope: `devpro/definitions/skills/development.py`, `devpro/definitions/skills/guide.py`,
+`devpro/definitions/skills/docdicer.py` (its verbs paragraph), `devpro/definitions/agents/architect.py`
+(its *Seats* list), `PROJECT_DOCS/ARCHITECTURE/subsystem-map.md`.
+
+Facts it acts on. Each line number below is from `git grep -n` run this session; re-derive each
+with the quoted text.
+
+- Decision 1. *Plan status* (`development.py:244` onward) describes the verb and directs every
+  status-table write a session makes through it: `--set-state`, `--rating`, `--lifetime`, `--note`,
+  `--add-row` and `--delete-row`. No row is edited freehand. The *Terms* row of `devpro:docdicer`
+  verbs (rendered `SKILL.md:37`) gains `edit-plan-ticket`. `docdicer.py:86-88` ("Dice, undice and
+  check through the dicing verbs …") names it beside the check verbs. The skill states that the
+  dispatching session creates the status document, its `## Status` heading and the table's header
+  row, `| Package | State | Rating | Lifetime | Dispatch | Notes |`, with its delimiter row. That is
+  creation, not a row write. Every row is then added through `--add-row`, and every later write goes
+  through the verb.
+- Decision 6. `development.py:254-255`, "anything after the word is a note (`landed: inventory
+  49`)", and the Rating bullet's "anything after the word is a note" become "holds the word alone".
+  The table's columns (`:249-250`) gain `Notes`. The bullet "A note states the condition…" stays and
+  names the `Notes` cell.
+- Decision 5. The Code delta's pair narrows the header line to plan work. *Dispatch*
+  (`development.py:364`, "A dispatched brief opens with the header line that definition states")
+  follows it: a brief opens with the header line only where the dispatch-note definition gives it
+  one.
+- G1. `development.py:353`: "At the dispatch's return, a dispatch of a plan package names the
+  package and sets its `State` cell". Make it: in the turn the dispatch is made, through the verb.
+- G2. The landing bullet (`development.py:201`, "On landing, the plan is replaced by the next plan,
+  or deleted.") takes the status document with the plan. *Dispatch* names its creator: the
+  dispatching session, when the plan's first draft returns. The guide's *Landing* bullet
+  (`guide.py:395`) adds `ACTIVE_PLAN_STATUS.md`.
+- G3. `git grep -n 'ACTIVE_PLAN_STATUS' -- devpro/definitions` (ran) returns `development.py:270`,
+  `guide.py:328` and `guide.py:496`. The status document gets a `STATUS_DOCUMENT_TERM =
+  "status document"` constant beside `REVIEW_DOCUMENT_TERM` (`development.py:23`), interpolated at
+  every mention in `development.py`, and a *Terms* fixed-term row in the table's three columns:
+  Term `{STATUS_DOCUMENT_TERM}`; Fixed as "`ACTIVE_PLAN_STATUS.md` at the repository root"; What it
+  is "the {ACTIVE_PLAN_TERM}'s status table, under a `## Status` heading". The row replaces the
+  Code delta's dropped status-document bullet. The fallback sentence (":271-272", "Where the status
+  document is absent, …") is deleted: SPEC states reader behavior. `guide.py` imports no development
+  term (`git grep -n '_TERM' -- devpro/definitions/skills/guide.py` returns nothing), so its two
+  literals stay. `tests/render/test_structural_rules.py:294`
+  (`test_development_bodies_spell_each_term_through_its_constant`) pins the interpolation.
+- G4. The *Route* row `development.py:58` ("a plan holding a shipped package reaches its end")
+  triggers when such a plan is written too. `architect.py:65-66` cites *Post-plan review* and
+  *Periodic review*, which are now stubs. Point them at `references/post-plan-review.md` and
+  `references/periodic-review.md`.
+- G5, each to its site:
+  - F8: the Dispatch cell's writer is stated once, in the dispatch-note bullet. The *Dispatch*
+    bullet (`development.py:360-366`) cites it, and "by hand" goes.
+  - F10: `development.py:132`, "the asymmetry is deliberate". Name it: the session may draft a
+    design, but not a plan.
+  - F11: `development.py:151`, "and on any entry added before the design lands", moves to the
+    *Design* bullet on requirements found while the plan runs.
+  - F12: `development.py:205`, "the files and citations it names", becomes the files the plan names
+    and its citations of them. Restore "a plan cites a diced design through its `entry-point.md`",
+    which SPEC's plan-status-form states.
+  - F13: the periodic trigger is stated in the *Periodic review* stub and in
+    `references/periodic-review.md`. Keep it in the stub, and have the leaf cite it.
+  - F15: `references/post-plan-review.md`'s bullets go in execution order: reviewers, reviews,
+    synthesis, the drafting ticket's body, drafting, items, deletion, user-flow audit.
+  - F14: the guide's `references/using.md` (`guide.py:229` onward). Each *Section* pointer names a
+    section the cited file holds. The `ACTIVE_PLAN.md` bullet (`guide.py:496`) stops listing the
+    status document inside the plan, and the status document gets a bullet of its own.
+- H5's fourth item. `development.py:6`, "every mention in the skill's nine files", drops the count,
+  as the subsystem-map pairs do.
+
+Tests: no case is added. The rendered body's line cap,
+`tests/render/test_prose.py::test_no_rendered_definition_exceeds_the_line_cap` (500 lines;
+`SKILL.md` is 430 today), and the term-spelling test above pin the edges.
+
+Done-line: `just test render` passes (exit 0); `just test docs` reports `broken: 0` and no orphan;
+`just dev-check-design-deltas-applied` reports `pairs: 40, landed: 34, pending: 6, drifted: 0, conflicting: 0, problems: 0`.
+
+Reinstall step, after those runs pass: run `just agents`. Then
+`grep -c 'landed: inventory 49' .claude/skills/devpro/skills/development/SKILL.md` returns `0`, and
+`grep -c 'edit-plan-ticket' .claude/skills/devpro/skills/development/SKILL.md` returns a count above
+`0`. The report gives both counts.
+
+### BD4 The opencode note write moves into the capture
+
+Lifetime: shipped. Rating: expert. Applies [the opencode
+capture](ACTIVE_DESIGN/architecture-delta/the-opencode-capture.md) (1 pair). Under that pair, the leaf's section
+heading becomes `## The note write under opencode`, which also settles H3's duplicate heading.
+
+Covers B1–B6, the B notes, D3's opencode half, D's note on the two one-text header tests, and H2.
+
+Scope: `devpro/harnesses/resources/opencode/index.ts`, `devpro/harnesses/resources/opencode/profiler.ts`,
+`tests/test_opencode_entry.py`, `tests/profiler/profiler_contract_runner.ts`,
+`tests/profiler/test_dispatch_note.py`, `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md`.
+
+Facts it acts on:
+
+- B1 and B2. `index.ts:159-166` `writeNote` reads the child id from `result.sessionID` alone, and
+  `index.ts:286` returns unless `call.tool === "subagent"`. `profiler.ts:401` records
+  `child_agent_id: subagent ? (childSessionOf(result) ?? null) : null`, where `childSessionOf`
+  (`profiler.ts:266`) also reads the prose form, and `plan_target` (`:421`) for both `subagent` and
+  `task`. Move the write into `profiler.ts`'s `execute.after` (`:1056` onward), right after the
+  call record's append and after the resume append (`:1068-1083`), fed the same child id and target
+  that append used. Delete from `index.ts`: `writeNote`, `headerTarget`, `DISPATCH_HEADER`, `Call`,
+  `isRecord`, the wrapper constants (`:50-56`), the `spawn` cast (`:141-151`), and the `homedir`
+  import; `NOTE_TIMEOUT_MS` (`:59`) moves with the write. The `execute.after` registration stays in
+  `index.ts` for the reminder: its guard at `:286`,
+  `if (call.tool !== "subagent" || call.status !== "completed") return`, stays as it is, and so
+  does `injectReminder(call.sessionID)` at `:295`. Only the `writeNote` call between them goes.
+- B3. The run becomes `node:child_process` `execFile`, promisified and awaited, with
+  `NOTE_TIMEOUT_MS` as its timeout. `package.json`'s devDependencies hold `"@types/node":
+  "^26.6.6"` (read this session), so it type-checks with no new dependency.
+- B4. The wrapper is `join(here, "tools", "devpro.sh")`, where `here` is `profiler.ts`'s own
+  directory (`profiler.ts:40`; `registry.json` is read beside it at `:41`). Every install writes
+  the wrapper under its own root: `devpro/install/install.py:581`, `wrapper = root / WRAPPER`,
+  except a re-entry run (`:578-584`, "A re-entry run writes neither the copy … nor the wrapper").
+  Before deleting the user-level fallback, confirm that the opencode install's root is the
+  directory that `profiler.ts` is copied into, and report what you found. If it is not, stop the B4
+  change: keep the project-then-user wrapper lookup, moved as it stands into `profiler.ts`, and
+  report the premise as failed. The rest of the item proceeds.
+- B6. `index.ts:124-125` and `profiler.ts:683-684` link `PROJECT_DOCS/SPEC/plan-status-form.md`,
+  which no consumer project has. State the header line's form in place.
+- D3, opencode half. A brief whose first non-blank line opens with `devpro-dispatch` but fails
+  `DISPATCH_HEADER` (`profiler.ts:686`) is named on stderr through the capture's `log`.
+- B2's whole-document words. `profiler.ts`'s `design`/`plan` comparison is pinned to
+  `devpro/profiler/read.py:121`, `WHOLE_DOCUMENTS = ("design", "plan")`, by a test in
+  `tests/profiler/test_dispatch_note.py`.
+- The notes. TypeScript 9 (`Call`'s dead fields, `if (!call.completed)`) goes with `Call`.
+  TypeScript 10, `:126-127`'s wrong test name, goes with that comment. TypeScript 12: the review cites
+  `tests/test_opencode_entry.py:476`. That line falls inside
+  `test_a_second_compaction_attaches_again_while_the_marker_is_spent_by_one_prompt` (`def` at
+  `:450`, docstring from `:451`; `grep -n 'def test' tests/test_opencode_entry.py` places no other
+  `def` between `:450` and `:476`). Correct that docstring to the case the test drives. Where every
+  claim in it does match the test, leave it and report so.
+- The one-text tests. `tests/profiler/test_dispatch_note.py:39`
+  (`test_the_header_line_is_one_text_the_two_resources_carry`) holds `index.ts` and `profiler.ts`
+  to one pattern. With `index.ts`'s copy gone, it is deleted. Its survivor is
+  `tests/profiler/test_claude_dispatch_note.py:116`
+  (`test_the_header_line_is_one_text_capture_and_profiler_ts_carry`); `git grep -n 'def
+  test_the_header_line_is_one_text' -- tests` (ran) returns those two lines only.
+
+Tests:
+
+- B2: a prose-only result (`(sessionID: ses_x)` in the text, no `sessionID` field) whose brief names
+  a package writes `ses_x` into the row. It fails today, where `writeNote` reads only the field.
+- B1: a `task` call whose brief names a package writes its note. It fails on the `subagent`-only
+  guard.
+- B5: a dispatch naming an absent package logs the refusal's reason, leaves the record standing and
+  leaves the status document unchanged. It fails on a write path that swallows the refusal.
+- D3: a malformed `devpro-dispatch` first line is named on stderr. It fails on today's silent
+  unjoined result.
+
+Done-line: `just lint` exits 0 (its `_lint-typescript` checks the shipped `.ts` files); `just
+lint-runner-typescript` exits 0; `just test devpro` passes (exit 0); `just test docs` reports
+`broken: 0` and no orphan; `just dev-check-design-deltas-applied`
+reports `pairs: 40, landed: 35, pending: 5, drifted: 0, conflicting: 0, problems: 0`.
+
+### BD5 The claude capture and the board read the header target as the verb judges it
+
+Lifetime: shipped. Rating: expert. Applies [the dispatch note
+write](ACTIVE_DESIGN/architecture-delta/the-dispatch-note-write.md) (1 pair): its *Becomes* replaces the leaf's whole
+body below its title. That text also clears H3's coined "composing session" and its dated framing.
+
+Covers D1, D2, D3's claude half, D's note on `plan_target`'s docstring (Python N9), and H3.
+
+Scope: `devpro/profiler/read.py`, `devpro/profiler/capture.py`, `tests/profiler/test_claude_dispatch_note.py`,
+`tests/profiler/test_dispatch_note.py`, `tests/dashboard/test_server.py` (D2's case),
+`PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-dispatch-note-write.md`.
+
+Facts it acts on:
+
+- D1. `read.py:152`: `_PACKAGE_ID = re.compile(r"[A-Za-z][A-Za-z0-9._-]*")`, applied at `:147`.
+  planform's package ID is any text without spaces. `capture.py:321` returns `plan_target(…)`, so
+  the claude capture drops `1` or `#3` silently. Drop `_PACKAGE_ID`: a non-empty target without
+  spaces passes, and the verb's `no such package` refusal judges it, with its stderr line
+  (`capture.py:323-335`).
+- D2. `read.py:306-318` `_plan_targets` overwrites per record, so the last record wins: "where
+  acknowledgments of one child disagree, the latest one read stands". Keep the first non-null
+  target per child, and correct the docstring.
+- D3, claude half. `capture.py:312-321` `header_target` returns None for a first line opening
+  `devpro-dispatch` that fails `DISPATCH_HEADER`. Name that line on stderr.
+- Python N9. `read.py:142-143`: "the same word is the verb's subcommand, so it is spelled out here"
+  states nothing checkable. Delete the sentence.
+
+Tests:
+
+- D1: a header naming `1` reaches the verb and its refusal is on stderr. It fails on the dropped
+  target.
+- D2: a `design`-targeted launch followed by a target-less resume keeps `design`. It fails on
+  last-record-wins.
+- D3: a malformed header line is named on stderr. It fails on today's silent None.
+
+Done-line: `just test devpro` passes (exit 0); `just test docs` reports `broken: 0` and no orphan;
+`just dev-check-design-deltas-applied` reports `pairs: 40, landed: 36, pending: 4, drifted: 0, conflicting: 0, problems: 0`, with the dispatch-note-write
+pair among those `landed`.
+
+### BD6 The opencode resolver reads only the stores that changed
+
+Lifetime: shipped. Rating: expert. No design entry: the resolver's account in
+`the-opencode-capture.md` states no read cost, and the fix leaves it true.
+
+Covers C1 and the C note.
+
+Scope: `devpro/harnesses/resources/opencode/profiler.ts` (`resolveDiscovered`),
+`tests/profiler/profiler_contract_runner.ts`, `tests/profiler/test_capture.py`.
+
+Facts it acts on:
+
+- C1. `profiler.ts:766-776` reads and parses every `.jsonl` store on every tick (`readStore(file)`
+  inside the loop), while the same loop computes `digest` from `mtimeMs` and `size` (`:772`).
+  Cache per file `{child_agent_id, at}` keyed by that digest, and re-read only a file whose digest
+  moved.
+- The C note: `sessionsHeld(ctx)` (`:783`) runs even with no candidate and no stale dispatch to
+  decide; skip it then. `entries` is initialized to `[]` at `:757` and set to `[]` again in the
+  `catch` at `:761`; drop the second.
+
+Tests: a tick over an unchanged store does not re-read it. The runner's stand-in counts reads. The
+test fails on today's loop, which reads every store each tick. The existing resolver cases pin the
+decisions.
+
+Done-line: `just lint` exits 0 (its `_lint-typescript` checks the shipped `.ts` files); `just
+lint-runner-typescript` exits 0; `just test devpro` passes (exit 0).
+
+### BD7 One dispatch color, told apart on every surface
+
+Lifetime: shipped. Rating: expert — choosing the sixteen colors is a design choice. Applies [the
+page template and its presentation](ACTIVE_DESIGN/architecture-delta/the-page-template-and-its-presentation.md)
+(1 pair), which also removes H5's "earlier eight" history.
+
+Covers owner decision 2, E1–E4, both E notes, F1 and H5's second item. The palette stays at sixteen
+hues, alternating in value: SPEC's `the-agents-column.md` keeps "sixteen hues, alternating in value".
+
+Scope: `devpro/kanban/assets/board.css`, `devpro/kanban/assets/board.js` (`headerDots`, and the card
+dots), `devpro/kanban/server.py` (`dispatch_colors`), `devpro/profiler/read.py` (`dispatch_notes`),
+`devpro/profiler/view.html`, `devpro/profiler/pages.py` (`contexts_of`, `ansi_colors`, `paint`),
+`tests/dashboard/test_board_panel.py`, `tests/dashboard/test_server.py`,
+`tests/profiler/test_page_data.py`,
+`PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-page-template-and-its-presentation.md`.
+
+Facts it acts on:
+
+- E1. Consecutive dispatches take consecutive indices (`read.dispatch_hues`, `read.py:192`). Dark
+  `--c7`/`--c8` are two pinks 12° apart, OKLab ΔE 10.4. Dark `--c11`/`--c13` are ΔE 1.8. The other
+  close pairs are dark `--c4`/`--c5`, light `--c4`/`--c5`, `--c0`/`--c1`, `--c3`/`--c11` and dark
+  `--c1`/`--c14`. These are the review's measurements (`ACTIVE_PLAN_REVIEW.md`, E1); recompute them
+  from `board.css`'s `--c` values in the test below, not from any scratch probe. The comment at `board.css:10-11`, "so adjacent hues hold apart", is false today. Reorder
+  each mode's palette so that each index takes a wide hue step from the one before it, the last
+  from the first included, and replace the near-duplicates. The palette keeps sixteen hues and
+  their value alternation.
+- E2. Labels below 4.5:1 today. Light, white text: `--c2` 2.43, `--c14` 2.81, `--c12` 3.69, `--c10`
+  4.24, `--c0` 4.09. Dark, `#18181b` text: `--c9` 3.76, `--c3` 4.29, `--c7` 4.40. The comment at
+  `view.html:110-111` is false. Bring each hue to at least 4.5:1 against its mode's label color, in
+  the same pass as E1.
+- E4. `board.js:324-337` `headerDots` sets no `title`. Each dot, header and card, takes its
+  dispatch's agent name as its `title`. A header dot reads the name from the agents entry it already
+  holds. A card dot has no name today. `read.py:365-372` `dispatch_notes` returns
+  `[str(dispatch.hue) for dispatch in running if dispatch.id in named]`, and `server.py:206` stores
+  that list as the card's `dispatch_colors`, which `board.js:348-351` iterates as hues. So the card
+  payload carries hues only, and `tests/dashboard/test_server.py:465` pins it as
+  `[["1"], ["1"], [], []]`. Each entry becomes the dispatch's hue and its agent name. Reference
+  search `git grep -n 'dispatch_notes(' -- devpro tests` (ran) returns `server.py:206` and
+  `read.py:365`. `dispatch_colors` appears at `board.js:348,351`, `server.py:12,206` and
+  `tests/dashboard/test_server.py:432,465,506`.
+- E note 1. `pages.contexts_of` (`pages.py:315`) skips only the root's hue, so a page's
+  non-dispatch fresh context can take a hue that one of the page's dispatch contexts wears. The pair
+  extends the skip to those hues while any hue remains.
+- E note 2. `pages.py:68`: `ANSI_COLORS = (36, 33, 35, 32, 34, 31)`, applied at `:614` modulo 6, so
+  the terminal tree shows a dispatch in a color other than its hue, and hues 1, 7 and 13 collide.
+  SPEC's `the-agents-column.md` requires "the same in every visualization of the dispatch". Render
+  each palette hue in its own terminal color, with a 256-color or truecolor escape of the hue's
+  value, so that no two hues share one. `ansi_colors` (`pages.py:611`) returns `dict[str, int]`,
+  and `paint` (`:502`) takes that type. Reference search
+  `git grep -n 'ansi_colors(\|def paint' -- devpro tests` (ran) returns `pages.py:502,611,645` only.
+- F1. `tests/dashboard/test_server.py:1044`
+  (`test_a_child_pages_fresh_context_skips_the_roots_hue`) no longer reaches the
+  `while next_hue == root_hue` skip, and its docstring says hue 1 above an assertion of 3. Give the
+  page a non-dispatch fresh context and assert the hue the pair's rule gives it.
+
+Tests:
+
+- E3. Replace `test_the_palette_is_sixteen_hues_alternating_in_value`
+  (`test_board_panel.py:555`), which passes today's palette, with a test that keeps the width and
+  value-alternation checks and adds: a minimum OKLab ΔE between cyclic neighbors, a minimum ΔE over
+  all pairs, and a minimum contrast of 4.5:1 against each mode's label color. Each threshold is a
+  named constant, set so that the review's measured pairs above fail it. The test fails on today's
+  palette.
+- Drop its `sorted(found) == list(range(DISPATCH_HUES))` range check. It duplicates
+  `test_the_palette_size_is_held_across_read_and_css`, which survives.
+- E note 1, in `tests/profiler/test_page_data.py` beside
+  `test_a_dispatching_calls_context_wears_the_dispatchs_color` (`:116`): a page holding a dispatch
+  context and a non-dispatch fresh context gives the two different hues. It fails on today's
+  root-only skip.
+- E note 2, in `tests/profiler/test_page_data.py`: `ansi_colors` over contexts wearing each of the
+  sixteen hues gives sixteen distinct terminal colors. It fails on the six-color modulo.
+- E4, in `tests/dashboard/test_server.py`: a card's dispatch entry carries the running dispatch's
+  agent name beside its hue. It fails on today's hue-only `dispatch_colors`.
+  `test_a_running_dispatch_colors_its_packages_dots` (`:430`, its `:465` pin) is updated in scope.
+  The `title` attributes that `board.js` sets get no test: under owner decision 3 there is no
+  browser target, and the server's payload is the half a test can reach.
+
+Done-line: `just test kanban` passes (exit 0); `just test profiler` passes (exit 0); `just test
+docs` reports `broken: 0` and no orphan;
+`just dev-check-design-deltas-applied` reports `pairs: 40, landed: 37, pending: 3, drifted: 0,
+conflicting: 0, problems: 0`.
+
+### BD8 Board and page tidy-up
+
+Lifetime: shipped. Rating: expert — passing the hue map down is a small design. No design entry.
+
+Covers F2 under owner decision 3, and the F notes.
+
+Scope: `tests/dashboard/test_board_panel.py`, `tests/dashboard/test_server.py`,
+`tests/profiler/test_page_data.py`, `devpro/kanban/server.py` (`_card`), `devpro/profiler/read.py`
+(`dispatcher_of` and the history reads), `devpro/profiler/pages.py` (`contexts_of`'s parameter and
+its callers), `devpro/dashboard/server.py` (its `dispatcher_of` call).
+
+Facts it acts on:
+
+- F2 and decision 3. `test_the_column_headers_derive_their_dots_from_the_entries_targets`
+  (`test_board_panel.py:575`) asserts `board.js` source substrings. Keep its `HEADER_TARGET` mapping
+  assertion (`:590`) and delete the rest, including the `headerDots` body match (`:592`). No browser
+  test replaces it: the owner's daily use checks the board.
+- `_card` (`server.py:271-278`) sets `card["plan_target"] = dispatch.plan_target`, which
+  `asdict(dispatch)` already holds, and its docstring says otherwise. Delete the line and correct
+  the docstring.
+- The duplicate assertion. `test_a_whole_document_dispatch_colors_no_card_s_dot`
+  (`test_server.py:504`) re-asserts the agents payload that
+  `test_the_payload_carries_each_dispatch_s_plan_target` (`:468`) pins. Delete it there; the
+  survivor is `:468`.
+- The dispatch history is rebuilt several times per read. `read.py:177-179` computes `dispatch_hues`
+  and `_history`, and `dispatcher_of` (`read.py:601`) recomputes `dispatch_hues` at each level
+  (`:635`). Compute the map once and pass it in. Reference search `git grep -n 'dispatcher_of(' --
+  devpro tests` (ran) returns `devpro/dashboard/server.py:189`, `devpro/profiler/pages.py:858`,
+  `devpro/profiler/read.py:601` (the definition), `devpro/profiler/read.py:628` (its recursive call)
+  and `tests/profiler/test_page_data.py:180`.
+- `pages.py:320`: `dispatch_hues: dict[str, int] | None = None` shadows the imported
+  `dispatch_hues`, and its `None` default is silent. Rename it and make it required. Reference
+  search `git grep -n 'contexts_of(' -- devpro tests` (ran) returns `devpro/profiler/pages.py:315`
+  (the definition), `pages.py:641`, `pages.py:689`, `devpro/profiler/read.py:632` and
+  `tests/profiler/test_page_data.py:173`. `devpro/dashboard/server.py:189` and `pages.py:858` pass
+  `contexts_of` itself as an argument, so the shape `dispatcher_of` calls it with changes there too.
+
+Tests: no case is added. The refactors keep the tests that pin hue and payload behavior, which run
+unchanged.
+
+Done-line: `just test kanban` passes (exit 0); `just test profiler` passes (exit 0).
+
+### BD9 The kanban dot rules have one home
+
+Lifetime: persistent. Rating: mechanical — every edit is an entry applied verbatim. Applies
+[columns-and-cards](ACTIVE_DESIGN/spec-delta/columns-and-cards.md) (2 pairs) and the SPEC delta's
+[the-agents-column](ACTIVE_DESIGN/spec-delta/the-agents-column.md) entry's join pair.
+
+Covers H4.
+
+Scope: `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/columns-and-cards.md`,
+`PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md`.
+
+Facts it acts on: each pair's *As it stands* is the leaf's current text, which P4 and P6 landed.
+`just dev-check-design-deltas-applied` reports these three pairs `pending` before this item.
+
+Done-line: `just test docs` reports `broken: 0` and no orphan;
+`just dev-check-design-deltas-applied` reports `pairs: 40, landed: 40, pending: 0, drifted: 0,
+conflicting: 0, problems: 0`.

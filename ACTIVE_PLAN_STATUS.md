@@ -19,4 +19,14 @@
 | P9b | landed | expert | shipped | ses_dd5115666ffebQBOuZ1NnaAMGe |
 | P6b | landed | mechanical | shipped | |
 | PR1 | landed | expert | persistent | a47d60c268539754d a535bac55284f5411 aec3db578689a4015 a1a6905d156b7d265 ad2aabd813b8cd752 |
-| PB1 | dispatchable: held until P7 and P8 land from the claude session | expert | persistent | |
+| PB1 | landed | expert | persistent | a08049d02d207388a a95f77c5465f2aacd |
+| BD1 | in progress | expert | shipped | a1e408a7035486911 |
+| BD0 | drafted | expert | shipped | |
+| BD2 | dispatchable | expert | shipped | |
+| BD3 | dispatchable | expert | shipped | |
+| BD4 | dispatchable | expert | shipped | |
+| BD5 | dispatchable | expert | shipped | |
+| BD6 | dispatchable | expert | shipped | |
+| BD7 | dispatchable | expert | shipped | |
+| BD8 | dispatchable | expert | shipped | |
+| BD9 | dispatchable | mechanical | persistent | |
