@@ -48,7 +48,7 @@ The skill carries two reference pages, which the session reads when its starting
     `model: inherit` — unless the devpro settings file carries entries for the harness;
   - the devpro settings file: its location (`~/.config/devpro/devpro.toml`, `--config-file` to
     name another), the `install` setting's three values in `[<harness>]`, and the entries in each
-    harness's `[<harness>.model-map]` table;
+    harness's `[<harness>.model-map]` and `[<harness>.agent-pins]` tables;
   - under claude, agents not offered after an install: run `/reload-plugins`. If a restart or
     `/reload-plugins` does not bring them, the plugin has not loaded. That happens when the session
     started away from the project root or before the trust dialog, when managed settings block it,

@@ -32,14 +32,15 @@ refused, with no fallback to the family.
   The settings file may also carry `[<harness>.agent-pins]` for the harness, the **agent pins**:
   one `"<glob>" = "<value>"` entry, each glob matched against every agent definition's declared
   name — the name it declares, with no plugin's namespace (`"*"` names every agent;
-  `"*-coder"` names every coder) — and its value assigned to every agent it matches, later
-  entries overwriting earlier ones, as the category map's globs are. The value is a model — the
+  `"*-coder"` names every coder) — and its value assigned to every agent it matches, the last
+  entry matching an agent replacing every earlier one whole. The value is a model — the
   **primary pin** — or a table naming `primary` or `step-down` or both; a string value is the
   primary alone. A pinned agent's primary is the model it renders with and its member for tuning —
-  family and model overlays reach it exactly as if the category member had been set to it. The
+  family-wide and member-scoped tuning text reach it exactly as if the category member had been set
+  to it. The
   `step-down` value, where the entry names one, is the model the agent's base text names for its
   discipline's mechanical category, in place of that category's member; a slot the entry names
-  nothing for falls back to the category map, so a string value's step-down is the discipline's
+  nothing for falls back to the category map, never to an earlier entry, so a string value's step-down is the discipline's
   mechanical member and a table naming only `step-down` leaves the primary the category member's.
   `inherit` is legal in either slot and renders as the inherit text. An entry whose value is no
   model and no such table is refused when the file is read, naming the table, the entry and what
@@ -134,7 +135,7 @@ definitions, records the
 family's name, the effective category map, the full category list in `CATEGORIES` order,
 comma-joined, `none` when empty (as `stock=`), the pins the shipped agents carry — one line the
 primary pins, as `pins=`, one the step-down pins, as `step-down-pins=`, each line its `name=model`
-entries in the agents' name order, `none` when empty — and the harness it was rendered for, so
+entries in the agents' name order, comma-joined, `none` when empty — and the harness it was rendered for, so
 what the set is tuned for and what it dispatches on is readable from the set alone.
 ```
 
