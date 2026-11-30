@@ -18,5 +18,5 @@
 | P5a | landed | mechanical | persistent | ses_dd52e9377ffe2RUTVHpRrKR1qA |
 | P9b | landed | expert | shipped | ses_dd5115666ffebQBOuZ1NnaAMGe |
 | P6b | landed | mechanical | shipped | |
-| PR1 | dispatchable: held until P7 and P8 land from the claude session | expert | persistent | |
+| PR1 | landed | expert | persistent | a47d60c268539754d a535bac55284f5411 aec3db578689a4015 a1a6905d156b7d265 ad2aabd813b8cd752 |
 | PB1 | dispatchable: held until P7 and P8 land from the claude session | expert | persistent | |
