@@ -91,11 +91,11 @@ def _add_maintainer_verbs(verbs: "argparse._SubParsersAction[argparse.ArgumentPa
 def build_parser() -> argparse.ArgumentParser:
     """One verb, required: `install TARGET [--subdir DIR] [--verbose] [--dry-run]` with the tuning flags;
     `install-agents-file DIR [--harness NAME] [--dry-run]`; the four dicing verbs
-    `devpro.dicing.cli.add_verbs` adds, the three check verbs `devpro.doccheck.cli.add_verbs` adds, the
-    `profiler` verb `devpro.profiler.cli.add_verbs` adds, the `dashboard` verb
-    `devpro.dashboard.cli.add_verbs` adds; and, only where the environment's `DEVPRO_DEV` is `1`, the
-    maintainer verbs `dev-render`, `render-agents-file` and `harness`. Elsewhere argparse refuses those
-    as it does any verb the command lacks.
+    `devpro.dicing.cli.add_verbs` adds, the four check and plan-ticket verbs
+    `devpro.doccheck.cli.add_verbs` adds, the `profiler` verb `devpro.profiler.cli.add_verbs` adds, the
+    `dashboard` verb `devpro.dashboard.cli.add_verbs` adds; and, only where the environment's `DEVPRO_DEV`
+    is `1`, the maintainer verbs `dev-render`, `render-agents-file` and `harness`. Elsewhere argparse
+    refuses those as it does any verb the command lacks.
     `install`, `dev-render` and `render-agents-file` take `[--components=CSV]`, turning no optional
     component on by default. The top-level `--version` prints the bare version. allow_abbrev=False on
     every parser.

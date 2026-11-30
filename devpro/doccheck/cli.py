@@ -1,9 +1,11 @@
-"""The check verbs' argparse surface and dispatch: `devpro check-plan`, `devpro check-design` and
-`devpro check-roadmap`.
+"""The check and plan-ticket verbs' argparse surface and dispatch: `devpro check-plan`,
+`devpro check-design` and `devpro check-roadmap`, and `devpro edit-plan-ticket`.
 
-`add_verbs` adds the three verbs to `devpro.cli.build_parser`'s subparsers; `run` dispatches one and
-returns its exit status: 0 on success, 1 when a check fails, 2 on a refusal. A verb's implementation
-is imported where that verb is dispatched, so registering the verbs imports none.
+`add_verbs` adds the four verbs to `devpro.cli.build_parser`'s subparsers; `run` dispatches one and
+returns its exit status: 0 on success, 1 when a check fails or the plan-ticket edit is refused, 2 on
+a usage error or a refusal to run. Each verb's implementation is imported where that verb is
+dispatched, so registering the verbs imports none: the plan-ticket verb's is
+`devpro.doccheck.ticketedit`.
 """
 
 import argparse
@@ -15,8 +17,9 @@ from typing import cast
 CHECK_PLAN = "check-plan"
 CHECK_DESIGN = "check-design"
 CHECK_ROADMAP = "check-roadmap"
-VERBS = (CHECK_PLAN, CHECK_DESIGN, CHECK_ROADMAP)
-"""The check verbs `add_verbs` adds and `run` dispatches."""
+EDIT_PLAN_TICKET = "edit-plan-ticket"
+VERBS = (CHECK_PLAN, CHECK_DESIGN, CHECK_ROADMAP, EDIT_PLAN_TICKET)
+"""The verbs `add_verbs` adds and `run` dispatches."""
 
 
 def add_verbs(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
@@ -57,9 +60,29 @@ def add_verbs(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]")
         help="the roadmap's markdown file; default ROADMAP.md of the project the current directory is in",
     )
 
+    ticket = subparsers.add_parser(
+        EDIT_PLAN_TICKET,
+        help="edit one row of the active plan's status table",
+        allow_abbrev=False,
+    )
+    ticket.add_argument("package", metavar="PACKAGE", help="the package ID whose row to edit")
+    ticket.add_argument(
+        "--set-state",
+        metavar="WORD",
+        default=None,
+        help="the State cell's state word: one of drafted, dispatchable, in-progress, landed",
+    )
+    ticket.add_argument("--note", metavar="TEXT", default=None, help="the text after the State cell's state word")
+    ticket.add_argument(
+        "--add-agent-id",
+        metavar="ID",
+        default=None,
+        help="a dispatch's identifier to append to the row's Dispatch cell",
+    )
+
 
 def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
-    """Run the check verb `args.verb` names and return its exit status. parser reports a refusal as
+    """Run the verb `args.verb` names and return its exit status. parser reports a refusal as
     a usage error, exiting 2. The stdout and stderr this writes are reconfigured to utf-8 with
     surrogateescape, as the checks quote whatever bytes the documents hold."""
     for stream in (cast(TextIOWrapper, sys.stdout), cast(TextIOWrapper, sys.stderr)):
@@ -89,4 +112,8 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
         from .plancheck import check_roadmap
 
         return check_roadmap(args.roadmap, start=run_dir, stdout=out, stderr=err)
+    if verb == EDIT_PLAN_TICKET:
+        from .ticketedit import run as run_plan_ticket
+
+        return run_plan_ticket(args, parser=parser)
     raise AssertionError(f"{verb} is no check verb")
