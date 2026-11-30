@@ -12,7 +12,7 @@ The preceding is a summary of the detailed design below. Summaries are unavoidab
 
 ## SPEC delta
 
-### [plan-status-form](../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)
+### [plan-status-form](PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)
 
 **As it stands:**
 
@@ -107,7 +107,7 @@ designs set aside in `ROADMAP_DESIGNS/`.
   the package is under.
 ```
 
-### [check-plan](../PROJECT_DOCS/SPEC/dicing-and-checks/check-plan.md#check-plan)
+### [check-plan](PROJECT_DOCS/SPEC/dicing-and-checks/check-plan.md#check-plan)
 
 **As it stands:**
 
@@ -159,7 +159,7 @@ design is never read.
 | the status document cannot be read | stderr | `cannot read: <file>` | 2 |
 ```
 
-### [index](../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/index.md#kanban)
+### [index](PROJECT_DOCS/SPEC/dicing-and-checks/kanban/index.md#kanban)
 
 **As it stands:**
 
@@ -193,7 +193,7 @@ by an edit to the plan, which the board then shows
 by an edit to the plan's status document, which the board then shows
 ```
 
-### [columns-and-cards](../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/columns-and-cards.md#columns-and-cards)
+### [columns-and-cards](PROJECT_DOCS/SPEC/dicing-and-checks/kanban/columns-and-cards.md#columns-and-cards)
 
 **As it stands:**
 
@@ -231,7 +231,7 @@ card's dot names a dispatch working under that one package, a header dot names a
 the column's whole document.
 ```
 
-### [the-agents-column](../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md#the-agents-column)
+### [the-agents-column](PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md#the-agents-column)
 
 **As it stands:**
 
@@ -278,7 +278,7 @@ A dispatch whose brief's line names `design` or `plan` joins no row: the Design 
 header carries its dot while it runs.
 ```
 
-### [the plan columns are read-only](../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-plan-columns-are-read-only.md#the-plan-columns-are-read-only)
+### [the plan columns are read-only](PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-plan-columns-are-read-only.md#the-plan-columns-are-read-only)
 
 **As it stands:**
 
@@ -302,7 +302,7 @@ changes only by an edit to the plan's status document, which the board shows
 edits one row of the active plan's status table. The **project root** is the nearest ancestor of
 the current directory, the directory itself included, that holds an entry named `.git`, found by
 looking at the file system; git is not run. The status table is read where a reader of plans reads
-it ([Plan Status Form](../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)): the status document
+it ([Plan Status Form](PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)): the status document
 `ACTIVE_PLAN_STATUS.md` under the root, where it exists, else the active plan itself.
 
 - At least one of the three options is required; several combine in one call, applied in one
@@ -330,7 +330,7 @@ it ([Plan Status Form](../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form
 | no project root | stderr | `no project root: run devpro edit-plan-ticket inside a project` | 2 |
 | the status table's file cannot be read | stderr | `cannot read: <file>` | 2 |
 
-### [index](../PROJECT_DOCS/SPEC/deployed-surfaces/index.md#deployed-surfaces)
+### [index](PROJECT_DOCS/SPEC/deployed-surfaces/index.md#deployed-surfaces)
 
 **As it stands:**
 
@@ -347,7 +347,7 @@ it ([Plan Status Form](../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form
 
 ## ARCHITECTURE delta
 
-### [the opencode capture](../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)
+### [the opencode capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)
 
 **As it stands:**
 
@@ -384,7 +384,7 @@ write](the-dispatch-note-write.md#the-dispatch-note-write).
 ### the dispatch note write
 
 The Dispatch cell is written by the activity capture alone, on the composing session's declaration
-([Plan Status Form](../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)); a verb failure
+([Plan Status Form](PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)); a verb failure
 degrades to the unjoined dispatch — no note, no dot, the reason on stderr — never to a wrong note: a
 note the capture cannot write is absent, never guessed.
 
@@ -396,7 +396,7 @@ board's existing treatment of a synchronous claude dispatch. Whether the launch 
 `agentId` is present is the capture's existing dependence, leaned on by the running set today; a
 live dispatch that shows otherwise is the probe that dates it.
 
-### [the agents column](../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)
+### [the agents column](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)
 
 **As it stands:**
 
@@ -455,7 +455,7 @@ document where one exists, the plan itself where not; a project with no active p
 mode.
 ```
 
-### [the page template and its presentation](../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-page-template-and-its-presentation.md#the-page-template-and-its-presentation)
+### [the page template and its presentation](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-page-template-and-its-presentation.md#the-page-template-and-its-presentation)
 
 **As it stands:**
 
@@ -483,7 +483,7 @@ keep the sequence hues from 1 up, skipping the root's. No palette hue reads as t
 mode shown.
 ```
 
-### [index](../PROJECT_DOCS/ARCHITECTURE/harness-profiler/index.md#harness-profiler)
+### [index](PROJECT_DOCS/ARCHITECTURE/harness-profiler/index.md#harness-profiler)
 
 **As it stands:**
 
@@ -500,7 +500,7 @@ mode shown.
 
 ## Code delta
 
-### [The development skill's *Plan status* section](../devpro/definitions/skills/development.py)
+### [The development skill's *Plan status* section](devpro/definitions/skills/development.py)
 
 The block below is taken verbatim from the skill source; its span is re-derived at take-up by `git grep -n "the identifier of the dispatched agent run" -- devpro/definitions/skills/development.py`.
 

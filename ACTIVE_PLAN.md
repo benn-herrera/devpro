@@ -1,8 +1,6 @@
 # Agent tracking refactor — plan
 
-Parked plan. It names no `Release:` line; it is taken up only once no `ACTIVE_*` file or diced tree
-stands at the repository root. It cites its design as
-[AGENT_TRACKING_REFACTOR_DESIGN.md](AGENT_TRACKING_REFACTOR_DESIGN.md), in this directory. Its
+It cites its design as [ACTIVE_DESIGN.md](ACTIVE_DESIGN.md), at the repository root. Its
 8 SPEC delta, 1 Code delta and 5 ARCHITECTURE delta entries are cited by link in each package's
 *Applies* line below, never carried; each package that implements an entry
 applies it to its target verbatim except its relative links, which are rebased to the destination
@@ -10,8 +8,7 @@ file, and `just dev-check-design-deltas-applied` verifies the application.
 
 The plan moves the plan status table into a status document the activity capture writes the dispatch
 notes of, adds the `edit-plan-ticket` verb the capture writes those notes through, and makes one
-dispatch color the same on every surface it shows. On take-up, the taking session moves this plan to
-`ACTIVE_PLAN.md` and runs `just dev-check-plan` over it. The `## Status` table moves into the new
+dispatch color the same on every surface it shows. The `## Status` table moves into the new
 `ACTIVE_PLAN_STATUS.md` only after P1's reader change has landed: P1's reader accepts the table in
 either place, but the readers today read the plan alone, and a table moved ahead of them leaves them
 finding none.
@@ -23,7 +20,7 @@ and the in-flight plan migrates at its merge or dies embedded at its landing.
 
 Run order is linear, P1 through PR1 then PB1; no concurrency is intended, and every package shares
 the build tree. The checkpoint gate is the one CONVENTIONS binds
-([the gates](../PROJECT_DOCS/CONVENTIONS/planning-and-execution/the-gates.md#the-gates)); the
+([the gates](PROJECT_DOCS/CONVENTIONS/planning-and-execution/the-gates.md#the-gates)); the
 landing rule there governs the final gate run.
 
 ## Status
@@ -44,14 +41,14 @@ landing rule there governs the final gate run.
 
 ## Design
 
-[AGENT_TRACKING_REFACTOR_DESIGN.md](AGENT_TRACKING_REFACTOR_DESIGN.md). Five of its entries share
+[ACTIVE_DESIGN.md](ACTIVE_DESIGN.md). Five of its entries share
 two headings and so two anchors — `index` (the kanban index, the deployed-surfaces index, the
 harness-profiler index) and `the-agents-column` (the SPEC delta's, the ARCHITECTURE delta's) — so
 each citation below names which delta's entry it applies.
 
 ### P1 Status document in the plan-form readers
 
-Lifetime: shipped. Applies [check-plan](AGENT_TRACKING_REFACTOR_DESIGN.md#check-plan) (all 3 pairs).
+Lifetime: shipped. Applies [check-plan](ACTIVE_DESIGN.md#check-plan) (all 3 pairs).
 
 Scope: `devpro/doccheck/planform.py`, `devpro/doccheck/plancheck.py`, and their tests
 `tests/dicing/test_planform.py`, `tests/dicing/test_plancheck.py`.
@@ -81,8 +78,8 @@ apply — a pair no later package applies is a failure.
 ### P2 The edit-plan-ticket verb
 
 Lifetime: shipped. Applies
-[edit-plan-ticket](AGENT_TRACKING_REFACTOR_DESIGN.md#edit-plan-ticket) (whole new leaf, no pairs)
-and the deployed-surfaces [index](AGENT_TRACKING_REFACTOR_DESIGN.md#index) entry (1 pair).
+[edit-plan-ticket](ACTIVE_DESIGN.md#edit-plan-ticket) (whole new leaf, no pairs)
+and the deployed-surfaces [index](ACTIVE_DESIGN.md#index) entry (1 pair).
 
 Scope: `devpro/doccheck/ticketedit.py` (new), registration in
 `devpro/cli.py`, new tests, and the two document changes above.
@@ -97,7 +94,7 @@ Facts it acts on:
 - Dispatch-identifier validation reads the activity capture's stores; the store readers live in
   `devpro/profiler/read.py` (`git grep -n "def dispatch_notes\|def running_dispatches" --
   devpro/profiler/read.py` names them). Respect the one-way module split CONVENTIONS states
-  ([a module split runs one way](../PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-module-split-runs-one-way.md#a-module-split-runs-one-way))
+  ([a module split runs one way](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-module-split-runs-one-way.md#a-module-split-runs-one-way))
   when choosing where the validation reads from.
 
 Tests: each refusal row of the entry's condition table (`no such package`, `not a state`,
@@ -111,9 +108,9 @@ Done-line: `just test devpro` passes (exit 0); `just test docs` reports `broken:
 ### P3 The dispatch note write, opencode capture
 
 Lifetime: shipped. Applies [the opencode
-capture](AGENT_TRACKING_REFACTOR_DESIGN.md#the-opencode-capture) (1 pair), [the dispatch note
-write](AGENT_TRACKING_REFACTOR_DESIGN.md#the-dispatch-note-write) (whole new leaf, no pairs), and
-the harness-profiler [index](AGENT_TRACKING_REFACTOR_DESIGN.md#index) entry (1 pair).
+capture](ACTIVE_DESIGN.md#the-opencode-capture) (1 pair), [the dispatch note
+write](ACTIVE_DESIGN.md#the-dispatch-note-write) (whole new leaf, no pairs), and
+the harness-profiler [index](ACTIVE_DESIGN.md#index) entry (1 pair).
 
 Scope: `devpro/harnesses/resources/opencode/profiler.ts` and
 `devpro/harnesses/resources/opencode/index.ts`; their TypeScript stand-in/tests; the ARCHITECTURE
@@ -145,15 +142,15 @@ The pairs' links arrive destination-relative and need no rebasing: the opencode-
 links `the-dispatch-note-write.md` in its own directory and
 `../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form` from
 `PROJECT_DOCS/ARCHITECTURE/harness-profiler/`, both read as written in the design
-(AGENT_TRACKING_REFACTOR_DESIGN.md:393-405); `just test docs` is the check that confirms it.
+(ACTIVE_DESIGN.md:393-405); `just test docs` is the check that confirms it.
 
 ### P4 The board joins the Dispatch cell
 
 Lifetime: shipped. Applies
-[plan-status-form](AGENT_TRACKING_REFACTOR_DESIGN.md#plan-status-form) (all 6 pairs), the kanban
-[index](AGENT_TRACKING_REFACTOR_DESIGN.md#index) entry (2 pairs), [the plan columns are
-read-only](AGENT_TRACKING_REFACTOR_DESIGN.md#the-plan-columns-are-read-only) (1 pair), and the
-ARCHITECTURE delta's [the-agents-column](AGENT_TRACKING_REFACTOR_DESIGN.md#the-agents-column) entry's
+[plan-status-form](ACTIVE_DESIGN.md#plan-status-form) (all 6 pairs), the kanban
+[index](ACTIVE_DESIGN.md#index) entry (2 pairs), [the plan columns are
+read-only](ACTIVE_DESIGN.md#the-plan-columns-are-read-only) (1 pair), and the
+ARCHITECTURE delta's [the-agents-column](ACTIVE_DESIGN.md#the-agents-column) entry's
 mode pair (the status table read from the status document where one exists).
 
 Scope: `devpro/kanban/server.py`, `devpro/kanban/board.py`, `devpro/profiler/read.py`
@@ -187,10 +184,10 @@ Done-line: `just test kanban` passes (exit 0) — with the new map row it runs
 ### P5 Sixteen hues, one color home
 
 Lifetime: shipped. Applies the ARCHITECTURE delta's
-[the-agents-column](AGENT_TRACKING_REFACTOR_DESIGN.md#the-agents-column) entry's palette pair (the
+[the-agents-column](ACTIVE_DESIGN.md#the-agents-column) entry's palette pair (the
 one-home derivation) and [the page template and its
-presentation](AGENT_TRACKING_REFACTOR_DESIGN.md#the-page-template-and-its-presentation) (1 pair),
-and the SPEC delta's [the-agents-column](AGENT_TRACKING_REFACTOR_DESIGN.md#the-agents-column)
+presentation](ACTIVE_DESIGN.md#the-page-template-and-its-presentation) (1 pair),
+and the SPEC delta's [the-agents-column](ACTIVE_DESIGN.md#the-agents-column)
 entry's color pair (sixteen hues).
 
 Scope: `devpro/profiler/read.py`, `devpro/kanban/assets/board.css`, `devpro/kanban/assets/board.js`,
@@ -228,9 +225,9 @@ exactly P6's pairs.
 ### P6 Column header dots and the plan_target payload
 
 Lifetime: shipped. Applies
-[columns-and-cards](AGENT_TRACKING_REFACTOR_DESIGN.md#columns-and-cards) (2 pairs), the SPEC delta's
-[the-agents-column](AGENT_TRACKING_REFACTOR_DESIGN.md#the-agents-column) entry's join pair, and the
-ARCHITECTURE delta's [the-agents-column](AGENT_TRACKING_REFACTOR_DESIGN.md#the-agents-column)
+[columns-and-cards](ACTIVE_DESIGN.md#columns-and-cards) (2 pairs), the SPEC delta's
+[the-agents-column](ACTIVE_DESIGN.md#the-agents-column) entry's join pair, and the
+ARCHITECTURE delta's [the-agents-column](ACTIVE_DESIGN.md#the-agents-column)
 entry's payload pair. With this package's run, `just dev-check-design-deltas-applied` reports
 nothing.
 
@@ -293,7 +290,7 @@ fixture `tests/profiler/claude-launch-fixture.json` is in the closing commit.
 ### P8 The claude capture's dispatch-note write
 
 Lifetime: shipped. No entry left to apply — [the dispatch note
-write](AGENT_TRACKING_REFACTOR_DESIGN.md#the-dispatch-note-write) leaf landed with P3; this package
+write](ACTIVE_DESIGN.md#the-dispatch-note-write) leaf landed with P3; this package
 completes its claude paragraph.
 
 Scope: `devpro/profiler/capture.py`, tests `tests/profiler/test_claude_dispatch_note.py`.
@@ -310,7 +307,7 @@ Facts it acts on:
 - A synchronous call's timing is the design leaf's own account, not this plan's assertion: a
   synchronous `Agent` call completes before its `PostToolUse` fires, so its note is written at the
   child's end and the dispatch's dot is post-hoc
-  ([the dispatch note write](AGENT_TRACKING_REFACTOR_DESIGN.md#the-dispatch-note-write), the
+  ([the dispatch note write](ACTIVE_DESIGN.md#the-dispatch-note-write), the
   harnesses' timing paragraph).
 
 Tests: the write path's cases run against P7's fixture and fail on a capture that writes the note
@@ -323,7 +320,7 @@ Done-line: `just test profiler` passes (exit 0), with the write-path cases in
 ### P9 Definitions and skill text
 
 Lifetime: shipped. Applies the Code delta's [the development skill's *Plan status*
-section](AGENT_TRACKING_REFACTOR_DESIGN.md#the-development-skills-plan-status-section) entry — the
+section](ACTIVE_DESIGN.md#the-development-skills-plan-status-section) entry — the
 model-facing text is brought to the form the applied entries state.
 
 Scope: `devpro/definitions/skills/development.py`,
@@ -361,7 +358,7 @@ conflicting: 0, problems: 0`.
 ### PR1 Post-plan review
 
 Lifetime: persistent. The reviewers are given the project documents and
-[AGENT_TRACKING_REFACTOR_DESIGN.md](AGENT_TRACKING_REFACTOR_DESIGN.md), not this plan: the coder for
+[ACTIVE_DESIGN.md](ACTIVE_DESIGN.md), not this plan: the coder for
 each changed language (Python; TypeScript — the opencode plugin resources), `devpro-architect`
 (structure and the project documents' claims changed), and `devpro-prompt-engineer` (the
 definitions' model-facing text and the project documents changed). Each reviewer writes their own
