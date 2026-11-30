@@ -17,6 +17,7 @@ import { Plugin } from "@opencode/plugin"
 import type { SessionRequestMessage } from "@opencode/plugin/promise/session"
 import { existsSync, readFileSync, statSync, watch } from "node:fs"
 import { readFile } from "node:fs/promises"
+import { homedir } from "node:os"
 import { basename, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -46,6 +47,16 @@ const here = dirname(fileURLToPath(import.meta.url))
 const registryPath = join(here, "registry.json")
 const guardrailPath = join(here, "guardrail.ts")
 const profilerPath = join(here, "profiler.ts")
+// The wrapper every project install writes, relative to the project root: `Harness.project_wrapper`
+// under each harness's plugin directory, `.opencode/plugins/devpro/tools/devpro.sh` for opencode.
+// The user-level install's, the same wrapper under the user's opencode directory, is tried where the
+// project's is absent.
+const WRAPPER = join("tools", "devpro.sh")
+const PROJECT_WRAPPER = join(".opencode", "plugins", "devpro", WRAPPER)
+const USER_WRAPPER = join(homedir(), ".config", "opencode", "plugins", "devpro", WRAPPER)
+// The subprocess's bound: a capture's step runs inside a hook, and a wrapper that never settles must
+// not hold it.
+const NOTE_TIMEOUT_MS = 10_000
 
 function log(message: string, err?: unknown): void {
   if (err === undefined) {
@@ -67,6 +78,12 @@ function planStanding(root: string): boolean {
   const file = join(root, "ACTIVE_PLAN.md")
   const tree = join(root, "ACTIVE_PLAN")
   return (existsSync(file) && statSync(file).isFile()) || (existsSync(tree) && statSync(tree).isDirectory())
+}
+
+// Whether a value is a record with string keys: a hook's `input` and `result` are `unknown` in the
+// host's declarations.
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 const skillName = "devpro-development"
@@ -102,6 +119,75 @@ function textOf(message: SessionRequestMessage): string[] {
 // additionalContext is, so it states the reminder as what it is.
 const reminder =
   "Automated reminder: keep the ACTIVE_PLAN state table up to date."
+
+// The header line a dispatched brief opens with, `devpro-dispatch: <target>` on the brief's first line
+// holding a non-whitespace character, as [the development skill's Plan status
+// section](../../../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form) states it and as
+// `devpro/profiler/capture.py` reads it: a literal on both covers, so `tests/profiler/test_dispatch_note.py`
+// holds the two to one text. The capture owns what a target is; this module only asks whether the
+// line is there.
+const DISPATCH_HEADER = /^devpro-dispatch:\s*(\S+)$/
+
+// headerTarget is the target a brief's header line names, "" where the brief's first non-blank line
+// is no such line. The brief is read to that line and no further.
+function headerTarget(brief: string): string {
+  const line = brief
+    .split(/\r?\n/)
+    .map((held) => held.trim())
+    .find(Boolean)
+  return (line === undefined ? undefined : DISPATCH_HEADER.exec(line)?.[1]) ?? ""
+}
+
+// The runtime's own subprocess launch, read off the global: the host runs the plugin on bun, a local
+// plugin resolves no module but `@opencode/plugin`, and nothing here adds a dependency for a type
+// `@types/bun` declares — the shape read is the `spawnSync` the plugin runs under.
+const spawn = (globalThis as unknown as {
+  Bun: {
+    spawnSync(
+      command: string[],
+      options: { cwd: string; stdin: "ignore"; stdout: "ignore"; stderr: "pipe"; timeout: number },
+    ): { exitCode: number; stderr: Uint8Array }
+  }
+}).Bun
+
+// writeNote adds the dispatched child's identifier to the row of the package the brief's header line
+// names, through the `edit-plan-ticket` verb, after the record stands. The wrapper is the project
+// install's, else the user-level install's; a project holding neither writes no note. The verb's run
+// is a subprocess of the hook: a refusal or a failed run is logged with its reason, raises nothing,
+// and leaves the note unwritten — absent, never guessed.
+async function writeNote(call: Call, root: string): Promise<void> {
+  if (!call.completed) return
+  const input: unknown = call.input
+  if (!isRecord(input)) return
+  const packageId = headerTarget(typeof input.prompt === "string" ? input.prompt : "")
+  const child: unknown = call.result
+  const id = isRecord(child) && typeof child.sessionID === "string" ? child.sessionID : ""
+  // No row answers to `design` or `plan`: they name the whole-document targets, which the capture
+  // records and the board reads from the record.
+  if (!packageId || packageId === "design" || packageId === "plan" || !id) return
+  const wrapper = [join(root, PROJECT_WRAPPER), USER_WRAPPER].find((file) => existsSync(file))
+  if (wrapper === undefined) {
+    log(`no devpro wrapper to write the note with: ${packageId} ${id}`)
+    return
+  }
+  try {
+    // Typed as the run's own: `@types/bun` is not among the `package.json`'s dependencies, and the
+    // runner that drives this module is checked against that pin.
+    const run = spawn.spawnSync(["bash", wrapper, "edit-plan-ticket", packageId, `--add-agent-id=${id}`], {
+      cwd: root,
+      stdin: "ignore",
+      stdout: "ignore",
+      stderr: "pipe",
+      timeout: NOTE_TIMEOUT_MS,
+    })
+    if (run.exitCode !== 0) {
+      const reason = new TextDecoder().decode(run.stderr).trim()
+      log(`cannot write the note for ${packageId} ${id}: ${reason || `exit ${run.exitCode}`}`)
+    }
+  } catch (err) {
+    log(`cannot write the note for ${packageId} ${id}`, err)
+  }
+}
 
 async function readRegistry(): Promise<Registry | undefined> {
   try {
@@ -162,6 +248,11 @@ async function readPlugin(): Promise<Held> {
 // its invocations and prompts are the host's too.
 type Context = Parameters<Parameters<typeof Plugin.define>[0]["setup"]>[0]
 
+// The fields of a hook's event this entry reads: the call's own inputs and the result the child's id
+// is read from. `input` is `unknown` in the host's declarations, and `result` is the completed arm's;
+// each is narrowed where it is read.
+type Call = { tool: string; completed: boolean; sessionID: string; input: unknown; result: unknown }
+
 export default Plugin.define({
   // opencode takes the id before setup runs, so it is read synchronously; setup's read logs a failure.
   id: pluginId(),
@@ -191,9 +282,17 @@ export default Plugin.define({
     // A subagent call returns as soon as its child session starts — always, from the capture's floor — so a
     // completed one is the dispatch moment, and the call's session is the parent that holds the
     // work; a failed or denied call dispatched nothing.
-    await ctx.tool.hook("execute.after", (call) => {
+    await ctx.tool.hook("execute.after", async (call) => {
       if (call.tool !== "subagent" || call.status !== "completed") return
-      return injectReminder(call.sessionID)
+      // This registration runs beside the capture's, which records before either settles, so a note's
+      // write awaits its run: the record the verb validates the child by stands ahead of it. The
+      // call's fields are read out because the capture's `<"execute.after">` is the declaration's own.
+      const { input, result } = call
+      await writeNote(
+        { tool: call.tool, completed: true, sessionID: call.sessionID, input, result },
+        ctx.location.project.directory,
+      )
+      await injectReminder(call.sessionID)
     })
     // A session that has gone idle is a subagent's completion, and its parent is the one to remind —
     // unless work still runs on it: a shell or a grandchild it launched wakes it and fires this hook

@@ -228,6 +228,34 @@ await fire("execute.after", {
 })
 await fire("experimental.idle", { sessionID: "ses_output", background: [] })
 
+// The dispatch note's target, in `ses_plans`' five dispatches: the brief's header line is read on
+// the first line holding a non-whitespace character, so `call_40`'s blank line ahead of it is no
+// target the capture misses, and the line's word alone is what the record carries — the prose under
+// it is read no further. `call_41`'s brief has no header line at all: no `plan_target` and no note,
+// the dispatch the form leaves unjoined. `call_42` and `call_43` name `design` and `plan`: no row
+// answers to them and no verb runs, so the record carries the word — the whole-document targets live
+// only on the record. `call_44` names a package in a line that is not the brief's first non-blank one
+// — the header line is that first line alone.
+const plans = "ses_plans"
+const brief = (prompt: string) => ({ agent: "devpro-python-coder", description: "target it", prompt })
+const planned = (id: string, prompt: string, child: string) => [call(id, "subagent", brief(prompt), plans), {
+  ...call(id, "subagent", brief(prompt), plans),
+  status: "completed" as const,
+  result: { sessionID: child, status: "running", output: "The subagent is working..." },
+}]
+for (const [id, prompt, child] of [
+  ["call_40", "\n \n devpro-dispatch: P3\n\nPort the package.", "ses_plan_a"],
+  ["call_41", "Port the package, under P3.", "ses_plan_b"],
+  ["call_42", "devpro-dispatch: design\n\nReview the design.", "ses_plan_c"],
+  ["call_43", "devpro-dispatch: plan\n\nReview the plan.", "ses_plan_d"],
+  ["call_44", "Port it.\ndevpro-dispatch: P3\n", "ses_plan_e"],
+] as const) {
+  const [started, finished] = planned(id, prompt, child)
+  await fire("execute.before", started)
+  await fire("execute.after", finished)
+}
+await fire("experimental.idle", { sessionID: plans, background: [] })
+
 // The reconciliation's cases, over a parent that dispatches five children and then idles. The idle's
 // own `background` array omits `ses_ended`, whose store holds a call: the idle writes its `ended` record.
 // Its store's last record is not the close — the child made a call after the dispatch — so only the
@@ -337,7 +365,7 @@ await fire("experimental.idle", {
 })
 
 const records: Record<string, unknown>[] = []
-for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous", "ses_output", "ses_reconciler", nesting]) {
+for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous", "ses_output", "ses_reconciler", nesting, plans]) {
   const file = `${run}/.devpro-temp/.profiler-opencode/${id}.jsonl`
   const text = await Bun.file(file).text()
   records.push(...text.trim().split("\n").map((line: string) => JSON.parse(line)))

@@ -143,3 +143,21 @@ child's idle record, where the child ran one.
 
 An opencode record's `branch` is empty on its own account: the capture runs in the host's process,
 and the hooks report no branch, so `tree --branch` selects no opencode session.
+
+## The dispatch note write
+
+At the same `execute.after` that writes a `subagent` or `task` call's record — the launch
+acknowledgment, and each resume's reopening beside it — the capture reads the call's `input` for
+the header line [Plan Status Form](../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)
+defines — the brief's first line holding a non-whitespace character. Where the line names a
+package, the capture
+invokes `devpro edit-plan-ticket <package> --add-agent-id=<child's id>` once per record write,
+after the record is appended; the verb's own idempotence makes the resume's second invocation no
+second note. The invocation is a subprocess of the hook, and its failure — a refusal or a failed
+run — leaves the record standing and the note unwritten, names the reason on stderr, and raises
+nothing out of the hook, the capture's failure rule. Where the line names `design` or `plan`, the
+record carries the target in a `plan_target` field and no verb runs: the board reads the target
+from the record at derivation. A brief whose first non-blank line is no such header line records no
+`plan_target` and writes no note — the dispatch shows unjoined, the form a brief without the line
+degrades to. The write path's whole account, claude's surface included, is [the dispatch note
+write](the-dispatch-note-write.md#the-dispatch-note-write).

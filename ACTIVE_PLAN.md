@@ -29,7 +29,7 @@ landing rule there governs the final gate run.
 |---|---|---|---|---|
 | P1 | landed | expert | shipped | ses_dd5e04473ffewcZMlriZ7Fxawz |
 | P2 | landed | expert | shipped | ses_dd5d84b0fffey5xYYLgno0EH79 |
-| P3 | dispatchable | expert | shipped | |
+| P3 | landed | expert | shipped | ses_dd5cfc8e8ffezS5j5UQG4RV1G4 |
 | P4 | dispatchable | expert | shipped | |
 | P5 | dispatchable | expert | shipped | |
 | P6 | dispatchable | expert | shipped | |

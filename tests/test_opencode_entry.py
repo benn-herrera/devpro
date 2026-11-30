@@ -51,7 +51,10 @@ def _body(path: Path) -> str:
 
 def _installed(target: Path, *, harness_dir: Path) -> tuple[Path, dict]:
     """A real opencode install with the kbase component on into `target`, whose harness directory is
-    `harness_dir`: its install directory and its registry."""
+    `harness_dir`: its install directory and its registry.
+
+    `bound(...).plugin_dir` is the harness's `plugins/{plugin}` template below its harness directory,
+    not a path beside it, so the install directory is the harness directory and that template."""
     if shutil.which("bun") is None:
         pytest.fail("bun is not on PATH: the opencode entry cannot run without it")
     cli.main(["install", str(target), "--components=kbase", "--harness=opencode"])
@@ -113,6 +116,7 @@ def _run_entry(
     compactions: tuple[list[dict], list[dict]] | None = None,
     prompts: list[dict] | None = None,
     skill_loads: list[dict] | None = None,
+    notes: list[dict] | None = None,
 ) -> dict:
     """The runner's output for the entry installed in `plugin`, for a session opened at `directory` in
     the project rooted at `project`, for the two compactions of the primary session's context the
@@ -121,7 +125,9 @@ def _run_entry(
     compaction, on the primary session, carrying no skill of its own unless `prompts` names them,
     then each remaining prompt of `prompts` in the order given. Beyond the compactions, the runner
     fires a compaction of a session whose context holds only the project's Agents file, each of
-    `skill_loads`' bodies appended to it as plain text."""
+    `skill_loads`' bodies appended to it as plain text. The `notes` are the completed `subagent` calls
+    the runner fires last, each driven through the same `execute.after` registrations, and the output's
+    `notes` are the launches the entry made while each fired."""
     if compactions is None:
         compactions = (_activation(_SKILL), _activation(_SKILL))
     done = subprocess.run(
@@ -136,6 +142,7 @@ def _run_entry(
                 "compactions": [{"sessionID": "ses_primary", "messages": messages} for messages in compactions],
                 "prompts": prompts or [{"sessionID": "ses_primary", "skills": []} for _ in compactions],
                 "skillLoads": skill_loads,
+                "notes": notes or [],
             }
         ),
         capture_output=True,
@@ -540,3 +547,106 @@ def test_a_skill_the_domain_does_not_list_attaches_nothing_and_reports(tmp_path:
     reports = [log for log in out["log"] if "nothing to activate" in log]
     assert len(reports) == 1
     assert "devpro-development" in reports[0]
+
+
+_STATUS = "## Status\n\n| Package | State | Rating | Dispatch |\n|---|---|---|---|\n"
+
+
+def _note_project(project: Path) -> tuple[Path, Path, str]:
+    """A note-writing project at `project`: an opencode install under it, the wrapper `devpro install`
+    writes at the project's own wrapper path — the wrapper's installed copy runs the verb the entry
+    launches — a plan whose status table carries the rows the dispatches target, and the probe command
+    the runner executes. The plugin directory, the command body's path and the banner the install's
+    files carry."""
+    plugin, registry = _installed(project, harness_dir=project / OPENCODE.project_harness_dir)
+    banner = _banner((plugin / registry["agents"][0]["file"]).read_text(encoding="utf-8"))
+    command_path = _add_probe_command(plugin, registry, banner=banner)
+    (plugin / "registry.json").write_text(json.dumps(registry), encoding="utf-8")
+    (project / "ACTIVE_PLAN.md").write_text(
+        f"# A plan\n\n{_STATUS}| P1 | in progress | expert | |\n| P2 | landed | expert | |\n",
+        encoding="utf-8",
+    )
+    return plugin, command_path, banner
+
+
+def _wrapper(project: Path) -> Path:
+    """The wrapper an opencode project install writes into `project`, as the harness's own
+    `project_wrapper` places it."""
+    return project / OPENCODE.bound(NAME).project_wrapper
+
+
+def _dispatch(prompt: str, child: str) -> dict:
+    """A completed subagent call as the host makes one: its input the brief the header line opens, and
+    its result the child's session id at the top level, as `subagent` returns at once to name it."""
+    return {
+        "tool": "subagent",
+        "sessionID": "ses_parent",
+        "input": {"agent": "devpro-python-coder", "description": "port it", "prompt": prompt},
+        "result": {"sessionID": child, "status": "running", "output": "The subagent is working..."},
+    }
+
+
+def test_a_dispatch_whose_brief_names_a_package_writes_the_note(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: no capture writes a dispatch note at all, so the
+    Dispatch cell the board joins a dispatch by is never written, and every opencode dispatch shows
+    unjoined whatever its brief declares.
+
+    A brief opening with `devpro-dispatch: P1` past a blank line — the header line is the first line
+    holding a non-whitespace character, not the first line — runs the installed wrapper's
+    `edit-plan-ticket P1 --add-agent-id=<child>` in the project root, once for the launch and once for
+    the child's resume; the row's Dispatch cell then carries the id once, the verb's idempotence
+    leaving the second run's cell unchanged. A brief naming `design` launches nothing: its target is
+    the whole design, no row answers to it, and the board reads it from the record instead. Both
+    records stand, the note written only when the record does."""
+    project = tmp_path / "project"
+    project.mkdir()
+    # `edit-plan-ticket` reads the project root from the nearest `.git` above the directory it runs
+    # in, never from git itself; a directory holding none is no project to it.
+    (project / ".git").mkdir()
+    plugin, command_path, banner = _note_project(project)
+
+    out = _run_entry(
+        plugin,
+        directory=project,
+        project=project,
+        writes=[],
+        command={"name": "kbase-probe", "path": str(command_path), "text": f"{banner}New command.\n", "user": "go"},
+        notes=[
+            _dispatch("\n\ndevpro-dispatch: P1\n\nPort the module.", "ses_child_a"),
+            _dispatch("devpro-dispatch: P1\n\nResume the port.", "ses_child_a"),
+            _dispatch("devpro-dispatch: design\n\nReview the design.", "ses_child_b"),
+        ],
+    )
+
+    wrapper = _wrapper(project)
+    assert [note["launches"] for note in out["notes"]] == [
+        [
+            {
+                "cwd": str(project),
+                "argv": ["bash", str(wrapper), "edit-plan-ticket", "P1", "--add-agent-id=ses_child_a"],
+                "exitCode": 0,
+            }
+        ],
+        [
+            {
+                "cwd": str(project),
+                "argv": ["bash", str(wrapper), "edit-plan-ticket", "P1", "--add-agent-id=ses_child_a"],
+                "exitCode": 0,
+            }
+        ],
+        [],
+    ]
+    rows = (project / "ACTIVE_PLAN.md").read_text(encoding="utf-8").splitlines()
+    assert rows[6] == "| P1 | in progress | expert | ses_child_a |"
+    assert rows[7] == "| P2 | landed | expert | |"
+    # The record the verb validated the child by stands in the capture's store before the note is
+    # asked for: the dispatch's acknowledgment carries the child, on the first run and on the resume's.
+    store = project / ".devpro-temp" / ".profiler-opencode" / "ses_parent.jsonl"
+    records = [json.loads(line) for line in store.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert [record.get("child_agent_id") for record in records if record.get("tool") == "Agent"] == [
+        None,
+        None,
+        "ses_child_a",
+        "ses_child_a",
+        "ses_child_b",
+    ]

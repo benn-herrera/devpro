@@ -18,5 +18,6 @@ Contents:
 - [What `init` writes](what-init-writes.md)
 - [What does not exist](what-does-not-exist.md)
 - [The opencode capture](the-opencode-capture.md)
+- [The dispatch note write](the-dispatch-note-write.md)
 - [The stores and their rename](the-stores-and-their-rename.md)
 - [The operational-context stamp](the-operational-context-stamp.md)

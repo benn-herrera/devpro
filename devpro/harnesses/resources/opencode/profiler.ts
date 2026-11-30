@@ -370,6 +370,7 @@ type CallRecord = {
   branch: null
   args: string | null
   result: string | null
+  plan_target: string | null
   plan: string | null
   directives: string | null
 }
@@ -415,6 +416,9 @@ function callRecord(call: Finished, start: number, end: number, sessionStamp: St
     branch: null,
     args: argsOf(raw, input) ?? null,
     result: resultOf(call) ?? null,
+    // The target a dispatched brief's header line names, `null` on every other call: the dispatch's
+    // `input` is the one place it is read from, and the brief's prose is read no further.
+    plan_target: subagent ? planTarget(input) : null,
     plan: sessionStamp.plan,
     directives: sessionStamp.directives,
   }
@@ -674,6 +678,22 @@ function storeStamp(root: string, session: string): Stamp | null {
 // `session` the child's id, as the idle record is. `devpro/profiler/read.py` matches the name as it
 // matches the idle's.
 const RESUME = "resume"
+
+// The header line a dispatched brief opens with, `devpro-dispatch: <target>` on the brief's first line
+// holding a non-whitespace character, as [the development skill's Plan status
+// section](../../../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form) states it and as
+// `index.ts` reads it. The capture owns what a target is; this module only records the line's target.
+const DISPATCH_HEADER = /^devpro-dispatch:\s*(\S+)$/
+
+// planTarget is the target a dispatched brief's header line names — a package id, or `design` or
+// `plan` for a dispatch attending a whole document — and `null` where the brief's first non-blank
+// line is no such line. Every target the line names is recorded, the whole-document ones included:
+// no verb runs for those, so the record is their only carrier, and the board derives the Design and
+// Drafted column headers' dots from it. The brief is read to that line and no further.
+function planTarget(input: Record<string, unknown>): string | null {
+  const line = firstLine(textFrom(input.prompt))
+  return (line === "" ? undefined : DISPATCH_HEADER.exec(line)?.[1]) ?? null
+}
 
 // The record the capture writes where the idle's own session has a child acknowledged, its store holds
 // records, and the idle's `background` array does not name it: the dispatch's close, an event and no
