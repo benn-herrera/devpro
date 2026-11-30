@@ -286,7 +286,7 @@ def read_settings(config_file: str | None) -> tuple[dict[str, HarnessSettings] |
             continue
         supply = None
         if (map_table := table.get(MODEL_MAP_TABLE)) is not None:
-            supplier = f"--config-file {path}, table '[{name}.{MODEL_MAP_TABLE}]'"
+            supplier = f"devpro settings file '{path}', table '[{name}.{MODEL_MAP_TABLE}]'"
             entries = _settings_entries(map_table, path=path, table=f"{name}.{MODEL_MAP_TABLE}")
             supply = MapSupply(
                 category_map=parse_category_map(entries, supplier=supplier, separator="\n"), supplier=supplier

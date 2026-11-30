@@ -96,7 +96,7 @@ def test_the_settings_file_names_its_harnesses_in_name_order_with_their_install_
     assert settings["claude"].install is None
     assert settings["claude"].supply == MapSupply(
         category_map={**dict.fromkeys(CATEGORIES, "haiku"), "stem-expert": "opus"},
-        supplier=f"--config-file {path}, table '[claude.model-map]'",
+        supplier=f"devpro settings file '{path}', table '[claude.model-map]'",
     )
 
 

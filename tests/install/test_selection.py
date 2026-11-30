@@ -154,7 +154,8 @@ def test_the_settings_file_refuses_a_glob_naming_no_category(tmp_path: Path, cap
         main(["dev-render", "--out", str(out), "--harness=claude", f"--config-file={settings}"])
     assert exited.value.code == 2
     assert (
-        f"--config-file {settings}, table '[claude.model-map]': 'nope=x' names no category" in capsys.readouterr().err
+        f"devpro settings file '{settings}', table '[claude.model-map]': 'nope=x' names no category"
+        in capsys.readouterr().err
     )
     assert not any(out.iterdir())
 
