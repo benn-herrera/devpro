@@ -1048,7 +1048,15 @@ def test_a_child_pages_fresh_context_skips_the_roots_hue(tmp_path: Path, serve) 
 
     A page's fresh contexts take hues from 1 up, and its root holds its own hue whether or not a
     fresh context counted past it: `s-child` is a dispatched page whose root wears hue 2, so its one
-    fresh context opens in hue 1."""
+    fresh context opens in hue 1.
+
+    The page-template pair moves dispatch-opening contexts off the sequence: `read.dispatch_hues` is
+    the derivation's one home, the open-order rank over every dispatch the stores record, and
+    `pages.contexts_of` gives a context a dispatching call opens that hue rather than a sequence
+    number, so an exhausted sequence skips the root's hue only for the contexts still drawing on it.
+    `s-child`'s store records two dispatches — `s-other` and `s-child` (of `s-parent`), `s-grand`
+    (of `s-child`) — ranked 1, 2 and 3, so `s-grand`'s context opens in hue 3, not the 1 a sequence
+    would have given it had the dispatch contexts consumed numbers."""
     root = project(tmp_path / "proj", {})
     store(
         root,
@@ -1080,7 +1088,7 @@ def test_a_child_pages_fresh_context_skips_the_roots_hue(tmp_path: Path, serve) 
     page = serve(root).get("page/s-child")[2].decode("utf-8")
     contexts = page_data(page)["contexts"]
 
-    assert [(context["id"], context["hue"]) for context in contexts] == [("main", 2), ("s-grand", 1)]
+    assert [(context["id"], context["hue"]) for context in contexts] == [("main", 2), ("s-grand", 3)]
 
 
 def test_a_grandchilds_root_wears_the_hue_its_dispatchers_page_draws_it_in(tmp_path: Path, serve) -> None:

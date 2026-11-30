@@ -348,8 +348,121 @@ Facts it acts on:
   contradicts the landed form.
 
 Done-line: `just test render` passes (exit 0);
-`just dev-check-design-deltas-applied` reports `pairs: 24, landed: 24, pending: 0, drifted: 0,
+`just dev-check-design-deltas-applied` reports `pairs: 25, landed: 24, pending: 1, drifted: 0,
+conflicting: 0, problems: 0` — the one pending pair the started-store guard's, which Z1 applies.
+The design gained that entry on the owner's decision while the plan runs.
+
+The trim the owner approved alongside the re-land is applied in the tree (F2, F4, F5, F3; F1
+reverted — the step-down default is a tuning hole, and a test forbids a hole sharing a paragraph
+with a table). The rendered body stands at 502 against the 500 cap until the indirection
+restructure lands: `test_no_rendered_definition_exceeds_the_line_cap` fails, and that one failure
+is the named breakage this plan leaves for packages closing against `just test devpro` meanwhile —
+the restructure package drafted from the owner's directive-vs-mechanism analysis resolves it.
+
+### P2a The verb writes the form's state word
+
+Lifetime: shipped. No design entry to apply — the fix implements the edit-plan-ticket contract
+`ACTIVE_DESIGN.md` already states, which P2's implementation writes through verbatim. The written
+spelling's authority is the SPEC's: `in-progress` meaning the form's `in progress`
+([edit-plan-ticket](PROJECT_DOCS/SPEC/deployed-surfaces/edit-plan-ticket.md#edit-plan-ticket)),
+and the state word the form defines is `in progress`
+([Plan Status Form](PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)) — the design's line
+states the input spelling's meaning; the SPEC's terms pin what the cell carries.
+
+Scope: `devpro/doccheck/ticketedit.py` (the state word's mapping to its written form),
+`tests/dicing/test_ticketedit.py` — the case that fails without it, and the two cases the fix
+makes fail, updated in scope: `test_the_state_word_matches_without_regard_to_case` asserts the
+hyphenated `in-progress` today, and the note case before it asserts `in-progress dispatched`.
+
+Facts it acts on:
+
+- `ACTIVE_DESIGN.md:312-314`: "`--set-state=<word>`: `<word>` is one of `drafted`, `dispatchable`,
+  `in-progress`, `landed`, matched without regard to case, `in-progress` meaning the form's
+  `in progress`." The written cell carries the form's word, never the input spelling.
+- Today's behavior, observed live in this session:
+  `just dev-devpro edit-plan-ticket P9 --set-state=in-progress` wrote a cell reading
+  `in-progress`, and `just dev-check-plan` refused it — "State cell opens with no state word:
+  found ` in-progress `". The mapping's home is `devpro/doccheck/ticketedit.py:41`
+  (`SET_STATE_WORDS = (*STATE_WORDS, "in-progress")`) feeding `_state`'s written word.
+- Referencing files, from `git grep -ln SET_STATE_WORDS -- devpro tests`:
+  `devpro/doccheck/ticketedit.py` only.
+
+Tests: the added case fails on a verb that writes `in-progress` into the cell for a
+`--set-state=in-progress` invocation — the cell reads `in progress`, the form's word; the
+hyphenated spelling exists so the CLI value holds no space, not as a written form.
+
+Done-line: `just test devpro` passes (exit 0); `just dev-check-plan` reports no problem.
+
+### Z1 The resolver discovers the spawn that never ran
+
+Lifetime: shipped. Applies [the started-store guard](ACTIVE_DESIGN.md#the-started-store-guard)
+(1 pair).
+
+Scope: `devpro/harnesses/resources/opencode/profiler.ts` (the resolver's candidate derivation and
+its guard), `tests/profiler/test_capture.py`, `tests/profiler/profiler_contract_runner.ts` (the
+stand-in and the cases that pin the resolver's decisions).
+
+Facts it acts on:
+
+- The live diagnosis, this session, per the stores: four ghost cards stood for hours. Each child is
+  named by dispatch records in its dispatcher's store — `Agent` call records whose `child_agent_id`
+  is the child and whose result text is the launch prose (`ok: true`, "working in the background"),
+  the launch acknowledgment's shape: `ses_dd5bc7ad4…`, `ses_dd5badd93…`, `ses_dd5b95a59…` in this
+  session's store (acked 02:23–02:26Z, each refused at capacity before its first record — this
+  session's record), and `ses_dd71feae7…` in `ses_dda11144…`'s store (acked 19:55Z, resumed 20:07Z;
+  the dispatching host is gone). No child store existed for any of the four until the stopgap wrote
+  the discoveries at 04:36:40; `.devpro-temp/resolver-debug.jsonl` shows the resolver passing
+  continuously with `zombies: []` throughout.
+- The candidate derivation scans store files (`readdirSync` over the store root), so a store-less
+  child never enters the pass; the started-store guard excludes it in the capture besides. The
+  entry's rule is the fix on both: the dispatch records themselves become a candidate source — the
+  same records `acknowledged(root, id)` already reads for `child_agent_id` — and a child named only
+  by dispatch records, whose record's `at` (the launch moment the call's return stamps) stands more
+  than five minutes behind the tick's `now()`, is discovered, the store created by the write. The
+  grace lands as a named constant beside `RESOLVE_MS`.
+- `git grep -n "acknowledged and never started" -- devpro` returns the guard's comment sites in
+  `profiler.ts` and the Python reader's comments; no test pins the guard — the added cases name it.
+
+Tests: the added case fails on a resolver that leaves a store-less acknowledged child undiscovered
+past the grace. The runner's `s-unstarted` fixture (profiler_contract_runner.ts:262) is the
+acknowledged-no-store shape; the grace is exercised through fixture data, not a clock stub — the
+fixture's dispatch record carries an `at` minutes behind the tick's real `now()` — and the boundary
+gets the case on each side (discovery past the grace, none inside it). The reader cases live beside
+`test_capture.py`'s resolver cases.
+
+Done-line: `just lint-runner-typescript` exits 0; `just test devpro` passes (exit 0);
+`just dev-check-design-deltas-applied` reports `pairs: 25, landed: 25, pending: 0, drifted: 0,
 conflicting: 0, problems: 0`.
+
+### P5a The page-template hue pin follows the palette pair
+
+Lifetime: persistent. No design entry to apply — the pin updates to the behavior P5's landed pairs
+state.
+
+Scope: `tests/dashboard/test_server.py`
+(`test_a_child_pages_fresh_context_skips_the_roots_hue`, failing at HEAD: expects hue `1` for
+`s-grand` where the derivation gives `3`), and `devtools/scripts/test.sh`'s kanban list (:40),
+which gains the file — the kanban surface list predates P4's `TEST_SURFACE_MAP` row, so without
+this line `just test kanban` collects nothing from the file and the done-line is not evidential.
+
+Facts it acts on:
+
+- The failure shows under `just test devpro` at HEAD (observed by the P2a review; confirmed by
+  this package's isolated run) — the `devpro` catch-all collects `tests/dashboard/`; the plan's
+  earlier claim that the `kanban` surface carried it was P4's latent routing drift, corrected by
+  the scope's test.sh line.
+- The page-template pair (landed) moves dispatch-opening contexts onto the derivation's hue; the
+  remaining contexts keep the sequence hues from 1 up, skipping the root's, and no longer consume
+  sequence numbers for the dispatch contexts they follow — the pin asserts the numbering as it was
+  before that shift.
+- The verification is reading the shifted expectation against the pair's rule as the derivation
+  implements it, then updating the pin to the value the rule gives and naming the pair in the
+  test's docstring.
+
+Tests: the updated pin fails on the pre-P5 derivation — the numbering that lets a dispatch-opening
+context consume a sequence number.
+
+Done-line: `just test kanban` passes (exit 0).
 
 ### PR1 Post-plan review
 

@@ -37,7 +37,7 @@ case "${surface}" in
     "") dirs=(tests devtools/tests); full_run=1 ;;
     devpro) dirs=(tests) ;;
     profiler) dirs=(tests/profiler) ;;
-    kanban) dirs=(tests/dicing/test_board.py tests/dashboard/test_board_panel.py) ;;
+    kanban) dirs=(tests/dicing/test_board.py tests/dashboard/test_board_panel.py tests/dashboard/test_server.py) ;;
     render) dirs=(tests/render tests/test_clause_groups.py tests/test_cross_references.py devtools/tests/test_render_diff.py devtools/tests/test_clause_join_sites.py) ;;
     dupe_sweep) dirs=(devtools/tests) ;;
     cold-read) dirs=(tests) ;;
