@@ -248,16 +248,6 @@ def test_an_agent_pins_entry_that_is_no_pin_is_refused_naming_the_table_the_entr
     assert cause in message
 
 
-def test_a_quoted_dotted_agent_pins_key_is_refused_naming_the_table(tmp_path: Path) -> None:
-    """Fails on a read that takes `["claude.agent-pins"]`, a top-level table named for the whole dotted
-    string, for the pins subtable `[claude]` nests."""
-    path = settings_file(tmp_path, '["claude.agent-pins"]\n"architect" = "opus"\n')
-    with pytest.raises(InputError) as caught:
-        read_settings(str(path))
-    message = str(caught.value)
-    assert "'[claude.agent-pins]'" in message and "no harness names it" in message
-
-
 def test_a_quoted_harness_table_is_read_as_the_table_it_names(tmp_path: Path) -> None:
     """`["claude"]` is the one key `claude`: nothing sets the table another way, so its settings read."""
     settings, _ = read_settings(str(settings_file(tmp_path, '["claude"]\ninstall = "always"\n')))

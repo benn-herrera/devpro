@@ -126,24 +126,15 @@ def test_the_installing_reference_names_every_install_setting(harness: str) -> N
 
 
 @pytest.mark.parametrize("harness", harnesses())
-def test_the_installing_reference_names_the_settings_file_and_its_map_table(harness: str) -> None:
-    """The page names the settings file's path and the map subtable to its reader, and the settings reader
-    parses them by `SETTINGS_FILE` and `MODEL_MAP_TABLE`; the assertion is composed from those constants, so a
-    rename of either that leaves the page naming a file or table the parser no longer reads fails here, not
-    silently."""
+def test_the_installing_reference_names_the_settings_file_and_its_tables(harness: str) -> None:
+    """The page names the settings file's path and its map and agent-pins subtables to its reader, and the
+    settings reader parses them by `SETTINGS_FILE`, `MODEL_MAP_TABLE` and `AGENT_PINS_TABLE`; the assertions
+    are composed from those constants, so a rename of any that leaves the page naming a file or table the
+    parser no longer reads fails here, not silently."""
     ctx = build_render(components="", harness=harness, family="claude")
     [text] = [text for path, text in render_all(ctx) if str(path).endswith("guide/references/installing.md")]
     assert f"~/{SETTINGS_FILE}" in text
     assert f"[<harness>.{MODEL_MAP_TABLE}]" in text
-
-
-@pytest.mark.parametrize("harness", ["opencode", "mage"])
-def test_the_installing_reference_names_the_agent_pins_table_that_overrides_pinning_none(harness: str) -> None:
-    """Fails on a page telling an opencode or mage reader their install pins none while the settings
-    reader takes a model for an agent from `AGENT_PINS_TABLE`: the reader cannot learn the table that
-    pins one."""
-    ctx = build_render(components="", harness=harness, family="claude")
-    [text] = [text for path, text in render_all(ctx) if str(path).endswith("guide/references/installing.md")]
     assert f"[<harness>.{AGENT_PINS_TABLE}]" in text
 
 

@@ -52,7 +52,9 @@ def test_a_primary_pin_is_the_pinned_agents_model_line_and_no_other_agents() -> 
         pins=_pins(AgentPin(glob="python-*", primary="haiku", step_down=None)),
     )
     assert agent_fields(_agent("python-coder"), ctx).model == "haiku"
-    assert agent_fields(_agent("go-coder"), ctx).model == ctx.model("stem-expert")
+    go_coder = _agent("go-coder")
+    assert go_coder.category is not None
+    assert agent_fields(go_coder, ctx).model == ctx.model(go_coder.category)
 
 
 def test_the_last_entry_matching_an_agent_replaces_earlier_ones_whole() -> None:
@@ -86,8 +88,9 @@ def test_a_step_down_pin_fills_the_step_down_model_and_leaves_the_primary_the_ca
 
 
 def test_an_inherit_pin_renders_the_harness_inherit_text() -> None:
-    """Fails on the read's pins applied wholesale: opencode renders `inherit` as no model at all, and a
-    step-down pinned to the inherit text has nothing to step down to, so its paragraph drops."""
+    """Fails on a render that writes `inherit` as a model instead of the harness's inherit text: opencode
+    renders `inherit` as no model at all, and a step-down pinned to `inherit` has nothing to step down to,
+    so its paragraph drops."""
     ctx = build_render(
         harness="opencode",
         components="",
