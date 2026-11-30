@@ -67,8 +67,8 @@ def test_the_state_word_and_note_replace_the_state_cell(tmp_path, monkeypatch, c
         root, "P2", "--set-state=in-progress", "--note=dispatched", monkeypatch=monkeypatch, capsys=capsys
     )
     assert (status, err) == (0, "")
-    assert out == "plan-ticket edited: P2 state: dispatchable -> in-progress dispatched\n"
-    assert "| P2 | in-progress dispatched | expert | shipped | |\n" in _plan(root)
+    assert out == "plan-ticket edited: P2 state: dispatchable -> in progress dispatched\n"
+    assert "| P2 | in progress dispatched | expert | shipped | |\n" in _plan(root)
     assert "| P1 | landed | expert | shipped | ses_a |\n" in _plan(root)
 
 
@@ -77,7 +77,16 @@ def test_the_state_word_matches_without_regard_to_case(tmp_path, monkeypatch, ca
     root = _project(tmp_path)
     status, _, err = _run(root, "P2", "--set-state=IN-PROGRESS", monkeypatch=monkeypatch, capsys=capsys)
     assert (status, err) == (0, "")
-    assert "| P2 | in-progress | expert | shipped | |\n" in _plan(root)
+    assert "| P2 | in progress | expert | shipped | |\n" in _plan(root)
+
+
+def test_the_set_state_spelling_writes_the_form_word(tmp_path, monkeypatch, capsys):
+    """The CLI spelling `in-progress` carries a hyphen so its value holds no space; the cell writes the
+    form's `in progress`, never the input spelling."""
+    root = _project(tmp_path)
+    status, _, _ = _run(root, "P2", "--set-state=in-progress", monkeypatch=monkeypatch, capsys=capsys)
+    assert status == 0
+    assert "| P2 | in progress | expert | shipped | |\n" in _plan(root)
 
 
 def test_a_note_alone_keeps_the_state_word(tmp_path, monkeypatch, capsys):

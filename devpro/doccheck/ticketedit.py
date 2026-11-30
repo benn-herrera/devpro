@@ -249,14 +249,15 @@ def _column(header: list[str]) -> dict[str, int]:
 
 
 def _state(cell: str, edit: Edit) -> str:
-    """The State cell with edit's state word and note: the word replaced, the text after it kept where
-    no note is given, and the note, where given, replacing everything after the word."""
+    """The State cell with edit's state word and note: the word replaced in the form's spelling, the
+    text after it kept where no note is given, and the note, where given, replacing everything after
+    the word."""
     word, note = _opening_word(_STATE, cell)
     if word is None:
         return cell
     if edit.note is not None:
         note = edit.note
-    state = edit.state or word
+    state = (edit.state or word).replace("-", " ")
     return f"{state} {note}" if note else state
 
 

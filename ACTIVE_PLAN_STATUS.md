@@ -12,6 +12,9 @@
 | P6 | landed | expert | shipped | ses_dd57599eeffeqIvJAyqUV5kvrb |
 | P7 | dispatchable | expert | persistent | |
 | P8 | dispatchable | expert | shipped | |
-| P9 | dispatchable | expert | shipped | |
+| P9 | in progress | expert | shipped | |
+| P2a | landed | mechanical | shipped | ses_dd5303982ffeI1kb5k5IdgLoNk |
+| Z1 | dispatchable | expert | shipped | |
+| P5a | in progress: dispatched | mechanical | persistent | |
 | PR1 | dispatchable | expert | persistent | |
 | PB1 | dispatchable | expert | persistent | |
