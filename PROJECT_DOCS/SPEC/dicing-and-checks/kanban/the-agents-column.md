@@ -22,8 +22,12 @@ dispatch takes it. The color is the same at every read and stable while the disp
 among the concurrently running dispatches up to the palette's size, and shared where more than the
 palette's size run at once.
 
-A dispatch is **joined** where the active plan names it: the row of the package the dispatch works
-under carries the dispatch's identifier as its dispatch note ([Plan Status Form](../../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)), and that package's
-card carries a dot in the dispatch's color. A package several running dispatches work under carries
-a dot for each. A dispatch no row names shows unjoined, and colors no dot; a note whose dispatch
-runs no longer colors no dot.
+A dispatched brief opens with a header line naming its target — a package of the plan's status
+table, or the whole active design or whole active plan
+([Plan Status Form](../../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)). A dispatch is **joined** where a row of the plan's status
+table carries its identifier in the row's `Dispatch` cell, written there once the capture holds the
+dispatch's record, and that package's card carries a dot in the dispatch's color while
+the dispatch runs. A package several running dispatches work under carries a dot for each. A dispatch no row
+names shows unjoined, and colors no dot; an identifier whose dispatch runs no longer colors no dot.
+A dispatch whose brief's line names `design` or `plan` joins no row: the Design or Drafted column's
+header carries its dot while it runs.

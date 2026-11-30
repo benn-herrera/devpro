@@ -354,5 +354,8 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; }
    dispatch's own (the page sets it from the payload's hue, the layer's palette). */
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
 .dots { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.3rem; }
+/* A plan column header's dots, the dispatches attending the column's whole document: right-justified
+   in the header cell, under the heading. */
+.column-head .dots { justify-content: flex-end; }
 .card.dispatch .title { display: flex; align-items: center; gap: 0.4rem; }
 .card.dispatch .title a { display: flex; align-items: center; gap: 0.4rem; }

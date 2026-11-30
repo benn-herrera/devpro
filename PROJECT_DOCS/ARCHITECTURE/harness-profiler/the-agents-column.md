@@ -4,6 +4,8 @@ The board panel's payload carries `agents`, the running dispatches the agents co
 (SPEC.md, Dicing and Checks, Kanban, the agents column), derived from the activity capture's
 stores, `.devpro-temp/.profiler-claude/` and `.devpro-temp/.profiler-opencode/`, the directories
 [the stores' rename](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-stores-and-their-rename.md#the-stores-and-their-rename) fixed. The derivation reads records only; it runs no subprocess and watches no clock.
+Each entry carries the dispatch's `plan_target` where the dispatched brief's header line named
+one; the board derives the column header dots from the entries' targets.
 
 A **dispatch** is identified by the id the capture records for the dispatched child: the child
 session's id under opencode, the child agent's id — `child_agent_id` — under claude. Under opencode

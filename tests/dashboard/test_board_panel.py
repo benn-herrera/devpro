@@ -572,6 +572,29 @@ def test_the_palette_is_sixteen_hues_alternating_in_value() -> None:
         assert min(_hsv(found[index])[1] for index in range(DISPATCH_HUES)) >= 0.30
 
 
+def test_the_column_headers_derive_their_dots_from_the_entries_targets() -> None:
+    """`clauses.TEST_PRECONDITION`: the defect is a header missing the dot of a running
+    `plan`-targeted dispatch — the script drawing header dots from no column-to-target mapping, from
+    a field no agents entry carries, in a color that is not the dispatch's, or appending them
+    nowhere — so a dispatch attending the whole active plan or design shows on no column header
+    while it runs.
+
+    The Design column's header and the Drafted column's header carry a dot for each running dispatch
+    whose brief's header line names the column's whole document — `design` the Design column's,
+    `plan` the Drafted column's — read from the payload entries' `plan_target`, drawn in the
+    dispatch's own color, appended to the header cell. The script runs in no page here, so the
+    derivation is pinned from its source, as the drawn columns are."""
+    script = (Path(__file__).resolve().parents[2] / "devpro" / "kanban" / "assets" / "board.js").read_text(
+        encoding="utf-8"
+    )
+    mapping = re.findall(r"(\w+): \"(\w+)\"", re.search(r"const HEADER_TARGET = \{([^}]*)\};", script).group(1))
+    assert dict(mapping) == {"design": "design", "drafted": "plan"}
+    body = re.search(r"function headerDots\(key, agents\) \{.*?\n\}", script, re.DOTALL).group(0)
+    assert "dispatch.plan_target === target" in body
+    assert "hueColor(dispatch.hue)" in body
+    assert re.search(r"const dots = headerDots\(key, agents\);\n\s+if \(dots\) head\.append\(dots\);", script)
+
+
 def test_an_opencode_card_names_the_model_the_childs_records_carry(tmp_path, serve):
     """`clauses.TEST_PRECONDITION`: the defect (R6) is a card's model read off the opening record —
     the *dispatching session's* model — where the child runs another, the step-down scheme making

@@ -64,9 +64,19 @@ found and the form accepted there.
 **Work package cards.** A card shows the package's ID, its title, its rating word (`mechanical` or
 `expert`) or that it is unrated, and its lifetime where the status table has a `Lifetime` column,
 matched without regard to case. A card carries a dot in each running dispatch's color whose
-dispatch works under that package (the agents column). A package's title is as [check-plan](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/check-plan.md#check-plan) Terms
+dispatch's identifier the package's row's `Dispatch` cell carries, for only the identifiers whose
+dispatch runs (the agents column); an identifier whose dispatch runs no longer colors no dot. A package's title is as [check-plan](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/check-plan.md#check-plan) Terms
 defines it; an untitled package shows untitled. A plan whose table has no `Rating` column is still
 shown, its packages unrated. Cards in a plan column follow the status table's row order.
+
+**Column header dots.** The Design column's header and the Drafted column's header carry a dot for
+each running dispatch whose dispatched brief's header line names the whole active design or the
+whole active plan, a dispatch attending the column's document rather than one package
+([the agents column](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md#the-agents-column)). The dots sit right-justified in the header cell, one
+per attending dispatch, each in its dispatch's color. A dispatch that attends a whole document
+colors no card's dot, and a card's dot never names a dispatch attending the whole document: a
+card's dot names a dispatch working under that one package, a header dot names a dispatch attending
+the column's whole document.
 
 **Card links.** Each card other than a parked card links to the file holding its heading, with that
 heading's anchor ([anchors](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/link-rewriting/anchors.md#anchors), repeats counted over that file) as the fragment: a

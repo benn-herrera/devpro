@@ -168,6 +168,8 @@ function renderColumns(payload) {
     section.dataset.column = key;
     const head = el("div", "column-head");
     head.append(el("h2", "", columnLabel(key)));
+    const dots = headerDots(key, agents);
+    if (dots) head.append(dots);
     const list = el("div", "cards");
     section.append(head, list);
     lists.set(key, list);
@@ -310,6 +312,28 @@ function designCard(card, column) {
   e.append(titleEl(card.title, card.href));
   if (card.text) e.append(textEl(card.text));
   return card.kind === "ticket" ? draggable(e, info) : e;
+}
+
+// A plan column header's dots: each running dispatch whose brief's header line names the column's
+// whole document — `design` the Design column's, `plan` the Drafted column's — one dot per
+// dispatch, in its color. A header dot names a dispatch attending the whole document, which joins
+// no row; a card's dot names a dispatch working under that one package, the Dispatch cell's
+// identifiers alone.
+const HEADER_TARGET = { design: "design", drafted: "plan" };
+
+function headerDots(key, agents) {
+  const target = HEADER_TARGET[key];
+  if (!target) return null;
+  const attending = agents.filter((dispatch) => dispatch.plan_target === target);
+  if (!attending.length) return null;
+  const dots = el("div", "dots");
+  for (const dispatch of attending) {
+    const dot = el("span", "dot");
+    dot.style.background = hueColor(dispatch.hue);
+    dot.setAttribute("aria-hidden", "true");
+    dots.append(dot);
+  }
+  return dots;
 }
 
 // A work package's card; not draggable, its state changing only by an edit to the plan's status

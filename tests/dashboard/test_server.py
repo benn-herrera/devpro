@@ -501,6 +501,43 @@ def test_the_payload_carries_each_dispatch_s_plan_target(tmp_path: Path, serve) 
     }
 
 
+def test_a_whole_document_dispatch_colors_no_card_s_dot(tmp_path: Path, serve) -> None:
+    """`clauses.TEST_PRECONDITION`: the defect is a card carrying a whole-document dispatch's dot —
+    the derivation reading the entries' `plan_target` into `dispatch_colors` where the Dispatch
+    cells name nothing — or an agents entry the column header dots cannot read, a target with no
+    hue beside it.
+
+    A dispatch whose brief's header line names `design` or `plan` joins no row: its dot sits in the
+    column header while it runs, and the package cards carry none — and each agents entry carries
+    its target with its own hue, the two fields a column header's dot reads."""
+    plan = (
+        "# Plan\n\nRelease: 9.9.9\n\n## Status\n\n| Package | Rating | State | Dispatch |\n|---|---|---|---|\n"
+        "| P1 | expert | in progress | |\n"
+    )
+    root = project(tmp_path / "proj", {"ACTIVE_PLAN.md": plan})
+    for session, child, target, at in (
+        ("s-design", "ses_a", "design", "2026-01-01T00:00:05.000Z"),
+        ("s-plan", "ses_b", "plan", "2026-01-01T00:00:09.000Z"),
+    ):
+        store(
+            root,
+            session,
+            [
+                record(at, tool="Agent", name="devpro-coder", session=session)
+                | {"harness": "opencode", "child_agent_id": child, "background": True, "plan_target": target}
+            ],
+            directory=".profiler-opencode",
+        )
+
+    payload = json.loads(serve(root).get("api/board")[2])
+
+    assert {a["id"]: (a["plan_target"], a["hue"]) for a in payload["agents"]} == {
+        "ses_a": ("design", 1),
+        "ses_b": ("plan", 2),
+    }
+    assert [pkg["dispatch_colors"] for pkg in payload["board"]["packages"]] == [[]]
+
+
 def test_a_card_moves_to_the_design_and_back_at_the_paths_the_page_calls(tmp_path: Path, serve) -> None:
     """The board's script posts `/api/to-design` and `/api/to-roadmap`: each answers the board with
     the files it wrote, and the second returns the card to `ROADMAP.md`. A move at any other path

@@ -25,19 +25,8 @@ landing rule there governs the final gate run.
 
 ## Status
 
-| Package | State | Rating | Lifetime | Dispatch |
-|---|---|---|---|---|
-| P1 | landed | expert | shipped | ses_dd5e04473ffewcZMlriZ7Fxawz |
-| P2 | landed | expert | shipped | ses_dd5d84b0fffey5xYYLgno0EH79 |
-| P3 | landed | expert | shipped | ses_dd5cfc8e8ffezS5j5UQG4RV1G4 |
-| P4 | landed | expert | shipped | ses_dd5c35c5dffeJ8BOQedEpYk14J |
-| P5 | landed | expert | shipped | ses_dd596aa3effefZCcQO4LQUZl3p |
-| P6 | dispatchable | expert | shipped | |
-| P7 | dispatchable | expert | persistent | |
-| P8 | dispatchable | expert | shipped | |
-| P9 | dispatchable | expert | shipped | |
-| PR1 | dispatchable | expert | persistent | |
-| PB1 | dispatchable | expert | persistent | |
+The status table lives in [ACTIVE_PLAN_STATUS.md](ACTIVE_PLAN_STATUS.md), which only the
+`edit-plan-ticket` verb writes after its creation.
 
 ## Design
 
@@ -239,6 +228,8 @@ nothing.
 Scope: `devpro/profiler/read.py` (each agents entry carries the dispatch's `plan_target`),
 `devpro/kanban/server.py` (the board panel's header-dot payload), `devpro/kanban/assets/board.js`
 (the Design and Drafted column headers' dots; a card's dot never names a whole-document dispatch),
+`devpro/kanban/assets/board.css` (the applied pair's text states the dots' right-justified
+placement in the header cell, which `board.js` alone cannot exhibit),
 tests `tests/dashboard/test_board_panel.py`, `tests/dashboard/test_server.py`.
 
 Facts it acts on:
