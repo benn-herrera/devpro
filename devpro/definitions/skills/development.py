@@ -489,13 +489,9 @@ approved can run as approved.
   no single change caused accumulates whether or not anyone looks, and is found on a count the
   process keeps, not when someone remembers; and the review's product is high-level signal about
   the whole project, which a project mid-flight buries under undone work that is not signal.
-- The {PERIODIC_REVIEW_INTERVAL_TERM}'s count is what the `plan-count` runner target, which the
-  consuming project provides in its own runner, prints: the plans landed since the last periodic
-  review, read from the landing commits' subjects — a plan's says it lands a plan, a periodic
-  review's that it lands a periodic review. The periodic review's own landing commit writes its full
-  hash to the base the target counts from, alongside the subject that claims the landing. *Purpose:*
-  the count needs no file of its own to keep current, and is a machine's answer rather than a number
-  remembered.
+- The count is read from the history: a plan's landing commit says it lands a plan, and a periodic
+  review's landing commit says it lands a periodic review. *Purpose:* the count needs no file of its
+  own to keep current.
 - Its members are the reviews it comprises, each with its own subject and last-run date, skipped when
   its subject has had no substantive change since then: one entry, the full review of the project
   documents (`references/project-documents.md`, *Full review*), whose seats are the panel's. Each

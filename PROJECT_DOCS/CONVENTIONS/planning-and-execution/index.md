@@ -20,4 +20,3 @@ Contents:
 - [A conftest holds no test](a-conftest-holds-no-test.md)
 - [A dispatched run adds no tooling](a-dispatched-run-adds-no-tooling.md)
 - [A renamed leaf takes its contents entries](a-renamed-leaf-takes-its-contents-entries.md)
-- [The count is a target](the-count-is-a-target.md)
