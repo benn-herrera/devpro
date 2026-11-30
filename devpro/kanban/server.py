@@ -203,7 +203,7 @@ class KanbanServer:
         mode = board_mode(self._plan)
         columns = plan_columns(mode)
         packages = [
-            replace(pkg, dispatch_colors=dispatch_notes([pkg.note], self._agents) if pkg.state in columns else [])
+            replace(pkg, dispatch_colors=dispatch_notes([pkg.dispatch], self._agents) if pkg.state in columns else [])
             for pkg in self._board.packages
         ]
         board = asdict(self._board)
@@ -269,10 +269,12 @@ class KanbanServer:
 
 
 def _card(dispatch: Dispatch) -> dict[str, Any]:
-    """A running dispatch as the agents column draws it: the card's fields, without the key its store is
-    matched by."""
+    """A running dispatch as the agents column draws it: the card's fields with its plan target — the
+    one the card's own fields do not define, the dataclass's being where the board derives the column
+    header dots from — without the key its store is matched by."""
     card = asdict(dispatch)
     card.pop("harness")
+    card["plan_target"] = dispatch.plan_target
     return card
 
 

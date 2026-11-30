@@ -153,6 +153,35 @@ def test_packages(tmp_path, text, packages):
 
 
 @pytest.mark.parametrize(
+    "text, dispatches",
+    [
+        pytest.param(
+            "# Plan\n\n## Status\n\n| Package | State | Dispatch |\n|---|---|---|\n| P1 | in progress | ses_a |\n",
+            ["ses_a"],
+            id="the-dispatch-cell",
+        ),
+        pytest.param(
+            "# Plan\n\n## Status\n\n| Package | State |\n|---|---|\n| P1 | in progress |\n",
+            [""],
+            id="no-dispatch-column",
+        ),
+        pytest.param(
+            "# Plan\n\n## Status\n\n| Package | State | Dispatch |\n|---|---|---|\n"
+            "| P1 | in progress | ses_a ses_b |\n",
+            ["ses_a ses_b"],
+            id="several-identifiers-as-the-cell-writes-them",
+        ),
+    ],
+)
+def test_the_dispatch_cell_is_read_apart_from_the_state_note(tmp_path, text, dispatches):
+    """`clauses.TEST_PRECONDITION`: the defect is a `Dispatch` column the reader ignores — the board
+    joining a package on nothing, since the capture writes the identifiers there and no longer into the
+    State cell's note — or identifiers the reader takes from the State cell's note instead."""
+    plan = _read(tmp_path, text)
+    assert [p.dispatch for p in plan.packages] == dispatches
+
+
+@pytest.mark.parametrize(
     "text, lifetimes",
     [
         pytest.param(

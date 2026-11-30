@@ -430,17 +430,20 @@ def _drawn_columns(payload: dict) -> list[str]:
 def test_a_running_dispatch_colors_its_packages_dots(tmp_path: Path, serve) -> None:
     """`clauses.TEST_PRECONDITION`: the defect is a payload whose `agents` stands empty in execution
     mode, or whose package cards carry no `dispatch_colors` — the agents column drawn with nothing in
-    it, and every dispatch unjoined, however the plan's notes name them.
+    it, and every dispatch unjoined, however the plan's Dispatch cells name them — and a board that
+    reads the identifiers from the State cell's note instead of the Dispatch cell.
 
     An opencode dispatch the stores record no end for is running: the plan's `in progress` row puts the
     board in execution mode, `agents` carries it with the palette's first hue and its child's page, and
-    the row whose State cell notes its child session id wears that hue. The row noting no id, and the
-    one noting the id inside a longer word, wear none."""
+    the row whose Dispatch cell carries its child session id wears that hue. The row carrying no id,
+    the one carrying the id inside a longer word, and the one whose State cell notes the id wear
+    none."""
     plan = (
-        "# Plan\n\nRelease: 9.9.9\n\n## Status\n\n| Package | Rating | State |\n|---|---|---|\n"
-        "| P1 | expert | in progress: ses_child |\n"
-        "| P2 | expert | in progress: under ses_child |\n"
-        "| P3 | expert | in progress: reuse-x-ses_child |\n"
+        "# Plan\n\nRelease: 9.9.9\n\n## Status\n\n| Package | Rating | State | Dispatch |\n|---|---|---|---|\n"
+        "| P1 | expert | in progress | ses_child |\n"
+        "| P2 | expert | in progress | under ses_child |\n"
+        "| P3 | expert | in progress | reuse-x-ses_child |\n"
+        "| P4 | expert | in progress: ses_child | |\n"
     )
     root = project(tmp_path / "proj", {"ACTIVE_PLAN.md": plan})
     store(
@@ -459,7 +462,43 @@ def test_a_running_dispatch_colors_its_packages_dots(tmp_path: Path, serve) -> N
     assert [(a["id"], a["hue"], a["name"], a["session"], a["page"]) for a in payload["agents"]] == [
         ("ses_child", 1, "devpro-coder", "s-parent", "ses_child")
     ]
-    assert [pkg["dispatch_colors"] for pkg in payload["board"]["packages"]] == [["1"], ["1"], []]
+    assert [pkg["dispatch_colors"] for pkg in payload["board"]["packages"]] == [["1"], ["1"], [], []]
+
+
+def test_the_payload_carries_each_dispatch_s_plan_target(tmp_path: Path, serve) -> None:
+    """`clauses.TEST_PRECONDITION`: the defect is a payload from which the board cannot derive a column
+    header dot — a dispatch whose record names `design` or `plan` served with no `plan_target`, or one
+    naming a package, an empty string, or no target at all served with one.
+
+    The target is the record's, read at derivation: a `design`-naming brief's rule joins no row, and the
+    Design column's header dot reads this field while it runs."""
+    root = project(tmp_path / "proj", {"ACTIVE_DESIGN.md": "# Design\n\nText.\n"})
+    for session, child, target in (
+        ("s-design", "ses_a", "design"),
+        ("s-package", "ses_b", "P4"),
+        ("s-blank", "ses_c", ""),
+        ("s-absent", "ses_d", None),
+    ):
+        named = {"plan_target": target} if target is not None else {}
+        store(
+            root,
+            session,
+            [
+                record("2026-01-01T00:00:05.000Z", tool="Agent", name="devpro-coder", session=session)
+                | {"harness": "opencode", "child_agent_id": child, "background": True}
+                | named
+            ],
+            directory=".profiler-opencode",
+        )
+
+    payload = json.loads(serve(root).get("api/board")[2])
+
+    assert {a["id"]: a["plan_target"] for a in payload["agents"]} == {
+        "ses_a": "design",
+        "ses_b": "P4",
+        "ses_c": None,
+        "ses_d": None,
+    }
 
 
 def test_a_card_moves_to_the_design_and_back_at_the_paths_the_page_calls(tmp_path: Path, serve) -> None:

@@ -115,10 +115,15 @@ def joined_session(session: Json, sessions: list[Json]) -> Json:
 DISPATCH_HUES = 8
 
 
+# The whole documents a dispatched brief's header line can name instead of a package: the active design
+# and the active plan, a dispatch attending one of them rather than attending a package.
+WHOLE_DOCUMENTS = ("design", "plan")
+
+
 @dataclass
 class Dispatch:
-    """A running dispatch, as the board's agents column draws it, and the identifier the active plan's
-    dispatch note names it by."""
+    """A running dispatch, as the board's agents column draws it, the identifier the plan's status
+    table's Dispatch cell names it by, and the target its brief's header line declares."""
 
     id: str  # the dispatch's identifier: the child session's id under opencode, `child_agent_id`'s under claude
     name: str | None  # the agent its idle record stamps, else the opening record's name
@@ -128,6 +133,23 @@ class Dispatch:
     at: str  # the opening record's `at`
     hue: int  # its color: its open-order rank over the store's dispatch history, modulo the palette
     harness: str | None = None  # its store's harness: half its key in the close-set, and its store's name
+    plan_target: str | None = None  # its brief's header line's target; see `plan_target`
+
+
+def plan_target(target: object) -> str | None:
+    """The plan target a record carries where the dispatched brief's header line named one: a status
+    table's package ID or `design` or `plan`, and None for anything else. `edit-plan-ticket` uses the
+    word for a row's Dispatch cell; the same word is the verb's subcommand, so it is spelled out here.
+    The capture that recognizes the header line and writes the field is each harness's hook's; the
+    opencode one and, once its surface is observed, the claude one."""
+    if not isinstance(target, str) or not target:
+        return None
+    return target if target in WHOLE_DOCUMENTS or _PACKAGE_ID.fullmatch(target) else None
+
+
+# A package ID of the status table's shape: no spaces, and a letter to open with, which neither
+# `design` nor `plan` can be mistaken for.
+_PACKAGE_ID = re.compile(r"[A-Za-z][A-Za-z0-9._-]*")
 
 
 def running_dispatches(directory: Path | str) -> list[Dispatch]:
@@ -152,7 +174,7 @@ def running_dispatches(directory: Path | str) -> list[Dispatch]:
     nothing is pruned. A store that cannot be read raises out of this, as it does from
     `read_sessions`."""
     sessions = read_sessions(directory)
-    history = _opened(sessions, child_episodes(sessions))
+    history = _opened(sessions, child_episodes(sessions), _plan_targets(sessions))
     history.sort(key=lambda dispatch: (_epoch_ms(dispatch.at) or 0))
     hues = {dispatch.id: rank % DISPATCH_HUES + 1 for rank, dispatch in enumerate(history)}
     ended = _ended(sessions)
@@ -165,10 +187,14 @@ def running_dispatches(directory: Path | str) -> list[Dispatch]:
 CLOSES = (ENDED, DISCOVERED)
 
 
-def _opened(sessions: list[Json], episodes: dict[tuple[str | None, str], Json]) -> list[Dispatch]:
+def _opened(
+    sessions: list[Json],
+    episodes: dict[tuple[str | None, str], Json],
+    targets: dict[tuple[str | None, str], str | None],
+) -> list[Dispatch]:
     """Every dispatch the sessions' records open, in the order their opening records stand in the read,
     each read against the child's own records through `_children` and `episodes` — the read boundary's
-    one build of each map.
+    one build of each map — and its plan target through targets.
 
     One dispatch per key: a child the capture acknowledged twice — a follow-up's second acknowledgment
     standing in a store written before the resume-record capture — is one dispatch, and its `at` the
@@ -178,7 +204,7 @@ def _opened(sessions: list[Json], episodes: dict[tuple[str | None, str], Json]) 
     opened: dict[tuple[str | None, str], Dispatch] = {}
     for session in sessions:
         for record in session["records"]:
-            dispatch = _dispatched(record, children, episodes)
+            dispatch = _dispatched(record, children, episodes, targets)
             if dispatch is None:
                 continue
             key = (record.get("harness"), dispatch.id)
@@ -223,7 +249,10 @@ def _children(sessions: list[Json]) -> dict[tuple[str | None, str], list[Json]]:
 
 
 def _dispatched(
-    record: Json, children: dict[tuple[str | None, str], list[Json]], episodes: dict[tuple[str | None, str], Json]
+    record: Json,
+    children: dict[tuple[str | None, str], list[Json]],
+    episodes: dict[tuple[str | None, str], Json],
+    targets: dict[tuple[str | None, str], str | None],
 ) -> Dispatch | None:
     """The dispatch a record opens, as it stands in the store, or nothing where it opens none.
 
@@ -253,7 +282,23 @@ def _dispatched(
         at=record["at"],
         hue=0,
         harness=record.get("harness"),
+        plan_target=targets.get((record.get("harness"), str(child))),
     )
+
+
+def _plan_targets(sessions: list[Json]) -> dict[tuple[str | None, str], str | None]:
+    """Each dispatch's plan target, keyed on the store's harness with its id as `child_episodes` keys
+    its map: the target the record that opens it carries where the dispatched brief's header line named
+    one. A resume under opencode carries no target, so a child with no target in any record names
+    none; where acknowledgments of one child disagree, the latest one read stands."""
+    targets: dict[tuple[str | None, str], str | None] = {}
+    for session in sessions:
+        for record in session["records"]:
+            child = record.get("child_agent_id")
+            if not child or not isinstance(record.get("at"), str):
+                continue
+            targets[(record.get("harness"), str(child))] = plan_target(record.get("plan_target"))
+    return targets
 
 
 def _ended(sessions: list[Json]) -> set[tuple[str | None, str]]:
@@ -301,10 +346,10 @@ def _reopened(records: list[Json], harness: str | None, child: str) -> int | Non
 
 
 def dispatch_notes(notes: list[str], running: list[Dispatch]) -> list[str]:
-    """The colors, in the running set's order, of the running dispatches one row's State-cell note names.
+    """The colors, in the running set's order, of the running dispatches one row's Dispatch cell names.
 
-    A note names the dispatches its row is under by the identifiers it carries, read as the plan's
-    reader reads them: the note split on whitespace, commas and semicolons into tokens, each compared
+    A cell names the dispatches its row is under by the identifiers it carries, read as the plan's
+    reader reads them: the cell split on whitespace, commas and semicolons into tokens, each compared
     exactly to a dispatch's identifier, so an identifier inside a longer word names nothing."""
     named = {token for note in notes for token in _NOTE_TOKENS.split(note) if token}
     return [str(dispatch.hue) for dispatch in running if dispatch.id in named]

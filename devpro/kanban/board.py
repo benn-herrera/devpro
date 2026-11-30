@@ -27,6 +27,7 @@ from ..dicing.textfile import fence_flags, is_blank, read_text, replace_lines
 from ..doccheck.planform import (
     ACTIVE_DESIGN,
     ACTIVE_PLAN,
+    ACTIVE_PLAN_STATUS,
     CATEGORY,
     DELTA,
     HEADING,
@@ -41,6 +42,7 @@ from ..doccheck.planform import (
     Plan,
     WorkPackage,
     active_document,
+    active_plan_status,
     design_files,
     design_from_files,
     document_paths,
@@ -108,7 +110,7 @@ class PackageCard(WorkPackage):
     """A work package's fields, flat, and its card's link."""
 
     href: str  # as RoadmapCard's, to its heading; untitled, the URL path of the file holding its row
-    dispatch_colors: list[str] = field(default_factory=list)  # the running dispatches its note names
+    dispatch_colors: list[str] = field(default_factory=list)  # the running dispatches its Dispatch cell names
 
 
 _Card = TypeVar("_Card", RoadmapCard, DesignCard)
@@ -173,7 +175,7 @@ def read_board(root: str) -> Board:
     """The board of the project at root. Raises OSError where a file it reads cannot be read."""
     now = _read(root)
     plan_path = active_document(root, ACTIVE_PLAN)
-    plan = read_plan(plan_path) if plan_path else None
+    plan = read_plan(plan_path, status_document=active_plan_status(root)) if plan_path else None
     return Board(
         release=plan.release if plan else None,
         hardening=plan.hardening if plan else False,
@@ -191,8 +193,9 @@ def watched_files(root: str) -> list[str]:
     """Every file the board reads, or would read were it there, so that its creation is seen too;
     each path normalized, and the activity capture's store directories last. A diced tree's leaves are
     watched where the tree is its document's active form: only while the document's monolith is
-    absent."""
-    paths = [os.path.join(root, name) for name in (ROADMAP, ACTIVE_DESIGN, ACTIVE_PLAN)]
+    absent. The status document is watched whether or not it exists: the plan is read by it where it
+    does, and the board's mode and its cards change when it appears."""
+    paths = [os.path.join(root, name) for name in (ROADMAP, ACTIVE_DESIGN, ACTIVE_PLAN, ACTIVE_PLAN_STATUS)]
     for monolith in (ACTIVE_DESIGN, ACTIVE_PLAN):
         tree = os.path.join(root, os.path.splitext(monolith)[0])
         if os.path.isdir(tree) and not os.path.exists(os.path.join(root, monolith)):
@@ -204,7 +207,8 @@ def watched_files(root: str) -> list[str]:
 
 def board_mode(plan: Plan | None) -> str:
     """The board's mode: planning while no row of the plan's status table is under way, and with no plan
-    at all; execution otherwise."""
+    at all; execution otherwise. The status table is the one the plan was read by — the status
+    document's where it exists, the plan's own where not."""
     if plan is None or not any(package.state in UNDER_WAY for package in plan.packages):
         return PLANNING
     return EXECUTION

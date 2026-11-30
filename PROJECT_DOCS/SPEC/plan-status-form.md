@@ -10,13 +10,15 @@ Nothing inside fenced code is part of any form here, and no reader reads it.
 
 Where they are, all at the repository root: the roadmap's tickets at `ROADMAP.md`, the plan under
 way at `ACTIVE_PLAN.md` or, where the plan passed the plan size limit before approval and was diced,
-the tree `ACTIVE_PLAN/`, its post-plan review's findings at `ACTIVE_PLAN_REVIEW.md`, the design
-under way at `ACTIVE_DESIGN.md`, and plans and designs set aside in `ROADMAP_DESIGNS/`.
+the tree `ACTIVE_PLAN/`, the plan's status table at `ACTIVE_PLAN_STATUS.md`, its post-plan review's
+findings at `ACTIVE_PLAN_REVIEW.md`, the design under way at `ACTIVE_DESIGN.md`, and plans and
+designs set aside in `ROADMAP_DESIGNS/`.
 Setting work aside moves every `ACTIVE_*` file or diced tree at the root into `ROADMAP_DESIGNS/`,
 its `ACTIVE_` prefix replaced by `<topic>_`, all under one topic no file already there uses
-(`ACTIVE_DESIGN.md` becomes `<topic>_DESIGN.md`, a diced `ACTIVE_DESIGN/` becomes
-`<topic>_DESIGN/`); the plan drops its `Release:` line. A plan cites its design by the name the
-design has in the same place: `ACTIVE_DESIGN.md` at the root, `<topic>_DESIGN.md` set aside. A plan
+(`ACTIVE_DESIGN.md` becomes `<topic>_DESIGN.md`, `ACTIVE_PLAN_STATUS.md` becomes
+`<topic>_PLAN_STATUS.md`, a diced `ACTIVE_DESIGN/` becomes `<topic>_DESIGN/`); the plan drops its
+`Release:` line. A plan cites its design by the name the design has in the same place:
+`ACTIVE_DESIGN.md` at the root, `<topic>_DESIGN.md` set aside. A plan
 cites a diced design through its `entry-point.md`. Returning restores the `ACTIVE_` names and the
 citations; the plan names a release again once it is under way for one. Work set aside returns only
 once no `ACTIVE_*` file or diced tree is at the root.
@@ -53,8 +55,8 @@ A plan states:
   spaces.
 - A work package's heading, at any heading level, opens with its row's ID and then its title, with
   any separator.
-- The status table sits under a `## Status` heading, and its headers include `Package`, `State` and
-  `Rating`. Other columns are free.
+- The status table sits in the status document under a `## Status` heading, and its headers include
+  `Package`, `State`, `Rating` and `Dispatch`. Other columns are free.
 - A state cell opens with one of four words: `drafted`, not yet ready to hand to an agent as it
   stands; `dispatchable`, ready to hand to an agent as it stands; `in progress`, dispatched and not
   yet landed; `landed`, accepted and committed. Anything after the word is a note. A state claims the row's
@@ -62,8 +64,10 @@ A plan states:
   state set ahead of its condition is as false a claim about the present as one set after it.
 - A rating cell opens with one of two words: `mechanical`, every edit enumerated, no design choice
   and no debugging; `expert`, anything else. Anything after the word is a note.
-- A dispatch note is written when the dispatch returns, into the row of the package the dispatch
-  works under, and is never inferred from brief or message text.
+- A dispatch note is written once the capture holds the dispatch's record, by the activity
+  capture, into the row of the package the dispatched brief's header line names, and nothing is read
+  from the brief beyond that line's declaration. The Dispatch cell is the capture's to write, and no
+  session edits it by hand.
 - The post-plan review is a work package whose title opens with `Post-plan review`. The burndown
   section is a `## Post-plan burndown` section holding its drafting ticket, a work package whose
   title opens with `Post-plan burndown` — a heading opening with its ID and then that title; the
@@ -77,15 +81,16 @@ A reader of plans:
 
 - Ignores a row whose `Package` cell is empty; it is not a work package.
 - Matches a heading to a row by the row's ID, and takes only the title from the heading.
-- Takes the first table under a `## Status` heading whose headers include `Package` and `State` as
-  the status table.
+- Takes the status document's table under a `## Status` heading whose headers include `Package` and
+  `State` as the status table; where no status document exists, the first such table in the plan
+  itself.
 - Reads a row with no state word, or opening with any other word, as an error.
 - Reads a work package as unrated where the table has no `Rating` column, or its rating cell opens
   with neither rating word.
 - Reads a plan as done only when its post-plan review row and its post-plan burndown row, each
   where it has one, are `landed`.
-- Reads the identifiers a row's State cell's note carries as the dispatch notes naming the
-  dispatches the package is under.
+- Reads the identifiers a row's Dispatch cell carries as the dispatch notes naming the dispatches
+  the package is under.
 - Reads only the `Release hardening` prefix of a hardening plan's H1 heading, nothing after it, and
   reads the release's version only from the `Release:` line.
 - Reads a plan held as a tree at `ACTIVE_PLAN/` through its `entry-point.md`; a leaf there is part of

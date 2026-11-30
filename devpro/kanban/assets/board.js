@@ -312,8 +312,9 @@ function designCard(card, column) {
   return card.kind === "ticket" ? draggable(e, info) : e;
 }
 
-// A work package's card; not draggable, its state changing only by an edit to the plan. A dot stands
-// for each running dispatch whose dispatch note its row carries, in that dispatch's color.
+// A work package's card; not draggable, its state changing only by an edit to the plan's status
+// document. A dot stands for each running dispatch whose identifier its row's Dispatch cell carries,
+// in that dispatch's color.
 function packageCard(pkg) {
   const e = el("div", "card");
   e.append(titleEl(`${pkg.id} ${pkg.title || "untitled"}`, pkg.href));

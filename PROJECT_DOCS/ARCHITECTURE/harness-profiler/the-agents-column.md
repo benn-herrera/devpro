@@ -54,8 +54,9 @@ the dispatch's identifier, which the card links to `/page/<id>` where that ident
 — under claude the card links the dispatching session's page, the store holding the child's records.
 
 The board's mode is the status table's: planning while no row of the active plan's status table is
-`in progress` or `landed`, execution otherwise — the plan the board already reads, read once more;
-a project with no active plan is in planning mode. The watched set gains the stores — the two store
+`in progress` or `landed`, execution otherwise — the status table read from the plan's status
+document where one exists, the plan itself where not; a project with no active plan is in planning
+mode. The watched set gains the stores — the two store
 directories watched as directories, not their records one by one, so the poll's cost does not grow
 with the sessions' count — and the panel's poll thread, the one loop the board panel already runs
 ([the board panel](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md#the-board-panel)), sees a new record within its poll interval, and the long poll wakes the

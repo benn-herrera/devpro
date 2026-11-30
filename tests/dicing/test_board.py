@@ -9,7 +9,7 @@ import pytest
 
 from devpro.dicing.linkcheck import prose_links
 from devpro.dicing.textfile import split_lines
-from devpro.doccheck.planform import ACTIVE_PLAN, active_document, read_plan
+from devpro.doccheck.planform import ACTIVE_PLAN, active_document, active_plan_status, read_plan
 from devpro.kanban import board as board_module
 from devpro.kanban.board import (
     INSTRUCTION,
@@ -125,18 +125,38 @@ def test_plan_columns(tmp_path, plan, packages):
             ["drafted", "dispatchable", "in progress", "landed"],
             id="a-row-landed",
         ),
+        pytest.param(
+            {
+                "ACTIVE_PLAN.md": "# Plan\n\n## Status\n\n| Package | State |\n|---|---|\n| P1 | landed |\n",
+                "ACTIVE_PLAN_STATUS.md": "## Status\n\n| Package | State |\n|---|---|\n| P1 | in progress |\n",
+            },
+            "execution",
+            ["drafted", "dispatchable", "in progress", "landed"],
+            id="the-status-document-under-way",
+        ),
+        pytest.param(
+            {
+                "ACTIVE_PLAN.md": "# Plan\n\n## Status\n\n| Package | State |\n|---|---|\n| P1 | landed |\n",
+                "ACTIVE_PLAN_STATUS.md": "## Status\n\n| Package | State |\n|---|---|\n| P1 | drafted |\n",
+            },
+            "planning",
+            ["drafted", "dispatchable"],
+            id="the-status-document-not-under-way",
+        ),
     ],
 )
 def test_the_mode_settles_the_plan_columns(tmp_path, files, mode, columns):
     """`clauses.TEST_PRECONDITION`: the defect is the board drawing one column set whatever its plan —
     the four state words in a planning-mode board, or the two where a package is already under way —
-    so the mode's two words and its one home, `mode`, drift apart.
+    so the mode's two words and its one home, `mode`, drift apart, or a board whose mode reads the
+    plan's own status table while the status document holds the one the board draws.
 
     The status table settles the mode — no `in progress` and no `landed` row, and no plan at all,
-    being planning — and `board_mode` and `plan_columns` answer the pair the payload carries."""
+    being planning — and `board_mode` and `plan_columns` answer the pair the payload carries. The plan
+    is read as the board's `read_board` reads it, the status document where it exists."""
     root = _project(tmp_path, files)
     plan_path = active_document(root, ACTIVE_PLAN)
-    plan = read_plan(plan_path) if plan_path else None
+    plan = read_plan(plan_path, status_document=active_plan_status(root)) if plan_path else None
     assert (board_mode(plan), list(plan_columns(board_mode(plan)))) == (mode, columns)
 
 

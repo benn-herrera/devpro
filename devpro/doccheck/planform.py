@@ -118,6 +118,7 @@ class WorkPackage:
     lifetime: str | None  # None where the status table has no Lifetime column
     rating: str | None  # one of RATING_WORDS; None where unrated
     rating_note: str  # the Rating cell after its rating word; the whole cell where it has none
+    dispatch: str  # the Dispatch cell's text; "" where the table has no Dispatch column
     path: str  # the file holding the package's status row
     line: int
     heading: "Heading | None"  # the heading its title is read from; None where untitled
@@ -316,8 +317,9 @@ class _StatusTable:
 
 
 def _status_table(files: list[PlanFile], headings: list[Heading]) -> _StatusTable | None:
-    """The first table under a `## Status` heading in files, whose headers include Package and State;
-    None where there is none. files is the status document alone where it exists, else the plan."""
+    """The status document's table under a `## Status` heading in files, whose headers include Package
+    and State; None where there is none. files is the status document alone where it exists, else the
+    plan, whose own first such table it takes."""
     for f in files:
         own = [h for h in headings if h.path == f.path]
         for k, h in enumerate(own):
@@ -460,6 +462,7 @@ def _packages(table: _StatusTable, headings: list[Heading], breaches: list[Breac
     package_col, state_col = header.index("package"), header.index("state")
     lifetime_col = header.index("lifetime") if "lifetime" in header else None
     rating_col = header.index("rating") if "rating" in header else None
+    dispatch_col = header.index("dispatch") if "dispatch" in header else None
     first_rows: dict[str, int] = {}
     packages = []
     for no, cells in table.rows:
@@ -507,7 +510,19 @@ def _packages(table: _StatusTable, headings: list[Heading], breaches: list[Breac
             )
             breaches.append(Breach(BreachKind.HEADING_MISSING, table_path, no, package_id, accepted))
         packages.append(
-            WorkPackage(package_id, title, word, note, lifetime, rating, rating_note, table_path, no, heading)
+            WorkPackage(
+                package_id,
+                title,
+                word,
+                note,
+                lifetime,
+                rating,
+                rating_note,
+                cells[dispatch_col] if dispatch_col is not None else "",
+                table_path,
+                no,
+                heading,
+            )
         )
     return packages
 
