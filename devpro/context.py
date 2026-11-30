@@ -243,7 +243,7 @@ def read_settings(config_file: str | None) -> tuple[dict[str, HarnessSettings] |
     The file's shape is validated here, so both render and install refuse on it: a key at its top level
     that is no harness's name is refused, naming the key and the harnesses, and so is a subtable of a
     harness's table that is neither its model-map nor its agent-pins table, and a key in a settings table
-    that is no setting of it, naming the model-map table it belongs in, and either setting holding a value
+    that is no setting of it, naming the model-map and agent-pins tables an entry belongs in, and either setting holding a value
     that is no string. A quoted dotted top-level key is one such key: `["claude.model-map"]` is a table
     named `claude.model-map`, not the map `[claude]` nests, and is refused. A map table's entries join, in
     file order, into the category spec `parse_category_map` parses, its refusals leading with the table
@@ -320,15 +320,15 @@ def _settings_parser(path: Path) -> dict[str, object]:
 def _settings_values(table: Mapping[str, object], *, path: Path, name: str) -> tuple[str | None, str | None]:
     """`[<name>]`'s `install` and `components` values as written, each None where the key is absent; a key
     that is no setting of the harness is refused, naming the keys a harness's table takes and the
-    model-map table the other keys belong in, and so is either setting holding a value that is no
+    model-map and agent-pins tables the other keys belong in, and so is either setting holding a value that is no
     string, naming the key and the value's type."""
     legal = (INSTALL_KEY, COMPONENTS_KEY, MODEL_MAP_TABLE, AGENT_PINS_TABLE)
     for key in table:
         if key not in legal:
             raise InputError(
                 f"devpro settings file '{path}', table '[{name}]': '{key}' is no setting of it — a "
-                f"harness's settings are {', '.join(legal)}, and map entries belong in "
-                f"'[{name}.{MODEL_MAP_TABLE}]'"
+                f"harness's settings are {', '.join(legal)}; map entries belong in "
+                f"'[{name}.{MODEL_MAP_TABLE}]' and agent pins in '[{name}.{AGENT_PINS_TABLE}]'"
             )
     for key in (INSTALL_KEY, COMPONENTS_KEY):
         value = table.get(key)

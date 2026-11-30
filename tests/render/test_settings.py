@@ -156,15 +156,17 @@ def test_a_settings_tables_components_key_is_read_and_its_unknown_keys_name_both
     with pytest.raises(InputError) as caught:
         read_settings(str(path))
     message = str(caught.value)
-    assert "'bogus'" in message and "install, components" in message and "'[claude.model-map]'" in message
+    assert "'bogus'" in message and "install, components" in message
+    assert "'[claude.model-map]'" in message and "'[claude.agent-pins]'" in message
 
 
-def test_a_settings_table_key_that_is_no_setting_is_refused_naming_the_map_table(tmp_path: Path) -> None:
+def test_a_settings_table_key_that_is_no_setting_is_refused_naming_both_subtables(tmp_path: Path) -> None:
     path = settings_file(tmp_path, '[claude]\n"*" = "haiku"\n')
     with pytest.raises(InputError) as caught:
         read_settings(str(path))
     message = str(caught.value)
-    assert "'*'" in message and "'[claude.model-map]'" in message
+    assert "'*'" in message
+    assert "'[claude.model-map]'" in message and "'[claude.agent-pins]'" in message
 
 
 @pytest.mark.parametrize(

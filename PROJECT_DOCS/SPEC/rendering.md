@@ -78,7 +78,7 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   `[<harness>.model-map]` carries its model map, and `[<harness>.agent-pins]` its agent pins. A
   table that is neither a supported harness's `[<harness>]` nor one of those two subtables is
   refused, naming the table and the supported harnesses; a key in a settings table that is no setting of it is refused, naming the model-map
-  table it belongs in; a file that does not
+  and agent-pins tables an entry belongs in; a file that does not
   parse is refused before anything is written, naming the file and the line. A harness declares the
   model shape a rendered model must have — a model outside it fails rendering before anything is
   written, naming the category, or the agent and the pin's slot (`primary` or `step-down`), the value, and the settings-file entry, the pin, the
