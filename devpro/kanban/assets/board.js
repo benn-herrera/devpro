@@ -57,7 +57,7 @@ function el(tag, className, text) {
 
 const columnLabel = (column) => column[0].toUpperCase() + column.slice(1);
 
-// A dispatch's color: its hue names the layer's own palette (board.css's --c0…--c7), so a dot and a
+// A dispatch's color: its hue names the layer's own palette (board.css's --c0…--c15), so a dot and a
 // dispatch card wear the site's color and nothing restyles the board to draw one.
 const hueColor = (hue) => `var(--c${hue - 1})`;
 

@@ -53,7 +53,7 @@ svg .spawn rect { stroke:var(--panel); stroke-width:1; }
 'use strict';
 (() => {
 const D = /*DATA*/null;
-const PALETTE = 8;
+const PALETTE = 16;
 const SEQ_GUTTER = 130, SEQ_RIGHT = 120, SEQ_COL = 230, SEQ_HEAD = 54, SEQ_ROW = 40, CHAR_W = 6.6;
 // A context's token counts take three text rows below its call (y to y + 40);
 // the next row's label starts 17 px above its line, so the row after such a
@@ -100,10 +100,12 @@ const short = (id) => (id === 'main' ? byId.get('main').label : id.slice(0, 6));
 const callOf = new Map(D.calls.map((c, i) => [c.child, i]).filter(([child]) => child));
 const order = new Map(D.contexts.map((c, i) => [c.id, i]));
 // Hue 0 is the root context — a page nothing dispatched — and its copies: the accent, its labels in
-// the token that reads on it. Every other hue is the palette's own color, and no palette hue reads as
-// the accent in either mode. The root's own bar takes a stroke in the layer's `--line`, so it reads
-// as a surface against the panel in the light mode, where the accent is under 3:1 on white.
-const hueColor = (h) => (h === 0 ? 'var(--accent)' : `var(--c${h % PALETTE})`);
+// the token that reads on it. Every other hue wears `--c${h - 1}` — the board's own mapping, so a
+// dispatch's color is one hue on every surface it shows — wrapping past the palette's size, and no
+// palette hue reads as the accent in either mode. The root's own bar takes a stroke in the layer's
+// `--line`, so it reads as a surface against the panel in the light mode, where the accent is under
+// 3:1 on white.
+const hueColor = (h) => (h === 0 ? 'var(--accent)' : `var(--c${(h - 1) % PALETTE})`);
 const color = (id) => hueColor(byId.get(id) ? byId.get(id).hue : 0);
 // A header's labels read on its own fill: the dark token on the accent, and on every palette hue in
 // the dark mode, where each of the palette's colors is light enough that white text is unreadable.
@@ -345,18 +347,18 @@ function drawSequence() {
       ? `${esc(clip(name, room - kind.length))}<tspan class="kind">${esc(kind)}${esc(clip(args, Math.max(0, room - name.length - kind.length)))}</tspan>`
       : esc(clip(`${c.result ? c.result : 'done'} · ${dur(c.dur)}`, room));
     const toHue = child.hue;
-    const head = toHue === 0 ? 'main' : String(toHue % PALETTE);
+    const head = toHue === 0 ? 'main' : String((toHue - 1) % PALETTE);
     s += `<g class="hit" data-i="${e.i}"><line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="${stroke}" stroke-width="${isCall ? 2 : 1.5}"${isCall ? '' : ' stroke-dasharray="5 4"'} marker-end="url(#${isCall ? `head-${c.background ? 'open-' : ''}${head}` : 'head-return'})"/>`
       + `<text class="${isCall ? 'msg' : 'msg muted'}${c.ok || isCall ? '' : ' failtext'}" x="${lx0}" y="${y - 6}">${body}</text>`
       + (isCall && (child.kind === 'copy' || c.background) ? `<text class="muted" x="${lx0}" y="${y + 14}">${esc(clip([child.kind === 'copy' && 'starts with a copy of this history', c.background && (c.running ? 'still running in the background' : 'runs in the background')].filter(Boolean).join(', '), room))}</text>` : '')
       + `${tip}</g>`;
   });
   // UML: a filled head is a synchronous call, an open one an asynchronous call
-  // the caller doesn't wait for. `head-main` is hue 0's — the accent — and every other head takes its
-  // hue's own `--c${h}` through the same `hueColor` the lifelines do, so a head never disagrees with
-  // the bar it points at.
-  const heads = Array.from({ length: PALETTE }, (_, h) => `<marker id="head-${h}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${hueColor(h)}"/></marker>`
-    + `<marker id="head-open-${h}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10" fill="none" stroke="${hueColor(h)}" stroke-width="1.8"/></marker>`).join('')
+  // the caller doesn't wait for. `head-main` is hue 0's — the accent — and `head-${k}` carries
+  // `--c${k}`, the color hue `k + 1`'s bar wears through the same `hueColor` the lifelines do, so a
+  // head never disagrees with the bar it points at.
+  const heads = Array.from({ length: PALETTE }, (_, h) => `<marker id="head-${h}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${hueColor(h + 1)}"/></marker>`
+    + `<marker id="head-open-${h}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10" fill="none" stroke="${hueColor(h + 1)}" stroke-width="1.8"/></marker>`).join('')
     + `<marker id="head-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${hueColor(0)}"/></marker>`
     + `<marker id="head-open-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10" fill="none" stroke="${hueColor(0)}" stroke-width="1.8"/></marker>`
     + `<marker id="head-return" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10" fill="none" stroke="${css('--muted')}" stroke-width="1.5"/></marker>`

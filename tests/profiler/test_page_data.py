@@ -16,8 +16,10 @@ from devpro.profiler.pages import (
     INDEX,
     SHARED_CSS,
     call_label,
+    contexts_of,
     index_html,
 )
+from devpro.profiler.read import dispatch_hues, dispatcher_of, read_sessions
 
 from .conftest import (
     _PACKAGE_ROOT,
@@ -109,6 +111,74 @@ def test_the_served_index_links_the_shared_layers_own_text(tmp_path: Path, _wrap
 
     assert LAYER_LINK == f'<link rel="stylesheet" href="{linked}">'
     assert SHARED_CSS not in index
+
+
+def test_a_dispatching_calls_context_wears_the_dispatchs_color(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a context a dispatching call opens takes the page's
+    sequence hue — the first fresh context's 1 — where the applied pairs wear the dispatch's own
+    color, the palette hue the dispatch's rank derivation names, so one color on every surface the
+    dispatch shows. The page's remaining contexts keep the sequence hues from 1 up, skipping the
+    root's, and a dispatched child's page root wears the dispatch's hue, read through the dispatcher's
+    own page's context."""
+    project = tmp_path / "project"
+    store = project / ".devpro-temp" / ".profiler-opencode"
+    store.mkdir(parents=True)
+
+    def record(**fields: object) -> str:
+        return json.dumps({"v": 5, "harness": "opencode", **fields}) + "\n"
+
+    (store / "s-earlier.jsonl").write_text(
+        record(
+            at="2026-01-01T00:00:00.000Z",
+            session="s-earlier",
+            tool="subagent",
+            name="devpro-coder",
+            child_agent_id="c-closed",
+            ok=True,
+        ),
+        encoding="utf-8",
+    )
+    (store / "c-closed.jsonl").write_text(
+        record(
+            at="2026-01-01T00:00:30.000Z",
+            session="c-closed",
+            event="experimental.idle",
+            background=0,
+        ),
+        encoding="utf-8",
+    )
+    (store / "s-parent.jsonl").write_text(
+        record(
+            at="2026-01-01T00:00:05.000Z",
+            session="s-parent",
+            tool="subagent",
+            name="devpro-coder",
+            child_agent_id="c-open",
+            ok=True,
+        )
+        + record(
+            at="2026-01-01T00:00:06.000Z",
+            session="s-parent",
+            tool="shell",
+            name="ls",
+            agent_id="a-ghost",
+            ok=True,
+        ),
+        encoding="utf-8",
+    )
+
+    sessions = read_sessions(project)
+    hues = dispatch_hues(sessions)
+    parent = next(session for session in sessions if session["id"] == "s-parent")
+    contexts, _ = contexts_of(parent["records"], dispatch_hues=hues)
+
+    # The closed dispatch still holds rank 0, so `c-open`'s rank gives hue 2 — the sequence's first
+    # fresh hue, 1, is the defect. The ghost, no dispatch's context, takes that sequence hue.
+    assert hues == {"c-closed": 1, "c-open": 2}
+    assert {context["id"]: context["hue"] for context in contexts} == {"main": 0, "c-open": 2, "a-ghost": 1}
+
+    dispatcher = dispatcher_of("c-open", sessions, contexts_of)
+    assert dispatcher is not None and dispatcher.hue == 2
 
 
 def test_every_script_spelling_of_the_prefix_is_the_services_one(tmp_path: Path) -> None:

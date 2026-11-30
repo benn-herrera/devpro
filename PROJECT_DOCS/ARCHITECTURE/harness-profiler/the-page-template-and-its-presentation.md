@@ -34,8 +34,14 @@ cannot reach the profiler page's DOM, and the template's own rules draw the sequ
 from the layer: a context's hue is the palette number its calls and labels take, and a copy is a
 `fork` subagent's context, holding the history its parent had when it began and drawing its parent's
 hue; hue 0 — the root context's on a page nothing dispatched, and its copies' — the layer's
-`--accent`, its labels in the layer's `--on-accent`, and every other hue the palette's `--c0`…`--c7`;
-no palette hue reads as the accent in the mode shown.
+`--accent`, its labels in the layer's `--on-accent`, and every other hue the palette's `--c0`…`--c15`,
+sixteen hues alternating in value so adjacent hues hold apart, the fully unsaturated of the earlier
+eight gone from the options the definitions' colors choose among. A context a dispatching call
+opens wears that dispatch's color — the palette hue the dispatch's rank derivation names
+([the agents column](the-agents-column.md#the-agents-column)) — not the page's
+sequence, so one color on every surface the dispatch shows; the page's remaining contexts
+keep the sequence hues from 1 up, skipping the root's. No palette hue reads as the accent in the
+mode shown.
 
 ## The legend and the strict fill
 

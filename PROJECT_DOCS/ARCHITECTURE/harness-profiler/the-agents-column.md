@@ -44,10 +44,12 @@ record's `at` — the dispatch's first opening, a resume under opencode reopenin
 re-ranking it. The acknowledgments the collapse joins rank at the opening — the earliest where both
 `at`s read as moments, the first-read one otherwise — and a joined acknowledgment opens no rank of
 its own, so the dispatch's place in the running set holds however many acknowledgments the capture
-adds. Each dispatch's color is read from a fixed palette by its open-order rank over every
-dispatch the stores' records open, closed ones included, modulo the palette's size: the same color at
-every read and stable while the dispatch runs, distinct among the concurrently running dispatches up
-to the palette's size and shared beyond it. A dispatch card's fields are the records': the agent's
+adds. Each dispatch's color is read from a fixed palette of sixteen hues, alternating in value, by its
+open-order rank over every dispatch the stores' records open, closed ones included, modulo the
+palette's size: the same color at every read and stable while the dispatch runs, distinct among the
+concurrently running dispatches up to the palette's size and shared beyond it. The derivation is the
+dispatch color's one home — the board's dots and the pages' dispatch hues read it alike, the
+dispatch's color one hue on every surface it shows. A dispatch card's fields are the records': the agent's
 name, the child's model where the records name one — the child's own calls' under opencode, and none
 where no record names it, a claude child's records living in no store — the dispatching session, and
 the dispatch's identifier, which the card links to `/page/<id>` where that identifier is a session id

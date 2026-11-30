@@ -27,6 +27,7 @@ from .read import (
     Dispatcher,
     call_label,
     depth_children,
+    dispatch_hues,
     dispatcher_of,
     dispatches,
     joined_session,
@@ -316,6 +317,7 @@ def contexts_of(
     *,
     root_label: str = MAIN,
     root_hue: int = 0,
+    dispatch_hues: dict[str, int] | None = None,
 ) -> tuple[list[Json], list[Json]]:
     """The trace's contexts and markers.
 
@@ -323,8 +325,10 @@ def contexts_of(
     call. Inline skills and compactions are markers in one. A `fork` subagent starts with a copy of its
     parent's history; every other subagent starts with its prompt only. The root keeps the id `main`,
     and takes the label and hue a child's page names it by — the call that dispatched the session,
-    in the color that call's own context wears on its dispatcher's page. An opencode dispatch's child
-    end is already joined into its record at the read boundary."""
+    in the color that call's own context wears on its dispatcher's page. A context a dispatching call
+    opens wears that dispatch's color, `dispatch_hues`'s hue for it — the derivation's, so the color
+    is one on every surface the dispatch shows — and where the map names it nothing, the sequence's.
+    An opencode dispatch's child end is already joined into its record at the read boundary."""
     calls = unique_calls(records)
     contexts: list[Json] = [{"id": MAIN, "parent": None, "kind": "root", "label": root_label}]
     known = {MAIN}
@@ -366,15 +370,19 @@ def contexts_of(
     # contexts it starts. Unrecorded parents go last.
     contexts[1:] = sorted(contexts[1:], key=lambda context: context.get("start", math.inf))
 
-    # Color follows history: a copy keeps its parent's hue, a fresh context gets the next one — never
-    # the root's, which a page's root holds whether or not a fresh context counted past it.
+    # Color follows history: a copy keeps its parent's hue, a context a dispatching call opens wears
+    # that dispatch's color from the derivation, and a remaining context gets the next sequence hue —
+    # never the root's, which a page's root holds whether or not a remaining context counted past it.
     hues: dict[str, int] = {}
+    worn = dispatch_hues or {}
     next_hue = 1
     for context in contexts:
         if context["id"] == MAIN:
             context["hue"] = root_hue
         elif context["kind"] == "copy" and context.get("parent") in hues:
             context["hue"] = hues[context["parent"]]
+        elif worn.get(context["id"]) is not None:
+            context["hue"] = worn[context["id"]]
         else:
             while next_hue == root_hue:
                 next_hue += 1
@@ -682,6 +690,7 @@ def session_data(
         session["records"],
         root_label=(rendered_name(dispatcher.name, dispatcher.tool) or MAIN) if dispatcher else MAIN,
         root_hue=dispatcher.hue if dispatcher else 0,
+        dispatch_hues=depth.dispatch_hues if depth else None,
     )
     spend = _context_spend(session["records"])
     stamp = earliest_stamp(session["records"])
@@ -851,6 +860,7 @@ def tree(argv: list[str], directory: Path | str, *, color: bool = False) -> str:
                 sessions=sessions,
                 dispatched=dispatched,
                 verdicts=review_fanouts(sessions, dispatched),
+                dispatch_hues=dispatch_hues(sessions),
             ),
         )
     if not branch:

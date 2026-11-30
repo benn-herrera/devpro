@@ -48,6 +48,7 @@ from devpro.profiler.pages import PAGE_PREFIX, PROFILER_PATH
 from devpro.profiler.read import (
     Depth,
     Dispatcher,
+    dispatch_hues,
     dispatcher_of,
     dispatches,
     joined_session,
@@ -190,6 +191,7 @@ class DashboardServer(ThreadingHTTPServer):
                 sessions=sessions,
                 dispatched=dispatched,
                 verdicts=review_fanouts(sessions, dispatched),
+                dispatch_hues=dispatch_hues(sessions),
             ),
         )
 

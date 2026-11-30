@@ -15,6 +15,7 @@ brings its own arguments and working directory and reads the root a browser land
 the server through its API and returns what it served.
 """
 
+import colorsys
 import errno
 import http.client
 import io
@@ -459,13 +460,13 @@ def test_more_running_dispatches_than_hues_share_a_color_rather_than_shift(tmp_p
     than the set the store holds, so a hue that follows a running dispatch's count is a promise the
     leaves cannot keep however many dispatches run.
 
-    Seven closed dispatches hold ranks 0 to 6, then nine running ones hold 7 to 15: `s-running-1`
-    takes hue 8 and `s-running-2` hue 1, and `s-running-9`, whose rank wraps past the palette's size,
-    takes hue 8 again — the hue `s-running-1` holds — so more running dispatches than hues share a
-    color rather than start a new round. The closed dispatches' ranks still count, so `s-running-1`'s
-    hue is its own rank's, not the palette's first. Read off the running set's places — the defect —
-    the closed dispatches' ranks are dropped and each running dispatch is colored by the place it
-    holds, so `s-running-1` takes hue 1 where its rank gives 8."""
+    Fifteen closed dispatches hold ranks 0 to 14, then seventeen running ones hold 15 to 31:
+    `s-running-1` takes hue 16 and `s-running-2` hue 1, and `s-running-17`, whose rank wraps past the
+    palette's size, takes hue 16 again — the hue `s-running-1` holds — so more running dispatches than
+    hues share a color rather than start a new round. The closed dispatches' ranks still count, so
+    `s-running-1`'s hue is its own rank's, not the palette's first. Read off the running set's places —
+    the defect — the closed dispatches' ranks are dropped and each running dispatch is colored by the
+    place it holds, so `s-running-1` takes hue 1 where its rank gives 16."""
     root = _project(tmp_path / "proj", {})
     store = Path(root) / ".devpro-temp" / ".profiler-opencode"
     closed = [("2026-01-01T00:00:00.000Z", f"s-closed-{n}") for n in range(DISPATCH_HUES - 1)]
@@ -533,7 +534,7 @@ def test_the_board_reads_the_discovery_close_and_writes_none(tmp_path: Path) -> 
 
 def test_the_palette_size_is_held_across_read_and_css() -> None:
     """`DISPATCH_HUES` (`read.py`) is the number of hues `board.js` maps a dispatch's place to, through
-    `board.css`'s `--c0…--c7`; the two live apart with no test holding them one, so one can move and
+    `board.css`'s `--c0…--c15`; the two live apart with no test holding them one, so one can move and
     the board draw a hue with no variable (`hueColor`'s `var(--c${hue - 1})` reaching past the set) or
     leave variables unused. Each `:root` block of `board.css`, light and dark, declares exactly the
     palette `DISPATCH_HUES` names."""
@@ -544,6 +545,31 @@ def test_the_palette_size_is_held_across_read_and_css() -> None:
     for root_block in re.findall(r":root\s*\{[^}]*\}", css):
         variables = {m.group(1) for m in re.finditer(r"--(c\d+):", root_block)}
         assert variables == want
+
+
+def _hsv(hex_color: str) -> tuple[float, float, float]:
+    """The color's hue, saturation and value, each 0 to 1."""
+    return colorsys.rgb_to_hsv(*(int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)))
+
+
+def test_the_palette_is_sixteen_hues_alternating_in_value() -> None:
+    """`clauses.TEST_PRECONDITION`. The defects: a palette left eight hues wide while the derivation
+    widened to sixteen — `test_the_palette_size_is_held_across_read_and_css` holds the read and the
+    layer together but pins no width, so both could move back together; and hues that do not alternate
+    in value, adjacent ones failing to hold apart, or an unsaturated hue among them — one of the
+    slates the widening retired — back among the options the definitions' colors choose among."""
+    assert DISPATCH_HUES == 16
+    css = (Path(__file__).resolve().parents[2] / "devpro" / "kanban" / "assets" / "board.css").read_text(
+        encoding="utf-8"
+    )
+    for root_block in re.findall(r":root\s*\{[^}]*\}", css):
+        found = {int(m.group(1)): m.group(2) for m in re.finditer(r"--c(\d+):\s*(#[0-9a-fA-F]{6})", root_block)}
+        assert sorted(found) == list(range(DISPATCH_HUES))
+        values = [_hsv(found[index])[2] for index in range(DISPATCH_HUES)]
+        deltas = [b - a for a, b in zip(values, values[1:])]
+        assert all((a > 0) != (b > 0) for a, b in zip(deltas, deltas[1:]))
+        assert min(abs(d) for d in deltas) >= 0.06
+        assert min(_hsv(found[index])[1] for index in range(DISPATCH_HUES)) >= 0.30
 
 
 def test_an_opencode_card_names_the_model_the_childs_records_carry(tmp_path, serve):

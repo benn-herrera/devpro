@@ -31,7 +31,7 @@ landing rule there governs the final gate run.
 | P2 | landed | expert | shipped | ses_dd5d84b0fffey5xYYLgno0EH79 |
 | P3 | landed | expert | shipped | ses_dd5cfc8e8ffezS5j5UQG4RV1G4 |
 | P4 | landed | expert | shipped | ses_dd5c35c5dffeJ8BOQedEpYk14J |
-| P5 | dispatchable | expert | shipped | |
+| P5 | landed | expert | shipped | ses_dd596aa3effefZCcQO4LQUZl3p |
 | P6 | dispatchable | expert | shipped | |
 | P7 | dispatchable | expert | persistent | |
 | P8 | dispatchable | expert | shipped | |
@@ -191,8 +191,13 @@ and the SPEC delta's [the-agents-column](ACTIVE_DESIGN.md#the-agents-column)
 entry's color pair (sixteen hues).
 
 Scope: `devpro/profiler/read.py`, `devpro/kanban/assets/board.css`, `devpro/kanban/assets/board.js`,
-`devpro/profiler/pages.py`, and the definitions color constants the palette's narrowing retires
-options from (the search below names them). Tests as below.
+`devpro/profiler/pages.py`, `devpro/profiler/view.html` (the page template the palette pair's
+`--c0…--c15` text governs; without its `PALETTE` and hue mapping the pair cannot hold),
+`devpro/dashboard/server.py` and `devpro/profiler/pages.py`'s `Depth` constructions
+(`dashboard/server.py:190`, the page handler's; `pages.py:859`) — two sites, both of which must
+thread the derivation's one spelling, so editing one and not the other fails the page-template
+test — and the definitions color constants the palette's narrowing retires options from (the
+search below names them). Tests as below.
 
 Facts it acts on:
 

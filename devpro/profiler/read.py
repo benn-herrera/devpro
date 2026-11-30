@@ -110,9 +110,10 @@ def joined_session(session: Json, sessions: list[Json]) -> Json:
 
 
 # The hue a running dispatch is colored with, by its place in the palette. A hue names the site's own
-# color (`board.css`'s `--c0`…`--c7`, `view.html`'s `hueColor`), so nothing restyles the board to draw
-# one: the board and the profiler's sequence diagram wear the same palette.
-DISPATCH_HUES = 8
+# color (`board.css`'s `--c0`…`--c15`, `view.html`'s `hueColor`), so nothing restyles the board to draw
+# one: the board's dots, the sequence diagram's contexts and the pages' dispatch hues wear the same
+# palette, this module's derivation the dispatch color's one home.
+DISPATCH_HUES = 16
 
 
 # The whole documents a dispatched brief's header line can name instead of a package: the active design
@@ -174,12 +175,29 @@ def running_dispatches(directory: Path | str) -> list[Dispatch]:
     nothing is pruned. A store that cannot be read raises out of this, as it does from
     `read_sessions`."""
     sessions = read_sessions(directory)
+    hues = dispatch_hues(sessions)
+    ended = _ended(sessions)
+    running = [dispatch for dispatch in _history(sessions) if (dispatch.harness, dispatch.id) not in ended]
+    return [replace(dispatch, hue=hues[dispatch.id]) for dispatch in running]
+
+
+def _history(sessions: list[Json]) -> list[Dispatch]:
+    """Every dispatch the sessions' records open, closed ones included, in the open order the hue and
+    the running set read: the collapse's ties keep the read's order, and the sort orders by the
+    opening record's `at` — the order `running_dispatches` returns and `dispatch_hues` ranks."""
     history = _opened(sessions, child_episodes(sessions), _plan_targets(sessions))
     history.sort(key=lambda dispatch: (_epoch_ms(dispatch.at) or 0))
-    hues = {dispatch.id: rank % DISPATCH_HUES + 1 for rank, dispatch in enumerate(history)}
-    ended = _ended(sessions)
-    running = [dispatch for dispatch in history if (dispatch.harness, dispatch.id) not in ended]
-    return [replace(dispatch, hue=hues[dispatch.id]) for dispatch in running]
+    return history
+
+
+def dispatch_hues(sessions: list[Json]) -> dict[str, int]:
+    """Every dispatch's hue, keyed by the id the capture records for it: the dispatch color's
+    derivation, the one home — the open-order rank over every dispatch the stores' records open,
+    closed ones included, modulo the palette's size. The board's dots read it through
+    `running_dispatches`, and the pages' contexts a dispatching call opens read it through `Depth`,
+    the dispatch's color one hue on every surface it shows. A store that cannot be read raises out of
+    this, as it does from `read_sessions`."""
+    return {dispatch.id: rank % DISPATCH_HUES + 1 for rank, dispatch in enumerate(_history(sessions))}
 
 
 # The events a store's record carries where it is a close — the capture's `ENDED` record and the
@@ -411,11 +429,14 @@ class Depth(NamedTuple):
     `read_sessions` read, `dispatches`' map of their hierarchy, and `review_fanouts`' verdicts.
     Threading them as one value keeps the render signatures to the session and its dispatcher, and
     the reads stay the caller's — the chain rebuilds no store path and parses no store the read did
-    not, nothing being rebuilt per render."""
+    not, nothing being rebuilt per render. `dispatch_hues` is the dispatch color derivation's map,
+    `dispatch_hues`'s, the hues the page's contexts a dispatching call opens wear; a page built
+    without it carries the sequence hues alone."""
 
     sessions: list[Json]
     dispatched: dict[str, tuple[str, str, str | None]]
     verdicts: dict[str, bool]
+    dispatch_hues: dict[str, int] | None = None
 
 
 def session_of(path: Path) -> Json:
@@ -595,7 +616,9 @@ def dispatcher_of(
 
     `contexts_of` is the page's derivation of that page's contexts, which the read does not build: it
     is the caller's, so `pages` — which renders the dispatcher's page — passes it and the read stays
-    below the render."""
+    below the render. The dispatch hues are the read's own derivation, `dispatch_hues`, passed beside
+    the root's, so the context the dispatching call opened wears the dispatch's color here as on every
+    other surface."""
     found = dispatches([x for x in sessions if x["id"] != session]).get(session)
     if not found:
         return None
@@ -607,5 +630,9 @@ def dispatcher_of(
         if up is None:
             break
         root_hue, upstream = up.hue, up.session
-    contexts, _ = contexts_of(next(x["records"] for x in sessions if x["id"] == parent), root_hue=root_hue)
+    contexts, _ = contexts_of(
+        next(x["records"] for x in sessions if x["id"] == parent),
+        root_hue=root_hue,
+        dispatch_hues=dispatch_hues(sessions),
+    )
     return Dispatcher(parent, name, tool, next(context["hue"] for context in contexts if context["id"] == session))
