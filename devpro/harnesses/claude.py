@@ -17,6 +17,7 @@ from devpro.harness import (
     mcp_json,
     scratch_rule,
 )
+from devpro.install.install_base import WRAPPER
 from devpro.vocabulary import Tool
 
 # Claude Code registers a freshly written plugin's components only after a restart or `/reload-plugins`.
@@ -34,7 +35,7 @@ _TOOLS_RELOAD_RULE = (
 # The development skill's dispatches read the plugin's agent files from this directory, and the claude
 # session seat has no other statement of where they live, so the skill's body names it there. A literal:
 # the profiler's modules stay off the install's import path, so this path is not read from
-# `devpro/profiler/hooks.py`, as `INSTALL_WRAPPER` below is not. A user-level install is named by its
+# `devpro/profiler/hooks.py`. A user-level install is named by its
 # absolute path, not one relative to a location the session is never told.
 _AGENTS_PATH_RULE = (
     "The plugin's agents files sit in `.claude/skills/devpro/agents/` in a project install, or "
@@ -74,17 +75,13 @@ _PLUGIN_GUARDRAIL_COMMAND = _hook_command(interpreter="perl", script=_GUARDRAIL_
 # The reminder is bash, as every other script in this repository is, so its command names bash rather
 # than the shell the command itself runs under.
 _PLUGIN_REMINDER_COMMAND = _hook_command(interpreter="bash", script=_REMINDER_SCRIPT, report=_MISSING_REMINDER_REPORT)
-# The wrapper a project install writes below the plugin's root, and the one the profiler's hook runs.
-# A literal: the profiler's modules stay off the install's import path, so `hooks.INSTALL_WRAPPER` is
-# not read here, and the claude harness profile's `project_wrapper` is the same path.
-INSTALL_WRAPPER = "skills/devpro/tools/devpro.sh"
 
 # The activity profiler's capture: one hook payload on stdin, one record appended to the project's
 # `.devpro-temp/.profiler-claude/` — claude's own capture, beside the opencode plugin's store. Its
 # command names the installed wrapper, resolved from the plugin's root: no launcher stands between the
 # hook and it. The capture runs out of band and short, and its subcommand exits 0 on every path, so
 # neither a failed capture nor a missing wrapper blocks the call that fired it.
-_PROFILER_COMMAND = f'"${{CLAUDE_PLUGIN_ROOT}}/{INSTALL_WRAPPER}" profiler capture claude'
+_PROFILER_COMMAND = f'"${{CLAUDE_PLUGIN_ROOT}}/{WRAPPER}" profiler capture claude'
 _PROFILER_TIMEOUT = 5
 _PROFILER_EVENTS = (
     "PostToolUse",

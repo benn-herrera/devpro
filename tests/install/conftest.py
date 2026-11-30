@@ -186,7 +186,7 @@ _PROFILER_EVENTS = (
     "SessionStart",
     "SubagentStop",
 )
-_PROFILER_COMMAND = '"${CLAUDE_PLUGIN_ROOT}/skills/devpro/tools/devpro.sh" profiler capture claude'
+_PROFILER_COMMAND = '"${CLAUDE_PLUGIN_ROOT}/tools/devpro.sh" profiler capture claude'
 _PROFILER_SKILL = "skills/profiler/SKILL.md"
 
 

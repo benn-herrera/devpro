@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shlex
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
@@ -104,6 +105,22 @@ def test_the_claude_registration_carries_the_profiler_on_every_event_it_captures
         [hook] = profiler["hooks"]
         assert hook == {"type": "command", "command": _PROFILER_COMMAND, "async": True, "timeout": 5}, event
     assert [entry["matcher"] for entry in hooks["PreToolUse"]] == [_GUARDRAIL_MATCHER]
+
+
+def test_the_profiler_hook_command_runs_an_executable_the_install_wrote(tmp_path: Path) -> None:
+    """Defect: the profiler hook command, resolved against the plugin root, named a wrapper path the
+    install does not write, so the async hook failed silently and no capture was recorded."""
+    root = tmp_path / ".claude"
+    root.mkdir()
+    _definition_install(root, project_root=tmp_path)
+    plugin = _claude_plugin(root)
+    hooks = json.loads((plugin / _REGISTRATION).read_text(encoding="utf-8"))["hooks"]
+    for event in _PROFILER_EVENTS:
+        [profiler] = [entry for entry in hooks[event] if entry["matcher"] == "*"]
+        [hook] = profiler["hooks"]
+        command = hook["command"].replace("${CLAUDE_PLUGIN_ROOT}", str(plugin))
+        program = Path(shlex.split(command)[0])
+        assert program.is_file() and os.access(program, os.X_OK), (event, program)
 
 
 def test_the_profile_skill_renders_under_every_harness() -> None:

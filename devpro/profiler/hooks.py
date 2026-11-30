@@ -42,8 +42,7 @@ INSTALL_WRAPPER = ".claude/skills/devpro/tools/devpro.sh"
 # Each harness's committed wrapper, the path its hook entry names: the claude install's beside the skill,
 # and the opencode install's plugin wrapper `init` recognizes to refuse rather than register a second
 # capture in it. Literals, not derived: `Harness.project_wrapper` renders the same paths, but importing a
-# profile here would put the definitions on the capture's import path, as `INSTALL_WRAPPER`'s comment
-# says of the claude one.
+# profile here would put the definitions on the capture's import path.
 PROJECT_WRAPPERS = {
     "claude": INSTALL_WRAPPER,
     "opencode": "devpro/plugins/devpro/tools/devpro.sh",
