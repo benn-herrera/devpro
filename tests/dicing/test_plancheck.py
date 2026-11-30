@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from devpro.dicing.dicedoc import dice
 from devpro.doccheck import plancheck, planform
 from devpro.doccheck.plancheck import check_design, check_plan, check_roadmap
 from devpro.doccheck.planform import BreachKind, read_design, read_plan, read_roadmap
@@ -362,6 +363,56 @@ def test_an_addition_whose_target_holds_both_passages_is_landed(tmp_path):
     assert "landed: 1" in out
     assert "conflicting: 0" in out
     assert "conflicting" not in err
+
+
+def _pair(old: str, new: str) -> str:
+    return f"**As it stands:**\n\n```\n{old}\n```\n\n**Becomes:**\n\n```\n{new}\n```\n\n"
+
+
+# One pair pending in each delta, one landed, one drifted; the deeper `#### Detail` exercises the ladder below
+# an entry.
+_DICED_DESIGN = (
+    "# Design\n\nOpening text.\n\n## SPEC delta\n\n### [spec](spec.md)\n\n"
+    + _pair("spec old", "spec new")
+    + _pair("spec gone", "spec gone too")
+    + "### [spec again](spec.md)\n\n"
+    + _pair("spec was", "spec landed")
+    + "## ARCHITECTURE delta\n\n### [arch](arch.md)\n\n#### Detail\n\n"
+    + _pair("arch old", "arch new")
+)
+
+
+@pytest.mark.parametrize("deltas_applied", [False, True], ids=["from-matching", "deltas-applied"])
+def test_a_diced_design_reads_as_its_monolith(tmp_path, deltas_applied):
+    """Defect: the dicer writes each section's heading ladder re-based to a level-1 top, and the
+    design reader took those levels as the design's own, so a design diced by `dice` read as having
+    no delta. Fails before the fix on `design has no delta` and `entries: 0`."""
+    _write(tmp_path, {"design.md": _DICED_DESIGN, "spec.md": "spec old\n\nspec landed\n", "arch.md": "arch old\n"})
+    diced = io.StringIO()
+    status = dice(
+        [str(tmp_path / "design.md")], str(tmp_path / "tree"), root=str(tmp_path), stdout=diced, stderr=diced, deepest=3
+    )
+    assert status == 0, diced.getvalue()
+    entry_point = tmp_path / "tree" / "entry-point.md"
+    assert (tmp_path / "tree" / "spec-delta" / "index.md").read_text(encoding="utf-8").startswith("# SPEC delta\n")
+
+    monolith = _run_design(str(tmp_path / "design.md"), deltas_applied=deltas_applied)
+    tree = _run_design(str(entry_point), deltas_applied=deltas_applied)
+
+    def problems(err: str) -> list[str]:
+        return [line.split(": ", 1)[1] for line in err.splitlines()]
+
+    def states(out: str) -> list[str]:
+        return [line.split(": ", 1)[1] for line in out.splitlines()[:-1]]
+
+    summary = "pairs: 4, landed: 1, pending: 2, drifted: 1" if deltas_applied else "entries: 3, problems: 2"
+    assert summary in monolith[1]
+    assert tree[0] == monolith[0]
+    assert tree[1].splitlines()[-1] == monolith[1].splitlines()[-1].replace(
+        str(tmp_path / "design.md"), str(entry_point)
+    )
+    assert states(tree[1]) == states(monolith[1])
+    assert problems(tree[2]) == problems(monolith[2])
 
 
 _ROADMAP_BREACHING = "# Roadmap\n"

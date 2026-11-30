@@ -16,11 +16,12 @@ from enum import Enum
 from typing import cast
 
 from ..dicing.anchors import heading_anchor_list
+from ..dicing.dicedoc import _placed_level
 from ..dicing.heads import ENTRY_POINT, HEADS
 from ..dicing.linkcheck import markdown_files
 from ..dicing.linkrewrite import URL_SCHEME, never_rebased
 from ..dicing.linkscan import link_targets, plain_text
-from ..dicing.reassemble import own_end
+from ..dicing.reassemble import own_end, top_is_rebased
 from ..dicing.textfile import fence_flags, is_blank, read_text, split_lines
 
 ACTIVE_DESIGN = "ACTIVE_DESIGN.md"
@@ -201,6 +202,9 @@ class PlanFile:
     text: str  # the file's text as read, from which lines are split
     lines: list[str]
     fenced: list[bool]  # per line: inside fenced code
+    # How many levels below its written level each heading of the file sits in the document it is read
+    # into: a diced section's re-based ladder put back at its place in the tree; 0 where read as written.
+    level_shift: int = 0
 
 
 def read_file(path: str) -> PlanFile:
@@ -275,8 +279,23 @@ def file_headings(f: PlanFile) -> list[Heading]:
     for no, (line, fenced) in enumerate(zip(f.lines, f.fenced), 1):
         m = HEADING.match(line)
         if m and not fenced:
-            found.append(Heading(f.path, no, len(m.group(1)), line[m.end() :].strip(), anchors[no].name))
+            level = len(m.group(1)) + f.level_shift
+            found.append(Heading(f.path, no, level, line[m.end() :].strip(), anchors[no].name))
     return found
+
+
+def _ladders_restored(files: list[PlanFile]) -> list[PlanFile]:
+    """files as design_files gives them, each section file the dicer wrote in the re-based form, its
+    top heading at level 1, shifted to the level its place below the entry point fixes, as undice
+    restores it; a monolith, the entry point and a file whose top reads any other level as written."""
+    if os.path.basename(files[0].path) != ENTRY_POINT:
+        return files
+    top = os.path.dirname(files[0].path)
+    restored = [files[0]]
+    for f in files[1:]:
+        level = _placed_level(os.path.relpath(f.path, top).replace(os.sep, "/")) if top_is_rebased(f.lines) else None
+        restored.append(replace(f, level_shift=level - 1) if level is not None else f)
+    return restored
 
 
 def cell_spans(line: str) -> list[tuple[int, int]]:
@@ -753,8 +772,9 @@ def design_from_files(files: list[PlanFile]) -> Design:
     """The design of files, already read, as design_files gives them (never empty), read as
     read_design reads one: read_layout's parts and breaches, a delta's category made a DELTA part and
     its tickets ENTRY parts, and the breaches of the delta rules. A diced design's head files are read
-    to their Contents cut. Nothing is read from disk."""
-    layout = read_layout(files, cut=os.path.basename(files[0].path) == ENTRY_POINT)
+    to their Contents cut, and its section files at the levels undice restores. Nothing is read from
+    disk."""
+    layout = read_layout(_ladders_restored(files), cut=os.path.basename(files[0].path) == ENTRY_POINT)
     design = Design(breaches=list(layout.breaches), files=[f.path for f in files])
     lines = {f.path: f.lines for f in files}
     fenced = {f.path: f.fenced for f in files}
