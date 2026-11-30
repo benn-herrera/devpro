@@ -47,6 +47,15 @@ started and then automatically reload it/them.
 When roadmap, design, or plan are not kanban compliant an indication should show on the kanban
 board or in the nav area - maybe an 'errors' top level nav
 
+### The status table's notes get their own column
+
+The plan status form puts a row's note in its State cell, after the state word, and in its Rating
+cell, after the rating word. The status table gains a `Notes` column; the State cell holds the state
+word alone and the Rating cell the rating word alone. `edit-plan-ticket --note=<text>` writes the
+`Notes` cell. The change spans SPEC's plan status form and edit-plan-ticket leaves, the
+development skill's *Plan status* section, the plan-form reader and `check-plan`, and the rows
+that carry a note at the time it lands.
+
 ### An introduction to the process
 
 The development skill's references serve an agent mid-process; a person arriving cold asks what
@@ -178,6 +187,13 @@ string; the terms rule requires each term spelled through its constant, and
 `test_development_bodies_spell_each_term_through_its_constant` misses it because the offending
 line sits in a form the test does not scan. Fix the spelling and widen the test to the forms the
 rule covers. Found by P1's report (`76a88e9d`).
+
+### The capture reaches into ticketedit's private exceptions
+
+`devpro/profiler/capture.py`'s `write_dispatch_note` imports `_Refused` and `_Unreadable` from
+`devpro/doccheck/ticketedit.py` to name a refused or unreadable edit's reason on stderr. A caller
+outside `ticketedit` needs a public error type for those failures — one `ticketedit` exposes, with
+the reason as its message — so the capture catches that rather than the module's internals.
 
 ## Testing
 
