@@ -12,7 +12,7 @@ from typing import cast
 
 from devpro import __version__
 from devpro.components import Components
-from devpro.context import DEFAULT_FAMILY, Render, map_spec
+from devpro.context import DEFAULT_FAMILY, Render, map_spec, pins_spec
 from devpro.definition import Definition, SkillFile
 from devpro.definitions import discover
 from devpro.errors import InputError
@@ -104,14 +104,13 @@ def tuning_table(ctx: Render) -> str:
     agents' primary and step-down pins as `name=model` lists in name order, and its harness, a key=value
     line each. One per install, written at the install destination's root as `tuning.md`; no rendered
     definition carries it."""
-    primary = ",".join(f"{name}={pin.primary}" for name, pin in ctx.agent_pins.items() if pin.primary is not None)
-    step_down = ",".join(f"{name}={pin.step_down}" for name, pin in ctx.agent_pins.items() if pin.step_down is not None)
+    primary, step_down = pins_spec(ctx.agent_pins)
     return (
         f"- family={ctx.family.name}\n"
         f"- category-map={map_spec(ctx.category_map)}\n"
         f"- stock={','.join(ctx.stock) or 'none'}\n"
-        f"- pins={primary or 'none'}\n"
-        f"- step-down-pins={step_down or 'none'}\n"
+        f"- pins={primary}\n"
+        f"- step-down-pins={step_down}\n"
         f"- harness={ctx.harness.name}\n"
     )
 

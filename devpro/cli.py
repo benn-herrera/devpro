@@ -20,6 +20,7 @@ from devpro.context import (
     families,
     harness_named,
     map_spec,
+    pins_spec,
     read_settings,
 )
 from devpro.doccheck.cli import VERBS as CHECK_VERBS
@@ -157,7 +158,11 @@ def _tuned(args: argparse.Namespace, *, harness: str, entry: HarnessSettings | N
         supply=None if entry is None else entry.supply,
         pins=None if entry is None else entry.pins,
     )
-    print(f"tuning: family={ctx.family.name} category[{map_spec(ctx.category_map)}] harness={ctx.harness.name}")
+    primary, step_down = pins_spec(ctx.agent_pins)
+    print(
+        f"tuning: family={ctx.family.name} category[{map_spec(ctx.category_map)}] "
+        f"pins[{primary}] step-down-pins[{step_down}] harness={ctx.harness.name}"
+    )
     return ctx
 
 

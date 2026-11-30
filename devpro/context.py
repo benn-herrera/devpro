@@ -74,6 +74,14 @@ def map_spec(mapping: CategoryMap) -> str:
     return ",".join(f"{category}={mapping[category]}" for category in CATEGORIES)
 
 
+def pins_spec(agent_pins: Mapping[str, "AgentPin"]) -> tuple[str, str]:
+    """The primary and the step-down pins as `name=model` lists, comma-joined in the mapping's order,
+    each `none` where empty."""
+    primary = ",".join(f"{name}={pin.primary}" for name, pin in agent_pins.items() if pin.primary is not None)
+    step_down = ",".join(f"{name}={pin.step_down}" for name, pin in agent_pins.items() if pin.step_down is not None)
+    return primary or "none", step_down or "none"
+
+
 @dataclass(frozen=True)
 class Render:
     """The one parameter a render receives: harness, selection, family, the invocation's category map,

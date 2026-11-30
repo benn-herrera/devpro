@@ -133,6 +133,18 @@ def test_an_agent_pin_with_no_model_map_reaches_the_agent_on_every_path(tmp_path
     assert "\nmodel: haiku\n" not in (agents / "go-coder.md").read_text(encoding="utf-8")
 
 
+def test_the_tuning_line_names_the_pins(tmp_path: Path, capsys, monkeypatch) -> None:
+    """Fails on a tuning line that omits the agent pins."""
+    monkeypatch.setenv("DEVPRO_DEV", "1")
+    project = tmp_path / "project"
+    project.mkdir()
+    settings = settings_file(
+        tmp_path, '[claude.agent-pins]\n"python-coder" = { primary = "haiku", step-down = "opus" }\n'
+    )
+    main(["dev-render", "--out", str(project), "--harness=claude", f"--config-file={settings}"])
+    assert "pins[python-coder=haiku] step-down-pins[python-coder=opus]" in capsys.readouterr().out
+
+
 def test_the_settings_file_refuses_a_glob_naming_no_category(tmp_path: Path, capsys, monkeypatch) -> None:
     monkeypatch.setenv("DEVPRO_DEV", "1")
     out = tmp_path / "out"
