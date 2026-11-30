@@ -96,30 +96,33 @@ list to keep: a registry that could fall out of step with the modules is not rep
 `loading.load` reads the modules of a package in name order and
 keys each by its module name with `_` read as `-` (`gemma_4.py` is `gemma-4`). The constructor is
 the validator: an instance missing a field, or a family not staffing exactly the six categories,
-fails at import. The `Render` record (`devpro/context.py`) carries the harness, the selection, the family
-and the invocation's category map, and resolves a category to its rendered model text and an anchor
-to its tuning text: a category whose text is `inherit` becomes `inherit_text`. The
+fails at import. The `Render` record (`devpro/context.py`) carries the harness, the selection, the family,
+the invocation's category map and the pins its shipped agents carry, and, seated for a definition,
+that definition's category and pin. It resolves a category to its rendered model text, the seated
+definition to its model and tuning member, and an anchor to its tuning text: a category whose text
+is `inherit` becomes `inherit_text`. The
 map's suppliers, in the order `build_render` applies them:
 
 1. the devpro settings file's `[<harness>.model-map]` table for the harness — its keys, one
    `"<glob>" = "<model>"` entry each under the grammar; read and validated by
-   `devpro/context.py` with `tomllib`, beside the harness's `[<harness>.agent-pins]` table, whose
-   entries the same read validates: each value a model string, promoted to `{ primary = <model> }`,
-   or an inline table naming `primary` or `step-down` or both.
+   `devpro/context.py` with `tomllib`.
 2. the harness's `default_category_spec` — the bare reading's remaining home (a non-empty value
    holding neither `=` nor `,` is the whole map where the harness reads it so), where the harness
    declares one.
 3. the family's own map.
 
+The read that validates the `[<harness>.model-map]` table also validates the harness's
+`[<harness>.agent-pins]` table, which supplies no map: each value a model string,
+promoted to `{ primary = <model> }`, or an inline table naming `primary` or `step-down` or both.
 The pins apply after the category map is resolved — from any of the three suppliers: each pin's
 glob is matched against the discovered agent definitions'
 names, and the values a render's agents carry are resolved per definition at the seat — the render
 seated for a definition holds that definition's pins, so its model is the `primary` pin's rendered
 text — the harness's inherit text where the pin is `inherit` — and its tuning member the
-`primary` pin's value, and its `step_down_model` the `step-down` pin's rendered text, each falling
-back to the category map's member where the entry names none. A pinned value counts as reachable
+`primary` pin's value, each falling back to the category map's member where the entry names none;
+its step-down model is `Render.step_down_model` (below). A `primary` pin counts as reachable
 for the family's member-scoped tuning: the reachability check's reachable set is the family's
-members, the category map's and the pins'.
+members, the category map's and the `primary` pins'.
 
 `Render` carries the selection — the plugin and the components turned on — and `Render.bound_harness`
 binds the harness to the plugin, so the bound values a render reads are always its own and no
@@ -128,8 +131,9 @@ every member name against `discover()`, because a misspelled
 member would otherwise drop out of the contents SPEC states and nothing else would
 notice. The selection's `ships(name)` is the one filter.
 `Render.step_down_model` is the step-down model text: for a definition that declares a category, its
-own discipline's mechanical member's rendered text — `stem-mechanical` for a category beginning
-`stem-`, `comm-mechanical` for one beginning `comm-`; for a definition that declares none, both
-disciplines' as `stem-mechanical=<text>, comm-mechanical=<text>`. A side whose member renders as the
-harness's `inherit_text` is omitted, and the value is empty — the placeholder's paragraph drops —
+`step-down` pin's rendered text where its pin names one, else its own discipline's mechanical
+member's rendered text — `stem-mechanical` for a category beginning `stem-`, `comm-mechanical` for
+one beginning `comm-`; for a definition that declares none, both disciplines' as
+`stem-mechanical=<text>, comm-mechanical=<text>`. A side whose text is the harness's `inherit_text`
+— a `step-down` pin of `inherit` included — is omitted, and the value is empty — the placeholder's paragraph drops —
 where every side is. It is the one value behind the `tun` placeholder (Placeholders).

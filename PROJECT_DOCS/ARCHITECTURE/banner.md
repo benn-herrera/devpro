@@ -13,8 +13,7 @@ because the body file holds no frontmatter; the entry strips the leading comment
 blank line after them when it registers the body.
 The tuning data rides on no rendered file. The set's one carrier is the **tuning table**,
 written once per install under the install directory, beside the rendered definitions, as `tuning.md` and replaced wholesale
-with the rest of the install (Renders and copies); it records the family, the harness, the
-effective category map and the stock list (SPEC.md, Rendering). No per-definition tuning line
+with the rest of the install (Renders and copies); what it records is SPEC.md's (Rendering). No per-definition tuning line
 exists, and `render.tuning_text` and `tuning_line` are gone with it. A harness-rendered file carries no banner: `registry.json` carries its marker,
 `"plugin": "devpro"`, as the plugin manifest carries `"name": "devpro"` and `.mcp.json` the command
 `"command": "kbase"`; `index.ts` and `guardrail.ts` carry their own `!INSTALLED!` header.

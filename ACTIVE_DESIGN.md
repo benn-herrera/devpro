@@ -160,23 +160,24 @@ what the set is tuned for and what it dispatches on is readable from the set alo
 ```
 1. the devpro settings file's `[<harness>.model-map]` table for the harness — its keys, one
    `"<glob>" = "<model>"` entry each under the grammar; read and validated by
-   `devpro/context.py` with `tomllib`, beside the harness's `[<harness>.agent-pins]` table, whose
-   entries the same read validates: each value a model string, promoted to `{ primary = <model> }`,
-   or an inline table naming `primary` or `step-down` or both.
+   `devpro/context.py` with `tomllib`.
 2. the harness's `default_category_spec` — the bare reading's remaining home (a non-empty value
    holding neither `=` nor `,` is the whole map where the harness reads it so), where the harness
    declares one.
 3. the family's own map.
 
+The read that validates the `[<harness>.model-map]` table also validates the harness's
+`[<harness>.agent-pins]` table, which supplies no map: each value a model string,
+promoted to `{ primary = <model> }`, or an inline table naming `primary` or `step-down` or both.
 The pins apply after the category map is resolved — from any of the three suppliers: each pin's
 glob is matched against the discovered agent definitions'
 names, and the values a render's agents carry are resolved per definition at the seat — the render
 seated for a definition holds that definition's pins, so its model is the `primary` pin's rendered
 text — the harness's inherit text where the pin is `inherit` — and its tuning member the
-`primary` pin's value, and its `step_down_model` the `step-down` pin's rendered text, each falling
-back to the category map's member where the entry names none. A pinned value counts as reachable
+`primary` pin's value, each falling back to the category map's member where the entry names none;
+its step-down model is `Render.step_down_model` (below). A `primary` pin counts as reachable
 for the family's member-scoped tuning: the reachability check's reachable set is the family's
-members, the category map's and the pins'.
+members, the category map's and the `primary` pins'.
 ```
 
 ### [Harnesses and Families — one inherit word](PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md#harnesses-and-families)
@@ -244,9 +245,9 @@ which is `Render.step_down_model` (Harnesses and Families).
 
 ```
 A body of any kind may carry `@!tun-<key>!@` for a derived value, one computed from the `Render`'s
-category map and harness rather than supplied by either: `TuningText`'s one member, `step_down_model`,
-which is `Render.step_down_model` — the seated definition's `step-down` pin where one is set, the
-discipline's mechanical member's rendered text where none is (Harnesses and Families).
+category map, the seated definition's pin and the harness rather than supplied by any of them:
+`TuningText`'s one member, `step_down_model`, which is `Render.step_down_model` (Harnesses and
+Families).
 ```
 
 ### [Placeholders — the overlay reads the effective member](PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md#placeholders)
