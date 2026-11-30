@@ -10,9 +10,11 @@ from devpro.doccheck import planform
 from devpro.doccheck.planform import (
     ACTIVE_DESIGN,
     ACTIVE_PLAN,
+    ACTIVE_PLAN_STATUS,
     PARKED_DESIGNS,
     BreachKind,
     active_document,
+    active_plan_status,
     design_files,
     find_project_root,
     parked_work,
@@ -191,6 +193,63 @@ def test_rating(tmp_path, text, ratings):
 def test_package_row_location(tmp_path):
     plan = _read(tmp_path, "# Plan\n\n## Status\n\n" + _TABLE + "| P1 | |\n| P2 | |\n")
     assert [(Path(p.path).name, p.line) for p in plan.packages] == [("plan.md", 7), ("plan.md", 8)]
+
+
+def test_the_status_table_comes_from_the_status_document(tmp_path):
+    _write(
+        tmp_path,
+        {
+            "plan.md": "# Plan\n\n## Status\n\n" + _TABLE + "| P9 | landed |\n\n## P1 — One\n",
+            ACTIVE_PLAN_STATUS: "## Status\n\n" + _RATED + "| P1 | landed | expert |\n",
+        },
+    )
+
+    plan = read_plan(str(tmp_path / "plan.md"), status_document=str(tmp_path / ACTIVE_PLAN_STATUS))
+
+    assert [(p.id, p.state, p.title, Path(p.path).name) for p in plan.packages] == [
+        ("P1", "landed", "One", ACTIVE_PLAN_STATUS)
+    ]
+    assert plan.breaches == []
+
+
+def test_a_status_document_with_no_table_leaves_the_plan_rowless(tmp_path):
+    _write(
+        tmp_path,
+        {
+            "plan.md": "# Plan\n\n## Status\n\n" + _TABLE + "| P9 | landed |\n",
+            ACTIVE_PLAN_STATUS: "## Notes\n\nNo table yet.\n",
+        },
+    )
+
+    plan = read_plan(str(tmp_path / "plan.md"), status_document=str(tmp_path / ACTIVE_PLAN_STATUS))
+
+    assert plan.packages == []
+
+
+@pytest.mark.parametrize(
+    "plan, document, expected",
+    [
+        pytest.param(True, True, True, id="beside-the-plan"),
+        pytest.param(True, False, False, id="no-status-document"),
+        pytest.param(False, True, False, id="no-plan-for-a-status-document"),
+    ],
+)
+def test_the_status_document_is_the_plans_own_beside_it(tmp_path, plan, document, expected):
+    (tmp_path / ".git").mkdir()
+    names = [name for name, present in ((ACTIVE_PLAN, plan), (ACTIVE_PLAN_STATUS, document)) if present]
+    _write(tmp_path, {name: "# Plan\n\n## Status\n\n" + _RATED + "| P1 | landed | expert |\n" for name in names})
+
+    got = active_plan_status(str(tmp_path))
+
+    assert got == (str(tmp_path / ACTIVE_PLAN_STATUS) if expected else None)
+
+
+def test_an_unreadable_status_document_is_still_the_status_document(tmp_path):
+    (tmp_path / ".git").mkdir()
+    _write(tmp_path, {ACTIVE_PLAN: "# Plan\n"})
+    (tmp_path / ACTIVE_PLAN_STATUS).symlink_to("missing.md")
+
+    assert active_plan_status(str(tmp_path)) == str(tmp_path / ACTIVE_PLAN_STATUS)
 
 
 @pytest.mark.parametrize(

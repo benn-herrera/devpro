@@ -21,6 +21,7 @@ from .planform import (
     Pair,
     Plan,
     active_document,
+    active_plan_status,
     document_locations,
     find_project_root,
     read_design,
@@ -306,16 +307,35 @@ def _design_report(path: str, *, deltas_applied: bool) -> _Report:
     return _Report(breaches, summary, 0 if not breaches and counts[LANDED] == len(states) else 1, lines)
 
 
+def _read_plan_with(path: str, *, status_document: str | None) -> Plan:
+    """The plan at path, and the status document it is read by: status_document where a run without
+    a plan found one, which may not be readable, and the status document beside the plan where the
+    plan was named. Read here rather than by read_plan's caller so that a status document that cannot
+    be read is refused as a file of the plan is."""
+    return read_plan(path, status_document=status_document or active_plan_status(os.path.dirname(path) or "."))
+
+
 def check_plan(plan: str | None, *, start: str, stdout: TextIO, stderr: TextIO) -> int:
     """Check the plan at plan, or with None the active plan of the project the directory start is
     in; 0 when it holds no breach or there is no active plan, 1 on any breach, 2 when the project
-    root is not found, both forms of the active plan exist, or a file of the plan cannot be read."""
+    root is not found, both forms of the active plan exist, a file of the plan cannot be read, or
+    the plan's status document cannot be read. A run without plan takes the status table from
+    `ACTIVE_PLAN_STATUS.md` at the root, where that entry is there, and from the plan itself where it
+    is not; a plan named alone takes it from the status document only where an active plan is beside
+    that document, since it is that plan's."""
+    status_document: str | None = None
+    if plan is None:
+        root = find_project_root(start)
+        if root is not None:
+            status_document = active_plan_status(root)
     return _check(
         plan,
         noun="plan",
         find=lambda root: active_document(root, ACTIVE_PLAN),
         absent="active plan",
-        read=lambda path: _report(path, reader=read_plan, summary=_plan_summary),
+        read=lambda path: _report(
+            path, reader=lambda p: _read_plan_with(p, status_document=status_document), summary=_plan_summary
+        ),
         empty="cell",
         start=start,
         stdout=stdout,

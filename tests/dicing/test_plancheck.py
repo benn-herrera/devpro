@@ -50,6 +50,37 @@ def test_default_is_the_active_plan(tmp_path, files, checked, status):
     assert str(project / checked) in err
 
 
+def test_the_default_plan_reads_its_status_document(tmp_path):
+    project = tmp_path / "proj"
+    (project / ".git").mkdir(parents=True)
+    (project / "sub").mkdir()
+    _write(
+        project,
+        {
+            "ACTIVE_PLAN.md": "# Plan\n\n## P1 — One\n",
+            "ACTIVE_PLAN_STATUS.md": "## Status\n\n" + _TABLE + "| P1 | landed | expert |\n",
+        },
+    )
+
+    status, out, err = _run(None, start=str(project / "sub"))
+
+    assert (status, err) == (0, "")
+    assert "work packages: 1" in out
+
+
+def test_an_unreadable_status_document_is_refused(tmp_path):
+    project = tmp_path / "proj"
+    (project / ".git").mkdir(parents=True)
+    (project / "ACTIVE_PLAN.md").write_text(_CONFORMING, encoding="utf-8")
+    document = project / "ACTIVE_PLAN_STATUS.md"
+    document.symlink_to("missing.md")
+
+    status, out, err = _run(None, start=str(project))
+
+    assert (status, out) == (2, "")
+    assert str(document) in err
+
+
 def test_both_forms_of_the_active_plan_are_refused(tmp_path):
     project = tmp_path / "proj"
     (project / ".git").mkdir(parents=True)
@@ -98,6 +129,16 @@ def test_no_active_plan_passes(tmp_path):
 
     assert (status, err) == (0, "")
     assert str(tmp_path) in out
+
+
+def test_a_plan_is_not_read_by_a_status_document_alone(tmp_path):
+    (tmp_path / ".git").mkdir()
+    _write(tmp_path, {"ACTIVE_PLAN_STATUS.md": _BREACHING, "ACTIVE_PLAN/status.md": _BREACHING})
+
+    status, out, err = _run(None, start=str(tmp_path))
+
+    assert (status, err) == (0, "")
+    assert "no active plan" in out
 
 
 def test_no_project_root_is_refused(tmp_path, monkeypatch):
@@ -178,12 +219,14 @@ def test_found_text_is_quoted_whole(tmp_path, row, found):
 def test_a_read_failure_naming_no_file_names_the_plan(tmp_path, monkeypatch):
     plan = str(tmp_path / "plan.md")
     _write(tmp_path, {"plan.md": _CONFORMING})
+    (tmp_path / ".git").mkdir()
 
     def read_fails(_path):
         raise OSError(errno.EIO, os.strerror(errno.EIO))
 
-    monkeypatch.setattr(plancheck, "read_plan", read_fails)
-    status, out, err = _run(plan)
+    monkeypatch.setattr(planform, "read_text", read_fails)
+    monkeypatch.setattr(plancheck, "ACTIVE_PLAN", "plan.md")
+    status, out, err = _run(None, start=str(tmp_path))
 
     assert (status, out) == (2, "")
     assert plan in err

@@ -1,7 +1,8 @@
 """The layout, roadmap, plan-form and design-form reader: a document's categories and tickets in the
-ticket layout, a development plan's title, release and work packages as its status table and
-headings record them, a design's categories, deltas, tickets and entries, every breach of each form
-met on the way, and where a project keeps its roadmap, plan and design files.
+ticket layout, a development plan's title, release and work packages as its status document, or its
+own status table, and its headings record them, a design's categories, deltas, tickets and entries,
+every breach of each form met on the way, and where a project keeps its roadmap, plan and design
+files.
 
 A plan or design is a monolith, or a diced tree given by its `entry-point.md`; a tree's files are
 read as one document, the entry point first. Headings and tables inside fenced code are not part of
@@ -24,6 +25,7 @@ from ..dicing.textfile import fence_flags, is_blank, read_text, split_lines
 
 ACTIVE_DESIGN = "ACTIVE_DESIGN.md"
 ACTIVE_PLAN = "ACTIVE_PLAN.md"
+ACTIVE_PLAN_STATUS = "ACTIVE_PLAN_STATUS.md"  # at the project root, beside the active plan
 PARKED_DESIGNS = "ROADMAP_DESIGNS"
 PROJECT_DOCS = "PROJECT_DOCS"
 SERVED_TREES = (PROJECT_DOCS, PARKED_DESIGNS)  # each of their `.md` files served, walked recursively
@@ -314,8 +316,8 @@ class _StatusTable:
 
 
 def _status_table(files: list[PlanFile], headings: list[Heading]) -> _StatusTable | None:
-    """The first table under a `## Status` heading whose headers include Package and State; None
-    where there is none."""
+    """The first table under a `## Status` heading in files, whose headers include Package and State;
+    None where there is none. files is the status document alone where it exists, else the plan."""
     for f in files:
         own = [h for h in headings if h.path == f.path]
         for k, h in enumerate(own):
@@ -419,12 +421,14 @@ def _opening_word(words: re.Pattern[str], cell: str) -> tuple[str | None, str]:
     return m.group(1), _after_separator(cell[m.end() :])
 
 
-def read_plan(path: str) -> Plan:
+def read_plan(path: str, *, status_document: str | None = None) -> Plan:
     """The plan at path, a monolith or a diced tree's entry point, read as the plan form directs.
 
-    Raises OSError where a file of the plan cannot be read. The breaches are in reading order: by
-    file in the plan's reading order, then by line, those on one line in the order found.
-    """
+    Where status_document names a file, the status table is read from it and the plan is read for
+    its headings and its release line; where it is None, the plan is read whole, its own status
+    table included. Raises OSError where a file of the plan, or the status document, cannot be read.
+    The breaches are in reading order: by file in the plan's reading order, then by line, those on
+    one line in the order found."""
     files = plan_files(path)
     opening = files[0]
     h1 = h1_line(opening.lines, opening.fenced)
@@ -435,11 +439,15 @@ def read_plan(path: str) -> Plan:
     for f in files[1:]:
         _release(f, h1_at, breaches)
     headings = [h for f in files for h in file_headings(f)]
-    table = _status_table(files, headings)
+    status = [read_file(status_document)] if status_document is not None else []
+    table = _status_table(status or files, [h for f in status for h in file_headings(f)] or headings)
     packages = _packages(table, headings, breaches) if table is not None else []
     breaches += _unpaired_post_plan(packages)
-    order = {f.path: k for k, f in enumerate(files)}
-    breaches.sort(key=lambda b: (order[b.path], b.line))
+    plan_order = {f.path: k for k, f in enumerate(files)}
+    # The status document's rows are a breach's line where they are not the plan's own; the plan's
+    # breaches keep their reading order ahead of them, so no key compares two rows' lines across files.
+    order = {f.path: k for k, f in enumerate([*files, *status])}
+    breaches.sort(key=lambda b: (order[b.path], b.line if b.path in plan_order else 0))
     return Plan(title, release, title.startswith(HARDENING), packages, breaches)
 
 
@@ -782,6 +790,17 @@ def roadmap_file(root: str) -> str | None:
     """`ROADMAP.md` under root where it is a file; else None."""
     path = os.path.join(root, ROADMAP)
     return path if os.path.isfile(path) else None
+
+
+def active_plan_status(root: str) -> str | None:
+    """The status document the plan under root is read by: `ACTIVE_PLAN_STATUS.md` under the root,
+    where an entry of that name is there and a plan is there for it to belong to. An entry no file
+    can be read at, a dangling symbolic link among them, is the status document too, and fails when
+    it is read as any file of the plan does."""
+    path = os.path.join(root, ACTIVE_PLAN_STATUS)
+    if not os.path.lexists(path) or active_document(root, ACTIVE_PLAN) is None:
+        return None
+    return path
 
 
 def parked_work(root: str) -> list[ParkedWork]:

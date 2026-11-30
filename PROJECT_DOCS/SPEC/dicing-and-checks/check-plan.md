@@ -12,10 +12,12 @@ post-plan review or burndown package without the other; what is otherwise absent
   `.md` file beneath its directory, in **the plan's file order**, the entry point first.
 - **work package**: one unit of a plan's work, a row of the plan's status table, named by the ID in
   that row's `Package` cell. A row whose `Package` cell is empty is not a work package.
-- **status table**: the first table under a `## Status` heading (a level-2 heading whose text is
+- **status table**: the table under a `## Status` heading (a level-2 heading whose text is
   `Status`; the section runs to the next heading of level 1 or 2) whose header cells include
-  `Package` and `State`, matched without regard to case. In a diced plan the heading may be in any
-  of its files. The table is found by those two headers alone. The form also has a `Rating` header,
+  `Package` and `State`, matched without regard to case. The table is read from the status
+  document, `ACTIVE_PLAN_STATUS.md` under the project root; where no status document exists, it is
+  the first table under a `## Status` heading in the plan, in a diced plan in any of its files. The
+  table is found by those two headers alone. The form also has `Rating` and `Dispatch` headers,
   matched without regard to case; other columns are free.
 - **state**: a work package's progress as its State cell records it. A cell opening with `drafted`
   (not yet ready to hand to an agent as it stands), `dispatchable` (ready to hand to an agent),
@@ -68,7 +70,10 @@ itself included, that holds an entry named `.git`, found by looking at the file 
 run. The active plan is `ACTIVE_PLAN.md` under the root, or `ACTIVE_PLAN/entry-point.md` where the
 monolith is absent. Where both exist as files, the verb exits 2 before reading either, with the
 message the exit table below gives for that case. The message's `<monolith>` and `<entry-point>`
-are the two files' absolute paths. The active design is never read.
+are the two files' absolute paths. The status document is `ACTIVE_PLAN_STATUS.md` under the root:
+where it exists, the status table is read from it and the plan is read for its headings and its
+release line; where it does not, the plan is read whole, its own status table included. The active
+design is never read.
 
 **Output.** One line to stderr per breach:
 
@@ -113,6 +118,7 @@ counting the rows with a non-empty `Package` cell.
 | without `<plan>`, no project root | stderr | `no project root: neither <directory> nor any directory above it holds .git; run devpro check-plan inside a project, or name the plan to check: devpro check-plan <plan>` | 2 |
 | without `<plan>`, both forms of the active plan exist | stderr | `both forms of the active plan exist: <monolith> and <entry-point>: remove one` | 2 |
 | a file of the plan cannot be read | stderr | `cannot read: <file>` | 2 |
+| the status document cannot be read | stderr | `cannot read: <file>` | 2 |
 
 A plan with an unreadable file exits 2 naming an unreadable file, and a verb without `<plan>` in a
 project holding both forms of the active plan exits 2 naming both files — each before any breach

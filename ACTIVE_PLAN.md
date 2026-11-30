@@ -27,7 +27,7 @@ landing rule there governs the final gate run.
 
 | Package | State | Rating | Lifetime | Dispatch |
 |---|---|---|---|---|
-| P1 | dispatchable | expert | shipped | |
+| P1 | landed | expert | shipped | ses_dd5e04473ffewcZMlriZ7Fxawz |
 | P2 | dispatchable | expert | shipped | |
 | P3 | dispatchable | expert | shipped | |
 | P4 | dispatchable | expert | shipped | |
