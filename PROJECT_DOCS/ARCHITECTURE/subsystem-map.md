@@ -98,25 +98,27 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
 
   The plugin is named through `clauses.PLUGIN_NAME`, and the repository through
   `clauses.REPOSITORY_URL`.
-- **Development skill** — `development` (`definitions/skills/development.py`): one `SKILL.md` and seven
+- **Development skill** — `development` (`definitions/skills/development.py`): one `SKILL.md` and nine
   supporting files (`references/new-project.md`, `project-documents.md`, `project-setup.md`,
-  `adopting.md`, `release.md`, `design.md`, `intermittent-drives.md`), carried as `SkillFile`s, delivered under every
+  `adopting.md`, `release.md`, `design.md`, `intermittent-drives.md`, `periodic-review.md`,
+  `post-plan-review.md`), carried as `SkillFile`s, delivered under every
   harness, mage included. Beside them in the skill's directory sits the development scripts
   package, `scripts/cold-read.sh`, owned by `development`: a shipped package, not one of the
   `SkillFile`s (Install, Renders and copies). The skill states one development process for the main
   session; the agents file's *Task management* points the session at it. `development.py` writes
   the roadmap's tickets, plan, review document, design and set-aside locations and the forms stated
-  in SPEC.md, Plan Status Form, at seven sites: the *Terms* section's fixed table (the locations),
-  the entry body's `## Plan status`, `## Roadmap tickets` and `## Design` sections, its `## Plans`
-  section (the plan under way at `ACTIVE_PLAN.md`, or the tree `ACTIVE_PLAN/` where the plan was
-  diced, read through its `entry-point.md`; a design diced at its `##` and `###` headings only),
-  `references/design.md` (a
-  design's final form, its fixed line one constant) and `references/release.md`. The *Design*
+  in SPEC.md, Plan Status Form, at five sites: the *Terms* section's fixed table (the locations),
+  the entry body's `## Plan status`, `## Roadmap tickets` and `## Design` sections, and its
+  `## Plans` section (the plan under way at `ACTIVE_PLAN.md`, or the tree `ACTIVE_PLAN/` where the
+  plan was diced, read through its `entry-point.md`; a design diced at its `##` and `###` headings
+  only). `references/design.md` carries a
+  design's final form, its fixed line one constant, and `references/release.md` the release's
+  locations. The *Design*
   section has the session run `check-design` before a design is offered for acceptance and again
   on an entry added to an accepted design, and *Roadmap tickets* has it run `check-roadmap` after
   each edit to `ROADMAP.md`. Each term the process names (active plan, step-down model and the
   rest), and a design's fixed summary line, is one module-level `*_TERM` constant that every mention
-  in `SKILL.md` and its seven supporting files interpolates; a test reads `development.py` and fails
+  in `SKILL.md` and its nine supporting files interpolates; a test reads `development.py` and fails
   where a term's value is written literally in a body string, so no two mentions can name a term
   differently. Its
   `docdicer` references are optional references (Rendering, Placeholders), and `docdicer` ships

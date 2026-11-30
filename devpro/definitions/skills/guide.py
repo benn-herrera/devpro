@@ -293,7 +293,7 @@ mechanical members, from the family, or the devpro settings file's entries in fo
 The plan size limit (default {clauses.PLAN_SIZE_LIMIT_DEFAULT}) and `periodic review interval`
 (default {clauses.PERIODIC_REVIEW_INTERVAL_DEFAULT}), the number of landed plans between periodic
 reviews, are set the same way. The development skill says how the lands are counted: its
-*Periodic review* section names the runner target whose output is the count, read from the landing
+*Periodic review* section and `references/periodic-review.md` read the count from the landing
 commits' messages.
 
 ## A request becomes a design
@@ -325,8 +325,9 @@ commits' messages.
 *Plans*, *Plan status*, *Dispatchability*.
 
 - **Appearing:** `ACTIVE_PLAN.md`: a title; `Release: <version>` on the next line where the plan
-  serves a release; a `## Status` table, one row per package, with `Package`, `State` and `Rating`
-  columns; then each package under a heading opening with its ID (`P1`). Each package states its
+  serves a release; the status table in the status document `ACTIVE_PLAN_STATUS.md`, one row per
+  package, with `Package`, `State`, `Rating` and `Dispatch` columns; then each package under a
+  heading opening with its ID (`P1`). Each package states its
   scope in files and its done-line: the runner targets whose passing run shows it done. A plan with
   shipped work ends in the *Post-plan review* package, then the `## Post-plan burndown` section
   holding its drafting ticket. A plan longer
@@ -492,7 +493,8 @@ For a returning user, read the root and say what is next and what to say:
 - **`ACTIVE_DESIGN.md` with `## Drafts`:** a design in progress; its open questions wait on the user.
 - **`ACTIVE_DESIGN.md` in final form, no `ACTIVE_PLAN.md`:** offered for acceptance, or accepted
   and the plan not yet written.
-- **`ACTIVE_PLAN.md`:** its Status table. Nothing past `dispatchable`, and no package commit in
+- **`ACTIVE_PLAN.md`:** its status table, read from the status document `ACTIVE_PLAN_STATUS.md`
+  where it exists, from the plan where not. Nothing past `dispatchable`, and no package commit in
   `git log`: awaiting approval, or approved and not started. A row `in progress`: the run is under
   way. Work packages `landed` and the review's row not: the review is next. `ACTIVE_PLAN_REVIEW.md`
   present: the burndown section is next or under way. Every row `landed`: the landing commit is next.

@@ -181,6 +181,46 @@ rule covers. Found by P1's report (`76a88e9d`).
 
 ## Testing
 
+### The test suite's runtime is profiled and budgeted
+
+The suite doubled in two days — roughly 50 seconds to 112 — on modest test growth, so the cost is
+per-test, not count: the prime suspect is process-spawn-per-case (the resolver and capture cases
+each spawn the contract runner through bun), beside fixture-heavy setup and render-per-test
+patterns. The work: a repeatable per-file and per-test duration report through a just target
+(`pytest --durations` or the surface's equivalent), the slow spots named and fixed where the fix
+is structural, and a runtime budget the surfaces enforce so the next doubling is caught when it
+happens rather than when someone notices. Rides with the format-boundary decoupling ticket — its
+bun-native, fixture-based tests reclaim part of the spawn overhead, and both reshuffle what runs
+when.
+
+### The test surfaces decouple at the format boundary, and the TypeScript tests run under bun
+
+The TypeScript side of the profiler (the resources under `devpro/harnesses/resources/opencode/`,
+the contract runner) is driven through Python: pytest shells out to bun
+(`tests/profiler/conftest.py:202`), so the TS format-writer is only ever verified inside a Python
+test run, and a Python-only change re-executes the TS-driven tests. Both languages have native test
+runners available at dev time — bun is already a dev dependency — and there is no reason for the
+TS tests to ride pytest. The decoupling follows the format boundary the two sides already honor:
+the TS side writes a record format and also reads it (the resolver's scan, the close-set and
+candidate reads), and the Python side reads the same format. All three consumers share the same
+fixture — one fixture set the TS writer's tests assert what it writes, the TS reader's tests
+assert what it reads, and the Python reader's tests assert what they read — the same files under
+every reader, so no side can drift from the others without a test failing. The contract-runner
+integration shrinks to the explicit interaction points.
+`devpro/harnesses/` joins `TEST_SURFACE_MAP` (it matches no row today, so `test-changed` on a
+TS-resource change selects nothing), and the profiler's done-lines stop reaching for surfaces that
+re-run the other language's tests.
+
+### Find separate tests that can be joined
+
+Frequently there are groups of test that can be consolidated from multiple runs of identical or near
+identical calls to one test with multiple checks in it that provides identical coverage for reduced
+overhead
+
+### Find tests duplicating expensive setup
+
+This is what pytest group fixtures are for
+
 ### The opencode capture's host-shape read is verified by live dispatch alone
 
 `devpro/harnesses/resources/opencode/profiler.ts` reads a dispatch's child session from the result's

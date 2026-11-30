@@ -12,10 +12,10 @@
 | P6 | landed | expert | shipped | ses_dd57599eeffeqIvJAyqUV5kvrb |
 | P7 | dispatchable | expert | persistent | |
 | P8 | dispatchable | expert | shipped | |
-| P9 | drafted: the trim and re-land are in the tree; landing waits on the restructure package (the cap test is its named breakage) | expert | shipped | |
+| P9 | landed | expert | shipped | ses_dd549f2ebffeFexWx2wqyFJwS6 ses_dd53c8173ffecqJ4BChlbQjMf9 |
 | P2a | landed | mechanical | shipped | ses_dd5303982ffeI1kb5k5IdgLoNk |
 | Z1 | landed | expert | shipped | ses_dd51a22f6ffej6Xymqyxb1W4JR |
 | P5a | landed | mechanical | persistent | ses_dd52e9377ffe2RUTVHpRrKR1qA |
-| P9b | dispatchable | expert | shipped | |
-| PR1 | dispatchable | expert | persistent | |
-| PB1 | dispatchable | expert | persistent | |
+| P9b | landed | expert | shipped | ses_dd5115666ffebQBOuZ1NnaAMGe |
+| PR1 | dispatchable: held until P7 and P8 land from the claude session | expert | persistent | |
+| PB1 | dispatchable: held until P7 and P8 land from the claude session | expert | persistent | |
