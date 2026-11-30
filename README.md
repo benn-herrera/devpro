@@ -38,12 +38,14 @@ I was able to stand up the kernel driver sandbox in a day to learn how to hand-c
 kernel device drivers. And the sandbox's learning harness was not sloppy garbage. It was designed
 to be efficient, reusable, and transferable. The go-inference-lab-bench project went from a cold
 start to a scratch inference engine in Go with proven llama.cpp equivalence and data-driven support
-for multiple architectures and multiple loading formats in a little over a month. It does all of that
-in just over 16K lines of runtime code, including vision tower support and an OpenAI-compatible HTTP server.
+for multiple architectures and multiple loading formats in a little over a month. As of November 2026
+it does all of that in just over 16K lines of runtime code, including vision tower support and an
+OpenAI-compatible HTTP server.
 
 ## Requirements and Supported Platforms
 
-- Platforms: macOS and Linux. Native Windows is unsupported; no install refuses it.
+- Platforms: macOS and Linux. devpro does not support native Windows: the install runs there, but
+  nothing it writes is tested on native Windows.
 - Harness: claude, opencode, or mage; `--harness` takes these three names.
 - Homebrew or pipx to install
 
@@ -140,10 +142,11 @@ reaches no project: a mage session works with the skills where Mage opens it. To
 a project, install into that project as above, under claude or opencode. The kbase component is
 optional: `--components=kbase` adds the `kbase` skill and the `.mcp.json` entry Mage starts the
 `kbase` executable from. No devpro install writes, copies, verifies or locates that executable:
-install it with `brew install benn-herrera/tap/kbase` (0.11.1 or later, on macOS or Linux; a native
-Windows install has none). kbase needs more than the executable: pandoc 3.12, git and a way to reach
-a model are kbase's own requirements, which the operator meets (SPEC.md, Deployed Surfaces,
-Plugins). Restart Mage after installing or upgrading kbase, so it starts the server.
+install it with `brew install benn-herrera/tap/kbase` (kbase's own requirements state its version
+and platforms; a native Windows install has none). kbase needs more than the executable — pandoc, git
+and a way to reach a model among them — and those are kbase's own requirements, which the operator
+meets (SPEC.md, Deployed Surfaces, Plugins). Restart Mage after installing or upgrading kbase, so it
+starts the server.
 
 ## Next: ask your agent
 
@@ -178,12 +181,14 @@ on the board — its root answers a redirect to `/board/` — and the profiler v
 at `/profiler/`. Its index lists the session records the activity profiler captured, one row per
 session, each linking to that session's page; the index shows or hides the sessions a session
 dispatched and either harness's records, and sorts on the agent count, record count, last moment or
-span. A session that dispatched agents which ran without dispatching the post-plan review first is
-marked unreviewed, on its dispatcher's row and beside the dispatch on the session's page. Recorded
-moments and spans show in your own local time, never UTC, and the pages open only from the machine
-that runs the server — the URL is not one to share. A top nav switches between the two:
-its `kanban` link is the board panel at `/board/`, its `profiler` link the profiler view at
-`/profiler/`, and at the nav's right edge sit the server's live/idle indicator and its stop.
+span. A session that dispatched agents of its own is marked unreviewed when its records up to its
+first dispatch name no dispatch of the `prompt-engineer` agent: the mark reads the review before
+that dispatch, not the plan's post-plan review. The mark stands on its dispatcher's row and beside
+the dispatch on the session's page. Recorded moments and spans show in your own local time, never
+UTC, and the pages open only from the machine that runs the server — the URL is not one to share. A
+top nav switches between the two: its `kanban` link is the board panel at `/board/`, its `profiler`
+link the profiler view at `/profiler/`, and at the nav's right edge sit the server's live/idle
+indicator and its stop.
 
 The board is the project's roadmap, its active design and its active plan as a set of columns of
 cards, live: an edit to a watched file shows on the open page within about a second. Dropping a
