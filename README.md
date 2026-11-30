@@ -99,9 +99,8 @@ A project install under claude or opencode adds the include lines to the project
 `Makefile` — an `import?` or an `-include` — for the runner snippets it installs, and a project
 with neither runner file gets a new `Makefile` holding them. One is the devpro tools package's,
 `devpro`, written on every project install of a nested plugin; another is the kb-tools package's,
-`kb`, written with `--components=kbase`. A line an earlier release wrote for the docdicer tools
-package — retired with the absorbed dicing verbs, and none of its snippet paths point at anything
-any more — is left where it stands: no install edits a line it did not write, so deleting it is yours.
+`kb`, written with `--components=kbase`. No install edits a line it did not write, so a line an
+earlier release wrote and this one no longer writes is yours to delete.
 
 The install gives the project its own copy of devpro, `tools/devpro/` in the install directory,
 and a wrapper, `tools/devpro.sh`, that runs it; the recipes, hooks and session commands run that
@@ -237,12 +236,11 @@ place, not appended beside: the install rewrites only the snippets path that lin
 rest of it, an assignment's left-hand side and a trailing comment among them, and every line ending
 in the file.
 
-A project that recorded sessions before this release keeps them: the profiler's stores were named
-`claude-profiler/` and `opencode-profiler/` under `.devpro-temp/`, and the install renames each such
-store it finds to its `.profiler-claude/` or `.profiler-opencode/` in place, printing
-`renamed <old> → <new>`. An old
-store stands only where the new name already holds a store too, and the install names it instead of
-moving it: the two are never merged, and merging or deleting the old one is yours.
+A project that recorded sessions before this release keeps them: the install renames the profiler's
+stores from their former names to `.profiler-claude/` and `.profiler-opencode/` in place, and prints
+`renamed <old> → <new>` for each. An old store stands only where the new name already holds a store
+too, and the install leaves it instead of moving it: the two are never merged, and merging or deleting
+the old one is yours.
 
 Under Mage, an install from before the kbase component wrote a second plugin directory,
 `~/Mage/Skills/kbase/`, holding its own duplicate skills, agents file and `.mcp.json`. No install
