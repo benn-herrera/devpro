@@ -77,6 +77,6 @@ Tests:
 
 Done-line: `just test kanban` passes (exit 0); `just test profiler` passes (exit 0); `just test
 docs` reports `broken: 0` and no orphan;
-`just dev-check-design-deltas-applied` reports `pairs: 40, landed: 37, pending: 3, drifted: 0,
+`just dev-check-design-deltas-applied` reports `pairs: 50, landed: 47, pending: 3, drifted: 0,
 conflicting: 0, problems: 0`.
 

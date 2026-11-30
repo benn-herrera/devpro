@@ -5,9 +5,21 @@ which govern where a finding's suggested fix differs. Each finding ID below (A1,
 review's. The items move through the states individually, and the plan lands once the last item's
 row is `landed`; PB1 stays `landed` throughout.
 
-Run order, serial: BD1, BD0, BD2, BD3, BD4, BD5, BD6, BD7, BD8, BD9. Every item shares the build
-tree, so none runs concurrently with another. BD0 runs before BD2 because BD2's done-line onward
-reads the diced design through `check-design`. BD2 builds on BD1's table access and BD3 describes BD2's
+Run order, serial: BD1, BD0, BD10, BD2, BD3, BD4, BD5, BD6, BD7, BD8, BD9. Every item shares the
+build tree, so none runs concurrently with another. BD0 runs before BD2 because BD2's done-line onward
+reads the diced design through `check-design`. BD10 runs next after BD0, once its foreground probe
+has reported. Where the probe holds BD10 for the owner's decision, BD2–BD9 wait with it: the serial
+order does not pass over a held item. Its work depends on no other item, and once it lands the
+agents column shows every later item's dispatches as they run. After it lands, these line numbers
+move:
+
+- `read.py`, whose edits start at `joined_session`: BD5's for `_plan_targets`, BD7's for
+  `dispatch_hues` and `dispatch_notes`, and BD8's for `running_dispatches` and `dispatcher_of`;
+- `capture.py`, where BD10 splits `header_target`'s header match into a function both opening
+  records read: BD5's for `header_target`;
+- `pages.py`, whose edits start at `with_stop`: BD7's from `contexts_of` on, and BD8's.
+
+The symbols those items name, and their reference searches, still find the code. BD2 builds on BD1's table access and BD3 describes BD2's
 verb; BD5 builds on BD1's edit and BD4's opencode half; BD6 follows BD4 in `profiler.ts`; BD8
 follows BD7 in `tests/dashboard/`.
 
@@ -34,6 +46,7 @@ Contents:
 - [PB1 Post-plan burndown drafting](pb1-post-plan-burndown-drafting.md)
 - [BD1 The edit-plan-ticket verb reads and writes the table as the plan-form reader does](bd1-the-edit-plan-ticket-verb-reads-and-writes-the-table-as-the-plan-form-reader-does.md)
 - [BD0 check-design reads a diced design as it reads the monolith](bd0-check-design-reads-a-diced-design-as-it-reads-the-monolith.md)
+- [BD10 Every claude dispatch shows while it runs, and only then](bd10-every-claude-dispatch-shows-while-it-runs-and-only-then.md)
 - [BD2 The status table's Notes column, row add and delete, and each plan's own status document](bd2-the-status-table-s-notes-column-row-add-and-delete-and-each-plan-s-own-status-document.md)
 - [BD3 The development skill directs status-table writes through the verb](bd3-the-development-skill-directs-status-table-writes-through-the-verb.md)
 - [BD4 The opencode note write moves into the capture](bd4-the-opencode-note-write-moves-into-the-capture.md)

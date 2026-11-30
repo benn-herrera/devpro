@@ -101,7 +101,7 @@ Done-line:
 - `just test devpro` passes (exit 0).
 - `just test docs` reports `broken: 0` and no orphan.
 - `just dev-check-plan` reports no problem.
-- `just dev-check-design-deltas-applied` reports `pairs: 40, landed: 31, pending: 9, drifted: 0,
+- `just dev-check-design-deltas-applied` reports `pairs: 50, landed: 41, pending: 9, drifted: 0,
   conflicting: 0, problems: 0`.
 - `command ls PROJECT_DOCS/SPEC/dicing-and-checks/edit-plan-ticket.md` prints the path, and
   `command ls PROJECT_DOCS/SPEC/deployed-surfaces/edit-plan-ticket.md` reports

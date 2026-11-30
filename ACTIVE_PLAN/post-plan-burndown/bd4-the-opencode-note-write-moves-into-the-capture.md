@@ -1,7 +1,8 @@
 # BD4 The opencode note write moves into the capture
 
 Lifetime: shipped. Rating: expert. Applies [the opencode
-capture](ACTIVE_DESIGN/architecture-delta/the-opencode-capture.md) (1 pair). Under that pair, the leaf's section
+capture](ACTIVE_DESIGN/architecture-delta/the-opencode-capture.md): its first pair, BD10 having
+applied the second. Under that pair, the leaf's section
 heading becomes `## The note write under opencode`, which also settles H3's duplicate heading.
 
 Covers B1–B6, the B notes, D3's opencode half, D's note on the two one-text header tests, and H2.
@@ -70,5 +71,5 @@ Tests:
 Done-line: `just lint` exits 0 (its `_lint-typescript` checks the shipped `.ts` files); `just
 lint-runner-typescript` exits 0; `just test devpro` passes (exit 0); `just test docs` reports
 `broken: 0` and no orphan; `just dev-check-design-deltas-applied`
-reports `pairs: 40, landed: 35, pending: 5, drifted: 0, conflicting: 0, problems: 0`.
+reports `pairs: 50, landed: 45, pending: 5, drifted: 0, conflicting: 0, problems: 0`.
 

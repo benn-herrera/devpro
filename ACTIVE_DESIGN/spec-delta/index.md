@@ -12,3 +12,4 @@ Contents:
 - [PROJECT_DOCS/SPEC/deployed-surfaces/edit-plan-ticket.md](project-docs-spec-deployed-surfaces-edit-plan-ticket-md.md)
 - [dicing-and-checks/index](dicing-and-checks-index.md)
 - [SPEC](spec.md)
+- [shipped-files](shipped-files.md)

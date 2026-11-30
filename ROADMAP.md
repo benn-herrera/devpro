@@ -186,6 +186,19 @@ rule covers. Found by P1's report (`76a88e9d`).
 outside `ticketedit` needs a public error type for those failures — one `ticketedit` exposes, with
 the reason as its message — so the capture catches that rather than the module's internals.
 
+### A claude dispatch whose session ends mid-run stays on the board
+
+A claude dispatch's run is closed only by events its parent session fires. A parent session that
+exits or is killed while the dispatch runs fires none of them, so the dispatch reads as running
+indefinitely. The capture needs a signal that the parent session has ended, or the board a rule for
+a dispatch whose parent session has ended.
+
+### The claude hook event list has three homes
+
+The profiler's claude hook events are listed in `devpro/harnesses/claude.py` (`_PROFILER_EVENTS`),
+`devpro/profiler/values.py`, and `tests/install/conftest.py`. One list, read by the other two
+sites, keeps a hook event added at one site from going unregistered or unread at another.
+
 ## Testing
 
 ### The test suite's runtime is profiled and budgeted

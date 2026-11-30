@@ -1,8 +1,10 @@
 # BD5 The claude capture and the board read the header target as the verb judges it
 
 Lifetime: shipped. Rating: expert. Applies [the dispatch note
-write](ACTIVE_DESIGN/architecture-delta/the-dispatch-note-write.md) (1 pair): its *Becomes* replaces the leaf's whole
-body below its title. That text also clears H3's coined "composing session" and its dated framing.
+write](ACTIVE_DESIGN/architecture-delta/the-dispatch-note-write.md): its first pair, whose *Becomes*
+replaces the leaf's first paragraph below its title. BD10 has already applied the second pair, the
+timing paragraph. The first pair's text also clears H3's coined "composing session", and BD10's
+pair cleared its dated framing.
 
 Covers D1, D2, D3's claude half, D's note on `plan_target`'s docstring (Python N9), and H3.
 
@@ -21,7 +23,9 @@ Facts it acts on:
   acknowledgments of one child disagree, the latest one read stands". Keep the first non-null
   target per child, and correct the docstring.
 - D3, claude half. `capture.py:312-321` `header_target` returns None for a first line opening
-  `devpro-dispatch` that fails `DISPATCH_HEADER`. Name that line on stderr.
+  `devpro-dispatch` that fails `DISPATCH_HEADER`. Name that line on stderr, in the header-match
+  function BD10 split out of `header_target`, which the `Agent` payload's prompt and the
+  `SubagentStart` record's transcript brief both pass through, so both openings name it.
 - Python N9. `read.py:142-143`: "the same word is the verb's subcommand, so it is spelled out here"
   states nothing checkable. Delete the sentence.
 
@@ -34,6 +38,6 @@ Tests:
 - D3: a malformed header line is named on stderr. It fails on today's silent None.
 
 Done-line: `just test devpro` passes (exit 0); `just test docs` reports `broken: 0` and no orphan;
-`just dev-check-design-deltas-applied` reports `pairs: 40, landed: 36, pending: 4, drifted: 0, conflicting: 0, problems: 0`, with the dispatch-note-write
-pair among those `landed`.
+`just dev-check-design-deltas-applied` reports `pairs: 50, landed: 46, pending: 4, drifted: 0, conflicting: 0, problems: 0`, with both
+dispatch-note-write pairs among those `landed`.
 

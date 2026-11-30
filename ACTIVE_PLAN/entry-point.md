@@ -1,7 +1,7 @@
 # Agent tracking refactor — plan
 
 It cites its design, diced at the repository root, through
-[ACTIVE_DESIGN/entry-point.md](../ACTIVE_DESIGN/entry-point.md). Its 10 SPEC delta, 7 ARCHITECTURE
+[ACTIVE_DESIGN/entry-point.md](../ACTIVE_DESIGN/entry-point.md). Its 11 SPEC delta, 9 ARCHITECTURE
 delta and 1 Code delta entries are each cited by a link to its leaf in each package's *Applies*
 line below, never carried; each package that implements an entry
 applies it to its target verbatim except its relative links, which are rebased to the destination
@@ -51,6 +51,7 @@ Contents:
   - [PB1 Post-plan burndown drafting](post-plan-burndown/pb1-post-plan-burndown-drafting.md)
   - [BD1 The edit-plan-ticket verb reads and writes the table as the plan-form reader does](post-plan-burndown/bd1-the-edit-plan-ticket-verb-reads-and-writes-the-table-as-the-plan-form-reader-does.md)
   - [BD0 check-design reads a diced design as it reads the monolith](post-plan-burndown/bd0-check-design-reads-a-diced-design-as-it-reads-the-monolith.md)
+  - [BD10 Every claude dispatch shows while it runs, and only then](post-plan-burndown/bd10-every-claude-dispatch-shows-while-it-runs-and-only-then.md)
   - [BD2 The status table's Notes column, row add and delete, and each plan's own status document](post-plan-burndown/bd2-the-status-table-s-notes-column-row-add-and-delete-and-each-plan-s-own-status-document.md)
   - [BD3 The development skill directs status-table writes through the verb](post-plan-burndown/bd3-the-development-skill-directs-status-table-writes-through-the-verb.md)
   - [BD4 The opencode note write moves into the capture](post-plan-burndown/bd4-the-opencode-note-write-moves-into-the-capture.md)

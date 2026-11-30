@@ -80,7 +80,7 @@ Tests: no case is added. The rendered body's line cap,
 `SKILL.md` is 430 today), and the term-spelling test above pin the edges.
 
 Done-line: `just test render` passes (exit 0); `just test docs` reports `broken: 0` and no orphan;
-`just dev-check-design-deltas-applied` reports `pairs: 40, landed: 34, pending: 6, drifted: 0, conflicting: 0, problems: 0`.
+`just dev-check-design-deltas-applied` reports `pairs: 50, landed: 44, pending: 6, drifted: 0, conflicting: 0, problems: 0`.
 
 Reinstall step, after those runs pass: run `just agents`. Then
 `grep -c 'landed: inventory 49' .claude/skills/devpro/skills/development/SKILL.md` returns `0`, and

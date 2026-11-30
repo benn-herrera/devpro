@@ -9,3 +9,5 @@ Contents:
 - [the page template and its presentation](the-page-template-and-its-presentation.md)
 - [harness-profiler/index](harness-profiler-index.md)
 - [subsystem-map](subsystem-map.md)
+- [wiring](wiring.md)
+- [what-init-writes](what-init-writes.md)

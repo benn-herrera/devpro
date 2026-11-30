@@ -45,3 +45,16 @@ unjoined. The write path's whole account, claude's included, is [the dispatch no
 write](the-dispatch-note-write.md#the-dispatch-note-write).
 ```
 
+**As it stands:**
+
+```text
+reason its degrade exists: `with_stop` marks a background call that never stopped as still running.
+```
+
+**Becomes:**
+
+```text
+reason its degrade exists: the session page marks a dispatching call running exactly where the
+agents column's running set holds its dispatch, a call that never stopped included.
+```
+
