@@ -55,6 +55,19 @@ def test_a_primary_pin_is_the_pinned_agents_model_line_and_no_other_agents() -> 
     assert agent_fields(_agent("go-coder"), ctx).model == ctx.model("stem-expert")
 
 
+def test_the_last_entry_matching_an_agent_replaces_earlier_ones_whole() -> None:
+    """Fails on a first-match read (`opus`) and on a per-slot merge (the first entry's `haiku` step-down)."""
+    later = AgentPin(glob="*-coder", primary="sonnet", step_down=None)
+    ctx = build_render(
+        harness="claude",
+        components="",
+        family="claude",
+        pins=_pins(AgentPin(glob="python-coder", primary="opus", step_down="haiku"), later),
+    )
+    assert ctx.agent_pins["python-coder"] == later
+    assert agent_fields(_agent("python-coder"), ctx).model == "sonnet"
+
+
 def test_a_family_overlay_reaches_the_pinned_member() -> None:
     """Fails on an overlay still keyed to the category-mapped member: stem-architect maps to `big`, whose
     overlay is the family-wide text, while the pin's `mid` has its own."""

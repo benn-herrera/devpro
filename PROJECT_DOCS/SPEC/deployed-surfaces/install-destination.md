@@ -108,7 +108,7 @@ judged. `--harness` given installs for that harness only, whatever the file's `i
 says, its model map and agent pins still applying. Without the file, or with `--harness` given, the
 resolution is the one above. A file naming no harness installs nothing, and says so: the report
 names the settings file and the ways an install happens — pass `--harness=NAME`; or add the
-harness to the file, either table of it: `install = always` in `[<harness>]` installs whatever
+harness to the file, any table of it: `install = always` in `[<harness>]` installs whatever
 the target holds, and the `detect` default installs where the target holds the harness's own
 directory (create that directory where absent). The report is made on a dry run and on an
 up-to-date run as on a changing one. The refusal of a target that is not an existing directory,

@@ -863,7 +863,7 @@ def install_selected(
     if not settings:
         report_left_alone(
             f"nothing installed: '{path}' names no harness — pass --harness=NAME; or add the harness to the "
-            f"file, either table of it: install = always in [<harness>] installs whatever the target holds, "
+            f"file, any table of it: install = always in [<harness>] installs whatever the target holds, "
             f"and the detect default installs where the target holds the harness's own directory (create that "
             f"directory where absent)"
         )

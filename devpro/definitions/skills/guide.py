@@ -159,17 +159,20 @@ rendered files, so that install proceeds where the set was otherwise up to date.
   TOML, with each harness given a table named after it. `[<harness>]` holds that harness's settings:
   its `install` value — `always`, `detect` or `never` — settles whether an install into a target
   installs for it: `always` whatever the target holds, `detect` (the default) where the target holds
-  that harness's own harness directory, `never` not at all. Either of a harness's tables existing
+  that harness's own harness directory, `never` not at all. Any of a harness's three tables existing
   names it, and one install then installs for every harness the file names; `--harness` installs for
   that one harness alone. `[<harness>.model-map]` holds the harness's model map, one
   `"<glob>" = "<model>"` entry each: the `<model>` is assigned to every category the glob matches,
   later entries overwriting earlier ones. `[<harness>.agent-pins]` holds its agent pins, applied over
   the model map at each agent, one entry each: the glob is matched against agent names as their
-  definitions declare them, without the plugin's namespace (`"*-coder"` matches every coder), later
-  entries overwriting earlier ones. `"<glob>" = "<model>"` sets the model the agent renders with;
-  `"<glob>" = {{ primary = "<model>", step-down = "<model>" }}` names either or both, `step-down`
-  being the model the agent's text names for its mechanical work. A model an entry does not name
-  stays the model map's. An entry whose glob matches no agent is refused.
+  definitions declare them, without the plugin's namespace (`"*-coder"` matches every coder), and the
+  last entry matching an agent replaces every earlier one whole. `"<glob>" = "<model>"` sets the
+  model the agent renders with; `"<glob>" = {{ primary = "<model>", step-down = "<model>" }}` names
+  either or both, `step-down` being the model the agent's text names for its mechanical work. A slot
+  the agent's entry leaves empty is never filled from an earlier entry: the model it renders with
+  falls back to its category's member, the step-down to its discipline's mechanical member, whether
+  the category map comes from the model-map table, the harness's default or the family. An entry
+  whose glob matches no agent is refused.
 
 ## Cold reads
 
