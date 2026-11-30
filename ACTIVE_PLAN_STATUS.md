@@ -20,7 +20,7 @@
 | P6b | landed | mechanical | shipped | |
 | PR1 | landed | expert | persistent | a47d60c268539754d a535bac55284f5411 aec3db578689a4015 a1a6905d156b7d265 ad2aabd813b8cd752 |
 | PB1 | landed | expert | persistent | a08049d02d207388a a95f77c5465f2aacd |
-| BD1 | in progress | expert | shipped | a1e408a7035486911 |
+| BD1 | landed | expert | shipped | a1e408a7035486911 |
 | BD0 | drafted | expert | shipped | |
 | BD2 | dispatchable | expert | shipped | |
 | BD3 | dispatchable | expert | shipped | |

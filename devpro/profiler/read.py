@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import quote
 
+from ..doccheck.planform import dispatch_ids
 from .values import (
     NAME_LIMIT,
     TRACE_DIR,
@@ -366,13 +367,10 @@ def dispatch_notes(notes: list[str], running: list[Dispatch]) -> list[str]:
     """The colors, in the running set's order, of the running dispatches one row's Dispatch cell names.
 
     A cell names the dispatches its row is under by the identifiers it carries, read as the plan's
-    reader reads them: the cell split on whitespace, commas and semicolons into tokens, each compared
-    exactly to a dispatch's identifier, so an identifier inside a longer word names nothing."""
-    named = {token for note in notes for token in _NOTE_TOKENS.split(note) if token}
+    reader reads them, each compared exactly to a dispatch's identifier, so an identifier inside a
+    longer word names nothing."""
+    named = {token for note in notes for token in dispatch_ids(note)}
     return [str(dispatch.hue) for dispatch in running if dispatch.id in named]
-
-
-_NOTE_TOKENS = re.compile(r"[\s,;]+")
 
 
 TOOL_WORDS = {"Skill": "skill", "Agent": "agent"}

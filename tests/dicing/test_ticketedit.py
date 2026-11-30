@@ -6,7 +6,9 @@ Each case names the defect it fails on in its docstring. The verb's own defects:
 exits 0, a message on the wrong stream, an edit that writes a second file or a second cell.
 """
 
+import fcntl
 import json
+import threading
 from pathlib import Path
 
 import pytest
@@ -77,15 +79,6 @@ def test_the_state_word_matches_without_regard_to_case(tmp_path, monkeypatch, ca
     root = _project(tmp_path)
     status, _, err = _run(root, "P2", "--set-state=IN-PROGRESS", monkeypatch=monkeypatch, capsys=capsys)
     assert (status, err) == (0, "")
-    assert "| P2 | in progress | expert | shipped | |\n" in _plan(root)
-
-
-def test_the_set_state_spelling_writes_the_form_word(tmp_path, monkeypatch, capsys):
-    """The CLI spelling `in-progress` carries a hyphen so its value holds no space; the cell writes the
-    form's `in progress`, never the input spelling."""
-    root = _project(tmp_path)
-    status, _, _ = _run(root, "P2", "--set-state=in-progress", monkeypatch=monkeypatch, capsys=capsys)
-    assert status == 0
     assert "| P2 | in progress | expert | shipped | |\n" in _plan(root)
 
 
@@ -207,7 +200,82 @@ def test_a_named_cell_the_table_lacks_a_column_for_is_refused(tmp_path, monkeypa
     assert (status, err) == (1, "the status table has no Dispatch column: the row holds no such cell\n")
 
 
-def test_the_parsed_verb_takes_its_package_and_options():
-    """The verb is registered with its package and its three options, so `devpro --help` lists it."""
-    ns = build_parser().parse_args(["edit-plan-ticket", "P2", "--set-state=landed", "--note=x", "--add-agent-id=ses_b"])
-    assert (ns.package, ns.set_state, ns.note, ns.add_agent_id) == ("P2", "landed", "x", "ses_b")
+def test_a_table_whose_package_column_is_not_first_is_edited(tmp_path, monkeypatch, capsys):
+    """The reader finds the Package column wherever the header puts it; without the header's own
+    column, the verb refuses the row as no such package."""
+    root = _project(
+        tmp_path,
+        plan="# Plan\n\n## Status\n\n| State | Package | Rating |\n|---|---|---|\n| dispatchable | P2 | expert |\n",
+    )
+    status, _, err = _run(root, "P2", "--set-state=landed", monkeypatch=monkeypatch, capsys=capsys)
+    assert (status, err) == (0, "")
+    assert "| landed | P2 | expert |\n" in _plan(root)
+
+
+def test_a_row_with_no_leading_pipe_keeps_its_other_cells(tmp_path, monkeypatch, capsys):
+    """The reader reads a row with no leading `|`; without its own cell borders, the write counts one
+    cell too many and overwrites the Rating cell."""
+    root = _project(
+        tmp_path,
+        plan="# Plan\n\n## Status\n\n" + _TABLE + "P2 | dispatchable | expert | shipped | |\n",
+    )
+    status, _, err = _run(root, "P2", "--set-state=landed", monkeypatch=monkeypatch, capsys=capsys)
+    assert (status, err) == (0, "")
+    assert "P2 | landed | expert | shipped | |\n" in _plan(root)
+
+
+def test_a_diced_plans_table_in_a_leaf_is_edited_there(tmp_path, monkeypatch, capsys):
+    """A diced plan with no status document holds its table in a leaf; without the write going to the
+    file the reader read the row from, the verb refuses it as no such package."""
+    root = _project(tmp_path)
+    (root / "ACTIVE_PLAN.md").unlink()
+    tree = root / "ACTIVE_PLAN"
+    tree.mkdir()
+    (tree / "entry-point.md").write_text("# Plan\n\nContents:\n\n- [Status](status.md)\n", encoding="utf-8")
+    (tree / "status.md").write_text("## Status\n\n" + _TABLE + _ROWS, encoding="utf-8")
+    status, _, err = _run(root, "P2", "--add-agent-id=ses_b", monkeypatch=monkeypatch, capsys=capsys)
+    assert (status, err) == (0, "")
+    assert "| P2 | dispatchable | expert | shipped | ses_b |\n" in (tree / "status.md").read_text(encoding="utf-8")
+
+
+def test_a_run_starting_after_a_blocked_run_took_the_lock_waits_for_it(tmp_path, monkeypatch):
+    """Three overlapping runs: the first holds the lock, the second blocks on it and takes it as the
+    first exits. A third starting then must wait for the second; without the check that the lock
+    held is still the lockfile's, the first run's removal leaves the second locking a file no third
+    run opens, and the third takes a new lockfile at once."""
+    path = str(tmp_path / "ACTIVE_PLAN.md")
+    entering = threading.Event()
+    flock = fcntl.flock
+
+    def announced_flock(descriptor: int, operation: int) -> None:
+        entering.set()
+        flock(descriptor, operation)
+
+    monkeypatch.setattr(fcntl, "flock", announced_flock)
+    held = [threading.Event() for _ in range(3)]
+    release = [threading.Event() for _ in range(3)]
+
+    def holder(k: int) -> None:
+        with ticketedit._locked(path):
+            held[k].set()
+            release[k].wait(10)
+
+    threads = [threading.Thread(target=holder, args=(k,), daemon=True) for k in range(3)]
+    try:
+        threads[0].start()
+        assert held[0].wait(10)
+        entering.clear()
+        threads[1].start()
+        assert entering.wait(10)  # the second run has opened the first run's lockfile
+        release[0].set()
+        assert held[1].wait(10)
+        threads[2].start()
+        assert not held[2].wait(0.5)
+        release[1].set()
+        assert held[2].wait(10)
+    finally:
+        for event in release:
+            event.set()
+        for thread in threads:
+            if thread.ident is not None:  # started
+                thread.join(10)

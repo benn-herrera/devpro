@@ -63,6 +63,7 @@ _SEPARATOR = re.compile(r"[\s:.,;|/)\]\-–—]*")
 _ID_END = r"(?!\w|[.-]\w)"
 _DELIMITER_ROW = re.compile(r"\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*")
 _CELL_BORDER = re.compile(r"(?<!\\)\|")
+_DISPATCH_IDS = re.compile(r"[\s,;]+")  # what separates a Dispatch cell's identifiers
 
 
 class BreachKind(Enum):
@@ -278,13 +279,21 @@ def file_headings(f: PlanFile) -> list[Heading]:
     return found
 
 
+def cell_spans(line: str) -> list[tuple[int, int]]:
+    """The (start, end) of each cell's raw text in line, a table row, in column order: the text
+    between two borders, an unescaped `|`, surrounding spaces included. A leading or trailing border
+    is optional."""
+    start, end = len(line) - len(line.lstrip()), len(line.rstrip())
+    if line.startswith("|", start, end):
+        start += 1
+    if line.endswith("|", start, end) and not line.endswith("\\|", start, end):
+        end -= 1
+    borders = [m.start() + start for m in _CELL_BORDER.finditer(line[start:end])]
+    return list(zip([start, *(b + 1 for b in borders)], [*borders, end]))
+
+
 def _cells(line: str) -> list[str]:
-    text = line.strip()
-    if text.startswith("|"):
-        text = text[1:]
-    if text.endswith("|") and not text.endswith("\\|"):
-        text = text[:-1]
-    return [cell.strip() for cell in _CELL_BORDER.split(text)]
+    return [line[start:end].strip() for start, end in cell_spans(line)]
 
 
 def _tables(f: PlanFile, first: int, last: int) -> list[tuple[int, list[str], list[tuple[int, list[str]]]]]:
@@ -308,15 +317,24 @@ def _tables(f: PlanFile, first: int, last: int) -> list[tuple[int, list[str], li
 
 
 @dataclass
-class _StatusTable:
+class StatusTable:
     path: str
     line: int  # the header's, 1-based
     text: str  # the header line as written
     header: list[str]  # lowercased
-    rows: list[tuple[int, list[str]]]
+    rows: list[tuple[int, list[str]]]  # (1-based line, cells)
 
 
-def _status_table(files: list[PlanFile], headings: list[Heading]) -> _StatusTable | None:
+def header_columns(header: list[str]) -> dict[str, int]:
+    """Each name in a status table's header, lowercased as StatusTable holds it, and the column it
+    names: the first where the name repeats."""
+    columns: dict[str, int] = {}
+    for k, name in enumerate(header):
+        columns.setdefault(name, k)
+    return columns
+
+
+def status_table(files: list[PlanFile], headings: list[Heading]) -> StatusTable | None:
     """The status document's table under a `## Status` heading in files, whose headers include Package
     and State; None where there is none. files is the status document alone where it exists, else the
     plan, whose own first such table it takes."""
@@ -329,7 +347,7 @@ def _status_table(files: list[PlanFile], headings: list[Heading]) -> _StatusTabl
             for line, header, rows in _tables(f, h.line, end - 1):
                 header = [cell.lower() for cell in header]
                 if "package" in header and "state" in header:
-                    return _StatusTable(f.path, line, f.lines[line - 1], header, rows)
+                    return StatusTable(f.path, line, f.lines[line - 1], header, rows)
     return None
 
 
@@ -423,6 +441,18 @@ def _opening_word(words: re.Pattern[str], cell: str) -> tuple[str | None, str]:
     return m.group(1), _after_separator(cell[m.end() :])
 
 
+def split_state_cell(cell: str) -> tuple[str | None, str]:
+    """A State cell's state word, one of STATE_WORDS, and its note; (None, cell) where it opens with
+    none."""
+    return _opening_word(_STATE, cell)
+
+
+def dispatch_ids(cell: str) -> list[str]:
+    """The identifiers a Dispatch cell carries, in order: the cell split on whitespace, commas and
+    semicolons."""
+    return [token for token in _DISPATCH_IDS.split(cell) if token]
+
+
 def read_plan(path: str, *, status_document: str | None = None) -> Plan:
     """The plan at path, a monolith or a diced tree's entry point, read as the plan form directs.
 
@@ -442,7 +472,7 @@ def read_plan(path: str, *, status_document: str | None = None) -> Plan:
         _release(f, h1_at, breaches)
     headings = [h for f in files for h in file_headings(f)]
     status = [read_file(status_document)] if status_document is not None else []
-    table = _status_table(status or files, [h for f in status for h in file_headings(f)] or headings)
+    table = status_table(status or files, [h for f in status for h in file_headings(f)] if status else headings)
     packages = _packages(table, headings, breaches) if table is not None else []
     breaches += _unpaired_post_plan(packages)
     plan_order = {f.path: k for k, f in enumerate(files)}
@@ -453,16 +483,17 @@ def read_plan(path: str, *, status_document: str | None = None) -> Plan:
     return Plan(title, release, title.startswith(HARDENING), packages, breaches)
 
 
-def _packages(table: _StatusTable, headings: list[Heading], breaches: list[Breach]) -> list[WorkPackage]:
+def _packages(table: StatusTable, headings: list[Heading], breaches: list[Breach]) -> list[WorkPackage]:
     """The work packages of the status table's rows, reporting the table's breaches."""
     table_path, header = table.path, table.header
-    if "rating" not in header:
+    columns = header_columns(header)
+    if "rating" not in columns:
         accepted = f"a `Rating` column in the status table's header; in each row, {_RATING_FORM}"
         breaches.append(Breach(BreachKind.RATING_MISSING, table_path, table.line, table.text, accepted))
-    package_col, state_col = header.index("package"), header.index("state")
-    lifetime_col = header.index("lifetime") if "lifetime" in header else None
-    rating_col = header.index("rating") if "rating" in header else None
-    dispatch_col = header.index("dispatch") if "dispatch" in header else None
+    package_col, state_col = columns["package"], columns["state"]
+    lifetime_col = columns.get("lifetime")
+    rating_col = columns.get("rating")
+    dispatch_col = columns.get("dispatch")
     first_rows: dict[str, int] = {}
     packages = []
     for no, cells in table.rows:
@@ -484,7 +515,7 @@ def _packages(table: _StatusTable, headings: list[Heading], breaches: list[Breac
                 " change the package's heading and each mention of the ID in the plan to match"
             )
             breaches.append(Breach(BreachKind.ID_SPACE, table_path, no, package_id, accepted))
-        word, note = _opening_word(_STATE, cell)
+        word, note = split_state_cell(cell)
         if word is None:
             accepted = (
                 "a State cell opening with the word its text means: `drafted` (not yet ready to hand to an"
