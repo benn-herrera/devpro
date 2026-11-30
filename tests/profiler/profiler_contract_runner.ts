@@ -387,12 +387,15 @@ for (const id of ["ses_reconciler", "ses_ended", "ses_unstarted", "ses_running",
 // holds is not. `acknowledged` is the directory's read and not a parent's — `d-c1` … `d-c8` each carry the
 // one acknowledgment naming their child — so `c1`, `c2`, `c5`, `c6`, `c7` and `c8` are candidates; `c3`'s
 // store holds no record, `c4`'s a call and a close, and `s-dispatcher`'s only an answer's store, so none
-// of the three is. The startup pass below runs over the candidates' calls alone and discovers five, `c1`,
-// `c2`, `c5`, `c6` and `c7`: its discoveries are lifted back out, and the scans below open on stores
-// carrying a call and nothing else. `c8` is no call when the pass runs — its store is empty — and the call
-// its acknowledgment's child makes comes after. Every list below omits `s-dispatcher`'s open store and
-// `s-idle`'s idle-only one: no acknowledgment names `s-idle`, and the dispatcher's own store is no child's.
-// The resolver is the capture's — its records and the resolver's share one plugin.
+// of the three is. The candidate source beside the file scan is the dispatch records themselves: `d-c7` and
+// `d-c8` each acknowledge a second child holding no store, `u-stale` past the start grace and `u-fresh`
+// inside it. The startup pass below runs over the candidates' calls alone and discovers five, `c1`, `c2`,
+// `c5`, `c6` and `c7`: its discoveries are lifted back out, and the scans below open on stores carrying
+// a call and nothing else, `u-stale`'s file the empty one the pass found. `c8` is no call when the pass
+// runs — its store is empty — and the call its acknowledgment's child makes comes after. Every list below
+// omits `s-dispatcher`'s open store and `s-idle`'s idle-only one: no acknowledgment names `s-idle`, and
+// the dispatcher's own store is no child's. The resolver is the capture's — its records and the
+// resolver's share one plugin.
 const resolverRun = join(input.directory, `.resolver-run-${crypto.randomUUID()}`)
 const resolverStore = join(resolverRun, ".devpro-temp", ".profiler-opencode")
 const shell = (at: string, inSession: string) => ({ v: 5, harness: "opencode", at, session: inSession, tool: "shell", ok: true })
@@ -401,6 +404,16 @@ const observations: Record<string, unknown> = {}
 const candidate = (id: string, n: number) => shell(`2026-01-01T00:00:0${n}.000Z`, id)
 const dispatchRecord = (dispatcher: string, child: string) => ({
   ...shell("2026-01-01T00:00:11.000Z", dispatcher),
+  tool: "Agent",
+  name: "devpro-coder",
+  child_agent_id: child,
+})
+// The spawn that never ran: the dispatch record a launch acknowledgment writes for a child that is
+// refused or killed before its first record, its store never created. Its whole input is the
+// acknowledgment's `at` — the launch moment the call's return stamps — so the grace is exercised through
+// the record and no clock is stubbed: `startedAgo` stands `minutes` behind the tick's own `now()`.
+const unstartedRecord = (dispatcher: string, child: string, minutes: number) => ({
+  ...shell(new Date(Date.now() - minutes * 60_000).toISOString(), dispatcher),
   tool: "Agent",
   name: "devpro-coder",
   child_agent_id: child,
@@ -463,9 +476,15 @@ observations.bootstrap = {
 // modification time with size, and the clock's is coarse enough that a rewrite can fall inside the second
 // the pass stat at, so the size is what moves. `c3`'s file stays the empty one the pass found, and `d-c7`
 // and `d-c8` — dispatching stores no case's records are read from — each take a `pad` beside their
-// acknowledgment, so the picks below read `c7` and `c8` afresh.
+// acknowledgment, so the picks below read `c7` and `c8` afresh, and each gains a second acknowledgment of
+// a child holding no store at all: the spawn refused before its first record. `d-c7`'s stands six minutes
+// behind the tick's `now()`, past the grace, and `d-c8`'s one, inside it — the boundary's two sides, told
+// apart by the record's moment and nothing else. `d-c2` is no candidate and gains none: its own child `c2`
+// holds a store, so the file scan decides it, and `c3`, whose store exists and is empty, is the file
+// scan's own guard.
 for (const id of ["c1", "c2", "c4", "c5", "c6", "c7"]) await write(id, candidates[id])
-for (const id of ["d-c7", "d-c8"]) await write(id, [...dispatchStores[id], { pad: 1 }])
+await write("d-c7", [...dispatchStores["d-c7"], { pad: 1 }, unstartedRecord("d-c7", "u-stale", 6)])
+await write("d-c8", [...dispatchStores["d-c8"], { pad: 1 }, unstartedRecord("d-c8", "u-fresh", 1)])
 
 // `c8`'s store is written after the startup pass: the pass read the empty file, and the child its
 // acknowledgment names makes a call after it. That is what the pass's own line states — five candidates,
@@ -491,20 +510,24 @@ const resolver = {
 const tick = () => profiler.resolveDiscovered(resolver as never, resolverRun)
 const readBack = async () => {
   const stores: Record<string, unknown[]> = {}
-  for (const id of ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "s-dispatcher", "s-idle"]) {
-    const text = await Bun.file(join(resolverStore, `${id}.jsonl`)).text()
-    stores[id] = text.trim() ? text.trim().split("\n").map((line: string) => JSON.parse(line)) : []
+  for (const id of ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "s-dispatcher", "s-idle", "u-stale", "u-fresh"]) {
+    // A store the pass never created — `u-fresh`'s — reads as no record, as an empty one does.
+    stores[id] = readStore(join(resolverStore, `${id}.jsonl`))
   }
   return stores
 }
 const resolverCases: Record<string, unknown> = {}
 // The list holds `c1`, `c6` and `c8`, and omits `c5`, `c7` and `c2`: the three omissions are one class, but
 // only `c7` and `c2` land on this turn — `c5`'s store the lift left is the scan reaches later, and `c8`'s
-// call, held here, is left for the turn that omits it.
+// call, held here, is left for the turn that omits it. The store-less children the dispatch records name go
+// to the held list with them: `u-stale`, whose acknowledgment stands past the grace, is omitted and
+// discovered — the store its id names created by the write — and `u-fresh`, whose stands inside it, is no
+// zombie whatever the list does and stays undiscovered through every tick below.
 resolverCases.named = { written: await tick(), stores: await readBack() }
 // `c6` is the candidate the first list held and this one omits, and no record stands in its store since —
 // the pass that held it wrote none — so its digest stands as the lift left it and the tick discovers it.
 // `c8` is held by both lists — a child the host still holds — and the call the first tick read stands alone.
+// `u-stale` is now a store the pass discovered, so it is no candidate here.
 listed = ["c1"]
 // `c6` and `c8` are the candidates the first list held and this one omits, and no record stands in either
 // store since — the turn that held them wrote none — so both are discovered here. `c5`'s call, read on this
@@ -525,8 +548,8 @@ resolverCases.failed = { written: await tick(), stores: await readBack() }
 await write("c1", [])
 listed = []
 resolverCases.empty = { written: await tick(), stores: await readBack() }
-// Every tick above ran with the list omitting `s-dispatcher` and `s-idle`: neither store is an
-// acknowledgment's, and neither gains a discovery.
+// Every tick above ran with the list omitting `s-dispatcher` and `s-idle` and `u-fresh`: neither store is
+// an acknowledgment's, and neither gains a discovery; `u-fresh` holds no store at all, which is the case.
 resolverCases.acknowledged = {
   dispatcher: resolverCases.empty.stores["s-dispatcher"],
   idle: resolverCases.empty.stores["s-idle"],
@@ -536,6 +559,14 @@ resolverCases.acknowledged = {
 // constant, unaltered by the field it carries.
 resolverCases.schema = resolverCases.empty.stores["c2"][1].v
 resolverCases.bootstrap = observations.bootstrap
+// The store-less children, as the last tick left them: `u-stale`'s store is the write's, and `u-fresh`'s
+// file never came — the grace's inside kept the pass from creating it. The existence is read off the
+// file, not inferred from an empty read back, so a store created and left empty is still a create.
+resolverCases.unstarted = {
+  stale: "u-stale",
+  fresh: "u-fresh",
+  freshStore: await Bun.file(join(resolverStore, "u-fresh.jsonl")).exists(),
+}
 
 // The reconciliation, driven through the idle hook's own callback beside the shipped export, over its own
 // stores: the records carry `at`s the replay dates, since a copy of the capture's carries the wall clock.

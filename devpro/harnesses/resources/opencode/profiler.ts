@@ -716,6 +716,12 @@ const IDLE = "experimental.idle"
 // How often the resolver scans the stores: the bound on how long a ghost stands on the board.
 const RESOLVE_MS = 30_000
 
+// How long a child acknowledged with no store at all stays out of the zombie set: a store's first
+// record stands seconds to minutes behind the launch, so a spawn still starting writes none. Past it,
+// measured from the acknowledgment's `at`, the child is the resolver's zombie — a spawn refused or
+// killed before its first record leaves its card standing with nothing else to close it.
+const START_GRACE_MS = 300_000
+
 // Which store files the scan has read, and the stat digest it read each at, for the files the pass
 // decided: one it discovered, whose append re-stats it, and one it read as closed. A file whose digest
 // still matches since is skipped; a file the held list named is left out, so the next tick reads it and
@@ -725,29 +731,40 @@ const scanned = new Map<string, string>()
 // now is the moment a record's `at` is stamped at.
 const now = (): number => Date.now()
 
-// resolveDiscovers writes a discovery event into every child's store that is acknowledged and no close
-// ends, and whose id the host's held list omits, and answers the ids written — none where the list holds
-// every child, or none where it cannot be read: a list nobody read discovers nothing, and names no
-// bracket class either. The candidates are the stores an acknowledgment record names, read from records:
-// a child whose store holds no record was acknowledged and never started, one already closed writes no
-// second close — both `open`'s guards — and a dispatching session's own store is no child's. The scan is
-// stateless — a zombie stays discoverable until a close reaches it, whichever process wrote the record —
-// and a file the pass decided is skipped while it reads unchanged, so a discovery stands across the ticks
-// that re-observe it: a discovery's store and a store read as closed are stamped, and a store the held
-// list named, or left as no candidate, is not. `setup` runs this once before the timer's registration and
-// the timer thereafter, its callback being this function: a direct call is one tick observed.
+// resolveDiscovers writes a discovery event into every child that is acknowledged and no close ends, and
+// whose id the host's held list omits, and answers the ids written — none where the list holds every
+// child, or none where it cannot be read: a list nobody read discovers nothing, and names no bracket
+// class either. The candidates come from two sources: the stores an acknowledgment record names, read
+// from records — a dispatching session's own store is no child's, one already closed writes no second
+// close — and, beside the file scan, the `child_agent_id` every store's `Agent` call record names, so
+// a child whose store does not exist yet enters the pass too. A store-less child is no candidate while
+// it may still be starting — its record's `at` within `START_GRACE_MS` of this tick's `now()` — and is
+// one past that: a spawn refused or killed before its first record writes nothing any close could ride
+// on, so its discovery creates the store its id names. The scan is stateless — a zombie stays
+// discoverable until a close reaches it, whichever process wrote the record — and a file the pass
+// decided is skipped while it reads unchanged, so a discovery stands across the ticks that re-observe
+// it: a discovery's store and a store read as closed are stamped, and a store the held list named, or
+// left as no candidate, is not; a store-less child's discovery stands in the file it creates, which the
+// `open` read then finds closed. `setup` runs this once before the timer's registration and the timer
+// thereafter, its callback being this function: a direct call is one tick observed.
 export async function resolveDiscovered(ctx: Context, root: string): Promise<string[]> {
   const digest = new Map(scanned)
   const store = join(root, TRACE_DIR)
-  let entries
+  // The reads the pass decides on, taken together: the stores' files and their records, and the host's
+  // held list. A store root with no directory entry to read — no opencode store written under this
+  // project yet — still leaves the pass its records' source to read, and a root that does not exist
+  // offers none.
+  let entries: { isFile(): boolean; name: string }[] = []
   try {
     entries = readdirSync(store, { withFileTypes: true })
   } catch {
-    return []
+    entries = []
   }
+  const lines: Record<string, unknown>[] = []
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.endsWith(".jsonl")) continue
     const file = join(store, entry.name)
+    lines.push(...readStore(file))
     // An append moves the size or the modification time — and a known file's modification time may be
     // one the file system left where it was, so the size stands beside it.
     try {
@@ -759,7 +776,7 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
   }
   const changed = (file: string) => !scanned.has(file) || digest.get(file) !== scanned.get(file)
   const candidates = [...digest.keys()].filter(
-    (file) => changed(file) && open(file, acknowledged(root, basename(file, ".jsonl"))),
+    (file) => changed(file) && open(file, acknowledged(lines, basename(file, ".jsonl"))),
   )
   // The held list is read once for the pass: it decides both which candidates are zombies and the class
   // each discovery carries, and a list that cannot be read discovers nothing.
@@ -772,16 +789,18 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
   // The ids, not counts: an append that throws silently leaves a discovery in no store, so counts that
   // agree say nothing of which child was decided, and the ids are what a post-install reading reads.
   const childOf = (file: string) => basename(file, ".jsonl")
-  if (candidates.length > 0) {
+  const at = now()
+  const unstarted = staleDispatches(root, lines, held, at)
+  if (candidates.length > 0 || unstarted.length > 0) {
     debug({
       probe: "resolveDiscovered",
       result: "pass",
       candidates: candidates.map(childOf),
       zombies: zombies.map(childOf),
+      unstarted,
     })
   }
   const written: string[] = []
-  const at = now()
   for (const file of zombies) {
     const child = basename(file, ".jsonl")
     const record = {
@@ -802,15 +821,71 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
       digest.delete(file)
     }
   }
+  // The store-less children: the discovery's write creates the store its id names, and its record is
+  // the file's first — the `open` read finds that close, so the next tick writes no second.
+  for (const child of unstarted) {
+    const record = {
+      v: SCHEMA_VERSION,
+      harness: "opencode",
+      session: child,
+      event: DISCOVERED,
+      discovery: POST_HOC,
+      at: new Date(at).toISOString(),
+    }
+    silently(() => append(root, child, record))
+    written.push(child)
+  }
   scanned.clear()
   // A discovered file's digest is the one its append left, and a store the pass read as closed keeps
   // the one it read at; a file the held list named, or one it omitted but whose store was no candidate,
   // is left out, so the next tick re-reads and re-decides it.
   for (const file of candidates) {
-    if (zombies.includes(file) || !open(file, acknowledged(root, basename(file, ".jsonl"))))
+    if (zombies.includes(file) || !open(file, acknowledged(lines, basename(file, ".jsonl"))))
       scanned.set(file, digest.get(file)!)
   }
   return written
+}
+
+// staleDispatches is the children the stores' dispatch records name, whose store does not exist, whose
+// id the held list omits, and whose acknowledgment's `at` stands more than `START_GRACE_MS` behind the
+// tick's `at` — the spawns that never ran: refused or killed before their first record. A child the
+// dispatch records name and a store file holds is the file scan's candidate, never this one's, so a
+// started child is discovered at the scan and the two sources write one close for one child — a
+// discovery's store created here is a store file on the next tick. A child whose acknowledgment names
+// no moment, or one whose `at` does not read as one, is within a grace it cannot be measured against.
+// The order is the stores' and the records' read order, so a pass's ids hold steady.
+function staleDispatches(root: string, records: Record<string, unknown>[], held: Set<string>, at: number): string[] {
+  const stale: string[] = []
+  for (const [child, record] of dispatchedChildren(records)) {
+    if (held.has(child) || existsSync(sessionFile(root, child))) continue
+    const launched = Date.parse(textFrom(record.at))
+    if (!Number.isNaN(launched) && at - launched > START_GRACE_MS) stale.push(child)
+  }
+  return stale
+}
+
+// dispatchedChildren is every child the pass's stores acknowledge, keyed to its acknowledgment: the
+// `Agent` call record's `child_agent_id`, as `acknowledged` reads it and `devpro/profiler/read.py` reads
+// the dispatch's. A child acknowledged more than once — a follow-up's reopening — keeps its earliest
+// `at`, so the grace is measured from the launch that opened the run, and a record naming no moment
+// never stands earlier than one that does.
+function dispatchedChildren(records: Record<string, unknown>[]): Map<string, Record<string, unknown>> {
+  const children = new Map<string, Record<string, unknown>>()
+  for (const record of records) {
+    const child = typeof record.child_agent_id === "string" ? record.child_agent_id : ""
+    if (!child) continue
+    const held = children.get(child)
+    if (held === undefined || earlier(record.at, held.at)) children.set(child, record)
+  }
+  return children
+}
+
+// earlier is whether one record's `at` stands before another's: a record naming no moment never stands
+// earlier, so the first acknowledgment read keeps the child.
+function earlier(at: unknown, than: unknown): boolean {
+  const moment = Date.parse(textFrom(at))
+  const other = Date.parse(textFrom(than))
+  return !Number.isNaN(moment) && !Number.isNaN(other) && moment < other
 }
 
 // completedResult is the value a call carries: its result where it completed, and nothing where it
@@ -1148,9 +1223,10 @@ function readStore(file: string): Record<string, unknown>[] {
 
 // open is a store an acknowledgment record names and whose run no close has ended. A child with no
 // store was acknowledged and never started — the absence of a session that has written nothing is no
-// end. A close after the store's latest resume ends it and no second close is written, so the rule is
-// idempotent across the idles that re-observe it; a resume the capture wrote after a close reopens the
-// run, as `devpro/profiler/read.py` reads the reopen.
+// end, and the resolver's `staleDispatches` is where such a child is decided, past its grace. A close
+// after the store's latest resume ends it and no second close is written, so the rule is idempotent
+// across the idles that re-observe it; a resume the capture wrote after a close reopens the run, as
+// `devpro/profiler/read.py` reads the reopen.
 function open(file: string, acknowledged: boolean): boolean {
   const records = readStore(file)
   const last = records.reduce((at, record, index) => (isClose(record, index, records) ? index : at), -1)
@@ -1160,20 +1236,10 @@ function open(file: string, acknowledged: boolean): boolean {
 
 // acknowledged is whether the root's stores hold an acknowledgment record naming a store's id: the
 // children a dispatching session dispatched, read from records as `devpro/profiler/read.py` reads the
-// dispatch's — `child_agent_id`, under opencode the child's session id and so its store's name.
-function acknowledged(root: string, id: string): boolean {
-  let entries
-  try {
-    entries = readdirSync(join(root, TRACE_DIR), { withFileTypes: true })
-  } catch {
-    return false
-  }
-  return entries.some(
-    (entry) =>
-      entry.isFile() &&
-      entry.name.endsWith(".jsonl") &&
-      readStore(join(root, TRACE_DIR, entry.name)).some((record) => record.child_agent_id === id),
-  )
+// dispatch's — `child_agent_id`, under opencode the child's session id and so its store's name. The
+// records are the pass's own read of the root's stores.
+function acknowledged(records: Record<string, unknown>[], id: string): boolean {
+  return records.some((record) => record.child_agent_id === id)
 }
 
 // isClose is the record that closes the run its store holds, as `devpro/profiler/read.py`'s close-set

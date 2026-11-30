@@ -617,8 +617,10 @@ def test_the_plugin_resolver_discovers_the_child_the_held_list_omits(tmp_path: P
 
     # Three discoveries, one per omission: `c7` and `c2` land on the turn that omits them, and `c5`'s with
     # `c6`'s and `c8`'s on the turn after — `c5`'s store the lift left is read late, and `c6` and `c8` were
-    # the first list's held children, omitted by the second.
-    assert sorted({*omitting["written"], *out["omitted"]["written"]}) == ["c2", "c5", "c6", "c7", "c8"]
+    # the first list's held children, omitted by the second. `u-stale`, the store-less child past its start
+    # grace, is the first turn's too: the dispatch records name it, and no store file did. Its own cases are
+    # `test_the_plugin_resolver_discovers_a_store_less_child_past_the_start_grace`'s.
+    assert sorted({*omitting["written"], *out["omitted"]["written"]}) == ["c2", "c5", "c6", "c7", "c8", "u-stale"]
     assert [record.get("event") for record in out["named"]["stores"]["c8"]] == [None]
     assert "c8" not in out["bootstrap"]["written"] and "c8" not in omitting["written"]
     call = {
@@ -656,6 +658,38 @@ def test_the_plugin_resolver_discovers_the_child_the_held_list_omits(tmp_path: P
     assert out["closed"]["stores"]["c2"] == omitting["stores"]["c2"]
     # `c1` is a live child the first list held and this one omits: the pass discovers it.
     assert out["closed"]["written"] == ["c1"]
+
+
+def test_the_plugin_resolver_discovers_a_store_less_child_past_the_start_grace(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the candidate derivation scanned store files alone, and
+    the started-store guard excluded a store-less child besides, so a dispatch whose spawn died before its
+    first record — refused at capacity, killed — was named by its dispatcher's acknowledgment and by
+    nothing the pass read: its card stood on the board, and nothing could ever close it.
+
+    The runner's `u-stale` is acknowledged and holds no store at all, its acknowledgment's `at` six minutes
+    behind the tick's own `now()` — the grace exercised through the fixture's data, no clock stubbed — and
+    the held list omits it: the turn writes the usual `post-hoc` discovery into the store its id names,
+    creating it. `u-fresh` is the same shape one minute behind, inside the grace: it is no zombie and gains
+    no store. Both sides of the boundary ride one record's moment, so an implementation reading the grace
+    from any other field, or with none, discovers both or neither."""
+    project = tmp_path / "project"
+    project.mkdir()
+    cases = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
+
+    # The store the write created, its one record the discovery of the accepted shape: `post-hoc` is the
+    # class the held list's omission is, and it is the record's first, so no second close follows it.
+    created = cases["named"]["stores"]["u-stale"]
+    assert [{key: value for key, value in record.items() if key != "at"} for record in created] == [
+        {"v": 5, "harness": "opencode", "session": "u-stale", "event": "discovered", "discovery": "post-hoc"}
+    ]
+    assert datetime.fromisoformat(created[0]["at"].replace("Z", "+00:00")).tzinfo is not None
+    assert "u-stale" in cases["named"]["written"]
+    assert cases["closed"]["stores"]["u-stale"] == created
+    # The child inside the grace: no tick's write names it, and the pass creates no store for it.
+    for case in ("named", "omitted", "closed", "naming", "failed", "empty"):
+        assert "u-fresh" not in cases[case]["written"], case
+    assert cases["named"]["stores"]["u-fresh"] == []
+    assert cases["unstarted"] == {"stale": "u-stale", "fresh": "u-fresh", "freshStore": False}
 
 
 def test_the_plugin_resolver_discovers_a_child_the_next_tick_after_the_list_omits_it(tmp_path: Path) -> None:
@@ -945,9 +979,11 @@ def test_the_resolver_discovers_the_child_the_host_does_not_hold(tmp_path: Path)
     cases = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]
 
     # `c1`, `c6` and `c8` are held by the first list; `c2` and `c5` are omitted and discovered, `c7`
-    # omitted and left undecided by that turn; `c1` is no zombie.
-    assert cases["named"]["written"] == ["c7", "c2"]
-    assert sorted({*cases["named"]["written"], "c5"}) == ["c2", "c5", "c7"]
+    # omitted and left undecided by that turn; `c1` is no zombie. The store-less children the dispatch
+    # records name are read out: the grace's two sides are that case's own subject.
+    written = [child for child in cases["named"]["written"] if not child.startswith("u-")]
+    assert written == ["c7", "c2"]
+    assert sorted({*written, "c5"}) == ["c2", "c5", "c7"]
     assert cases["named"]["stores"]["c2"][1]["discovery"] == "post-hoc"
     # The list holds `c1`, `c2` and `c5`: no candidate is written.
     assert cases["naming"]["written"] == []
@@ -979,7 +1015,9 @@ def test_the_resolvers_first_pass_runs_at_setup(tmp_path: Path) -> None:
     assert sorted(pass_line["candidates"]) == ["c1", "c2", "c5", "c6", "c7"]
     assert sorted(pass_line["zombies"]) == ["c1", "c2", "c5", "c6", "c7"]
     # The first tick after the pass writes no second close: the pass's discovery stands in each store.
-    assert cases["named"]["written"] == ["c7", "c2"]
+    # `u-stale` is that tick's alone — its acknowledgment's `at` stands seconds behind the pass's own
+    # setup, inside the grace, so the pass discovers no store-less child.
+    assert cases["named"]["written"] == ["c7", "c2", "u-stale"]
     assert [record.get("event") for record in cases["named"]["stores"]["c2"]] == [None, "discovered"]
 
 
