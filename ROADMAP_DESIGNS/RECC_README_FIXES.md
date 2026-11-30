@@ -6,6 +6,12 @@ not lost.
 
 Snapshot of devpro 0.18.0. Line numbers are for that snapshot; the quotes are the stable anchor.
 
+Fixed against 0.18.1 (commit 59532a06): C7, C10, R3, R4. C7's README text now states what the
+fan-out detector reads (`prompt-engineer`, records up to the first dispatch), which is not the
+skill's post-plan review; C10 states "the install runs there, but nothing it writes is tested
+there"; R3's pins are dropped; R4's figure carries "As of November 2026". The four sections below
+are their record.
+
 ## Contradictions
 
 **C7. "Post-plan review" means something different here than in the skill**
@@ -33,6 +39,12 @@ evidence is good; the figure needs an "as of", or should be dropped in favor of 
 history.
 
 ## Archived history
+
+Status: decided — the user took the recommendation (H1 and H3 removed in commit ea3b0e61; H2 and
+H4 stay). H1's general rule — no install edits a line it did not write — survives in the README;
+H3's rename print, never-merged sentence and the user's merge/delete choice survive, and the
+collision case now reads "the install leaves it", which is what the installer reports. A
+release-notes home still does not exist; revisit if one is introduced.
 
 **H1.** README.md:99–102. The docdicer tools package's include line "an earlier release wrote …
 retired with the absorbed dicing verbs".
