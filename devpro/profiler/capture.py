@@ -9,11 +9,15 @@ stdout and exits 0 on every path.
 import json
 import os
 import re
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TypedDict, cast
 
+from devpro.doccheck.ticketedit import Edit, _Refused, _Unreadable, apply_edit
+
 from .directives import read_stamp, write_manifest
+from .read import WHOLE_DOCUMENTS, plan_target
 from .values import (
     ARGS_LIMIT,
     CAPTURED_EVENTS,
@@ -303,6 +307,36 @@ def _args_text(args: object) -> str:
     return clip(mask(one_line(text)), ARGS_LIMIT)
 
 
+# The header line a dispatched brief opens with, `devpro-dispatch: <target>` on its first non-blank
+# line; the opencode capture's `profiler.ts` carries the same pattern.
+DISPATCH_HEADER = re.compile(r"^devpro-dispatch:\s*(\S+)$")
+
+
+def header_target(payload: Json) -> str | None:
+    """The plan target an `Agent` call's brief names on its header line, None where it names none."""
+    if payload.get("tool_name") != "Agent":
+        return None
+    prompt = (payload.get("tool_input") or {}).get("prompt")
+    found = DISPATCH_HEADER.match(first_line(prompt if isinstance(prompt, str) else ""))
+    return plan_target(found.group(1)) if found else None
+
+
+def write_dispatch_note(root: Path, *, package: str, agent_id: str) -> None:
+    """Add agent_id to the Dispatch cell of package's row in the project at root, through
+    `edit-plan-ticket`'s own edit; a failure is named on stderr and raises nothing, the note left
+    absent."""
+    try:
+        apply_edit(root, package, Edit(agent_id=agent_id))
+        return
+    except _Refused as refusal:
+        reason = refusal.message
+    except _Unreadable as unreadable:
+        reason = f"cannot read: {unreadable.path}"
+    except Exception as error:  # the capture must never fail the call that fired it
+        reason = repr(error)
+    print(f"cannot write the note for {package} {agent_id}: {reason}", file=sys.stderr)
+
+
 def _child_agent_type(payload: Json, response: Json, child_id: str | None) -> str | None:
     """The kind of subagent a parent call started: the response's, or an `Agent` call's own input."""
     if not child_id:
@@ -343,6 +377,7 @@ def build_record(payload: Json, harness: str) -> Json:
         "child_agent_id": child_id,
         "child_agent_type": _child_agent_type(payload, response, child_id),
         "background": background or None,
+        "plan_target": header_target(payload) if child_id else None,
         "child_spend": spent,
         "tokens": response.get("totalTokens") if _is_number(response.get("totalTokens")) else None,
         **tool_use_facts(payload),
@@ -482,4 +517,8 @@ def capture(harness: str, text: str) -> Path | None:
     # One small append per record keeps concurrent hooks from interleaving.
     with file.open("a", encoding="utf-8", errors="replace") as handle:
         handle.write(serialize({**record, **stamp}) + "\n")
+    # The verb refuses a child no store records, so the note follows the record's append.
+    target = record.get("plan_target")
+    if target and target not in WHOLE_DOCUMENTS:
+        write_dispatch_note(directory, package=target, agent_id=record["child_agent_id"])
     return file

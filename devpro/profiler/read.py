@@ -141,8 +141,7 @@ def plan_target(target: object) -> str | None:
     """The plan target a record carries where the dispatched brief's header line named one: a status
     table's package ID or `design` or `plan`, and None for anything else. `edit-plan-ticket` uses the
     word for a row's Dispatch cell; the same word is the verb's subcommand, so it is spelled out here.
-    The capture that recognizes the header line and writes the field is each harness's hook's; the
-    opencode one and, once its surface is observed, the claude one."""
+    The capture that recognizes the header line and writes the field is each harness's hook's."""
     if not isinstance(target, str) or not target:
         return None
     return target if target in WHOLE_DOCUMENTS or _PACKAGE_ID.fullmatch(target) else None

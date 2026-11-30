@@ -2,12 +2,37 @@
 payload `claude-launch-fixture.json` holds, its `tool_input` and `tool_response` as the host sent them."""
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
-from .conftest import _HERE, _run
+import pytest
+
+from .conftest import _HERE, _PACKAGE_ROOT, _run
 
 _FIXTURE = json.loads((_HERE / "claude-launch-fixture.json").read_text(encoding="utf-8"))
+_CHILD = _FIXTURE["tool_response"]["agentId"]
+_PLAN = "# Plan\n\n## Status\n\n| Package | State | Dispatch |\n|---|---|---|\n| P7 | in progress | |\n"
+
+
+def _project(tmp_path: Path) -> Path:
+    """A git project whose status document holds the P7 row with an empty Dispatch cell."""
+    project = tmp_path / "project"
+    project.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=project, check=True)
+    (project / "ACTIVE_PLAN.md").write_text(_PLAN, encoding="utf-8")
+    (project / "ACTIVE_PLAN_STATUS.md").write_text(_PLAN, encoding="utf-8")
+    return project
+
+
+def _launch(prompt: str) -> str:
+    """The observed launch payload with its brief replaced by prompt."""
+    return json.dumps({**_FIXTURE, "tool_input": {**_FIXTURE["tool_input"], "prompt": prompt}})
+
+
+def _records(project: Path) -> list[dict]:
+    trace = project / ".devpro-temp" / ".profiler-claude" / f"{_FIXTURE['session_id']}.jsonl"
+    return [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines() if line]
 
 
 def test_the_claude_capture_reads_the_child_and_the_brief_off_the_observed_launch(
@@ -36,3 +61,69 @@ def test_the_claude_capture_reads_the_child_and_the_brief_off_the_observed_launc
     assert record["child_agent_type"] == _FIXTURE["tool_input"]["subagent_type"]
     assert record["background"] is True
     assert record["args"].endswith(header)
+
+
+@pytest.mark.parametrize(
+    "lead", [pytest.param("", id="first-line"), pytest.param("\n  \n\t\n", id="after-blank-lines")]
+)
+def test_the_launch_writes_the_dispatch_note_into_the_packages_row(tmp_path: Path, _wrapper: Path, lead: str) -> None:
+    """`clauses.TEST_PRECONDITION`. The defects: a capture that writes the note before the record
+    stands — the verb then finds no dispatch by the child's id and refuses, so the cell stays empty —
+    and one that reads the header line only off the brief's first line, missing it behind blank
+    lines, as the header line's form allows."""
+    project = _project(tmp_path)
+
+    done = _run(_wrapper, "capture", "claude", cwd=project, stdin=_launch(lead + _FIXTURE["tool_input"]["prompt"]))
+
+    assert done.returncode == 0, done.stderr
+    assert done.stderr == ""
+    assert f"| P7 | in progress | {_CHILD} |\n" in (project / "ACTIVE_PLAN_STATUS.md").read_text(encoding="utf-8")
+    [record] = _records(project)
+    assert record["plan_target"] == "P7"
+
+
+def test_a_verb_refusal_is_named_on_stderr_and_the_record_stands(tmp_path: Path, _wrapper: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a verb failure dropped silently — the note absent and
+    nothing saying why — or raised out of the capture, losing the record or failing the hook."""
+    project = _project(tmp_path)
+    brief = _FIXTURE["tool_input"]["prompt"].replace("devpro-dispatch: P7", "devpro-dispatch: P99")
+
+    done = _run(_wrapper, "capture", "claude", cwd=project, stdin=_launch(brief))
+
+    assert done.returncode == 0
+    assert "no such package: P99" in done.stderr
+    assert (project / "ACTIVE_PLAN_STATUS.md").read_text(encoding="utf-8") == _PLAN
+    [record] = _records(project)
+    assert record["child_agent_id"] == _CHILD
+
+
+@pytest.mark.parametrize("target", ["design", "plan"])
+def test_a_whole_document_target_is_recorded_and_runs_no_verb(tmp_path: Path, _wrapper: Path, target: str) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a `design` or `plan` target left off the record — the
+    board's column-header dots read it from there alone — or handed to the verb, which has no row for
+    it and refuses."""
+    project = _project(tmp_path)
+    brief = _FIXTURE["tool_input"]["prompt"].replace("devpro-dispatch: P7", f"devpro-dispatch: {target}")
+
+    done = _run(_wrapper, "capture", "claude", cwd=project, stdin=_launch(brief))
+
+    assert (done.returncode, done.stderr) == (0, "")
+    assert (project / "ACTIVE_PLAN_STATUS.md").read_text(encoding="utf-8") == _PLAN
+    [record] = _records(project)
+    assert record["plan_target"] == target
+
+
+def test_the_header_line_is_one_text_capture_and_profiler_ts_carry() -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the claude capture and the opencode capture each
+    carry the header line's pattern, so an edit to one alone leaves the two harnesses joining
+    different briefs. Each side's literal is read from its own source and held to agree."""
+    capture = (_PACKAGE_ROOT / "devpro" / "profiler" / "capture.py").read_text(encoding="utf-8")
+    profiler_ts = (_PACKAGE_ROOT / "devpro" / "harnesses" / "resources" / "opencode" / "profiler.ts").read_text(
+        encoding="utf-8"
+    )
+    python = re.search(r'^DISPATCH_HEADER = re\.compile\(r"(.*)"\)$', capture, re.MULTILINE)
+    typescript = re.search(r"^const DISPATCH_HEADER = /(.*)/$", profiler_ts, re.MULTILINE)
+    assert python is not None, 'capture.py carries no `DISPATCH_HEADER = re.compile(r"…")` literal'
+    assert typescript is not None, "profiler.ts carries no `const DISPATCH_HEADER = /…/` literal"
+
+    assert python.group(1) == typescript.group(1)
