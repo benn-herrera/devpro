@@ -59,7 +59,7 @@ def test_the_tuning_table_records_the_settings_files_pins_in_agent_name_order() 
             AgentPin(glob="python-coder", primary="haiku", step_down="opus"),
             AgentPin(glob="go-coder", primary="sonnet", step_down=None),
         ),
-        supplier="--config-file devpro.toml, table '[claude.agent-pins]'",
+        supplier="devpro settings file 'devpro.toml', table '[claude.agent-pins]'",
     )
     ctx = build_render(harness="claude", components="", family="claude", pins=pins)
     lines = tuning_table(ctx).splitlines()

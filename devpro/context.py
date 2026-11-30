@@ -363,8 +363,9 @@ def _settings_entries(entries: object, *, path: Path, table: str) -> str:
 def _agent_pins(entries: object, *, path: Path, table: str) -> PinsSupply:
     """An agent-pins table's entries, in file order. A string value is the primary pin alone; an inline
     table names `primary`, `step-down` or both, each a string. Any other value — a number, an empty table,
-    a table naming another key or holding a value that is no string — is refused, naming where it sits.
-    Globs and models are judged no further here: the render matches the globs and shape-checks the
+    a table naming another key or holding a value that is no string — is refused, naming where it sits and
+    what makes it no pin: the value's type, the table's emptiness, or the first key naming neither
+    slot or holding no string. Globs and models are judged no further here: the render matches the globs and shape-checks the
     models."""
     where = f"devpro settings file '{path}', table '[{table}]'"
     if not isinstance(entries, dict):
@@ -375,18 +376,29 @@ def _agent_pins(entries: object, *, path: Path, table: str) -> PinsSupply:
         if isinstance(value, str):
             pins.append(AgentPin(glob=glob, primary=value, step_down=None))
             continue
-        if (
-            not isinstance(value, dict)
-            or not value
-            or any(key not in legal for key in value)
-            or any(not isinstance(model, str) for model in value.values())
-        ):
+        cause = _no_pin_cause(value, legal)
+        if cause is not None:
             raise InputError(
                 f"{where}: '{glob}' names a value that is no pin — a pin is a model string, or a table naming "
-                f"{' or '.join(legal)} or both, each a model string"
+                f"{' or '.join(legal)} or both, each a model string, and {cause}"
             )
         pins.append(AgentPin(glob=glob, primary=value.get(PRIMARY_PIN_KEY), step_down=value.get(STEP_DOWN_PIN_KEY)))
-    return PinsSupply(pins=tuple(pins), supplier=f"--config-file {path}, table '[{table}]'")
+    return PinsSupply(pins=tuple(pins), supplier=where)
+
+
+def _no_pin_cause(value: object, legal: tuple[str, ...]) -> str | None:
+    """Why a non-string agent-pins value is no pin, or None where it is one: the value's type, the table's
+    emptiness, or the first key naming neither slot or holding no string."""
+    if not isinstance(value, dict):
+        return f"this one is of type {type(value).__name__}"
+    if not value:
+        return "this one is an empty table"
+    for key, model in value.items():
+        if key not in legal:
+            return f"this one names '{key}'"
+        if not isinstance(model, str):
+            return f"its '{key}' is of type {type(model).__name__}"
+    return None
 
 
 def _shipped_agent_pins(supply: PinsSupply, plugin: Components) -> dict[str, AgentPin]:
@@ -398,7 +410,10 @@ def _shipped_agent_pins(supply: PinsSupply, plugin: Components) -> dict[str, Age
     for pin in supply.pins:
         names = [name for name in agents if fnmatchcase(name, pin.glob)]
         if not names:
-            raise InputError(f"{supply.supplier}: '{pin.glob}' names no agent — a glob matches agent definition names")
+            raise InputError(
+                f"{supply.supplier}: '{pin.glob}' names no agent — a glob matches agent "
+                f"definition names as their definitions declare them, without the plugin's namespace"
+            )
         matched.update((name, pin) for name in names)
     return {name: matched[name] for name in sorted(matched) if plugin.ships(name)}
 
@@ -414,7 +429,7 @@ def build_render(
     harness reads it so — and otherwise from the family. `pins`, the settings file's agent pins for this
     harness, apply over that map whichever supplied it (`_shipped_agent_pins`). Then every category's
     model text is checked against harness.model_pattern, refusing with category, value, supplier and
-    model_shape, and every pinned value of a shipped agent, refusing with the agent, the value, the pins'
+    model_shape, and every pinned value of a shipped agent, refusing with the agent, the slot, the value, the pins'
     supplier and the entry."""
     loaded_harness = harness_named(harness)
     loaded_components = selection(components)
@@ -449,10 +464,10 @@ def build_render(
                 f"a model for this harness is {shape}"
             )
     for name, pin in agent_pins.items():
-        for pinned in (pin.primary, pin.step_down):
+        for slot, pinned in ((PRIMARY_PIN_KEY, pin.primary), (STEP_DOWN_PIN_KEY, pin.step_down)):
             if pinned is not None and render.harness.model_pattern.fullmatch(pinned) is None:
                 raise InputError(
-                    f"harness '{harness}' does not accept model '{pinned}' at agent '{name}', pinned by "
+                    f"harness '{harness}' does not accept model '{pinned}' at agent '{name}', slot '{slot}', pinned by "
                     f"{pins_supplier}, entry '{pin.glob}' — a model for this harness is {shape}"
                 )
     return render

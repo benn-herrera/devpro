@@ -41,9 +41,12 @@ refused, with no fallback to the family.
   discipline's mechanical category, in place of that category's member; a slot the entry names
   nothing for falls back to the category map, so a string value's step-down is the discipline's
   mechanical member and a table naming only `step-down` leaves the primary the category member's.
-  `inherit` is legal in either slot and renders as the inherit text. An entry matching no agent is
-  refused, naming the glob; an entry whose value is no model and no such table, or a pinned value
-  outside the harness's model shape, is refused, naming the entry, the agent and the value. Agents
+  `inherit` is legal in either slot and renders as the inherit text. An entry whose value is no
+  model and no such table is refused when the file is read, naming the table, the entry and what
+  makes it no pin: for a value that is neither a string nor a table, its type; for a table, its
+  emptiness, a key naming neither slot, or a slot holding no string. An entry matching no agent is
+  refused, naming the glob, and a pinned value outside the harness's model shape is refused as any
+  model outside it is (below). Agents
   a pin matches that the render does not ship are untouched by that render, and the pins its
   shipped agents carry are what the tuning table records.
 ```
@@ -86,7 +89,7 @@ without a model line.
 a file that does not
 parse is refused before anything is written, naming the file and the line. A harness declares the
 model shape a rendered model must have — a model outside it fails rendering before anything is
-written, naming the category or agent, the value, and the settings-file entry, the pin, the
+written, naming the category, or the agent and the pin's slot (`primary` or `step-down`), the value, and the settings-file entry, the pin, the
 harness default, or the family that supplied it — and the text `inherit` renders as; an empty
 rendering leaves the definition without a model line.
 ```

@@ -16,7 +16,7 @@ from tests.conftest import PLAIN
 
 from .conftest import _OVERLAY, _STEP_DOWN_BODY, _TUNED
 
-_SUPPLIER = "--config-file /home/me/.config/devpro/devpro.toml, table '[claude.agent-pins]'"
+_SUPPLIER = "devpro settings file '/home/me/.config/devpro/devpro.toml', table '[claude.agent-pins]'"
 
 
 def _pins(*pins: AgentPin) -> PinsSupply:
@@ -99,7 +99,7 @@ def test_a_pin_on_an_agent_the_render_does_not_ship_leaves_it_untouched(monkeypa
 
 
 def test_a_pin_matching_no_agent_is_refused_naming_the_glob() -> None:
-    """Fails on a render that accepts it."""
+    """Fails on a render that accepts it, and on a refusal that does not name the likeliest cause."""
     with pytest.raises(InputError) as caught:
         build_render(
             harness="claude",
@@ -108,22 +108,26 @@ def test_a_pin_matching_no_agent_is_refused_naming_the_glob() -> None:
             pins=_pins(AgentPin(glob="nobody-*", primary="opus", step_down=None)),
         )
     assert f"{_SUPPLIER}: 'nobody-*' names no agent" in str(caught.value)
+    assert "without the plugin's namespace" in str(caught.value)
 
 
 @pytest.mark.parametrize(
-    "pin",
+    ("pin", "slot"),
     [
-        AgentPin(glob="*-coder", primary="gpt-4", step_down=None),
-        AgentPin(glob="*-coder", primary=None, step_down="gpt-4"),
+        (AgentPin(glob="*-coder", primary="gpt-4", step_down=None), "primary"),
+        (AgentPin(glob="*-coder", primary=None, step_down="gpt-4"), "step-down"),
     ],
     ids=["primary", "step-down"],
 )
-def test_a_pinned_value_outside_the_shape_is_refused_naming_the_entry_the_agent_and_the_value(pin: AgentPin) -> None:
-    """Fails on a render that accepts it."""
+def test_a_pinned_value_outside_the_shape_is_refused_naming_the_entry_the_agent_the_slot_and_the_value(
+    pin: AgentPin, slot: str
+) -> None:
+    """Fails on a render that accepts it, and on a refusal that does not name the slot."""
     with pytest.raises(InputError) as caught:
         build_render(harness="claude", components="", family="claude", pins=_pins(pin))
     message = str(caught.value)
     assert "model 'gpt-4' at agent '" in message
+    assert f"slot '{slot}'" in message
     assert f"pinned by {_SUPPLIER}, entry '*-coder'" in message
 
 

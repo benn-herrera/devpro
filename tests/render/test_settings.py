@@ -216,24 +216,34 @@ def test_the_agent_pins_table_reads_in_file_order_with_a_string_promoted_to_the_
             AgentPin(glob="architect", primary="opus", step_down="haiku"),
             AgentPin(glob="tech-writer", primary=None, step_down="inherit"),
         ),
-        supplier=f"--config-file {path}, table '[claude.agent-pins]'",
+        supplier=f"devpro settings file '{path}', table '[claude.agent-pins]'",
     )
     assert settings["claude"].supply is None
 
 
 @pytest.mark.parametrize(
-    "value",
-    ["5", "[]", "{}", '{ primary = "opus", fallback = "haiku" }', "{ primary = 5 }"],
+    ("value", "cause"),
+    [
+        ("5", "this one is of type int"),
+        ("[]", "this one is of type list"),
+        ("{}", "this one is an empty table"),
+        ('{ primary = "opus", fallback = "haiku" }', "this one names 'fallback'"),
+        ("{ primary = 5 }", "its 'primary' is of type int"),
+    ],
     ids=["number", "list", "empty-table", "unknown-key", "non-string-slot"],
 )
-def test_an_agent_pins_entry_that_is_no_pin_is_refused_naming_the_table_and_entry(tmp_path: Path, value: str) -> None:
+def test_an_agent_pins_entry_that_is_no_pin_is_refused_naming_the_table_the_entry_and_the_cause(
+    tmp_path: Path, value: str, cause: str
+) -> None:
     """Fails on a read that accepts a pin value that is neither a model string nor a table naming only
-    `primary` or `step-down`, each a string."""
+    `primary` or `step-down`, each a string, and on a refusal that does not say what makes the value no
+    pin, or says it as a Python repr."""
     path = settings_file(tmp_path, f'[claude.agent-pins]\n"architect" = {value}\n')
     with pytest.raises(InputError) as caught:
         read_settings(str(path))
     message = str(caught.value)
     assert "table '[claude.agent-pins]'" in message and "'architect'" in message and "no pin" in message
+    assert cause in message
 
 
 def test_a_quoted_dotted_agent_pins_key_is_refused_naming_the_table(tmp_path: Path) -> None:
