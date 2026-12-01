@@ -24,6 +24,10 @@ beforeAll(async () => {
       .replace("function sessionStamp(", "export function sessionStamp("),
   )
   ;({ serialize, sessionStamp } = await import(copy))
+  // The signatures above are declared by hand, the functions being private to the shipped module: a
+  // rename the copy's patch misses leaves the import without them, which fails here.
+  expect(typeof serialize).toBe("function")
+  expect(typeof sessionStamp).toBe("function")
 })
 
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))

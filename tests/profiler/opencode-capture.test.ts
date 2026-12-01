@@ -14,9 +14,11 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import {
   captureRun,
+  clearIntervals,
   closeSetRun,
   context,
   heldList,
+  hooks,
   jsonl,
   listed,
   nesting,
@@ -25,9 +27,16 @@ import {
   profiler,
   readStore,
   reconciler,
+  type ReconcileContext,
+  type ReconcileIdle,
   type Records,
+  type ResolverContext,
+  type SetupContext,
+  standInList,
   STORE,
   storesIn,
+  type Unhooked,
+  unhooked,
   writeText,
 } from "./capture-scenario"
 
@@ -111,7 +120,10 @@ async function resolverRun(resolverRoot: string): Promise<ResolverCases> {
 
   // The startup pass, before the first tick: the root is set up over the stores above, and the pass runs
   // while that setup runs — no tick fired, no interval awaited. Its line in the sink is its witness.
-  await profiler.default.setup(context(resolverRoot, async () => ({ data: [] })) as never)
+  // `setup` starts the pass without awaiting it, so the read waits one macrotask for the pass to settle.
+  hooks.clear()
+  await profiler.default.setup(context(resolverRoot, async () => ({ data: [] })) as SetupContext)
+  await new Promise((resolve) => setTimeout(resolve, 0))
   const bootstrap = {
     passes: readStore(sink).slice(before).filter((line) => line.probe === "resolveDiscovered"),
     written: ["c1", "c2", "c5", "c6", "c7"]
@@ -132,11 +144,11 @@ async function resolverRun(resolverRoot: string): Promise<ResolverCases> {
   // it, and the call is a candidate of the first tick.
   write("c8", [candidate("c8", 13)])
 
-  const resolver = { tool: { hook: async () => {} }, session: { hook: async () => {}, list: heldList } }
+  const resolver: Unhooked = { tool: { hook: unhooked }, session: { hook: unhooked, list: standInList(heldList) } }
   // One tick under the held list `held`: the ids it wrote and every store as the tick left it.
   const tick = async (held: string[] | undefined): Promise<Tick> => {
     listed.ids = held
-    const written = await profiler.resolveDiscovered(resolver as never, resolverRoot)
+    const written = await profiler.resolveDiscovered(resolver as ResolverContext, resolverRoot)
     const ids = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "s-dispatcher", "s-idle", "u-stale", "u-fresh"]
     return { written, stores: Object.fromEntries(ids.map((id) => [id, readStore(join(resolverStore, `${id}.jsonl`))])) }
   }
@@ -174,17 +186,17 @@ async function resolverRun(resolverRoot: string): Promise<ResolverCases> {
   settle("d-k", [dispatchRecord("d-k", "k")])
   settle("k", [candidate("k", 1)])
   let listReads = 0
-  const counting = {
+  const counting: Unhooked = {
     ...resolver,
     session: {
       ...resolver.session,
-      list: async () => {
+      list: standInList(async () => {
         listReads += 1
         return heldList()
-      },
+      }),
     },
   }
-  const rereadTick = () => profiler.resolveDiscovered(counting as never, rereadRoot)
+  const rereadTick = () => profiler.resolveDiscovered(counting as ResolverContext, rereadRoot)
   listed.ids = ["k"]
   const held = await rereadTick()
   settle("d-k", [dispatchRecord("d-k", "q")])
@@ -196,8 +208,10 @@ async function resolverRun(resolverRoot: string): Promise<ResolverCases> {
   return { named, omitted: omittedTick, closed, naming, failed, empty, bootstrap, freshStore, reread }
 }
 
-// The reconciliation, driven through the shipped export over its own stores, the records carrying `at`s
-// of their own. Its sink is the one the last `setup` named, the resolver's.
+// The reconciliation, driven through the shipped export over its own stores and session ids, the records
+// carrying `at`s of their own: the module's per-session stamps are keyed by id alone, so an id the
+// capture's run used would carry that run's stamp. Its sink is the one the last `setup` named, the
+// resolver's.
 type ReconcileCases = {
   ended: { record: Record<string, unknown> | undefined; nameless: unknown[]; stamped: unknown[] }
   absent: { ended: number; stamped: unknown[] }
@@ -206,75 +220,59 @@ type ReconcileCases = {
 
 async function reconcileRun(reconcileRoot: string, sink: string): Promise<ReconcileCases> {
   const store = join(reconcileRoot, STORE)
+  const parent = "rec_parent"
   const child = (id: string) => ({ v: 5, harness: "opencode", at: "2026-01-01T00:01:00.000Z", session: id, tool: "shell", name: "make", ok: true })
   writeText(
-    join(store, `${reconciler}.jsonl`),
+    join(store, `${parent}.jsonl`),
     jsonl([
-      ...["ses_ended", "ses_unstarted", "ses_running", "ses_idleonly"].map((id) => ({
+      ...["rec_ended", "rec_unstarted", "rec_running", "rec_idleonly"].map((id) => ({
         ...child(id),
-        session: reconciler,
+        session: parent,
         tool: "Agent",
         name: "devpro-coder",
         child_agent_id: id,
       })),
-      { v: 5, harness: "opencode", session: reconciler, event: "experimental.idle", background: [], at: "2026-01-01T00:02:00.000Z" },
+      { v: 5, harness: "opencode", session: parent, event: "experimental.idle", background: [], at: "2026-01-01T00:02:00.000Z" },
     ]),
   )
-  writeText(join(store, "ses_ended.jsonl"), jsonl([child("ses_ended")]))
-  writeText(join(store, "ses_running.jsonl"), jsonl([child("ses_running")]))
-  writeText(join(store, "ses_nameless.jsonl"), jsonl([child("ses_nameless")]))
+  writeText(join(store, "rec_ended.jsonl"), jsonl([child("rec_ended")]))
+  writeText(join(store, "rec_running.jsonl"), jsonl([child("rec_running")]))
+  writeText(join(store, "rec_nameless.jsonl"), jsonl([child("rec_nameless")]))
   writeText(
-    join(store, "ses_idleonly.jsonl"),
-    jsonl([{ v: 5, harness: "opencode", session: "ses_idleonly", event: "experimental.idle", background: [], at: "2026-01-01T00:01:30.000Z" }]),
+    join(store, "rec_idleonly.jsonl"),
+    jsonl([{ v: 5, harness: "opencode", session: "rec_idleonly", event: "experimental.idle", background: [], at: "2026-01-01T00:01:30.000Z" }]),
   )
-  const endedIndex = readStore(join(store, "ses_ended.jsonl")).length
-  const reconcileContext = {
-    location: { project: { directory: reconcileRoot } },
-    tool: { hook: async () => {} },
-    session: { hook: async () => {}, list: async () => ({ data: [] }) },
-  }
+  const endedIndex = readStore(join(store, "rec_ended.jsonl")).length
+  const reconcileContext = context(reconcileRoot, async () => ({ data: [] }))
   listed.ids = []
-  // The array names `ses_running`, so it is spared while `ses_ended` and `ses_idleonly` close.
-  await profiler.reconcileIdle(reconcileContext as never, reconcileRoot, {
-    sessionID: reconciler,
-    background: [{ childSessionID: "ses_running" }],
-  } as never)
+  // The array names `rec_running`, so it is spared while `rec_ended` and `rec_idleonly` close. The ids carry
+  // the `SessionID` brand of the host's schema, which a string does not hold.
+  const id = (session: string) => session as ReconcileIdle["sessionID"]
+  const idle: ReconcileIdle = {
+    sessionID: id(parent),
+    background: [{ kind: "subagent", sessionID: id(parent), childSessionID: id("rec_running"), agent: "devpro-coder", description: "port" }],
+  }
+  await profiler.reconcileIdle(reconcileContext as ReconcileContext, reconcileRoot, idle)
   const ended = {
-    record: readStore(join(store, "ses_ended.jsonl"))[endedIndex],
-    nameless: readStore(join(store, "ses_nameless.jsonl")).map((record) => record.event ?? null),
-    stamped: readStore(join(store, `${reconciler}.jsonl`)).map((record) => record.background ?? null).slice(-1),
+    record: readStore(join(store, "rec_ended.jsonl"))[endedIndex],
+    nameless: readStore(join(store, "rec_nameless.jsonl")).map((record) => record.event ?? null),
+    stamped: readStore(join(store, `${parent}.jsonl`)).map((record) => record.background ?? null).slice(-1),
   }
   // An idle carrying no array closes nothing — the array's absence is not its emptiness — and stamps `null`.
-  await profiler.reconcileIdle(reconcileContext as never, reconcileRoot, { sessionID: reconciler } as never)
+  // The declarations require the array, so this idle is outside them by intent.
+  await profiler.reconcileIdle(reconcileContext as ReconcileContext, reconcileRoot, { sessionID: id(parent) } as ReconcileIdle)
   const absent = {
-    ended: readStore(join(store, "ses_ended.jsonl")).length,
-    stamped: readStore(join(store, `${reconciler}.jsonl`)).map((record) => record.background ?? null).slice(-2),
+    ended: readStore(join(store, "rec_ended.jsonl")).length,
+    stamped: readStore(join(store, `${parent}.jsonl`)).map((record) => record.background ?? null).slice(-2),
   }
   const pass = readStore(sink).find((line) => line.probe === "reconcileIdle" && line.result === "pass")
   return { ended, absent, pass }
 }
 
-// The capture's stores as the fixture set holds them, and the order the cases read the sessions in.
+// The capture's stores as the fixture set holds them, read in the fixture directory's sorted listing.
 const captureFixtures = join(fixtures, "capture")
-const SESSIONS = [
-  "ses_capture",
-  "ses_modelless",
-  "ses_child",
-  "ses_worker",
-  "ses_anonymous",
-  "ses_output",
-  reconciler,
-  nesting,
-  "ses_plans",
-  "ses_ended",
-  "ses_running",
-  "ses_idleonly",
-  "ses_nameless",
-  nestingChild,
-  nestingGrandchild,
-]
 const fixtureStores = storesIn(captureFixtures)
-const records: Records = SESSIONS.flatMap((id) => fixtureStores[id] ?? [])
+const records: Records = Object.values(fixtureStores).flat()
 
 // storeTexts is every store a directory holds, as its file's text, by file name.
 function storeTexts(directory: string): Record<string, string> {
@@ -305,15 +303,14 @@ beforeAll(async () => {
   const closeSetRoot = join(scratch, "close-set")
   cpSync(join(fixtures, "close-set"), join(closeSetRoot, STORE), { recursive: true })
   listed.ids = []
-  closeSetWritten = await profiler.resolveDiscovered(
-    { tool: { hook: async () => {} }, session: { hook: async () => {}, list: heldList } } as never,
-    closeSetRoot,
-  )
+  const closeSetReader: Unhooked = { tool: { hook: unhooked }, session: { hook: unhooked, list: standInList(heldList) } }
+  closeSetWritten = await profiler.resolveDiscovered(closeSetReader as ResolverContext, closeSetRoot)
   setSystemTime()
 })
 
 afterAll(() => {
   setSystemTime()
+  clearIntervals()
   rmSync(scratch, { recursive: true, force: true })
 })
 
@@ -424,24 +421,25 @@ describe("the reconciliation", () => {
   test("closes the child the idle's own array ends", () => {
     // `clauses.TEST_PRECONDITION`. The defect: the reconciliation's close consulted a session map the live
     // host's context never exposed — `ctx.session.active` — so every idle's close was silently dead. The
-    // stand-in carries no `active` at all. The acknowledged child the array omits, `ses_ended`, gains its
+    // stand-in carries no `active` at all. The acknowledged child the array omits, `rec_ended`, gains its
     // `ended` record — an event and no tool, its `session` the child's id, its `at` the idle's own moment —
     // and the idle stamps its array's own length, 1, with no subtraction for the child it closed. A child
-    // no parent acknowledged, `ses_nameless`, keeps its store. An idle carrying no array closes nothing
+    // no parent acknowledged, `rec_nameless`, keeps its store. An idle carrying no array closes nothing
     // and stamps `null`.
     const record = reconcileCases.ended.record ?? {}
-    expect([record.session, record.event, "tool" in record]).toEqual(["ses_ended", "ended", false])
+    expect([record.session, record.event, "tool" in record]).toEqual(["rec_ended", "ended", false])
     expect(String(record.at) > "2026-01-01T00:02:00.000Z").toBe(true)
     expect(reconcileCases.ended.nameless).toEqual([null])
     expect(reconcileCases.ended.stamped).toEqual([1])
     expect(reconcileCases.absent).toEqual({ ended: 2, stamped: [1, null] })
     // The capture's own run, through the idle hook: the parent's first idle names `ses_running`, its
     // second, an empty array, closes the rest of its acknowledged children; `ses_runner` is the close of
-    // the nested case's parent, `ses_nesting`.
+    // the nested case's parent, `ses_nesting`. The stores are read in their listing's order, so the
+    // closed ids are read as a set.
     const idles = records.filter((record) => record.session === reconciler && record.event === "experimental.idle")
     expect(idles.map((record) => record.background)).toEqual([1, 0])
-    const ended = records.filter((record) => record.event === "ended").map((record) => record.session)
-    expect(ended).toEqual(["ses_ended", "ses_running", "ses_runner"])
+    const ended = records.filter((record) => record.event === "ended").map((record) => String(record.session))
+    expect(ended.sort()).toEqual(["ses_ended", "ses_runner", "ses_running"])
   })
 
   test("reads a nested array item as the grandchild and leaves the child to close", () => {
@@ -465,7 +463,7 @@ describe("the reconciliation", () => {
     // never ran. The pass's line carries the array's own length, the children considered for a close and
     // the closes written. No staged shape raises the catch — every malformed input the reconciliation
     // reads answers null or empty — so the catch's line is code-reviewed, not fixture-pinned.
-    expect(reconcileCases.pass).toMatchObject({ background: 1, candidates: ["ses_ended", "ses_running"], closed: ["ses_ended"] })
+    expect(reconcileCases.pass).toMatchObject({ background: 1, candidates: ["rec_ended", "rec_running"], closed: ["rec_ended"] })
   })
 })
 
@@ -586,7 +584,7 @@ describe("the resolver", () => {
     // read, so a child the host no longer holds was never discovered. The list omitting an acknowledged
     // open child writes its `post-hoc` discovery; the list holding one writes none.
     const writtenChildren = resolverCases.named.written.filter((child) => !child.startsWith("u-"))
-    expect(writtenChildren).toEqual(["c7", "c2"])
+    expect(sortedIds(writtenChildren)).toEqual(["c2", "c7"])
     expect(resolverCases.named.stores["c2"][1].discovery).toBe("post-hoc")
     expect(resolverCases.naming.written).toEqual([])
   })
@@ -603,7 +601,7 @@ describe("the resolver", () => {
     // The scan's order is the directory's, so the ids are read as a set.
     expect(sortedIds(passes[0].candidates)).toEqual(["c1", "c2", "c5", "c6", "c7"])
     expect(sortedIds(passes[0].zombies)).toEqual(["c1", "c2", "c5", "c6", "c7"])
-    expect(resolverCases.named.written).toEqual(["c7", "c2", "u-stale"])
+    expect(sortedIds(resolverCases.named.written)).toEqual(["c2", "c7", "u-stale"])
     expect(events(resolverCases.named.stores, "c2")).toEqual([null, "discovered"])
   })
 

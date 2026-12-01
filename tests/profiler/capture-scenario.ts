@@ -17,7 +17,7 @@ import { setSystemTime } from "bun:test"
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
-type Callback = (event: unknown) => unknown
+type Callback = (event: never) => Promise<void> | void
 export type Records = Record<string, unknown>[]
 
 const source = join(import.meta.dir, "../../devpro/harnesses/resources/opencode/profiler.ts")
@@ -25,6 +25,30 @@ const source = join(import.meta.dir, "../../devpro/harnesses/resources/opencode/
 // package before the registration runs.
 export const profiler: typeof import("../../devpro/harnesses/resources/opencode/profiler.ts") = await import(source)
 export const STORE = join(".devpro-temp", ".profiler-opencode")
+
+// The host's types for what the stand-ins below take the place of, read off the shipped functions: the
+// module exports neither its `Context` nor its `Idle`.
+export type SetupContext = Parameters<typeof profiler.default.setup>[0]
+export type ResolverContext = Parameters<typeof profiler.resolveDiscovered>[0]
+export type ReconcileContext = Parameters<typeof profiler.reconcileIdle>[0]
+export type ReconcileIdle = Parameters<typeof profiler.reconcileIdle>[2]
+
+// Every `setup` starts the resolver's interval and keeps no handle to it, so the run records each
+// interval started while this module is loaded, and `clearIntervals` stops them and restores the global.
+const originalSetInterval = globalThis.setInterval
+const intervals: ReturnType<typeof setInterval>[] = []
+globalThis.setInterval = Object.assign(
+  (...args: Parameters<typeof originalSetInterval>) => {
+    const id = originalSetInterval(...args)
+    intervals.push(id)
+    return id
+  },
+  originalSetInterval,
+)
+export function clearIntervals(): void {
+  for (const id of intervals.splice(0)) clearInterval(id)
+  globalThis.setInterval = originalSetInterval
+}
 
 // writeText writes a file whole, its directories made.
 export function writeText(file: string, text: string): void {
@@ -36,16 +60,20 @@ export function jsonl(lines: Records): string {
   return lines.map((line) => `${JSON.stringify(line)}\n`).join("")
 }
 
-// readStore is a session's store as its records stand, none where it holds no file.
+// readStore is a session's store as its records stand, none where it holds no file; any other failed
+// read, or a line that does not parse, raises.
 export function readStore(file: string): Records {
+  let text: string
   try {
-    return readFileSync(file, "utf8")
-      .split("\n")
-      .filter((line) => line.trim())
-      .map((line) => JSON.parse(line))
-  } catch {
-    return []
+    text = readFileSync(file, "utf8")
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return []
+    throw error
   }
+  return text
+    .split("\n")
+    .filter((line) => line.trim())
+    .map((line) => JSON.parse(line))
 }
 
 // storesIn is every store a directory holds, by session id.
@@ -77,17 +105,45 @@ export const heldList = async () => {
   return { data: listed.ids.map((id) => ({ id })) }
 }
 
+// The stand-in's surface, each field the host's own declaration of it: a field the host renames or drops
+// fails the type check here.
+type HostList = SetupContext["session"]["list"]
+type Registration = Awaited<ReturnType<SetupContext["tool"]["hook"]>>
+export type StandIn = {
+  readonly location: { readonly project: Pick<SetupContext["location"]["project"], "directory"> }
+  readonly tool: Pick<SetupContext["tool"], "hook">
+  readonly session: Pick<SetupContext["session"], "hook" | "list">
+}
+// The context the resolver's and the reconciliation's direct calls take: they read the list and register
+// nothing.
+export type Unhooked = Pick<StandIn, "tool" | "session">
+
+const registration: Registration = { dispose: async () => {} }
+export const unhooked = async (): Promise<Registration> => registration
+
+// The list's reply is `client.d.ts:246`'s `SessionListOutput`, which the plugin reads as `unknown` and
+// narrows to `data[].id` alone, so the stand-in's reply carries only those ids.
+export const standInList = (list: () => Promise<{ data: { id: string }[] }>): HostList => list as HostList
+
+// Every hook a `setup` registers, by name. Each run clears it before its `setup`, so an earlier run's
+// hooks never fire into a later run's root.
 export const hooks = new Map<string, Callback[]>()
-export const add = (name: string, callback: Callback) => hooks.set(name, [...(hooks.get(name) ?? []), callback])
-export const context = (directory: string, list: () => Promise<{ data: { id: string }[] }>) => ({
-  location: { project: { directory } },
-  tool: { hook: async (name: string, callback: Callback) => void add(name, callback) },
-  session: { hook: async (name: string, callback: Callback) => void add(name, callback), list },
+export const add = (name: string, callback: Callback): Registration => {
+  hooks.set(name, [...(hooks.get(name) ?? []), callback])
+  return registration
+}
+// The `AbsolutePath` brand the host's `directory` carries is a schema's, which a path string does not hold.
+export const context = (directory: string, list: () => Promise<{ data: { id: string }[] }>): StandIn => ({
+  location: { project: { directory: directory as StandIn["location"]["project"]["directory"] } },
+  tool: { hook: async (name: string, callback: Callback) => add(name, callback) },
+  session: { hook: async (name: string, callback: Callback) => add(name, callback), list: standInList(list) },
 })
 
 export const fire = async (name: string, event: unknown) => {
   stepClock()
-  for (const callback of hooks.get(name) ?? []) await callback(event)
+  // The events are the host-shape inputs this scenario chooses, some outside what the declarations admit
+  // — a failed call's error object, an idle's partial array item — so each is handed over unchecked.
+  for (const callback of hooks.get(name) ?? []) await callback(event as never)
   // The idle hook starts its reconciliation and returns; the run settles it before the next event, so a
   // later read sees the close the idle's array stated.
   await new Promise((resolve) => setTimeout(resolve, 0))
@@ -127,8 +183,9 @@ export const nestingGrandchild = "ses_grandchild"
 // request, and one whose primary request names no agent — then a follow-up to the first dispatch's
 // child — then the dispatch note's targets — then the reconciliation's parents and their children.
 export async function captureRun(run: string): Promise<void> {
+  hooks.clear()
   stepClock()
-  await profiler.default.setup(context(run, heldList) as never)
+  await profiler.default.setup(context(run, heldList) as SetupContext)
 
   // The model `ses_capture`'s requests go to, fired before the turn's calls as the host fires it. Its
   // `variant` is the host's own refinement of the ref and the record ignores it.
@@ -300,24 +357,23 @@ export async function captureRun(run: string): Promise<void> {
 // to `a-child` writes the resume that reopens it. `a-child` is a discovery and then a later resume;
 // `b-child` a discovery and then a newer `ended`, with no resume.
 export async function closeSetRun(run: string): Promise<void> {
-  // Every hook a `setup` registers stays in `hooks`, so an earlier run's would fire into its own root.
   hooks.clear()
   stepClock()
-  await profiler.default.setup(context(run, heldList) as never)
+  await profiler.default.setup(context(run, heldList) as SetupContext)
   await completed("call_60", "subagent", dispatch("devpro-python-coder"), { sessionID: "a-child", output: "working" }, "a-parent")
   await completed("call_61", "subagent", dispatch("devpro-go-coder"), { sessionID: "b-child", output: "working" }, "b-parent")
   await completed("call_62", "shell", { command: "make" }, { output: "ok\n" }, "a-child")
   await completed("call_63", "shell", { command: "go build" }, { output: "" }, "b-child")
-  const racing = {
-    tool: { hook: async () => {} },
+  const racing: Unhooked = {
+    tool: { hook: unhooked },
     session: {
-      hook: async () => {},
-      list: async () => {
+      hook: unhooked,
+      list: standInList(async () => {
         await fire("experimental.idle", { sessionID: "b-parent", background: [] })
         return { data: [] }
-      },
+      }),
     },
   }
-  await profiler.resolveDiscovered(racing as never, run)
+  await profiler.resolveDiscovered(racing as ResolverContext, run)
   await completed("call_64", "subagent", dispatch("devpro-python-coder"), { sessionID: "a-child", output: "working" }, "a-parent")
 }

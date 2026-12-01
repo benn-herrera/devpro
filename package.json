@@ -4,7 +4,7 @@
   "description": "Dev-time only, nothing here ships: the declarations the shipped opencode TypeScript resources are checked against, the Bun declarations the test runners are checked against, and the browser driver the page-screenshot tool runs.",
   "devDependencies": {
     "@opencode/plugin": "2.4.1",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "1.4.4",
     "@types/node": "^26.6.6",
     "puppeteer-core": "^25.18.1"
   }
