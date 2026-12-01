@@ -1,13 +1,16 @@
-"""The `edit-plan-ticket` verb, driven through its `run`: the State cell's word and note, the
-Dispatch cell's identifier and its idempotence, the status document read where it exists, and every
-refusal the design's condition table names, each failing on the defect it closes.
+"""The `edit-plan-ticket` verb, driven through its `run`: the State and Notes cells, the Dispatch
+cell's identifier and its idempotence, a row added and deleted, the status document read where it
+exists, and every refusal the verb's exit table names, each failing on the defect it closes.
 
 Each case names the defect it fails on in its docstring. The verb's own defects: a refusal that
 exits 0, a message on the wrong stream, an edit that writes a second file or a second cell.
 """
 
+import errno
 import fcntl
+import io
 import json
+import os
 import threading
 from pathlib import Path
 
@@ -15,10 +18,11 @@ import pytest
 
 from devpro.cli import build_parser
 from devpro.doccheck import ticketedit
+from devpro.doccheck.plancheck import check_plan
 
-_TABLE = "| Package | State | Rating | Lifetime | Dispatch |\n|---|---|---|---|---|\n"
-_ROWS = "| P1 | landed | expert | shipped | ses_a |\n| P2 | dispatchable | expert | shipped | |\n"
-_PLAN = "# Plan\n\n## Status\n\n" + _TABLE + _ROWS
+_TABLE = "| Package | State | Rating | Lifetime | Dispatch | Notes |\n|---|---|---|---|---|---|\n"
+_ROWS = "| P1 | landed | expert | shipped | ses_a | |\n| P2 | dispatchable | expert | shipped | | waits |\n"
+_PLAN = "# Plan\n\n## Status\n\n" + _TABLE + _ROWS + "\n## P1 — One\n\n## P2 — Two\n\n## P3 — Three\n"
 
 
 def _project(tmp_path: Path, *, plan: str = _PLAN, status: str | None = None, child: str | None = "ses_b") -> Path:
@@ -62,16 +66,17 @@ def _plan(root: Path) -> str:
     return (root / "ACTIVE_PLAN.md").read_text(encoding="utf-8")
 
 
-def test_the_state_word_and_note_replace_the_state_cell(tmp_path, monkeypatch, capsys):
-    """An edit in place: without the write, the State cell keeps its old word and note."""
+def test_the_state_word_and_note_write_their_own_cells(tmp_path, monkeypatch, capsys):
+    """An edit in place: without the write, the State cell keeps its old word; the note goes to the
+    Notes cell, not after the state word."""
     root = _project(tmp_path)
     status, out, err = _run(
         root, "P2", "--set-state=in-progress", "--note=dispatched", monkeypatch=monkeypatch, capsys=capsys
     )
     assert (status, err) == (0, "")
-    assert out == "plan-ticket edited: P2 state: dispatchable -> in progress dispatched\n"
-    assert "| P2 | in progress dispatched | expert | shipped | |\n" in _plan(root)
-    assert "| P1 | landed | expert | shipped | ses_a |\n" in _plan(root)
+    assert out == "plan-ticket edited: P2 state: dispatchable -> in progress, notes: waits -> dispatched\n"
+    assert "| P2 | in progress | expert | shipped | | dispatched |\n" in _plan(root)
+    assert "| P1 | landed | expert | shipped | ses_a | |\n" in _plan(root)
 
 
 def test_the_state_word_matches_without_regard_to_case(tmp_path, monkeypatch, capsys):
@@ -79,15 +84,69 @@ def test_the_state_word_matches_without_regard_to_case(tmp_path, monkeypatch, ca
     root = _project(tmp_path)
     status, _, err = _run(root, "P2", "--set-state=IN-PROGRESS", monkeypatch=monkeypatch, capsys=capsys)
     assert (status, err) == (0, "")
-    assert "| P2 | in progress | expert | shipped | |\n" in _plan(root)
+    assert "| P2 | in progress | expert | shipped | | waits |\n" in _plan(root)
 
 
-def test_a_note_alone_keeps_the_state_word(tmp_path, monkeypatch, capsys):
-    """A note alone: without the option's edit, the state word would be lost with the note."""
+def test_a_note_writes_the_notes_cell_and_leaves_the_state_cell(tmp_path, monkeypatch, capsys):
+    """A note alone: the State cell's note is gone from the form, so a note written after the state
+    word is a check-plan breach; an empty note empties the cell."""
     root = _project(tmp_path)
-    status, _, _ = _run(root, "P2", "--note=waiting", monkeypatch=monkeypatch, capsys=capsys)
+    status, _, _ = _run(root, "P2", "--note=waiting on P1", monkeypatch=monkeypatch, capsys=capsys)
     assert status == 0
-    assert "| P2 | dispatchable waiting | expert | shipped | |\n" in _plan(root)
+    assert "| P2 | dispatchable | expert | shipped | | waiting on P1 |\n" in _plan(root)
+    status, _, _ = _run(root, "P2", "--note=", monkeypatch=monkeypatch, capsys=capsys)
+    assert status == 0
+    assert "| P2 | dispatchable | expert | shipped | |  |\n" in _plan(root)
+
+
+def test_set_state_writes_the_whole_cell(tmp_path, monkeypatch, capsys):
+    """A State cell holding no state word: an edit that keeps the cell exits 0 and reports an edit it
+    did not make."""
+    root = _project(tmp_path, plan=_PLAN.replace("| P2 | dispatchable |", "| P2 | done |"))
+    status, out, _ = _run(root, "P2", "--set-state=landed", monkeypatch=monkeypatch, capsys=capsys)
+    assert (status, out) == (0, "plan-ticket edited: P2 state: done -> landed\n")
+    assert "| P2 | landed | expert | shipped | | waits |\n" in _plan(root)
+
+
+def test_an_added_row_follows_the_last_and_checks_clean(tmp_path, monkeypatch, capsys):
+    """A row added after the table's last, a cell no option names left empty, which check-plan reads
+    with no breach; a verb with no row add refuses the package as no such package."""
+    root = _project(tmp_path)
+    status, out, err = _run(
+        root,
+        "P3",
+        "--add-row",
+        "--set-state=drafted",
+        "--rating=Expert",
+        "--lifetime=scratch",
+        monkeypatch=monkeypatch,
+        capsys=capsys,
+    )
+    assert (status, err) == (0, "")
+    assert (
+        out == "plan-ticket edited: P3 row: none -> P3, state:  -> drafted, rating:  -> expert, lifetime:  -> scratch\n"
+    )
+    assert _ROWS + "| P3 | drafted | expert | scratch |  |  |\n\n## P1" in _plan(root)
+    checked_out, checked_err = io.StringIO(), io.StringIO()
+    assert check_plan(None, start=str(root), stdout=checked_out, stderr=checked_err) == 0, checked_err.getvalue()
+    assert "work packages: 3, problems: 0" in checked_out.getvalue()
+
+
+def test_a_deleted_row_leaves_every_other_line(tmp_path, monkeypatch, capsys):
+    """The row deleted and nothing else: a verb with no row delete leaves the row standing."""
+    root = _project(tmp_path)
+    status, out, _ = _run(root, "P1", "--delete-row", monkeypatch=monkeypatch, capsys=capsys)
+    assert (status, out) == (0, "plan-ticket edited: P1 row: P1 -> none\n")
+    assert _plan(root) == _PLAN.replace("| P1 | landed | expert | shipped | ses_a | |\n", "")
+
+
+def test_a_short_row_takes_the_cells_it_lacks(tmp_path, monkeypatch, capsys):
+    """A row holding fewer cells than the header: the edited cell is added in its column, not
+    refused or written into another column."""
+    root = _project(tmp_path, plan="# Plan\n\n## Status\n\n" + _TABLE + "| P2 | dispatchable |\n")
+    status, _, err = _run(root, "P2", "--note=late", monkeypatch=monkeypatch, capsys=capsys)
+    assert (status, err) == (0, "")
+    assert "| P2 | dispatchable |  |  |  | late |\n" in _plan(root)
 
 
 def test_the_dispatch_identifier_appends_and_the_second_leaves_the_cell_unchanged(tmp_path, monkeypatch, capsys):
@@ -98,7 +157,7 @@ def test_the_dispatch_identifier_appends_and_the_second_leaves_the_cell_unchange
     once = _plan(root)
     second, out, _ = _run(root, "P2", "--add-agent-id=ses_b", monkeypatch=monkeypatch, capsys=capsys)
     assert (first, second) == (0, 0)
-    assert "| P2 | dispatchable | expert | shipped | ses_b |\n" in once
+    assert "| P2 | dispatchable | expert | shipped | ses_b | waits |\n" in once
     assert _plan(root) == once
     assert out == "plan-ticket edited: P2 \n"
 
@@ -108,7 +167,7 @@ def test_the_identifier_appends_after_the_cells_identifiers(tmp_path, monkeypatc
     root = _project(tmp_path)
     status, _, _ = _run(root, "P1", "--add-agent-id=ses_b", monkeypatch=monkeypatch, capsys=capsys)
     assert status == 0
-    assert "| P1 | landed | expert | shipped | ses_a ses_b |\n" in _plan(root)
+    assert "| P1 | landed | expert | shipped | ses_a ses_b | |\n" in _plan(root)
 
 
 def test_the_status_document_is_edited_where_it_exists(tmp_path, monkeypatch, capsys):
@@ -117,7 +176,7 @@ def test_the_status_document_is_edited_where_it_exists(tmp_path, monkeypatch, ca
     root = _project(tmp_path, status=_PLAN)
     status, _, _ = _run(root, "P2", "--set-state=landed", monkeypatch=monkeypatch, capsys=capsys)
     assert status == 0
-    assert "| P2 | landed | expert | shipped | |\n" in _status_document(root)
+    assert "| P2 | landed | expert | shipped | | waits |\n" in _status_document(root)
     assert _plan(root) == _PLAN
 
 
@@ -132,8 +191,18 @@ def test_the_lockfile_is_removed_as_the_verb_exits(tmp_path, monkeypatch, capsys
     "args, message",
     [
         pytest.param(["P9", "--set-state=landed"], "no such package: P9\n", id="no-such-package"),
+        pytest.param(["P9", "--delete-row"], "no such package: P9\n", id="no-such-package-to-delete"),
         pytest.param(["P2", "--set-state=done"], "not a state: done\n", id="not-a-state"),
+        pytest.param(["P2", "--rating=high"], "not a rating: high\n", id="not-a-rating"),
         pytest.param(["P2", "--add-agent-id=ses_zzz"], "no such dispatch: ses_zzz\n", id="no-such-dispatch"),
+        pytest.param(
+            ["P2", "--add-row", "--set-state=drafted", "--rating=expert"], "package exists: P2\n", id="package-exists"
+        ),
+        pytest.param(
+            ["P 3", "--add-row", "--set-state=drafted", "--rating=expert"],
+            "package ID holds a space: P 3\n",
+            id="package-id-holds-a-space",
+        ),
     ],
 )
 def test_a_refusal_exits_1_naming_it_on_stderr(tmp_path, monkeypatch, capsys, args, message):
@@ -172,32 +241,74 @@ def test_an_unreadable_status_document_exits_2(tmp_path, monkeypatch, capsys):
     assert (status, out, err) == (2, "", f"cannot read: {root / 'ACTIVE_PLAN_STATUS.md'}\n")
 
 
+def test_a_write_failure_exits_2_as_cannot_write(tmp_path, monkeypatch, capsys):
+    """The status table's file cannot be written: reported as `cannot read` it names the wrong
+    failure."""
+    root = _project(tmp_path)
+
+    def write_fails(path, _lines):
+        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), path)
+
+    monkeypatch.setattr(ticketedit, "replace_lines", write_fails)
+    status, out, err = _run(root, "P2", "--set-state=landed", monkeypatch=monkeypatch, capsys=capsys)
+    assert (status, out, err) == (2, "", f"cannot write: {root / 'ACTIVE_PLAN.md'}\n")
+
+
+@pytest.mark.parametrize(
+    "plan, status",
+    [
+        pytest.param("# Plan\n\nNo table.\n", None, id="plan-without-one"),
+        pytest.param(_PLAN, "# Status\n\nNo table.\n", id="status-document-without-one"),
+    ],
+)
+def test_no_status_table_is_refused(tmp_path, monkeypatch, capsys, plan, status):
+    """No status table to edit: refused as `no such package`, a row add would name the wrong
+    failure; the file the table was looked for in is named."""
+    root = _project(tmp_path, plan=plan, status=status)
+    held = root / ("ACTIVE_PLAN_STATUS.md" if status is not None else "ACTIVE_PLAN.md")
+    got, out, err = _run(
+        root, "P3", "--add-row", "--set-state=drafted", "--rating=expert", monkeypatch=monkeypatch, capsys=capsys
+    )
+    assert (got, out, err) == (1, "", f"no status table: {held}\n")
+
+
 @pytest.mark.parametrize(
     "args",
     [
         pytest.param(["P2"], id="no-option"),
         pytest.param(["P2", "--bogus"], id="unknown-option"),
+        pytest.param(["P3", "--add-row", "--set-state=drafted"], id="add-row-without-a-rating"),
+        pytest.param(["P3", "--add-row", "--rating=expert"], id="add-row-without-a-state"),
+        pytest.param(["P2", "--delete-row", "--note=gone"], id="delete-row-with-another-option"),
     ],
 )
 def test_a_usage_error_exits_2(tmp_path, monkeypatch, capsys, args):
-    """No option given, or an unknown one, is argparse's usage error and exit 2."""
+    """No option given, an unknown one, a row add without both its state and rating, or a row delete
+    with another option, is argparse's usage error and exit 2, the file left as it stood."""
     root = _project(tmp_path)
     monkeypatch.chdir(root / "sub")
     with pytest.raises(SystemExit) as exited:
         ticketedit.run(build_parser().parse_args(["edit-plan-ticket", *args]), parser=build_parser())
     assert exited.value.code == 2
     assert "usage:" in capsys.readouterr().err
+    assert _plan(root) == _PLAN
 
 
-def test_a_named_cell_the_table_lacks_a_column_for_is_refused(tmp_path, monkeypatch, capsys):
-    """A table with no Dispatch column: `--add-agent-id` refuses rather than report an edit it did
-    not make."""
-    root = _project(
-        tmp_path,
-        plan="# Plan\n\n## Status\n\n| Package | State | Rating |\n|---|---|---|\n| P2 | dispatchable | expert |\n",
-    )
-    status, _, err = _run(root, "P2", "--add-agent-id=ses_b", monkeypatch=monkeypatch, capsys=capsys)
-    assert (status, err) == (1, "the status table has no Dispatch column: the row holds no such cell\n")
+@pytest.mark.parametrize(
+    "option, column",
+    [
+        pytest.param("--add-agent-id=ses_b", "Dispatch", id="dispatch"),
+        pytest.param("--note=a note", "Notes", id="notes"),
+    ],
+)
+def test_a_named_cell_the_table_lacks_a_column_for_is_refused(tmp_path, monkeypatch, capsys, option, column):
+    """A table with no column for the option's cell: the option refuses rather than report an edit it
+    did not make, or write its text into another cell."""
+    plan = "# Plan\n\n## Status\n\n| Package | State | Rating |\n|---|---|---|\n| P2 | dispatchable | expert |\n"
+    root = _project(tmp_path, plan=plan)
+    status, _, err = _run(root, "P2", option, monkeypatch=monkeypatch, capsys=capsys)
+    assert (status, err) == (1, f"the status table has no {column} column: the row holds no such cell\n")
+    assert _plan(root) == plan
 
 
 def test_a_table_whose_package_column_is_not_first_is_edited(tmp_path, monkeypatch, capsys):
@@ -217,11 +328,11 @@ def test_a_row_with_no_leading_pipe_keeps_its_other_cells(tmp_path, monkeypatch,
     cell too many and overwrites the Rating cell."""
     root = _project(
         tmp_path,
-        plan="# Plan\n\n## Status\n\n" + _TABLE + "P2 | dispatchable | expert | shipped | |\n",
+        plan="# Plan\n\n## Status\n\n" + _TABLE + "P2 | dispatchable | expert | shipped | | |\n",
     )
     status, _, err = _run(root, "P2", "--set-state=landed", monkeypatch=monkeypatch, capsys=capsys)
     assert (status, err) == (0, "")
-    assert "P2 | landed | expert | shipped | |\n" in _plan(root)
+    assert "P2 | landed | expert | shipped | | |\n" in _plan(root)
 
 
 def test_a_diced_plans_table_in_a_leaf_is_edited_there(tmp_path, monkeypatch, capsys):
@@ -235,7 +346,9 @@ def test_a_diced_plans_table_in_a_leaf_is_edited_there(tmp_path, monkeypatch, ca
     (tree / "status.md").write_text("## Status\n\n" + _TABLE + _ROWS, encoding="utf-8")
     status, _, err = _run(root, "P2", "--add-agent-id=ses_b", monkeypatch=monkeypatch, capsys=capsys)
     assert (status, err) == (0, "")
-    assert "| P2 | dispatchable | expert | shipped | ses_b |\n" in (tree / "status.md").read_text(encoding="utf-8")
+    assert "| P2 | dispatchable | expert | shipped | ses_b | waits |\n" in (tree / "status.md").read_text(
+        encoding="utf-8"
+    )
 
 
 def test_a_run_starting_after_a_blocked_run_took_the_lock_waits_for_it(tmp_path, monkeypatch):

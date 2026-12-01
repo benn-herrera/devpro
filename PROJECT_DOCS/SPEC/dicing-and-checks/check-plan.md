@@ -14,19 +14,19 @@ post-plan review or burndown package without the other; what is otherwise absent
   that row's `Package` cell. A row whose `Package` cell is empty is not a work package.
 - **status table**: the table under a `## Status` heading (a level-2 heading whose text is
   `Status`; the section runs to the next heading of level 1 or 2) whose header cells include
-  `Package` and `State`, matched without regard to case. The table is read from the status
-  document, `ACTIVE_PLAN_STATUS.md` under the project root; where no status document exists, it is
-  the first table under a `## Status` heading in the plan, in a diced plan in any of its files. The
-  table is found by those two headers alone. The form also has `Rating` and `Dispatch` headers,
-  matched without regard to case; other columns are free.
+  `Package` and `State`, matched without regard to case. The table is read from the plan's status
+  document (**The plan checked**); where the plan has none, it is the first table under a
+  `## Status` heading in the plan, in a diced plan in any of its files. The table is found by those
+  two headers alone. The form also has `Rating`, `Dispatch` and `Notes` headers, matched without
+  regard to case; other columns are free.
 - **state**: a work package's progress as its State cell records it. A cell opening with `drafted`
   (not yet ready to hand to an agent as it stands), `dispatchable` (ready to hand to an agent),
   `in progress` (dispatched, not yet landed) or `landed` (accepted and committed) states that word,
-  lowercase and without markup, as a whole word; any text after it is a note.
+  lowercase and without markup, as a whole word; text after it is a breach, the row's note being its
+  `Notes` cell.
 - **rating**: a work package's kind of work as its Rating cell records it. A cell opening with
   `mechanical` (every edit enumerated, no design choice and no debugging) or `expert` (anything
-  else) states that word, lowercase and without markup, as a whole word; any text after it is a
-  note. A package whose Rating cell opens with neither word, an empty cell included, or whose table
+  else) states that word, lowercase and without markup, as a whole word; text after it is a breach. A package whose Rating cell opens with neither word, an empty cell included, or whose table
   has no `Rating` column, is **unrated**.
 - **release line**: a line opening with `Release:` at column 0. Its version is the text after the
   colon, surrounding spaces removed.
@@ -50,8 +50,10 @@ line or neither post-plan package is valid. A plan has a breach where:
 | a work package's ID is the ID of an earlier row | the later row | the ID and the line of the row that first holds it |
 | a work package's ID holds a space | the row | the ID |
 | a State cell opens with none of the four state words | the row | the cell |
+| a State cell holds text after its state word | the row | the cell |
 | the status table has no `Rating` column | the table's header line | the header line |
 | a work package's Rating cell opens with neither rating word, an empty cell included | the row | the cell |
+| a work package's Rating cell holds text after its rating word | the row | the cell |
 | a release line is not the first non-blank line after the plan's H1 heading, the first level-1 heading | the line | the line |
 | a release line, in that place, has no version | the line | the line |
 | a post-plan review package where the plan has no post-plan burndown package, or a post-plan burndown package where it has no post-plan review package | that package's row | the ID, a space, and the title, as `P4 Post-plan review` |
@@ -70,10 +72,13 @@ itself included, that holds an entry named `.git`, found by looking at the file 
 run. The active plan is `ACTIVE_PLAN.md` under the root, or `ACTIVE_PLAN/entry-point.md` where the
 monolith is absent. Where both exist as files, the verb exits 2 before reading either, with the
 message the exit table below gives for that case. The message's `<monolith>` and `<entry-point>`
-are the two files' absolute paths. The status document is `ACTIVE_PLAN_STATUS.md` under the root:
-where it exists, the status table is read from it and the plan is read for its headings and its
-release line; where it does not, the plan is read whole, its own status table included. The active
-design is never read.
+are the two files' absolute paths. A plan's status document is the one the
+[plan status form](../plan-status-form.md#plan-status-form) names beside it (**status document**):
+`<name>_STATUS.md` beside a monolith `<name>.md` or a diced plan's directory `<name>/` — for the
+active plan in either form, `ACTIVE_PLAN_STATUS.md` under the root, whether the plan is named or
+found. Where it exists, the
+status table is read from it and the plan is read for its headings and its release line; where it
+does not, the plan is read whole, its own status table included. The active design is never read.
 
 **Output.** One line to stderr per breach:
 
@@ -94,8 +99,10 @@ this section. The `<problem>` wording is current wording:
 | repeated ID | `package ID repeated in the status table` |
 | ID with a space | `package ID holds a space` |
 | State cell | `State cell opens with no state word` |
+| State cell text | `State cell holds more than its state word` |
 | no Rating column | `status table has no Rating column` |
 | Rating cell | `Rating cell opens with no rating word` |
+| Rating cell text | `Rating cell holds more than its rating word` |
 | release line placed elsewhere | `` `Release:` line is not the first non-blank line after the H1 heading `` |
 | release line without a version | `` `Release:` line names no version `` |
 | review without burndown | `post-plan review has no post-plan burndown package` |

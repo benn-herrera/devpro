@@ -4,13 +4,13 @@ Release: 1.0
 
 ## Status
 
-| Package | State | Rating |
-|---|---|---|
-| P1 | landed | expert |
-| P2 | in progress: a note | mechanical |
-| P3 | dispatchable | expert: a note |
-| P4 | drafted | expert |
-| P5 | drafted | expert |
+| Package | State | Rating | Notes |
+|---|---|---|---|
+| P1 | landed | expert | |
+| P2 | in progress | mechanical | a note |
+| P3 | dispatchable | expert | a note |
+| P4 | drafted | expert | |
+| P5 | drafted | expert | |
 
 ## P1 — One
 

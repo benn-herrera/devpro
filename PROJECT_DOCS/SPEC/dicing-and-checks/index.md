@@ -16,6 +16,7 @@ Contents:
 - [check-roadmap](check-roadmap.md)
 - [check-tree](check-tree.md)
 - [dice](dice.md)
+- [edit-plan-ticket](edit-plan-ticket.md)
 - [Limits](limits.md)
 - [Link check](link-check.md)
 - [Reassembly](reassembly.md)

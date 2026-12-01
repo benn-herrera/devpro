@@ -27,6 +27,7 @@ from ..dicing.textfile import fence_flags, is_blank, read_text, split_lines
 ACTIVE_DESIGN = "ACTIVE_DESIGN.md"
 ACTIVE_PLAN = "ACTIVE_PLAN.md"
 ACTIVE_PLAN_STATUS = "ACTIVE_PLAN_STATUS.md"  # at the project root, beside the active plan
+_STATUS_SUFFIX = "_STATUS.md"  # a plan's name with this appended names its status document
 PARKED_DESIGNS = "ROADMAP_DESIGNS"
 PROJECT_DOCS = "PROJECT_DOCS"
 SERVED_TREES = (PROJECT_DOCS, PARKED_DESIGNS)  # each of their `.md` files served, walked recursively
@@ -56,9 +57,9 @@ _RATING = re.compile("(" + "|".join(RATING_WORDS) + r")(?!\w)")
 _RATING_FORM = (
     "`mechanical` where the package's own text enumerates every edit and needs no design choice and no"
     " debugging, else `expert`, which is also the rating wherever its text does not settle it; lowercase and"
-    " without markup; any text after the word is a note"
+    " without markup, and nothing after the word: the row's note goes in its `Notes` cell"
 )
-# What may sit between an ID and its title, or a state or rating word and its note.
+# What may sit between an ID and its title.
 _SEPARATOR = re.compile(r"[\s:.,;|/)\]\-–—]*")
 # An ID ends where no word character, nor a `.` or `-` joined to one, follows it.
 _ID_END = r"(?!\w|[.-]\w)"
@@ -71,10 +72,12 @@ class BreachKind(Enum):
     ID_REPEATED = "id-repeated"
     ID_SPACE = "id-space"
     STATE_WORD = "state-word"
+    STATE_TEXT = "state-text"
     RELEASE_MISPLACED = "release-misplaced"
     RELEASE_EMPTY = "release-empty"
     RATING_MISSING = "rating-missing"
     RATING_WORD = "rating-word"
+    RATING_TEXT = "rating-text"
     HEADING_MISSING = "heading-missing"
     REVIEW_UNPAIRED = "review-unpaired"
     BURNDOWN_UNPAIRED = "burndown-unpaired"
@@ -116,10 +119,9 @@ class WorkPackage:
     id: str
     title: str  # from the heading opening with the ID; "" where none does
     state: str | None  # one of STATE_WORDS; None where the State cell opens with no word, a breach
-    note: str  # the State cell after its state word; the whole cell where it has none
+    note: str  # the Notes cell's text; "" where the table has no Notes column
     lifetime: str | None  # None where the status table has no Lifetime column
     rating: str | None  # one of RATING_WORDS; None where unrated
-    rating_note: str  # the Rating cell after its rating word; the whole cell where it has none
     dispatch: str  # the Dispatch cell's text; "" where the table has no Dispatch column
     path: str  # the file holding the package's status row
     line: int
@@ -452,18 +454,12 @@ def _after_separator(text: str) -> str:
 
 
 def _opening_word(words: re.Pattern[str], cell: str) -> tuple[str | None, str]:
-    """The word of words that cell opens with and the note after it; (None, cell) where it opens
-    with none."""
+    """The word of words that cell opens with and the text after it, a breach where any; (None, cell)
+    where it opens with none."""
     m = words.match(cell)
     if not m:
         return None, cell
-    return m.group(1), _after_separator(cell[m.end() :])
-
-
-def split_state_cell(cell: str) -> tuple[str | None, str]:
-    """A State cell's state word, one of STATE_WORDS, and its note; (None, cell) where it opens with
-    none."""
-    return _opening_word(_STATE, cell)
+    return m.group(1), cell[m.end() :]
 
 
 def dispatch_ids(cell: str) -> list[str]:
@@ -513,6 +509,7 @@ def _packages(table: StatusTable, headings: list[Heading], breaches: list[Breach
     lifetime_col = columns.get("lifetime")
     rating_col = columns.get("rating")
     dispatch_col = columns.get("dispatch")
+    notes_col = columns.get("notes")
     first_rows: dict[str, int] = {}
     packages = []
     for no, cells in table.rows:
@@ -534,22 +531,28 @@ def _packages(table: StatusTable, headings: list[Heading], breaches: list[Breach
                 " change the package's heading and each mention of the ID in the plan to match"
             )
             breaches.append(Breach(BreachKind.ID_SPACE, table_path, no, package_id, accepted))
-        word, note = split_state_cell(cell)
+        word, after = _opening_word(_STATE, cell)
         if word is None:
             accepted = (
-                "a State cell opening with the word its text means: `drafted` (not yet ready to hand to an"
-                " agent as it stands), `dispatchable` (ready to hand to an agent), `in progress` (dispatched,"
-                " not yet landed) or `landed` (accepted and committed), lowercase and without markup, any other"
-                " text kept after the word as a note"
+                "a State cell holding the word its text means: `drafted` (not yet ready to hand to an agent as"
+                " it stands), `dispatchable` (ready to hand to an agent), `in progress` (dispatched, not yet"
+                " landed) or `landed` (accepted and committed), lowercase and without markup, any other text"
+                " moved to the row's `Notes` cell"
             )
             breaches.append(Breach(BreachKind.STATE_WORD, table_path, no, cell, accepted))
+        elif after:
+            accepted = f"the State cell `{word}` alone, the text after it moved to the row's `Notes` cell"
+            breaches.append(Breach(BreachKind.STATE_TEXT, table_path, no, cell, accepted))
         lifetime = cells[lifetime_col] if lifetime_col is not None else None
-        rating, rating_note = None, ""
+        rating = None
         if rating_col is not None:
-            rating, rating_note = _opening_word(_RATING, cells[rating_col])
+            rating, after = _opening_word(_RATING, cells[rating_col])
             if rating is None:
-                accepted = f"a Rating cell opening with {_RATING_FORM}"
+                accepted = f"a Rating cell holding {_RATING_FORM}"
                 breaches.append(Breach(BreachKind.RATING_WORD, table_path, no, cells[rating_col], accepted))
+            elif after:
+                accepted = f"the Rating cell `{rating}` alone, the text after it moved to the row's `Notes` cell"
+                breaches.append(Breach(BreachKind.RATING_TEXT, table_path, no, cells[rating_col], accepted))
         title, heading = _title(package_id, headings)
         if heading is None:
             accepted = (
@@ -564,10 +567,9 @@ def _packages(table: StatusTable, headings: list[Heading], breaches: list[Breach
                 package_id,
                 title,
                 word,
-                note,
+                cells[notes_col] if notes_col is not None else "",
                 lifetime,
                 rating,
-                rating_note,
                 cells[dispatch_col] if dispatch_col is not None else "",
                 table_path,
                 no,
@@ -858,15 +860,27 @@ def roadmap_file(root: str) -> str | None:
     return path if os.path.isfile(path) else None
 
 
+def plan_status(plan: str) -> str | None:
+    """The status document of the plan at plan, a monolith or a diced tree's entry point: the plan's
+    name with `_STATUS.md` appended, beside the monolith or the tree's directory, where an entry of
+    that name is there; else None. An entry no file can be read at, a dangling symbolic link among
+    them, is the status document too, and fails when it is read as any file of the plan does."""
+    if os.path.basename(plan) == ENTRY_POINT:
+        named = os.path.normpath(os.path.dirname(plan) or os.curdir)
+        if os.path.basename(named) in (os.curdir, os.pardir):  # the tree's name is only in its absolute path
+            named = os.path.abspath(named)
+    else:
+        named = os.path.splitext(plan)[0]
+    path = named + _STATUS_SUFFIX
+    return path if os.path.lexists(path) else None
+
+
 def active_plan_status(root: str) -> str | None:
-    """The status document the plan under root is read by: `ACTIVE_PLAN_STATUS.md` under the root,
-    where an entry of that name is there and a plan is there for it to belong to. An entry no file
-    can be read at, a dangling symbolic link among them, is the status document too, and fails when
-    it is read as any file of the plan does."""
-    path = os.path.join(root, ACTIVE_PLAN_STATUS)
-    if not os.path.lexists(path) or active_document(root, ACTIVE_PLAN) is None:
-        return None
-    return path
+    """The status document the active plan under root is read by, as plan_status names it:
+    `ACTIVE_PLAN_STATUS.md` under the root for either form of the plan; None where there is no
+    active plan for it to belong to, or no such entry."""
+    plan = active_document(root, ACTIVE_PLAN)
+    return plan_status(plan) if plan is not None else None
 
 
 def parked_work(root: str) -> list[ParkedWork]:

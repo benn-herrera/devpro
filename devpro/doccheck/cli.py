@@ -62,23 +62,31 @@ def add_verbs(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]")
 
     ticket = subparsers.add_parser(
         EDIT_PLAN_TICKET,
-        help="edit one row of the active plan's status table",
+        help="edit the active plan's status table: one row's cells, or a row added or deleted",
         allow_abbrev=False,
     )
-    ticket.add_argument("package", metavar="PACKAGE", help="the package ID whose row to edit")
+    ticket.add_argument("package", metavar="PACKAGE", help="the package ID whose row to edit, add or delete")
     ticket.add_argument(
         "--set-state",
         metavar="WORD",
         default=None,
-        help="the State cell's state word: one of drafted, dispatchable, in-progress, landed",
+        help="the State cell: one of drafted, dispatchable, in-progress, landed",
     )
-    ticket.add_argument("--note", metavar="TEXT", default=None, help="the text after the State cell's state word")
+    ticket.add_argument("--rating", metavar="WORD", default=None, help="the Rating cell: mechanical or expert")
+    ticket.add_argument("--lifetime", metavar="TEXT", default=None, help="the Lifetime cell")
+    ticket.add_argument("--note", metavar="TEXT", default=None, help="the Notes cell; an empty text empties it")
     ticket.add_argument(
         "--add-agent-id",
         metavar="ID",
         default=None,
         help="a dispatch's identifier to append to the row's Dispatch cell",
     )
+    ticket.add_argument(
+        "--add-row",
+        action="store_true",
+        help="add the package's row after the table's last; takes --set-state and --rating",
+    )
+    ticket.add_argument("--delete-row", action="store_true", help="delete the package's row; takes no other option")
 
 
 def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:

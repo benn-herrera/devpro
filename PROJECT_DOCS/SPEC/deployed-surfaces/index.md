@@ -7,4 +7,3 @@ Contents:
 - [Install destination](install-destination.md)
 - [Installed tree](installed-tree.md)
 - [Shipped files](shipped-files.md)
-- [Edit-plan-ticket](edit-plan-ticket.md)

@@ -69,6 +69,49 @@ def test_the_default_plan_reads_its_status_document(tmp_path):
     assert "work packages: 1" in out
 
 
+@pytest.mark.parametrize(
+    "plan, document",
+    [
+        pytest.param("ROADMAP_DESIGNS/T_PLAN.md", "ROADMAP_DESIGNS/T_PLAN_STATUS.md", id="set-aside-monolith"),
+        pytest.param("ACTIVE_PLAN/entry-point.md", "ACTIVE_PLAN_STATUS.md", id="named-active-tree"),
+    ],
+)
+def test_a_named_plan_reads_the_status_document_named_beside_it(tmp_path, plan, document):
+    """The status document is the plan's name with `_STATUS` appended, beside the monolith or the
+    tree's directory; a lookup of `ACTIVE_PLAN_STATUS.md` in the named plan's own directory misses
+    both, and reads the plan's own breaching table instead."""
+    project = tmp_path / "proj"
+    (project / ".git").mkdir(parents=True)
+    _write(
+        project,
+        {plan: _BREACHING + "\n## P1 — One\n", document: "## Status\n\n" + _TABLE + "| P1 | landed | expert |\n"},
+    )
+
+    status, out, err = _run(str(project / plan), start=str(project))
+
+    assert (status, err) == (0, "")
+    assert "work packages: 1" in out
+
+
+@pytest.mark.parametrize(
+    "row, problem",
+    [
+        pytest.param("| P1 | landed: a note | expert |", "State cell holds more than its state word", id="state"),
+        pytest.param("| P1 | landed | expert: a note |", "Rating cell holds more than its rating word", id="rating"),
+    ],
+)
+def test_a_cell_holding_text_after_its_word_is_a_breach(tmp_path, row, problem):
+    """The row's note is its Notes cell: a reader taking the text after the word as a note passes
+    the cell."""
+    _write(tmp_path, {"plan.md": "## Status\n\n" + _TABLE + row + "\n\n## P1 — One\n"})
+    plan = str(tmp_path / "plan.md")
+
+    status, _, err = _run(plan)
+
+    assert status == 1
+    assert err.startswith(f"{plan}:5: {problem}: found ")
+
+
 def test_an_unreadable_status_document_is_refused(tmp_path):
     project = tmp_path / "proj"
     (project / ".git").mkdir(parents=True)

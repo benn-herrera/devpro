@@ -86,20 +86,25 @@ def _breaches(plan, root: Path) -> list[tuple[BreachKind, str, int, str]]:
             + _TABLE
             + "| A | |\n| B | dispatchable |\n| C | in progress: a note |\n| D | landed (abc123) |\n"
             + "| E | done |\n| F | not started |\n| G | Landed |\n| H | landedness |\n"
-            + "| I | drafted |\n| J | drafted: a note |\n",
+            + "| I | drafted |\n",
             [
                 ("A", "", None, ""),
                 ("B", "", "dispatchable", ""),
-                ("C", "", "in progress", "a note"),
-                ("D", "", "landed", "(abc123)"),
-                ("E", "", None, "done"),
-                ("F", "", None, "not started"),
-                ("G", "", None, "Landed"),
-                ("H", "", None, "landedness"),
+                ("C", "", "in progress", ""),
+                ("D", "", "landed", ""),
+                ("E", "", None, ""),
+                ("F", "", None, ""),
+                ("G", "", None, ""),
+                ("H", "", None, ""),
                 ("I", "", "drafted", ""),
-                ("J", "", "drafted", "a note"),
             ],
-            id="state-word-and-note-only-the-state-words-state",
+            id="only-the-state-words-state-and-no-notes-column-no-note",
+        ),
+        pytest.param(
+            "# Plan\n\n## Status\n\n| Package | State | Notes |\n|---|---|---|\n"
+            + "| A | landed | waits on B: then lands |\n| B | drafted | |\n| C | in progress: aside | kept |\n",
+            [("A", "", "landed", "waits on B: then lands"), ("B", "", "drafted", ""), ("C", "", "in progress", "kept")],
+            id="the-note-is-the-notes-cell",
         ),
         pytest.param(
             "# Plan\n\n## Before\n\n"
@@ -203,20 +208,19 @@ def test_lifetime(tmp_path, text, lifetimes):
             "## Status\n\n| Package | Rating | State |\n|---|---|---|\n"
             + "| A | expert | |\n| B | mechanical | |\n| C | expert: makes D1 | |\n| D | mechanical (step-down) | |\n"
             + "| E | | |\n| F | Expert | |\n| G | **expert** | |\n| H | expertise | |\n| I | trivial | |\n",
-            [("expert", ""), ("mechanical", ""), ("expert", "makes D1"), ("mechanical", "(step-down)")]
-            + [(None, ""), (None, "Expert"), (None, "**expert**"), (None, "expertise"), (None, "trivial")],
-            id="rating-word-and-note-other-words-unrated",
+            ["expert", "mechanical", "expert", "mechanical", None, None, None, None, None],
+            id="rating-word-other-words-unrated",
         ),
         pytest.param(
             "## Status\n\n| package | RATING | state |\n|---|---|---|\n| P1 | mechanical | |\n",
-            [("mechanical", "")],
+            ["mechanical"],
             id="rating-header-any-case",
         ),
-        pytest.param("## Status\n\n" + _TABLE + "| P1 | |\n", [(None, "")], id="no-rating-column-unrated"),
+        pytest.param("## Status\n\n" + _TABLE + "| P1 | |\n", [None], id="no-rating-column-unrated"),
     ],
 )
 def test_rating(tmp_path, text, ratings):
-    assert [(p.rating, p.rating_note) for p in _read(tmp_path, text).packages] == ratings
+    assert [p.rating for p in _read(tmp_path, text).packages] == ratings
 
 
 def test_package_row_location(tmp_path):
@@ -311,12 +315,31 @@ def test_title_and_release(tmp_path, text, title, release, hardening):
     "text, breaches",
     [
         pytest.param(
-            "# Plan\n\nRelease: 1.0\n\n## Status\n\n"
-            + _RATED
-            + "| P1 | landed: ok | expert |\n| P2 | drafted | mechanical: a note |\n|  | stray | |\n\n"
+            "# Plan\n\nRelease: 1.0\n\n## Status\n\n| Package | State | Rating | Notes |\n|---|---|---|---|\n"
+            + "| P1 | landed | expert | ok |\n| P2 | drafted | mechanical | a note |\n|  | stray | | |\n\n"
             + "## P1 — One\n\n## P2 — Two (after P1)\n",
             [],
             id="conforming-plan",
+        ),
+        pytest.param(
+            "## Status\n\n"
+            + _RATED
+            + "| P1 | landed: ok | expert |\n| P2 | in progress (abc123) | expert |\n| P3 | drafted. | expert |\n"
+            + "\n## P1 One\n\n## P2 Two\n\n## P3 Three\n",
+            [
+                (BreachKind.STATE_TEXT, 5, "landed: ok"),
+                (BreachKind.STATE_TEXT, 6, "in progress (abc123)"),
+                (BreachKind.STATE_TEXT, 7, "drafted."),
+            ],
+            id="state-cell-holding-text-after-its-word",
+        ),
+        pytest.param(
+            "## Status\n\n"
+            + _RATED
+            + "| P1 | drafted | expert: makes D1 |\n| P2 | drafted | mechanical (step-down) |\n"
+            + "\n## P1 One\n\n## P2 Two\n",
+            [(BreachKind.RATING_TEXT, 5, "expert: makes D1"), (BreachKind.RATING_TEXT, 6, "mechanical (step-down)")],
+            id="rating-cell-holding-text-after-its-word",
         ),
         pytest.param(
             "## Status\n\n"

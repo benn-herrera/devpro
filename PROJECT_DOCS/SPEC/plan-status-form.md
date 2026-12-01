@@ -39,8 +39,11 @@ Terms:
   `dispatchable`, `in progress` or `landed`.
 - **rating** — a work package's rating as its plan's status table records it: `mechanical`,
   `expert`, or unrated.
-- **status table** — the one table under a plan's `## Status` heading whose headers include
-  `Package` and `State`, one row per work package.
+- **status document** — the file beside a plan that holds its status table, named by the plan's
+  name with `_STATUS` appended: `ACTIVE_PLAN_STATUS.md` for the plan under way, monolith or tree,
+  and `<topic>_PLAN_STATUS.md` for a plan set aside as `<topic>_PLAN.md` or `<topic>_PLAN/`.
+- **status table** — the one table under the `## Status` heading of a plan's status document whose
+  headers include `Package` and `State`, one row per work package.
 - **plan size limit** — the length past which the `development` skill dices a plan before
   it is approved.
 
@@ -56,14 +59,19 @@ A plan states:
 - A work package's heading, at any heading level, opens with its row's ID and then its title, with
   any separator.
 - The status table sits in the status document under a `## Status` heading, and its headers include
-  `Package`, `State`, `Rating` and `Dispatch`. Other columns are free.
-- A state cell opens with one of four words: `drafted`, not yet ready to hand to an agent as it
-  stands; `dispatchable`, ready to hand to an agent as it stands; `in progress`, dispatched and not
-  yet landed; `landed`, accepted and committed. Anything after the word is a note. A state claims the row's
+  `Package`, `State`, `Rating`, `Dispatch` and `Notes`. Other columns are free.
+- A state cell holds one of four words and nothing else: `drafted`, not yet ready to hand to an
+  agent as it stands; `dispatchable`, ready to hand to an agent as it stands; `in progress`,
+  dispatched and not yet landed; `landed`, accepted and committed. A state claims the row's
   present: it is set in the turn the act or condition that makes it true happens, and not before — a
   state set ahead of its condition is as false a claim about the present as one set after it.
-- A rating cell opens with one of two words: `mechanical`, every edit enumerated, no design choice
-  and no debugging; `expert`, anything else. Anything after the word is a note.
+- A rating cell holds one of two words and nothing else: `mechanical`, every edit enumerated, no
+  design choice and no debugging; `expert`, anything else.
+- A notes cell holds the row's note: any text, or none.
+- A brief dispatched under a work package, or attending the whole design or the whole plan under
+  way, opens with a **header line**: `devpro-dispatch: <target>` as the brief's first line holding
+  a non-whitespace character, `<target>` the package's ID, `design` or `plan`. Any other brief
+  carries no header line.
 - A dispatch note is written once the capture holds the dispatch's record, by the activity
   capture, into the row of the package the dispatched brief's header line names, and nothing is read
   from the brief beyond that line's declaration. The Dispatch cell is the capture's to write, and no
@@ -84,7 +92,8 @@ A reader of plans:
 - Takes the status document's table under a `## Status` heading whose headers include `Package` and
   `State` as the status table; where no status document exists, the first such table in the plan
   itself.
-- Reads a row with no state word, or opening with any other word, as an error.
+- Reads a row with no state word, or opening with any other word, as an error, and a State or
+  Rating cell holding text after its word as an error.
 - Reads a work package as unrated where the table has no `Rating` column, or its rating cell opens
   with neither rating word.
 - Reads a plan as done only when its post-plan review row and its post-plan burndown row, each

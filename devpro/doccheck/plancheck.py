@@ -21,9 +21,9 @@ from .planform import (
     Pair,
     Plan,
     active_document,
-    active_plan_status,
     document_locations,
     find_project_root,
+    plan_status,
     read_design,
     read_plan,
     read_roadmap,
@@ -34,10 +34,12 @@ _PROBLEMS = {
     BreachKind.ID_REPEATED: "package ID repeated in the status table",
     BreachKind.ID_SPACE: "package ID holds a space",
     BreachKind.STATE_WORD: "State cell opens with no state word",
+    BreachKind.STATE_TEXT: "State cell holds more than its state word",
     BreachKind.RELEASE_MISPLACED: "`Release:` line is not the first non-blank line after the H1 heading",
     BreachKind.RELEASE_EMPTY: "`Release:` line names no version",
     BreachKind.RATING_MISSING: "status table has no Rating column",
     BreachKind.RATING_WORD: "Rating cell opens with no rating word",
+    BreachKind.RATING_TEXT: "Rating cell holds more than its rating word",
     BreachKind.HEADING_MISSING: "no heading opens with the package ID",
     BreachKind.REVIEW_UNPAIRED: "post-plan review has no post-plan burndown package",
     BreachKind.BURNDOWN_UNPAIRED: "post-plan burndown has no post-plan review package",
@@ -307,35 +309,26 @@ def _design_report(path: str, *, deltas_applied: bool) -> _Report:
     return _Report(breaches, summary, 0 if not breaches and counts[LANDED] == len(states) else 1, lines)
 
 
-def _read_plan_with(path: str, *, status_document: str | None) -> Plan:
-    """The plan at path, and the status document it is read by: status_document where a run without
-    a plan found one, which may not be readable, and the status document beside the plan where the
-    plan was named. Read here rather than by read_plan's caller so that a status document that cannot
-    be read is refused as a file of the plan is."""
-    return read_plan(path, status_document=status_document or active_plan_status(os.path.dirname(path) or "."))
+def _read_plan_with_status(path: str) -> Plan:
+    """The plan at path, read by its status document where it has one. The status document is found
+    here rather than by read_plan's caller so that one that cannot be read is refused as a file of the
+    plan is."""
+    return read_plan(path, status_document=plan_status(path))
 
 
 def check_plan(plan: str | None, *, start: str, stdout: TextIO, stderr: TextIO) -> int:
     """Check the plan at plan, or with None the active plan of the project the directory start is
     in; 0 when it holds no breach or there is no active plan, 1 on any breach, 2 when the project
     root is not found, both forms of the active plan exist, a file of the plan cannot be read, or
-    the plan's status document cannot be read. A run without plan takes the status table from
-    `ACTIVE_PLAN_STATUS.md` at the root, where that entry is there, and from the plan itself where it
-    is not; a plan named alone takes it from the status document only where an active plan is beside
-    that document, since it is that plan's."""
-    status_document: str | None = None
-    if plan is None:
-        root = find_project_root(start)
-        if root is not None:
-            status_document = active_plan_status(root)
+    the plan's status document cannot be read. The status table is taken from the plan's status
+    document, as plan_status names it, where that entry is there, and from the plan itself where it
+    is not."""
     return _check(
         plan,
         noun="plan",
         find=lambda root: active_document(root, ACTIVE_PLAN),
         absent="active plan",
-        read=lambda path: _report(
-            path, reader=lambda p: _read_plan_with(p, status_document=status_document), summary=_plan_summary
-        ),
+        read=lambda path: _report(path, reader=_read_plan_with_status, summary=_plan_summary),
         empty="cell",
         start=start,
         stdout=stdout,

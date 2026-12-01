@@ -1,5 +1,5 @@
-"""The `edit-plan-ticket` verb: one row of the active plan's status table edited — its State cell or
-its Dispatch cell — in one locked read-modify-write of the file that holds the table.
+"""The `edit-plan-ticket` verb: the active plan's status table edited — one row's cells, or a row
+added or deleted — in one locked read-modify-write of the file that holds the table.
 
 The table is read where a reader of plans reads it: the status document `ACTIVE_PLAN_STATUS.md`
 under the project root where it exists, else the active plan itself, a diced plan's table in
@@ -22,38 +22,50 @@ from ..profiler.read import read_sessions
 from .cli import EDIT_PLAN_TICKET
 from .planform import (
     ACTIVE_PLAN,
+    RATING_WORDS,
     STATE_WORDS,
+    StatusTable,
     active_document,
     active_plan_status,
     cell_spans,
     dispatch_ids,
+    document_locations,
     file_headings,
     find_project_root,
     header_columns,
+    plan_files,
     read_file,
-    read_plan,
-    split_state_cell,
     status_table,
 )
 
 SET_STATE_WORDS = (*STATE_WORDS, "in-progress")
-"""The state words `--set-state` accepts, in the form the State cell opens with: the form's
-`in progress` written with a hyphen, so the spelling holds no space."""
+"""The state words `--set-state` accepts: the form's own, and `in progress` written with a hyphen, so
+the spelling holds no space."""
 
+PACKAGE = "package"
 STATE = "state"
+RATING = "rating"
+LIFETIME = "lifetime"
+NOTES = "notes"
 DISPATCH = "dispatch"
+ROW = "row"  # an added or deleted row's change, as the run reports it
+ABSENT = "none"  # the row's side of that change where there is no row
 
 _T = TypeVar("_T")
 
 
 @dataclass(kw_only=True)
 class Edit:
-    """What an invocation asks of one row, as its options give it; each None where its option is not
-    given."""
+    """What an invocation asks of one row, as its options give it; each None, or False, where its
+    option is not given."""
 
-    state: str | None = None  # one of SET_STATE_WORDS
+    state: str | None = None  # one of STATE_WORDS
+    rating: str | None = None  # one of RATING_WORDS
+    lifetime: str | None = None
     note: str | None = None
     agent_id: str | None = None
+    add_row: bool = False
+    delete_row: bool = False
 
 
 @dataclass
@@ -84,27 +96,49 @@ class _Unreadable(Exception):
         self.path = path
 
 
+class _Unwritable(Exception):
+    """The status table's file the run cannot write, with exit status 2, naming its path."""
+
+    def __init__(self, path: str) -> None:
+        super().__init__(path)
+        self.path = path
+
+
 def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
-    """Edit the row the invocation names and return its exit status: 0 on the edit, an edit that
-    changed nothing included; 1 on a refusal; 2 on a usage error, no project root or an unreadable
-    file. parser reports the usage error, exiting 2. The state word is matched without regard to
-    case; an identifier no dispatch the activity capture's stores record is refused."""
-    if args.set_state is None and args.note is None and args.add_agent_id is None:
-        parser.error("one of --set-state, --note or --add-agent-id is required")
+    """Edit the status table as the invocation asks and return its exit status: 0 on the edit, an
+    edit that changed nothing included; 1 on a refusal; 2 on a usage error, no project root, or a
+    file that cannot be read or written. parser reports the usage error, exiting 2. The state and
+    rating words are matched without regard to case; an identifier no dispatch the activity
+    capture's stores record is refused."""
+    cell_options = (args.set_state, args.rating, args.lifetime, args.note, args.add_agent_id)
+    if args.delete_row and (args.add_row or any(option is not None for option in cell_options)):
+        parser.error("--delete-row takes no other option")
+    if args.add_row and (args.set_state is None or args.rating is None):
+        parser.error("--add-row takes both --set-state and --rating")
+    if not (args.add_row or args.delete_row or any(option is not None for option in cell_options)):
+        parser.error(
+            "one of --set-state, --rating, --lifetime, --note, --add-agent-id, --add-row or --delete-row is required"
+        )
     try:
-        state = None
-        if args.set_state is not None:
-            given = args.set_state.casefold()
-            state = next((word for word in SET_STATE_WORDS if word.casefold() == given), None)
-            if state is None:
-                raise _Refused(f"not a state: {args.set_state}")
+        state = _word(args.set_state, SET_STATE_WORDS, refusal="not a state")
+        rating = _word(args.rating, RATING_WORDS, refusal="not a rating")
+        if args.add_row and " " in args.package:
+            raise _Refused(f"package ID holds a space: {args.package}")
         root = find_project_root(os.getcwd())
         if root is None:
             print(f"no project root: run devpro {EDIT_PLAN_TICKET} inside a project", file=sys.stderr)
             return 2
         if args.add_agent_id is not None:
             _refuse_unknown_dispatch(Path(root), args.add_agent_id)
-        edit = Edit(state=state, note=args.note, agent_id=args.add_agent_id)
+        edit = Edit(
+            state=state.replace("-", " ") if state is not None else None,
+            rating=rating,
+            lifetime=args.lifetime,
+            note=args.note,
+            agent_id=args.add_agent_id,
+            add_row=args.add_row,
+            delete_row=args.delete_row,
+        )
         applied, _ = apply_edit(Path(root), args.package, edit)
     except _Refused as refusal:
         print(refusal.message, file=sys.stderr)
@@ -112,53 +146,96 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
     except _Unreadable as unreadable:
         print(f"cannot read: {unreadable.path}", file=sys.stderr)
         return 2
+    except _Unwritable as unwritable:
+        print(f"cannot write: {unwritable.path}", file=sys.stderr)
+        return 2
     print(f"plan-ticket edited: {args.package} {', '.join(str(change) for change in applied)}")
     return 0
 
 
-def apply_edit(root: Path, package: str, edit: Edit) -> tuple[list[Applied], str]:
-    """The edit applied to the row of package in the project at root: each cell it changed, and the
-    file written, "" where no cell changed and so nothing was written. The identifier is appended as
-    given: the caller vouches that it names a dispatch.
+def _word(given: str | None, words: tuple[str, ...], *, refusal: str) -> str | None:
+    """The word of words given names without regard to case; None where given is None. Raises
+    _Refused, `<refusal>: <given>`, where it names none."""
+    if given is None:
+        return None
+    word = next((word for word in words if word.casefold() == given.casefold()), None)
+    if word is None:
+        raise _Refused(f"{refusal}: {given}")
+    return word
 
-    Raises _Refused where package names no row, or an option names a cell the status table has no
-    column for; _Unreadable where a file read cannot be."""
-    plan_path = active_document(str(root), ACTIVE_PLAN)
-    status_document = active_plan_status(str(root))
-    if plan_path is None:
-        raise _Refused(f"no such package: {package}")
-    # The plan read only finds the file holding the row, which the lock is named by; the row is read
-    # from that file under the lock.
-    plan = _read(lambda: read_plan(plan_path, status_document=status_document), status_document or plan_path)
-    located = next((row for row in plan.packages if row.id == package), None)
-    if located is None:
-        raise _Refused(f"no such package: {package}")
-    held = located.path
-    with _locked(held):
-        source = _read(lambda: read_file(held), held)
-        table = status_table([source], file_headings(source))
-        if table is None:
-            raise _Refused(f"no such package: {package}")
-        columns = header_columns(table.header)
-        package_col = columns["package"]
-        row = next(
-            ((no, cells) for no, cells in table.rows if package_col < len(cells) and cells[package_col] == package),
-            None,
-        )
-        if row is None:
-            raise _Refused(f"no such package: {package}")
-        no, cells = row
-        padded = [*cells, *([""] * (len(table.header) - len(cells)))]
-        changed, edited, applied = _changed(columns, padded, edit)
-        if not applied:
-            return applied, ""
-        lines = source.lines
-        line = _row_line(lines[no - 1], changed, edited)
-        try:
-            replace_lines(held, [*lines[: no - 1], line, *lines[no:]])
-        except OSError as error:
-            raise _Unreadable(error.filename or held) from error
+
+def apply_edit(root: Path, package: str, edit: Edit) -> tuple[list[Applied], str]:
+    """The edit applied to the status table of the project at root, its row of package edited, added
+    or deleted: each change, and the file written, "" where nothing changed and so nothing was
+    written. An added or deleted row is reported as a `row` change, an added row's filled cells after
+    it. The identifier is appended as given: the caller vouches that it names a dispatch.
+
+    Raises _Refused where the active plan has no status table, package names no row (or, adding,
+    already names one), or an option names a cell the status table has no column for; _Unreadable
+    where a file read cannot be; _Unwritable where the status table's file cannot be written."""
+    held = _table_file(root)
+    try:
+        with _locked(held):
+            source = _read(lambda: read_file(held), held)
+            table = status_table([source], file_headings(source))
+            if table is None:
+                raise _Refused(f"no status table: {held}")
+            lines, applied = _edited_lines(source.lines, table, package, edit)
+            if lines is None:
+                return applied, ""
+            replace_lines(held, lines)
+    except OSError as error:
+        raise _Unwritable(held) from error
     return applied, held
+
+
+def _table_file(root: Path) -> str:
+    """The file holding the active plan's status table: the status document where there is one, else
+    the plan's file holding its table. Raises _Refused where there is no such table, naming the file
+    it was looked for in; _Unreadable where a file of the plan cannot be read."""
+    status_document = active_plan_status(str(root))
+    if status_document is not None:
+        return status_document
+    plan_path = active_document(str(root), ACTIVE_PLAN)
+    if plan_path is None:
+        raise _Refused(f"no status table: {document_locations(str(root), ACTIVE_PLAN)[0]}")
+    files = _read(lambda: plan_files(plan_path), plan_path)
+    table = status_table(files, [h for f in files for h in file_headings(f)])
+    if table is None:
+        raise _Refused(f"no status table: {plan_path}")
+    return table.path
+
+
+def _edited_lines(
+    lines: list[str], table: StatusTable, package: str, edit: Edit
+) -> tuple[list[str] | None, list[Applied]]:
+    """lines, the file holding table, with edit applied to package's row, and each cell changed;
+    None for the lines where nothing changed."""
+    columns = header_columns(table.header)
+    package_col = columns[PACKAGE]
+    no = next(
+        (no for no, cells in table.rows if package_col < len(cells) and cells[package_col] == package),
+        None,
+    )
+    if edit.add_row:
+        if no is not None:
+            raise _Refused(f"package exists: {package}")
+        cells = [""] * len(table.header)
+        cells[package_col] = package
+        changed, _, applied = _changed(columns, cells, edit)
+        after = table.rows[-1][0] if table.rows else table.line + 1  # the 1-based line the row follows
+        row = "| " + " | ".join(changed) + " |"
+        return [*lines[:after], row, *lines[after:]], [Applied(ROW, ABSENT, package), *applied]
+    if no is None:
+        raise _Refused(f"no such package: {package}")
+    if edit.delete_row:
+        return [*lines[: no - 1], *lines[no:]], [Applied(ROW, package, ABSENT)]
+    cells = dict(table.rows)[no]
+    padded = [*cells, *([""] * (len(table.header) - len(cells)))]
+    changed, edited, applied = _changed(columns, padded, edit)
+    if not applied:
+        return None, applied
+    return [*lines[: no - 1], _row_line(lines[no - 1], changed, edited), *lines[no:]], applied
 
 
 def _read(read: Callable[[], _T], held: str) -> _T:
@@ -227,20 +304,18 @@ def _changed(columns: dict[str, int], cells: list[str], edit: Edit) -> tuple[lis
     _Refused where the edit names a cell the status table has no column for: the option would change
     nothing the row holds and report an edit it did not make. A cell an edit leaves as it stands is
     unchanged."""
-    for name, named in (
-        (STATE, edit.state is not None or edit.note is not None),
-        (DISPATCH, edit.agent_id is not None),
-    ):
-        if named and name not in columns:
+    named = {STATE: edit.state, RATING: edit.rating, LIFETIME: edit.lifetime, NOTES: edit.note, DISPATCH: edit.agent_id}
+    for name, given in named.items():
+        if given is not None and name not in columns:
             raise _Refused(f"the status table has no {name.capitalize()} column: the row holds no such cell")
     changed = list(cells)
     edited: list[int] = []
     applied: list[Applied] = []
-    for name, editor in ((STATE, _state), (DISPATCH, _dispatch)):
-        if name not in columns:
+    for name, given in named.items():
+        if given is None:
             continue
         k = columns[name]
-        after = editor(changed[k], edit)
+        after = _dispatch(changed[k], given) if name == DISPATCH else given
         if after != changed[k]:
             applied.append(Applied(name, changed[k], after))
             changed[k] = after
@@ -248,35 +323,26 @@ def _changed(columns: dict[str, int], cells: list[str], edit: Edit) -> tuple[lis
     return changed, edited, applied
 
 
-def _state(cell: str, edit: Edit) -> str:
-    """The State cell with edit's state word and note: the word replaced in the form's spelling, the
-    text after it kept where no note is given, and the note, where given, replacing everything after
-    the word."""
-    word, note = split_state_cell(cell)
-    if word is None:
-        return cell
-    if edit.note is not None:
-        note = edit.note
-    state = (edit.state or word).replace("-", " ")
-    return f"{state} {note}" if note else state
-
-
-def _dispatch(cell: str, edit: Edit) -> str:
-    """The Dispatch cell with edit's identifier appended after the cell's identifiers, single spaces
-    between them; the cell as it stands where it already carries the identifier."""
+def _dispatch(cell: str, agent_id: str) -> str:
+    """The Dispatch cell with agent_id appended after the cell's identifiers, single spaces between
+    them; the cell as it stands where it already carries the identifier."""
     ids = dispatch_ids(cell)
-    if edit.agent_id is None or edit.agent_id in ids:
+    if agent_id in ids:
         return cell
-    return " ".join([*ids, edit.agent_id])
+    return " ".join([*ids, agent_id])
 
 
 def _row_line(line: str, cells: list[str], edited: list[int]) -> str:
     """line, the status table's row line, with each cell in edited replaced by cells' and every other
     character kept as it stands. A cell edited is re-set with one space each side, as the table's other
-    rows write theirs."""
+    rows write theirs. A row holding fewer cells than the header has the cells it lacks added empty
+    after its last, so an edited one among them has a place."""
     spans = cell_spans(line)
-    if max(edited) >= len(spans):
-        raise _Refused("the status table's row is not the table's own")
+    if len(spans) < len(cells):
+        body = line.rstrip()
+        closed = body.endswith("|") and not body.endswith("\\|")
+        line = body + ("" if closed else " |") + "  |" * (len(cells) - len(spans)) + line[len(body) :]
+        spans = cell_spans(line)
     for k in sorted(edited, reverse=True):  # rightmost first, so each earlier span still holds
         start, end = spans[k]
         line = f"{line[:start]} {cells[k]} {line[end:]}"

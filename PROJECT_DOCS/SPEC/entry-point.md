@@ -55,6 +55,7 @@ Contents:
   - [check-roadmap](dicing-and-checks/check-roadmap.md)
   - [check-tree](dicing-and-checks/check-tree.md)
   - [dice](dicing-and-checks/dice.md)
+  - [edit-plan-ticket](dicing-and-checks/edit-plan-ticket.md)
   - [Limits](dicing-and-checks/limits.md)
   - [Link check](dicing-and-checks/link-check.md)
   - [Reassembly](dicing-and-checks/reassembly.md)
