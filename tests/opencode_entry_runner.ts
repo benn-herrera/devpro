@@ -52,18 +52,6 @@ import { join } from "node:path"
 import type { Tool } from "@opencode/schema/tool"
 import type { SessionCompaction, SessionIdle, SessionPrompt } from "@opencode/plugin/promise/session"
 
-// The `Bun` global, for the stub the runner registers and the stdin it reads: `@types/bun` is not
-// among the `package.json`'s dependencies, and the runtime the runner executes under is bun's.
-declare global {
-  // eslint-disable-next-line no-var -- a global declaration
-  var Bun: {
-    stdin: { text(): Promise<string> }
-    plugin(config: {
-      setup(build: { module(name: string, loader: () => { loader: string; exports: unknown }): void }): void
-    }): void
-  }
-}
-
 type Input = {
   entry: string
   directory: string

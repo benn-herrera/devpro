@@ -255,12 +255,13 @@ _lint-typescript: _js-deps
     @cd "{{PROJECT_ROOT}}" && bunx tsc --noEmit
     @cd "{{PROJECT_ROOT}}" && bunx tsc -p devtools/tsconfig.json --noEmit
 
-# The opencode entry's runner against the host's declarations: `tests/tsconfig.json` takes
-# `tests/opencode_entry_runner.ts`, whose stand-in for the host's compaction and prompt messages is
-# then checked against `@opencode/plugin`'s and `@opencode/schema`'s own types. `tsconfig.json`'s
-# program is the shipped resources alone, so without this the runner's invented shapes compile
+# The tests' TypeScript against the host's and Bun's declarations: `tests/tsconfig.json` takes every
+# `.ts` under `tests/` — the runners and the bun tests — so `tests/opencode_entry_runner.ts`'s
+# stand-in for the host's compaction and prompt messages is checked against `@opencode/plugin`'s and
+# `@opencode/schema`'s own types, and every `Bun` call against `@types/bun`. `tsconfig.json`'s
+# program is the shipped resources alone, so without this the tests' invented shapes compile
 # nowhere — a stand-in no program takes is checked against nothing.
-[doc("[dev] check the opencode entry's test runner against the host's declarations")]
+[doc("[dev] check the tests' TypeScript against the host's and Bun's declarations")]
 lint-runner-typescript: _js-deps
     @cd "{{PROJECT_ROOT}}" && bunx tsc -p tests/tsconfig.json --noEmit
 

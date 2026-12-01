@@ -3,6 +3,7 @@
 // import of it would be evaluated before this module's registration.
 
 Bun.plugin({
+  name: "@opencode/plugin stub",
   setup(b) {
     b.module("@opencode/plugin", () => ({ loader: "object", exports: { Plugin: { define: (x: unknown) => x } } }))
   },

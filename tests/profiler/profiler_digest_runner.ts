@@ -26,10 +26,12 @@ async function probe(directory: string, [held, exported]: [string, string]): Pro
   return (await import(patched)) as Record<string, unknown>
 }
 
-const profiler = await probe(input.probeDirectory, ["function readStamp(", "export function readStamp("])
-const [stamp, pairs]: [{ plan: string | null; directives: string | null }, [string, string][]] = profiler.readStamp(
-  input.directory,
-) as [{ plan: string | null; directives: string | null }, [string, string][]]
+const { readStamp } = await probe(input.probeDirectory, ["function readStamp(", "export function readStamp("])
+if (typeof readStamp !== "function") {
+  throw new Error("the probe's copy of profiler.ts exports no readStamp: its declaration no longer reads as rewritten")
+}
+const read: unknown = readStamp(input.directory)
+const [stamp, pairs] = read as [{ plan: string | null; directives: string | null }, [string, string][]]
 const manifest: Record<string, string> = Object.fromEntries(pairs)
 let markers: string[] = []
 if (typeof input.markersDirectory === "string") {
