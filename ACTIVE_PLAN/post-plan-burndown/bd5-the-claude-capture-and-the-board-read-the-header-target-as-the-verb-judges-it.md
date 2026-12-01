@@ -23,9 +23,9 @@ Facts it acts on:
   acknowledgments of one child disagree, the latest one read stands". Keep the first non-null
   target per child, and correct the docstring.
 - D3, claude half. `capture.py:312-321` `header_target` returns None for a first line opening
-  `devpro-dispatch` that fails `DISPATCH_HEADER`. Name that line on stderr, in the header-match
-  function BD10 split out of `header_target`, which the `Agent` payload's prompt and the
-  `SubagentStart` record's transcript brief both pass through, so both openings name it.
+  `devpro-dispatch` that fails `DISPATCH_HEADER`. Name that line on stderr, in `header_target`,
+  which reads both the `Agent` payload and the `PreToolUse` payload BD10 captures, the
+  `SubagentStart` record's target copied from the latter.
 - Python N9. `read.py:142-143`: "the same word is the verb's subcommand, so it is spelled out here"
   states nothing checkable. Delete the sentence.
 
@@ -33,8 +33,9 @@ Tests:
 
 - D1: a header naming `1` reaches the verb and its refusal is on stderr. It fails on the dropped
   target.
-- D2: a `design`-targeted launch followed by a target-less resume keeps `design`. It fails on
-  last-record-wins.
+- D2: a `design`-targeted launch followed by a target-less opencode resume keeps `design`. It fails
+  on last-record-wins; a claude `SubagentStart` with no target would not, BD10 already passing over
+  it.
 - D3: a malformed header line is named on stderr. It fails on today's silent None.
 
 Done-line: `just test devpro` passes (exit 0); `just test docs` reports `broken: 0` and no orphan;

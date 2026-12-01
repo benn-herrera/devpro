@@ -75,10 +75,18 @@ at the earlier. The
 `SubagentStart` record is the host's report that the child began, written before the dispatching
 call returns, so a dispatch whose dispatcher waits on it opens as it starts, as one launched in the
 background does. The capture copies the payload's `agent_id`, the child's id, into the record's
-`child_agent_id`, and reads the target the brief's header line names from the first user entry of
-the child's own transcript, `<session>/subagents/agent-<id>.jsonl`, into its `plan_target`; the
-dispatch note follows that record as it follows the `Agent` record, the verb's idempotence making
-the second write no second note. A resume reopens the dispatch it names, and the run it opens ends
+`child_agent_id`. When the child starts, the brief is in neither its own transcript nor the
+parent's, so the target comes from the dispatching call: a synchronous `PreToolUse` capture on the
+`Agent` tool writes a `PreToolUse` event record holding the call's `tool_use_id` and, where the
+brief's header line names one, its `plan_target` — a record that opens nothing, carrying no `tool`
+and no `child_agent_id`. At `SubagentStart` the capture reads `toolUseId` from the child's metadata
+file, `<session>/subagents/agent-<id>.meta.json`, finds the `PreToolUse` record of the session's
+store whose `tool_use_id` it is, and copies that record's `plan_target` onto the `SubagentStart`
+record. Where the metadata file, its `toolUseId` or the matching record is missing, the
+`SubagentStart` record carries no target, the capture names on stderr which it met, and the record
+leaves the target the dispatch's other records name standing. The dispatch note follows the
+`SubagentStart` record as it follows the `Agent` record, the verb's idempotence making the second
+write no second note. A resume reopens the dispatch it names, and the run it opens ends
 as the first run did: under opencode the resume record — a follow-up's opening of the child's next run, written to
 the store the child's id names; under claude either of two records, each reopening on its own: a
 `SubagentStart` record for a child a close already ended — the host's report that the resumed child

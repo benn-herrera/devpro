@@ -7,16 +7,15 @@ row is `landed`; PB1 stays `landed` throughout.
 
 Run order, serial: BD1, BD0, BD10, BD2, BD3, BD4, BD5, BD6, BD7, BD8, BD9. Every item shares the
 build tree, so none runs concurrently with another. BD0 runs before BD2 because BD2's done-line onward
-reads the diced design through `check-design`. BD10 runs next after BD0, once its foreground probe
-has reported. Where the probe holds BD10 for the owner's decision, BD2–BD9 wait with it: the serial
-order does not pass over a held item. Its work depends on no other item, and once it lands the
+reads the diced design through `check-design`. BD10 runs next after BD0; its foreground probes have
+reported and the owner has set its route. Its work depends on no other item, and once it lands the
 agents column shows every later item's dispatches as they run. After it lands, these line numbers
 move:
 
 - `read.py`, whose edits start at `joined_session`: BD5's for `_plan_targets`, BD7's for
   `dispatch_hues` and `dispatch_notes`, and BD8's for `running_dispatches` and `dispatcher_of`;
-- `capture.py`, where BD10 splits `header_target`'s header match into a function both opening
-  records read: BD5's for `header_target`;
+- `capture.py`, where BD10 adds the `PreToolUse` record and the `SubagentStart` lookup: BD5's for
+  `header_target`;
 - `pages.py`, whose edits start at `with_stop`: BD7's from `contexts_of` on, and BD8's.
 
 The symbols those items name, and their reference searches, still find the code. BD2 builds on BD1's table access and BD3 describes BD2's

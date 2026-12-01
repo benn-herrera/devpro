@@ -11,8 +11,9 @@ event (`PostToolUse`, `PostToolUseFailure`, `PreCompact`, `PostCompact`, `Sessio
 **Becomes:**
 
 ```text
-Eight hook entries, one per
-event (`PostToolUse`, `PostToolUseFailure`, `PreCompact`, `PostCompact`, `SessionStart`, `Stop`,
-`SubagentStart`, `SubagentStop`), are written into `hooks/hooks.json` on every claude project install;
+Nine hook entries, one per
+event (`PreToolUse` for the `Agent` tool alone, `PostToolUse`, `PostToolUseFailure`, `PreCompact`,
+`PostCompact`, `SessionStart`, `Stop`, `SubagentStart`, `SubagentStop`), are written into
+`hooks/hooks.json` on every claude project install;
 ```
 

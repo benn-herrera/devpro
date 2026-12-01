@@ -9,6 +9,8 @@
 **Becomes:**
 
 ```text
-`.claude/settings.json`, merging the eight entries through `hooks.merge_hooks`:
+`.claude/settings.json`, merging the nine entries through `hooks.merge_hooks` — the `PreToolUse`
+one `matcher "Agent"` with no `async`, as the plugin's is, the other eight `matcher "*"` and
+`async: true`:
 ```
 

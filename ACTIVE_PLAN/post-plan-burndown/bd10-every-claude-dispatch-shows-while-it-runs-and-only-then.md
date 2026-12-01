@@ -1,7 +1,7 @@
 # BD10 Every claude dispatch shows while it runs, and only then
 
-Lifetime: shipped. Rating: expert — two read rules, three capture fields, one page mark and one
-page row, each held to a host contract. Applies:
+Lifetime: shipped. Rating: expert — two read rules, one synchronous hook and the lookup it feeds,
+three capture fields, one page mark and one page row, each held to a host contract. Applies:
 
 - [the-agents-column](../../ACTIVE_DESIGN/spec-delta/the-agents-column.md) (SPEC): its *running
   dispatch* pair, the third;
@@ -36,10 +36,12 @@ entries above close all five:
   running while no close reaches it.
 
 Scope: `devpro/profiler/values.py`, `devpro/harnesses/claude.py`, `devpro/profiler/capture.py`,
-`devpro/profiler/read.py`, `devpro/profiler/pages.py`, `devpro/profiler/hooks.py` (`init`'s
-docstring); `tests/profiler/test_stores.py`, `tests/profiler/test_capture.py`,
-`tests/profiler/test_claude_dispatch_note.py`, `tests/profiler/test_tree.py`,
-`tests/install/conftest.py`, `tests/install/test_staging.py`. Seven contract leaves:
+`devpro/profiler/read.py`, `devpro/profiler/pages.py`, `devpro/profiler/hooks.py` (`hook_entry`,
+`merge_hooks` and `init`'s docstring); `tests/profiler/test_stores.py`,
+`tests/profiler/test_capture.py`, `tests/profiler/test_claude_dispatch_note.py`,
+`tests/profiler/test_tree.py`, `tests/profiler/test_init.py`, `tests/install/conftest.py`,
+`tests/install/test_staging.py`, `tests/install/test_dry_run.py`, `tests/test_guardrail.py`. Seven
+contract leaves:
 
 - `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md`;
 - `PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md`;
@@ -49,93 +51,129 @@ docstring); `tests/profiler/test_stores.py`, `tests/profiler/test_capture.py`,
 - `PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md`;
 - `PROJECT_DOCS/ARCHITECTURE/harness-profiler/what-init-writes.md`.
 
-Precondition, the foreground probe. The session runs this before dispatch. BD10 stays `drafted` until the probe's report is entered
-under the facts below as an observation. The probe is needed because the hook reference does not
-settle two things the foreground fix rests on:
+Precondition, the foreground probes: satisfied. Three probe reports are entered under the facts
+below. Each ran a one-call `claude -p` session three times with a foreground `general-purpose`
+`Agent` call whose brief opened `devpro-dispatch: plan`, under a settings file registering a Python
+hook of the probe's own that appended every payload it received to a log; each fact entry states
+what that probe's hook registered and read. A condition held only where its outcome was the same
+in all three runs. The first probe judged four conditions:
 
-- whether `SubagentStart`'s `agent_id` is the id the `Agent` result and the child's own records carry.
-  The reference's `SubagentStart` example reads `"agent_id": "agent-abc123"`, while its
-  `SubagentStop` example reads `"def456"`.
-- whether the child's transcript holds the brief when the hook runs.
+- (a) a `SubagentStart` payload shares the `session_id` of the `Agent` `PostToolUse` payload;
+- (b) its `agent_id` equals that `Agent` payload's `tool_response.agentId` and the child's `Read`
+  `PostToolUse` `agent_id`;
+- (c) that `Agent` payload's `tool_response.status` is `completed`, a foreground call;
+- (d) the child's transcript exists when the hook runs, its first `user` entry opening
+  `devpro-dispatch: plan`.
 
-Everything the probe writes stays in scratch, and nothing in the repository changes.
-
-1. Write `.devpro-temp/bd10-probe/hook.py`:
-
-   ```python
-   import json, os, sys
-   from pathlib import Path
-
-   payload = json.load(sys.stdin)
-   out = Path(os.environ["CLAUDE_PROJECT_DIR"], ".devpro-temp", "bd10-probe")
-   with (out / "payloads.jsonl").open("a") as handle:
-       handle.write(json.dumps(payload) + "\n")
-   if payload.get("hook_event_name") == "SubagentStart":
-       folder = Path(payload["transcript_path"].removesuffix(".jsonl"), "subagents")
-       child = folder / f"agent-{payload['agent_id']}.jsonl"
-       lines = child.read_text(errors="replace").splitlines() if child.exists() else []
-       user = next((json.loads(line) for line in lines if '"type":"user"' in line), None)
-       listing = sorted(path.name for path in folder.iterdir()) if folder.is_dir() else None
-       with (out / "transcripts.jsonl").open("a") as handle:
-           handle.write(json.dumps({"session_id": payload["session_id"], "agent_id": payload["agent_id"],
-                                    "exists": child.exists(), "listing": listing,
-                                    "first_user": user}) + "\n")
-   ```
-
-2. Write `.devpro-temp/bd10-probe/settings.json`. It registers `hook.py` on `SubagentStart`,
-   `SubagentStop` and `PostToolUse`. Each entry has `matcher "*"`, `async: true` and `timeout: 5`,
-   the options the installed profiler hooks carry. Each runs
-   `python3 -I "$CLAUDE_PROJECT_DIR/.devpro-temp/bd10-probe/hook.py"`.
-3. Write `.devpro-temp/bd10-probe/prompt.txt` holding exactly this text:
-
-   ```text
-   Make exactly one Agent tool call, then reply with its result and nothing else. Call it with
-   subagent_type "general-purpose", run_in_background false, description "bd10 probe", and a
-   prompt of exactly these two lines and nothing more:
-   devpro-dispatch: plan
-   Read README.md and reply with its first line.
-   ```
-
-   The `plan` target is a whole document, so the installed capture writes nothing to the status
-   table.
-4. From the repository root, run
-   `claude -p --settings .devpro-temp/bd10-probe/settings.json "$(command cat .devpro-temp/bd10-probe/prompt.txt)"`
-   three times. Each run is its own session, so each line the files hold is told to its run by its
-   `session_id`. If `claude -p` cannot run from the session's shell, the session gives the user that
-   command line to run three times.
-5. Read `payloads.jsonl` and `transcripts.jsonl`, and judge (a) to (d) for each run.
-
-The foreground fix's premise holds where all four of these hold, in each of the three runs:
-
-- (a) a `SubagentStart` payload whose `session_id` is the `session_id` of the `Agent` `PostToolUse`
-  payload in `payloads.jsonl`;
-- (b) its `agent_id` equals that `Agent` payload's `tool_response.agentId`, and equals the
-  `agent_id` of the child's `Read` `PostToolUse`;
-- (c) that `Agent` payload's `tool_response.status` is `completed`, so the call ran in the
-  foreground;
-- (d) the `transcripts.jsonl` line for that id has `exists` true, and its `first_user` entry's
-  `message.content` opens with `devpro-dispatch: plan`.
-
-The hooks run asynchronously and may race the child's first write, so a condition holds only where
-its outcome is the same in all three runs; an outcome that differs between runs is a failure of
-that condition.
-
-Either way the observation goes, the report records the `SubagentStart` payload's field names, the
-outcome of (a) to (d) in each run, and, for (d), the `listing`; the test fixtures below take that
-payload's shape. The route, per condition:
-
-- (a), (b) or (c) fails: BD10 stays `drafted`, and the report goes to the owner, naming each failed
-  condition with the payload lines that show it. The owner's decision is entered in the design as
-  an entry, then BD10, BD5 and BD2–BD9's applied-pair counts are revised to it. No part of BD10 is
-  dropped, and nothing of it runs, short of that decision.
-- (d) alone fails: no hold. It is the path the edits below already state, a `SubagentStart` record
-  with no `plan_target`: the foreground dispatch shows running and unjoined from its start, and its
-  note is written at the `Agent` call's `PostToolUse`, as today. The `listing` tells the two causes
-  apart: a listing without the child's file means it was not yet written; a listing naming the
-  child under another name means the path `capture.subagent_transcript` builds is wrong, and the
-  session corrects the path the capture edit below names before dispatch.
+(a) to (c) held and (d) failed. The second and third probes tested where else the brief stands at
+the child's start. On their reports the owner directed the live route: a claude dispatch's note, a
+foreground one's included, is written as its child starts, the target carried from a synchronous
+`PreToolUse` record on `Agent` to the child's `SubagentStart` record through the child's metadata
+file's `toolUseId`. The transcript read for the target is dropped.
 
 Facts it acts on:
+
+- **The first probe's report**, observed 2026-11-30 under claude 2.1.326, three runs. Its hook was
+  registered `async` with matcher `*` on `SubagentStart`, `SubagentStop` and `PostToolUse`; at
+  `SubagentStart` it read `agent-<agent_id>.jsonl` in the `subagents/` directory beside
+  `transcript_path` for its first `user` entry, and listed that directory. Run 1's records, the
+  path trimmed:
+  - its `SubagentStart` payload:
+    `{"session_id": "82fc1288-d10f-4e1c-b937-1018f8dbe58c", "transcript_path": "/Users/agent-user/.claude/projects/-Users-agent-user-projects-devpro/82fc1288-….jsonl", "cwd": "/Users/agent-user/projects/devpro", "prompt_id": "4b461df4-ed7e-42ec-b7fa-17177e619d33", "agent_id": "ace5e8c9c29d72b02", "agent_type": "general-purpose", "hook_event_name": "SubagentStart"}`;
+  - the hook's transcript line:
+    `{"session_id": "82fc1288-d10f-4e1c-b937-1018f8dbe58c", "agent_id": "ace5e8c9c29d72b02", "exists": false, "listing": ["agent-ace5e8c9c29d72b02.meta.json"], "first_user": null}`.
+  - The `SubagentStart` payload's fields: `agent_id`, `agent_type`, `cwd`, `hook_event_name`,
+    `prompt_id`, `session_id`, `transcript_path`.
+  - (a) holds in all three: each run's payloads, in order, are `SubagentStart`, the child's `Read`
+    `PostToolUse`, `SubagentStop`, the `Agent` `PostToolUse`, all under one `session_id`.
+  - (b) holds in all three: the `SubagentStart` `agent_id`, the `Agent` result's `agentId` and the
+    child's `Read` `agent_id` are one id per run (`ace5e8c9c29d72b02`, `a43e739659d912591`,
+    `a1501862dfbad62e6`).
+  - (c) holds in all three: `tool_response.status` is `completed`.
+  - (d) fails in all three, the same way: `exists` false, `first_user` null, and the listing names
+    only the child's metadata file, e.g. `['agent-ace5e8c9c29d72b02.meta.json']`. The child's
+    transcript is not yet written when the hook runs; the path is right. That metadata file, read
+    after the run, holds `agentType`, `description`, `toolUseId`, `requestShape` (`foreground`) and
+    no brief.
+- **A second probe**, observed 2026-11-30 under claude 2.1.326, three runs. Its hook was registered
+  as the first probe's was, `async` with matcher `*` on `SubagentStart`, `SubagentStop` and
+  `PostToolUse`; at `SubagentStart` it read the child's metadata file's `toolUseId`, then searched
+  the parent's transcript (`transcript_path`) for a `tool_use` block with that id. Run 1's line:
+  `{"session_id": "56a8165b-b964-4460-ba07-8e95f0587037", "agent_id": "ad80e839146d3d1b7", "meta_exists": true, "tool_use_id": "toolu_01At4Y9QX5D4YcmU7JzVkY9G", "parent_has_tool_use": false, "prompt_head": null}`.
+  - In all three the child's metadata file exists when the hook runs, and carries `toolUseId`.
+  - In all three the parent's transcript holds no `tool_use` block with that id when the hook runs,
+    so the brief cannot be read from it there.
+  - In all three the metadata file's `toolUseId` equals the `Agent` `PostToolUse` payload's
+    `tool_use_id` (`toolu_01At4Y9QX5D4YcmU7JzVkY9G`, `toolu_011fqCVFmiQ7sG1g8BQ2YKAc`,
+    `toolu_01Lh4ST9W17f8eBrACH5AGzx`).
+- **A third probe**, observed 2026-11-30 under claude 2.1.326, three runs. Its hook was registered
+  synchronously (no `async`) with matcher `Agent` on `PreToolUse`, `async` with matcher `*` on
+  `SubagentStart` and `async` with matcher `Agent` on `PostToolUse`, and stamped each payload with
+  its own receipt time (`_probe_at`); at `SubagentStart` it read the child's metadata file's
+  `toolUseId` and looked up, in its own payload log, the `PreToolUse` payload carrying that
+  `tool_use_id`. Run 1's records, the path trimmed:
+  - its `PreToolUse` payload:
+    `{"session_id": "669ac407-d8ec-4d5a-a8ce-b95f1e39a788", "transcript_path": "…/669ac407-….jsonl", "cwd": "/Users/agent-user/projects/devpro", "prompt_id": "def78689-cfef-4528-8a18-bdf4abc3fa97", "permission_mode": "default", "effort": {"level": "medium"}, "hook_event_name": "PreToolUse", "tool_name": "Agent", "tool_input": {"description": "bd10 probe", "prompt": "devpro-dispatch: plan\nRead README.md and reply with its first line.", "subagent_type": "general-purpose", "run_in_background": false}, "tool_use_id": "toolu_017dHYLrULtjpxB9ccVB2Dfp", "_probe_at": 1796083937.865781}`;
+  - its join line:
+    `{"session_id": "669ac407-d8ec-4d5a-a8ce-b95f1e39a788", "agent_id": "a4e9ee23bb135604a", "meta_exists": true, "tool_use_id": "toolu_017dHYLrULtjpxB9ccVB2Dfp", "pre_found": true, "pre_keys": ["_probe_at", "cwd", "effort", …, "tool_use_id", "transcript_path"], "prompt_head": "devpro-dispatch: plan"}`.
+  - In all three the order is `PreToolUse`, then `SubagentStart` about 0.09 s later by `_probe_at`,
+    then the `Agent` `PostToolUse`.
+  - The `PreToolUse` payload's fields, the probe's `_probe_at` aside: `cwd`, `effort`,
+    `hook_event_name`, `permission_mode`, `prompt_id`, `session_id`, `tool_input`, `tool_name`,
+    `tool_use_id`, `transcript_path`.
+  - In all three the lookup finds that payload, and its `tool_input.prompt` opens
+    `devpro-dispatch: plan`. The child's id (`a4e9ee23bb135604a`, `a36d87354e6f646e8`,
+    `a6607ae815ebe3f12`) joins the brief's header at the child's start.
+- **What a synchronous `PreToolUse` hook costs the call** (`https://code.claude.com/docs/en/hooks`,
+  read 2026-11-30). *Exit code output* reads "your hook exits 2. On events that can block, Claude
+  Code stops the action" and "your hook exits with any other code, or fails in some other way … The
+  action goes ahead"; its *Timeouts* part reads "On `PreToolUse`, a timed-out `command`, `http`, or
+  `mcp_tool` hook doesn't block the tool call, except for hooks whose failure blocks the action",
+  that exception being an `onFailure: "block"` the entry does not set; *Hook handler fields* reads
+  "When an event fires, its matching hooks run in parallel", so the capture's entry and the
+  guardrail's do not wait on each other. The capture's subcommand returns 0 on every path and
+  silences its stdout (`devpro/profiler/cli.py:70-79`). So the call waits for at most one capture's
+  run, cut off at `timeout: 5`, and is never blocked or failed by it.
+- **The guardrail's `PreToolUse` entry is a separate matcher group.** `claude.py:131` writes
+  `hooks["PreToolUse"] = [_hook_entry(matcher=_GUARDRAIL_MATCHER, …)]`, where `_GUARDRAIL_MATCHER`
+  (`:98`) is `"Bash|Read|Write|Edit|NotebookEdit|Grep|Glob"`, and only where the install-time probe
+  passed. The capture's entry is a second group in the same list, matcher `_AGENT_MATCHER`
+  (`:102`, `"Agent"`), written on every install, the reminder-only registration included.
+  `_profiler_entry` (`:110-115`) writes `"async": True`, so the capture's synchronous entry is
+  built without it. Reference search `git grep -n '"PreToolUse"\|\["PreToolUse"\]' -- tests` (ran)
+  returns the tests pinning the list:
+  - `tests/install/test_staging.py:77,107` and `tests/install/test_dry_run.py:463`, each
+    `assert [entry["matcher"] for entry in hooks["PreToolUse"]] == [_GUARDRAIL_MATCHER]`;
+  - `tests/install/test_dry_run.py:443`, the failed-probe registration,
+    `assert "PreToolUse" not in hooks`;
+  - `tests/test_guardrail.py:225`, `[entry] = json.loads(…)["hooks"]["PreToolUse"]`, which unpacks
+    exactly one entry, its docstring (`:222-223`) reading "The registration's only `PreToolUse`
+    entry is the guardrail's";
+  - `tests/install/conftest.py:311`, which picks the guardrail's entry by its matcher and holds.
+- **What `init` writes per event.** `hooks.py:72-84` `hook_entry(harness)` returns one shape,
+  `"matcher": "*"` and `"async": True`, and `merge_hooks` (`:113-127`) writes it for every
+  `CAPTURED_EVENTS` member. No test reads what `init` writes into `.claude/settings.json`:
+  `git grep -n 'settings.json' -- tests/profiler` (ran) returns only `test_init.py:41`, the
+  refusal test's input.
+- **The note write fires on any record carrying a package target.** `capture.py:521-523` reads
+  `target = record.get("plan_target")`, then `if target and target not in WHOLE_DOCUMENTS:` calls
+  `write_dispatch_note(…, agent_id=record["child_agent_id"])`. A `PreToolUse` record carrying a
+  package target and no child would raise `KeyError` there, which `cli.py:77-78` swallows
+  (`except Exception: pass`), so only a direct `capture()` call sees it. No test calls `capture()`
+  directly today: `git grep -n 'capture import' -- tests` (ran) returns only
+  `tests/profiler/test_stamp.py:12`, importing `mask, stored_stamp`. `project_dir` takes
+  `CLAUDE_PROJECT_DIR` over the payload's `cwd` (`values.py:238`).
+- **Who reads an event record.** `git grep -n 'get("event")' -- devpro` (ran) returns
+  `devpro/profiler/pages.py:185,251,258,401,404` and `devpro/profiler/read.py:79,85,341,349,361`.
+  Each matches a named event — `SubagentStop`, the compaction pair, `IDLE`, `CLOSES`, `RESUME` —
+  or, at `pages.py:251-258`, keeps an event marker that only `:401-404`'s compaction pair renders.
+  `_plan_targets` (`read.py:307-319`) and the dispatch opening (`:282-283`) skip a record without
+  `child_agent_id`. A `PreToolUse` record carrying no `tool` and no `child_agent_id` is therefore
+  read by none of them as a call, a dispatch, a close or a target.
+- **A target-less record clears a target today.** `_plan_targets` (`read.py:318`) writes
+  `targets[…] = plan_target(record.get("plan_target"))` for every record carrying
+  `child_agent_id`, so the latest such record wins even where it carries none. BD5 (D2) later
+  keeps the first non-null target, and BD10 lands first.
 
 - **The records the resume and dead-run defects leave**, observed 2026-11-30 in this project's
   claude store for session `2af9e5d6-b53b-4141-b042-aedb694c1ec7`. Dispatch `a08049d02d207388a`,
@@ -226,13 +264,15 @@ Facts it acts on:
   - `grep -o 'fe=L?.agentId?L.agentId:Fy()'` returns that id's assignment;
   - `grep -o 'session:un,agentId:fe'` returns the child context built with the same id.
 
-  The probe settles whether that id is the one the `Agent` result and the child's records carry.
-- **Where the brief is at the start.** The child's transcript is the file
-  `capture.subagent_transcript` (`capture.py:154-156`) names: `subagents/agent-<id>.jsonl` beside
-  the session's transcript. Its first entry is the brief: observed 2026-11-30, the transcript of
-  child `a08049d02d207388a` opens
-  `{"parentUuid":null,"isSidechain":true,"promptId":"b91d1b02-4c6d-4315-94bd-5d10e8deaadb","agentId":"a08049d02d207388a","type":"user","message":{"role":"user","content":"devpro-dispatch: PB1\n\nSeat: Pl…`.
-  Whether the entry is there when the hook runs is the probe's (d).
+  The first probe's (b) shows that id is the one the `Agent` result and the child's records carry.
+- **Where the brief is at the start.** Not in the child's transcript (the first probe's (d)), and
+  not in the parent's (the second probe). It is in the `PreToolUse` payload's `tool_input.prompt`,
+  whose record the child's metadata file's `toolUseId` finds (the third probe). That file is
+  `agent-<id>.meta.json` in the `subagents/` directory `capture.subagent_transcript`
+  (`capture.py:154-156`) puts the child's transcript in, beside the session's transcript; the first
+  probe's listing shows it there at `SubagentStart`. `header_target` (`capture.py:315-321`) reads
+  only `tool_name` and `tool_input.prompt`, both in the `PreToolUse` payload, so it reads that
+  payload unchanged.
 - **The page's own close rule.** `pages.py:195-218` `with_stop` marks a claude launch `running`
   where it carries `background` and has no stop: `:209` reads
   `return {**call, "running": True} if call.get("harness") == "claude" and call.get("background") else call`.
@@ -269,14 +309,39 @@ Facts it acts on:
     `devpro/harnesses/resources/opencode/profiler.ts:686,695`;
   - `tests/profiler/test_claude_dispatch_note.py:124-127` and `tests/profiler/test_dispatch_note.py:45-51`.
     Both read the `DISPATCH_HEADER = re.compile(r"…")` literal, which stays as it is.
+
+  `header_target` and `DISPATCH_HEADER` are not changed: the `PreToolUse` record calls
+  `header_target` on its payload as `build_record` (`:380`) does on the `Agent` one.
 - No time measure closes anything. SPEC's agents-column leaf says whether a dispatch runs is "never a
   measurement of time", and the `Stop` list makes one unnecessary.
 
 The edits, held to the entries:
 
-- `values.py`: `"Stop"` and `"SubagentStart"` join `SESSION_EVENTS`. `claude.py`: both join
-  `_PROFILER_EVENTS`. `hooks.py:140`'s "the six entries" becomes "the eight entries".
+- `values.py`: `"Stop"` and `"SubagentStart"` join `SESSION_EVENTS`. A constant of its own names
+  `"PreToolUse"`, the synchronous capture's event, and joins `CAPTURED_EVENTS`; it is not in
+  `TOOL_EVENTS`, so `capture()` never builds a tool record from it.
+- `claude.py`: `"Stop"` and `"SubagentStart"` join `_PROFILER_EVENTS`. `_registration_hooks`
+  appends to `hooks["PreToolUse"]`, after the guardrail's entry where it stands, one group:
+  `"matcher": _AGENT_MATCHER` and one command hook running `_PROFILER_COMMAND` with
+  `"timeout": _PROFILER_TIMEOUT` and no `async` key. Both registrations, the guardrail's and the
+  reminder's, carry it. Three comments and docstrings go false with it and are rewritten to the
+  new registration:
+  - the `_AGENT_MATCHER` comment (`:99-101`), "Its call's return is the one parent-side moment":
+    the call's start is now a second, where the capture's synchronous entry reads the brief;
+  - the `_PROFILER_COMMAND` comment (`:82-83`), "The capture runs out of band and short": its
+    `PreToolUse` entry runs in band, and the `Agent` call waits on it up to its timeout;
+  - the `_registration_hooks` docstring (`:119-128`), which names the guardrail's entry, the
+    reminder's at "the `Agent` call's return" and "the profiler's entry on each event it captures":
+    it also names the profiler's synchronous `PreToolUse` entry on `Agent`, run at the call's start.
+- `hooks.py`: `merge_hooks` writes, for the `PreToolUse` member of `CAPTURED_EVENTS`, an entry
+  `"matcher": "Agent"` with no `async` key; every other member keeps `hook_entry`'s shape. `hooks.py:140`'s
+  "the six entries" becomes "the nine entries".
 - `capture.py`:
+  - `capture()` takes a `PreToolUse` payload only where its `tool_name` is `Agent`, and appends a
+    record of its own shape: the event record's `v`, `harness`, `at`, `session` and `event`, plus
+    the payload's `tool_use_id` and `plan_target`, `header_target(payload)` where it names one. It
+    carries no `tool`, no `agent_id` and no `child_agent_id`. Nothing else runs on that path, so its
+    cost is the wrapper's start, `session_stamp`'s reads and manifest write, and one append.
   - `build_record` writes `resumes` on a `SendMessage` record at `PostToolUse` whose
     `tool_input["to"]` is a non-empty string.
   - `build_event_record` writes `background_agents` on a `Stop` record. It holds the `id` of each
@@ -286,14 +351,19 @@ The edits, held to the entries:
   - `build_event_record` writes, on a `SubagentStart` record:
     - `agent_type`;
     - `child_agent_id`, the payload's `agent_id`;
-    - `plan_target`, read from the first `user` entry of the child's transcript at
-      `subagent_transcript(transcript_path, agent_id)`.
+    - `plan_target`, copied from the `PreToolUse` record the lookup finds, where it carries one.
 
-    The header match `header_target` applies is split out, so that the `Agent` payload's prompt and
-    the transcript's brief are read by one function. A transcript that is missing or unreadable
-    writes no `plan_target`, and the record still stands.
-  - `capture()`'s note write is unchanged. It follows any record carrying a package target and a
-    `child_agent_id`, so a `SubagentStart` record writes the note as the child starts.
+    The lookup: read `toolUseId` from the child's metadata file,
+    `agent-<agent_id>.meta.json` in the directory `subagent_transcript(transcript_path, agent_id)`
+    names, through a sibling helper beside it; then read the session's store, the file the record
+    is appended to, for a record whose `event` is `PreToolUse` and whose `tool_use_id` is that id.
+    Where the metadata file is missing or unreadable, carries no string `toolUseId`, or no such
+    record stands, the `SubagentStart` record is written with no `plan_target`, and the capture
+    writes one line to stderr naming the child's id and which of the three it met. The record still
+    stands. The child's transcript is not read.
+  - `capture()`'s note write follows a record carrying both a package target and a
+    `child_agent_id`: the condition at `:522` gains the `child_agent_id` test. A `SubagentStart`
+    record thus writes the note as the child starts, and a `PreToolUse` record writes none.
 - `read.py`:
   - A `SubagentStart` record opens a claude dispatch as an `Agent` record does, and its `agent_type`
     names the dispatch. The collapse keeps the earliest opening, so the rank is the first start's.
@@ -307,8 +377,11 @@ The edits, held to the entries:
     both call. `joined_session` sets `running: True` on each record of the session carrying a
     `child_agent_id` whose dispatch that derivation, over the `sessions` it already takes, holds,
     under either harness.
-  - The docstrings of `running_dispatches`, `_ended`, `_reopened` and `joined_session` state the
-    claude half and the mark.
+  - `_plan_targets` passes over a `SubagentStart` record that carries no `plan_target`, so a start
+    whose lookup missed — a resume's included — leaves the target the dispatch's other records name.
+    Every other record is read as today; BD5's first-non-null rule later subsumes this one.
+  - The docstrings of `running_dispatches`, `_ended`, `_reopened`, `_plan_targets` and
+    `joined_session` state the claude half and the mark.
 - `pages.py`:
   - `with_stop` sets no `running` mark and clears none: the mark is the one `joined_session` put on
     the record. The stop merge of `at`, duration and result is unchanged where a stop exists. A run
@@ -348,13 +421,43 @@ Tests:
 - `test_capture.py`, the `SendMessage` payload. Its `tool_input` is `{"to": "a1", …}`, and at
   `PostToolUse` it writes `resumes == "a1"`, while at `PostToolUseFailure` it writes no `resumes`.
   The test fails today on the missing field.
-- `test_capture.py`, the `SubagentStart` payload, in the probe's recorded shape. Its child
-  transcript's first `user` entry opens `devpro-dispatch: plan`, and it writes a record with
-  `child_agent_id == "a1"`, its `agent_type` and `plan_target == "plan"`. With no child transcript,
-  the record has no `plan_target`. The test fails today: no record is written (`capture.py:507`).
-- `test_claude_dispatch_note.py`, the note at the start. A `SubagentStart` payload whose child
-  transcript names a package of the test project's status table leaves that row's Dispatch cell
-  carrying `a1`, with no `Agent` payload captured. The test fails today: nothing is captured.
+- `test_capture.py`, the `PreToolUse` payload, in the third probe's recorded shape: `cwd`,
+  `effort`, `hook_event_name`, `permission_mode`, `prompt_id`, `session_id`, `tool_input` (its
+  `prompt` opening `devpro-dispatch: plan`, `subagent_type`, `description`), `tool_name: "Agent"`,
+  `tool_use_id: "toolu_1"`, `transcript_path`. It writes a record with `event == "PreToolUse"`,
+  `tool_use_id == "toolu_1"` and `plan_target == "plan"`, and no `tool`, `agent_id` or
+  `child_agent_id`. The same payload with `tool_name: "Bash"` writes no record. The test fails
+  today: no record is written (`capture.py:507`).
+- `test_capture.py`, the `SubagentStart` payload, in the first probe's recorded shape: `agent_id:
+  "a1"`, `agent_type`, `cwd`, `hook_event_name`, `prompt_id`, `session_id`, `transcript_path`.
+  In the directory `subagent_transcript(transcript_path, "a1")` names, `agent-a1.meta.json` holds
+  the fields the first probe's report names,
+  `agentType`, `description`, `toolUseId: "toolu_1"` and `requestShape: "foreground"`, and the
+  session's store already holds the `PreToolUse` record above. It writes a record with
+  `child_agent_id == "a1"`, its `agent_type` and `plan_target == "plan"`. Three cases write the
+  record with no `plan_target` and one stderr line naming `a1` and the cause: no metadata file, a
+  metadata file with no `toolUseId`, and a `toolUseId` no `PreToolUse` record carries. The test
+  fails today: no record is written (`capture.py:507`).
+- `test_capture.py`, the note guard. With `CLAUDE_PROJECT_DIR` unset (`monkeypatch.delenv`) and the
+  payload's `cwd` a `git init`ed directory under `tmp_path`, `capture("claude", …)`, imported from
+  `devpro.profiler.capture` and called directly, on a `PreToolUse` payload whose brief opens
+  `devpro-dispatch: BD3` returns the store file, which holds the record with `plan_target == "BD3"`;
+  nothing raises. The defect: without the `child_agent_id` test at `:522`, the call raises
+  `KeyError: 'child_agent_id'`, which the wrapper's `cli.py:77-78` hides from any case run through
+  it.
+- `test_claude_dispatch_note.py`, the note at the start. A `PreToolUse` payload whose brief names a
+  package of the test project's status table, then a `SubagentStart` payload for `a1` whose
+  metadata file's `toolUseId` is that call's, leaves that row's Dispatch cell carrying `a1`, with no
+  `Agent` payload captured. The test fails today: nothing is captured.
+- `test_stores.py`, the target a missed lookup leaves. A claude store holds an `Agent` launch of
+  `a1` carrying `plan_target: "BD3"`, its `SubagentStop`, then a `SubagentStart` record for `a1`
+  with no `plan_target`. `running_dispatches` names `a1` with target `BD3`. The test fails today on
+  last-record-wins (`read.py:318`).
+- `test_init.py`, the synchronous entry `init` writes. After `profiler init claude` (the setup of
+  `test_init_renames_the_repositorys_old_pattern_stores`, `:100`), `.claude/settings.json`'s
+  `hooks["PreToolUse"]` holds one entry, `matcher "Agent"`, whose command hook has no `async` key,
+  and each other event's entry is `matcher "*"` with `async` true. The test fails today: no
+  `PreToolUse` entry is written (`hooks.py:119` loops over today's six events).
 - `test_tree.py`, the page reads the running set. Each case renders the dispatching session's page:
   - a claude background launch of `a1` followed by that session's `Stop` with
     `background_agents: []` renders a call row whose `running` is not set — failing today on
@@ -367,7 +470,16 @@ Tests:
   states. Each fails today on `with_stop`'s claude-only mark (`:208-209`).
 - Pinning tests, updated in scope. `tests/install/conftest.py:181` `_PROFILER_EVENTS` gains
   `"Stop"` and `"SubagentStart"`. The registration test (`test_staging.py:95`) then fails until
-  `claude.py` registers both. Its docstring's "six events" (`:97`) becomes "eight".
+  `claude.py` registers both. Its docstring's "six events" (`:97`) becomes "nine", and it gains the
+  `PreToolUse` capture entry: one group `matcher "Agent"` whose hook is
+  `{"type": "command", "command": _PROFILER_COMMAND, "timeout": 5}`, no `async` key — failing
+  today, since no such group stands. The `PreToolUse` pins the reference search above names move
+  with it:
+  - `test_staging.py:77,107` and `test_dry_run.py:463` expect `[_GUARDRAIL_MATCHER, "Agent"]`;
+  - `test_dry_run.py:443`, the failed-probe registration, expects `["Agent"]`: the guardrail's
+    entry absent, the capture's standing;
+  - `test_guardrail.py:225` unpacks the one entry whose matcher is not `"Agent"`, and its docstring (`:222-223`) states that the registration's
+    `PreToolUse` list holds the guardrail's entry and the profiler's `Agent` one.
 
 Done-line:
 
@@ -395,10 +507,16 @@ dispatch's.
    BD10's own row, and which runs the `curl` above and replies with the payload's `agents` entries
    and BD10's card's `dispatch_colors` (`board.packages`, the entry whose `id` is `BD10`). Its reply
    shows its own id among `agents` and a non-empty `dispatch_colors`, read while it ran; BD10's
-   row's Dispatch cell in `ACTIVE_PLAN_STATUS.md` carries that id.
+   row's Dispatch cell in `ACTIVE_PLAN_STATUS.md` carries that id. The store file holds a line
+   with `"event":"PreToolUse"` and `"plan_target":"BD10"`, then a line with
+   `"event":"SubagentStart"`, that id as `child_agent_id` and `"plan_target":"BD10"`.
 
-The commit body names both observed records and the probe's report. `.claude/` is untracked, so
-the reinstall changes no committed file.
+The commit body names both observed records, the three probes' reports, and the interval between
+the step 4 `PreToolUse` and `SubagentStart` lines' `at` values, named as the interval between the
+two records and not as the `Agent` call's wait: each record's `at` is stamped in `build_record` or
+`build_event_record` (`capture.py:368,414`), which runs after `session_stamp` (`capture.py:515-516`),
+so the interval leaves out the `PreToolUse` capture's wrapper start and stamp work and takes in
+the host's own time to the child's start. `.claude/` is untracked, so the reinstall changes no committed file.
 
 The residue this item leaves:
 
@@ -410,3 +528,9 @@ The residue this item leaves:
   wherever the host fires `SubagentStart` for it: a forked `Skill`, or an agent-team teammate.
   devpro ships no forked skill: `git grep -n 'context: fork' -- devpro` (ran) returns nothing,
   exit 1.
+- Every `Agent` call waits on one capture run before it starts, up to the entry's `timeout: 5`.
+- No probe ran a resume. Whether a resumed child's metadata file still names the launching `Agent`
+  call's `toolUseId` is unobserved; where it does not, the resume's `SubagentStart` record carries
+  no target, names the miss on stderr, and `_plan_targets` keeps the target the launch named.
+- A `PreToolUse` record whose call the permission flow refuses stands with no `SubagentStart` to
+  read it; no reader reads it.
