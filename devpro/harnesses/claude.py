@@ -18,6 +18,7 @@ from devpro.harness import (
     scratch_rule,
 )
 from devpro.install.install_base import WRAPPER
+from devpro.profiler.values import ASYNC_EVENTS
 from devpro.vocabulary import Tool
 
 # Claude Code registers a freshly written plugin's components only after a restart or `/reload-plugins`.
@@ -34,8 +35,8 @@ _TOOLS_RELOAD_RULE = (
 
 # The development skill's dispatches read the plugin's agent files from this directory, and the claude
 # session seat has no other statement of where they live, so the skill's body names it there. A literal:
-# the profiler's modules stay off the install's import path, so this path is not read from
-# `devpro/profiler/hooks.py`. A user-level install is named by its
+# the profiler's hook wiring, `devpro/profiler/hooks.py`, stays off the install's import path, so this
+# path is not read from it. A user-level install is named by its
 # absolute path, not one relative to a location the session is never told.
 _AGENTS_PATH_RULE = (
     "The plugin's agents files sit in `.claude/skills/devpro/agents/` in a project install, or "
@@ -84,16 +85,6 @@ _PLUGIN_REMINDER_COMMAND = _hook_command(interpreter="bash", script=_REMINDER_SC
 # so neither a failed capture nor a missing wrapper blocks the call that fired it.
 _PROFILER_COMMAND = f'"${{CLAUDE_PLUGIN_ROOT}}/{WRAPPER}" profiler capture claude'
 _PROFILER_TIMEOUT = 5
-_PROFILER_EVENTS = (
-    "PostToolUse",
-    "PostToolUseFailure",
-    "PreCompact",
-    "PostCompact",
-    "SessionStart",
-    "Stop",
-    "SubagentStart",
-    "SubagentStop",
-)
 # The registration's marker: the phrase both commands' reports write for a script they cannot open.
 # The reminder entry outlives a failed probe, so the file is written without the guardrail's report
 # in it, and a later install still has to read it as this repository's own.
@@ -141,7 +132,7 @@ def _registration_hooks(*, with_guardrail: bool) -> dict[str, list[dict[str, obj
         }
     )
     hooks["PostToolUse"] = [_hook_entry(matcher=_AGENT_MATCHER, command=_PLUGIN_REMINDER_COMMAND)]
-    for event in _PROFILER_EVENTS:
+    for event in ASYNC_EVENTS:
         hooks.setdefault(event, []).append(_profiler_entry(command=_PROFILER_COMMAND))
     return hooks
 

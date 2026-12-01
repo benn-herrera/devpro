@@ -16,7 +16,7 @@ from enum import Enum
 from typing import cast
 
 from ..dicing.anchors import heading_anchor_list
-from ..dicing.dicedoc import _placed_level
+from ..dicing.dicedoc import placed_level
 from ..dicing.heads import ENTRY_POINT, HEADS
 from ..dicing.linkcheck import markdown_files
 from ..dicing.linkrewrite import URL_SCHEME, never_rebased
@@ -295,7 +295,7 @@ def _ladders_restored(files: list[PlanFile]) -> list[PlanFile]:
     top = os.path.dirname(files[0].path)
     restored = [files[0]]
     for f in files[1:]:
-        level = _placed_level(os.path.relpath(f.path, top).replace(os.sep, "/")) if top_is_rebased(f.lines) else None
+        level = placed_level(os.path.relpath(f.path, top).replace(os.sep, "/")) if top_is_rebased(f.lines) else None
         restored.append(replace(f, level_shift=level - 1) if level is not None else f)
     return restored
 

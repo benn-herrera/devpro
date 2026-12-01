@@ -16,6 +16,7 @@ from devpro.errors import InputError
 from devpro.install.install import HARNESS_RESOURCES_SOURCE, ShippedPackage, harness_resource_copies, package_copies
 from devpro.install.install_base import PACKAGE_ROOT
 from devpro.loading import load
+from devpro.profiler.values import ASYNC_EVENTS
 from devpro.render import render_all
 from devpro.vocabulary import Kind
 from tests.conftest import PLAIN, WITH_KBASE
@@ -34,7 +35,6 @@ from .conftest import (
     _OPENCODE_SETTINGS_NAMES,
     _PROFILER,
     _PROFILER_COMMAND,
-    _PROFILER_EVENTS,
     _PROFILER_SKILL,
     _REGISTRATION,
     _REMINDER,
@@ -102,7 +102,7 @@ def test_the_claude_registration_carries_the_profiler_on_every_event_it_captures
     root.mkdir()
     _definition_install(root, project_root=tmp_path)
     hooks = json.loads((_claude_plugin(root) / _REGISTRATION).read_text(encoding="utf-8"))["hooks"]
-    for event in _PROFILER_EVENTS:
+    for event in ASYNC_EVENTS:
         [profiler] = [entry for entry in hooks[event] if entry["matcher"] == "*"]
         [hook] = profiler["hooks"]
         assert hook == {"type": "command", "command": _PROFILER_COMMAND, "async": True, "timeout": 5}, event
@@ -119,7 +119,7 @@ def test_the_profiler_hook_command_runs_an_executable_the_install_wrote(tmp_path
     _definition_install(root, project_root=tmp_path)
     plugin = _claude_plugin(root)
     hooks = json.loads((plugin / _REGISTRATION).read_text(encoding="utf-8"))["hooks"]
-    for event in _PROFILER_EVENTS:
+    for event in ASYNC_EVENTS:
         [profiler] = [entry for entry in hooks[event] if entry["matcher"] == "*"]
         [hook] = profiler["hooks"]
         command = hook["command"].replace("${CLAUDE_PLUGIN_ROOT}", str(plugin))

@@ -80,7 +80,11 @@ class Applied:
         return f"{self.cell}: {self.before} -> {self.after}"
 
 
-class _Refused(Exception):
+class EditError(Exception):
+    """An edit `apply_edit` cannot make; its message is the reason the run reports."""
+
+
+class _Refused(EditError):
     """A refusal the run reports on stderr with exit status 1, naming its message."""
 
     def __init__(self, message: str) -> None:
@@ -88,11 +92,11 @@ class _Refused(Exception):
         self.message = message
 
 
-class _Unreadable(Exception):
+class _Unreadable(EditError):
     """A file the run cannot read, with exit status 2, naming its path."""
 
     def __init__(self, path: str) -> None:
-        super().__init__(path)
+        super().__init__(f"cannot read: {path}")
         self.path = path
 
 
@@ -170,9 +174,9 @@ def apply_edit(root: Path, package: str, edit: Edit) -> tuple[list[Applied], str
     written. An added or deleted row is reported as a `row` change, an added row's filled cells after
     it. The identifier is appended as given: the caller vouches that it names a dispatch.
 
-    Raises _Refused where the active plan has no status table, package names no row (or, adding,
-    already names one), or an option names a cell the status table has no column for; _Unreadable
-    where a file read cannot be; _Unwritable where the status table's file cannot be written."""
+    Raises EditError where the active plan has no status table, package names no row (or, adding,
+    already names one), or an option names a cell the status table has no column for, or where a file
+    read cannot be; _Unwritable where the status table's file cannot be written."""
     held = _table_file(root)
     try:
         with _locked(held):

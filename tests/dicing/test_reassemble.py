@@ -1,6 +1,6 @@
 import pytest
 
-from devpro.dicing.dicedoc import _placed_level
+from devpro.dicing.dicedoc import placed_level
 from devpro.dicing.heads import contents_cut
 from devpro.dicing.reassemble import own_end, top_is_rebased
 from devpro.dicing.split import _rebased
@@ -86,4 +86,4 @@ def test_a_part_is_restored_to_the_level_its_place_in_the_tree_fixes(path, level
     index's children and a childless section at the same depth sit beside each other. A part's own
     ladder never moves it. A place deeper than the last heading level has no document to be restored
     into, and none is: the part is refused, never written at a level markdown cannot hold."""
-    assert _placed_level(path) == level
+    assert placed_level(path) == level

@@ -321,7 +321,7 @@ def _restored(
     which is reported on err.
 
     A part whose top heading reads level 1 is the re-based write form and has its ladder put back to
-    the level its place in the tree fixes (`_placed_level`), fenced lines as they stand; a part whose
+    the level its place in the tree fixes (`placed_level`), fenced lines as they stand; a part whose
     top reads any other level is the pre-change form and passes through as it stands. A part that
     opens no heading is written as it stands: the self-check reports it, as it reports any file of
     the tree the planned sections do not reproduce. A head's own text is its document's title and
@@ -335,7 +335,7 @@ def _restored(
     def restore_ladder(document_path: str, own: list[str]) -> list[str] | None:
         if not top_is_rebased(own):
             return own
-        level = _placed_level(document_path)
+        level = placed_level(document_path)
         if level is None:
             print(f"undice: {document_path} sits deeper than a document's last heading level", file=err)
             return None
@@ -365,7 +365,7 @@ def _restored(
     return [line for run in restored for line in run]
 
 
-def _placed_level(path: str) -> int | None:
+def placed_level(path: str) -> int | None:
     """The level a part's top heading is restored to: the level its place in the tree fixes, and
     nothing else. Every section file sits one level below its parent's head, so a section of the
     document's first level takes level 2 and one at depth d takes level d + 1, a directory holding a

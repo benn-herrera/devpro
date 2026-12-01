@@ -27,11 +27,12 @@ TRACE_DIR = Path(".devpro-temp") / f"{NEW_STORE_PREFIX}claude"
 TRACE_STORES = tuple(f"{NEW_STORE_PREFIX}{harness}" for harness in TRACE_HARNESSES)
 TOOL_EVENTS = ("PostToolUse", "PostToolUseFailure")
 SESSION_EVENTS = ("PreCompact", "PostCompact", "SessionStart", "Stop", "SubagentStart", "SubagentStop")
+ASYNC_EVENTS = (*TOOL_EVENTS, *SESSION_EVENTS)
 # The synchronous capture's event, on the `Agent` tool alone: it records the dispatching call's brief
 # before the child starts, and is never a tool record.
 DISPATCH_START_EVENT = "PreToolUse"
 LAUNCHED = "async_launched"
-CAPTURED_EVENTS = (*TOOL_EVENTS, *SESSION_EVENTS, DISPATCH_START_EVENT)
+CAPTURED_EVENTS = (*ASYNC_EVENTS, DISPATCH_START_EVENT)
 COPY_AGENT_TYPE = "fork"
 MAIN = "main"
 PROFILER_SKILL = Path("skills") / "profiler"

@@ -178,16 +178,6 @@ _SETTINGS = ".claude/settings.json"
 _CLAUDE_PLUGIN_RELPATH = f".claude/{CLAUDE.bound(NAME).plugin_dir}"
 _DEVPRO_SET_LINE = f"import? '{_CLAUDE_PLUGIN_RELPATH}/tools/runner-snippets/devpro.just'"
 _PROFILER = "profiler"
-_PROFILER_EVENTS = (
-    "PostToolUse",
-    "PostToolUseFailure",
-    "PreCompact",
-    "PostCompact",
-    "SessionStart",
-    "Stop",
-    "SubagentStart",
-    "SubagentStop",
-)
 _PROFILER_COMMAND = '"${CLAUDE_PLUGIN_ROOT}/tools/devpro.sh" profiler capture claude'
 _PROFILER_SKILL = "skills/profiler/SKILL.md"
 

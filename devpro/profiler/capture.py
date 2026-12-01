@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TypedDict, cast
 
-from devpro.doccheck.ticketedit import Edit, _Refused, _Unreadable, apply_edit
+from devpro.doccheck.ticketedit import Edit, EditError, apply_edit
 
 from .directives import read_stamp, write_manifest
 from .read import WHOLE_DOCUMENTS, plan_target, read_trace
@@ -344,10 +344,8 @@ def write_dispatch_note(root: Path, *, package: str, agent_id: str) -> None:
     try:
         apply_edit(root, package, Edit(agent_id=agent_id))
         return
-    except _Refused as refusal:
-        reason = refusal.message
-    except _Unreadable as unreadable:
-        reason = f"cannot read: {unreadable.path}"
+    except EditError as error:
+        reason = str(error)
     except Exception as error:  # the capture must never fail the call that fired it
         reason = repr(error)
     print(f"cannot write the note for {package} {agent_id}: {reason}", file=sys.stderr)
