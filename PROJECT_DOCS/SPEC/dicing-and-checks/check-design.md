@@ -76,17 +76,18 @@ of the design file the entry is in, and the target's own links from the target's
 pair applied with its links rebased to the target leaf matches. An empty link target, a bare
 `#fragment`, a root-absolute path and a URL are read as written, a link's fragment is kept, and a
 link inside code is text, every other
-character exact. Without `--deltas-applied`, every pair's from must match or, where it does not,
+character exact. A passage also matches where it occurs as written in the target as written, as a
+passage quoted from inside a fenced block of its target does. Without `--deltas-applied`, every pair's from must match or, where it does not,
 its becomes must: a landed pair, as a running plan leaves it, passes. A pair where neither matches
-is a breach. A removal passes while its from matches, and once its from is gone it passes where
+is a breach. A removal, a pair whose from passage contains its becomes passage, passes while its
+from matches, and once its from is gone it passes where
 its becomes matches, as an empty becomes always does. With `--deltas-applied`, the matching of both passages classifies each pair: from
 present and becomes absent, the pair is **pending**; from absent and becomes present, it is
 **landed**; both absent, it is **drifted**; both present, it is **conflicting**. A pair whose
 target cannot be read has no matching to classify and is **unreadable**. An addition is a pair
 whose from passage is not empty and whose becomes passage contains it: a present becomes means
-landed, a present from alone means pending, and an addition is never conflicting. A pair whose
-from passage contains its becomes passage is a removal: it is conflicting while its from is
-present, and landed only once its from is gone. Landed is the passing state, pending the expected
+landed, a present from alone means pending, and an addition is never conflicting. A removal is
+conflicting while its from is present, and landed only once its from is gone. Landed is the passing state, pending the expected
 mid-execution state; a drifted or conflicting pair is a breach. Each pair breach is reported at
 the pair's `**As it stands:**` line, its `accepted` text `matching in <target>`; a target that
 cannot be read is a breach reported there too, its `accepted` text `a readable target file`. Where

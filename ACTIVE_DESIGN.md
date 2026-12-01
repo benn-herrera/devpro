@@ -44,10 +44,12 @@ a breach.
 **Becomes:**
 
 ```
-character exact. Without `--deltas-applied`, every pair's from must match or, where it does not,
-its becomes must: a landed pair, as a running plan leaves it, passes. A pair where neither matches
-is a breach. A removal passes while its from matches, and once its from is gone it passes where
-its becomes matches, as an empty becomes always does.
+character exact. A passage also matches where it occurs as written in the target as written, as a
+passage quoted from inside a fenced block of its target does. Without `--deltas-applied`, every
+pair's from must match or, where it does not, its becomes must: a landed pair, as a running plan
+leaves it, passes. A pair where neither matches is a breach. A removal, a pair whose from passage
+contains its becomes passage, passes while its from matches, and once its from is gone it passes
+where its becomes matches, as an empty becomes always does.
 ```
 
 **As it stands:**
@@ -248,11 +250,7 @@ or loses the weight: rewritten to a fixture, merged into a sibling, retired, or 
 marker for a test that earns its cost but not its place in the default run; every default run
 excludes it, and `just test slow` runs the marked tests. `just test-durations [surface]` reports a
 surface's default run by file and by test, each test's setup, call and teardown summed, slowest
-first, and names every test over the 100ms line that is not marked `slow`. The suite's default
-run, `just test` with no surface, has an absolute limit on its whole wall time, every step it runs
-(the link check and the wheel check included), in seconds, written in the test runner. A run that
-takes longer fails, naming the limit and the time it took, so the change that slows the suite is
-caught by its own run. The limit changes only by an edit to it.
+first, and names every test over the 100ms line that is not marked `slow`.
 ```
 
 ### [The code belongs to devpro](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-code-belongs-to-devpro.md)

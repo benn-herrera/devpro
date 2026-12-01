@@ -64,10 +64,11 @@ _PROBLEMS = {
 }
 
 # Matching reads each run of whitespace on either side as one space and each relative link as the
-# file it names (_matchable), every other character exact.
+# file it names (_matchable), every other character exact, or, failing that, a passage as written
+# within the target as written.
 _WHITESPACE = re.compile(r"\s+")
 
-# The states a pair's target text gives it, as SPEC §8.7 names them.
+# The states a pair's target text gives it, as SPEC check-design, *The delta claims*, names them.
 PENDING = "pending"
 LANDED = "landed"
 DRIFTED = "drifted"
@@ -214,17 +215,35 @@ def _first_line(text: str) -> str:
     return text.split("\n", 1)[0]
 
 
-def _target_text(path: str, cache: dict[str, str | None]) -> str | None:
-    """The target's text, read once per path; None where it cannot be read."""
+@dataclass(frozen=True)
+class _Target:
+    """A target's text in the two forms a passage is matched in: resolved, as _matchable gives it,
+    and as written, each run of whitespace read as one space."""
+
+    resolved: str
+    written: str
+
+
+def _target(path: str, cache: dict[str, _Target | None]) -> _Target | None:
+    """The target's text in both forms, read once per path; None where it cannot be read."""
     if path not in cache:
         try:
-            cache[path] = read_text(path)
+            text = read_text(path)
         except OSError:
             cache[path] = None
+        else:
+            cache[path] = _Target(_matchable(text, path), _normalized(text))
     return cache[path]
 
 
-def _pair_state(pair: Pair, target: str | None) -> str:
+def _occurs(passage: str, beside: str, target: _Target) -> bool:
+    """Whether passage, quoted in the file beside, matches target: resolved within the resolved
+    target, or as written within the target as written. The second form matches a passage quoted
+    from inside a fenced block, whose links rebase_links leaves unresolved in the target."""
+    return _matchable(passage, beside) in target.resolved or _normalized(passage) in target.written
+
+
+def _pair_state(pair: Pair, target: _Target | None) -> str:
     """The pair's state against its target's text: pending, landed, drifted or conflicting; unreadable
     where the target cannot be read. A becomes text that contains its from text is an addition: its
     becomes' presence is the applied state, and its absence leaves the from pending while the from
@@ -233,13 +252,12 @@ def _pair_state(pair: Pair, target: str | None) -> str:
         return UNREADABLE
     source = _matchable(pair.source, pair.path)
     becomes = _matchable(pair.becomes, pair.path)
-    text = _matchable(target, pair.target)
-    applied = becomes in text
+    applied = _occurs(pair.becomes, pair.path, target)
+    survives = bool(source) and _occurs(pair.source, pair.path, target)
     if source and source in becomes:
         if applied:
             return LANDED
-        return PENDING if source in text else DRIFTED
-    survives = bool(source) and source in text
+        return PENDING if survives else DRIFTED
     if survives:
         return CONFLICTING if applied else PENDING
     return LANDED if applied else DRIFTED
@@ -292,17 +310,15 @@ def _design_report(path: str, *, deltas_applied: bool) -> _Report:
     design = read_design(path)
     order = _document_order(design.files)
     pairs = [pair for part in design.parts if part.kind == ENTRY for pair in part.pairs]
-    targets: dict[str, str | None] = {}
+    targets: dict[str, _Target | None] = {}
     if not deltas_applied:
         breaches = list(design.breaches)
         for pair in pairs:
-            target = _target_text(pair.target, targets)
+            target = _target(pair.target, targets)
             if target is None:
                 breaches.append(_target_breach(pair))
-            else:
-                text = _matchable(target, pair.target)
-                if not any(_matchable(passage, pair.path) in text for passage in (pair.source, pair.becomes)):
-                    breaches.append(_from_breach(pair))
+            elif not any(_occurs(passage, pair.path, target) for passage in (pair.source, pair.becomes)):
+                breaches.append(_from_breach(pair))
         breaches.sort(key=order)
         return _Report(
             breaches,
@@ -310,7 +326,7 @@ def _design_report(path: str, *, deltas_applied: bool) -> _Report:
             f" problems: {len(breaches)}",
             1 if breaches else 0,
         )
-    states = [(pair, _pair_state(pair, _target_text(pair.target, targets))) for pair in pairs]
+    states = [(pair, _pair_state(pair, _target(pair.target, targets))) for pair in pairs]
     breaches = _state_breaches(design.breaches, states)
     breaches.sort(key=order)
     counts = {state: sum(1 for _, s in states if s == state) for state in (PENDING, LANDED, DRIFTED, CONFLICTING)}
