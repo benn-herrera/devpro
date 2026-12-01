@@ -801,7 +801,8 @@ const now = (): number => Date.now()
 // on, so its discovery creates the store its id names. The scan is stateless — a zombie stays
 // discoverable until a close reaches it, whichever process wrote the record — and the candidates are the
 // running, acknowledged stores each tick: a discovered store's own close keeps it out, and one whose
-// discovery append failed is a candidate again. A store is read once per stat digest, and a tick with
+// discovery append failed is a candidate again. A store closed since it was last read is re-read —
+// its close moved the digest — and `open()` finds it closed. A tick with
 // nothing to decide reads no held list. `setup` runs this once before the timer's registration and the
 // timer thereafter, its callback being this function: a direct call is one tick observed.
 export async function resolveDiscovered(ctx: Context, root: string): Promise<string[]> {
@@ -1124,8 +1125,10 @@ export default Plugin.define({
     })
     // The zombie resolver: the capture's second writing mechanism, for a child the idle reconciliation
     // never reached. The first pass runs here, unawaited — the host's startup must not block on a scan —
-    // and the interval carries it on; the overlap is safe: this pass's stamps make its discoveries no
-    // candidate for the first tick, and a store either pass has closed is skipped by the digest. The
+    // and the interval carries it on; the overlap is safe: the first pass writes a `DISCOVERED` close
+    // into each store it discovers, and the append moves the store's stat digest, so the first tick
+    // re-reads it and `open()` finds the run already closed. A store either pass has closed is no
+    // candidate. The
     // timer is unref'd, so the plugin holds no host process open, and a scan that raises drops away as a
     // capture's step does, the next tick reading again.
     void resolveDiscovered(ctx, root).catch((error) => debug({ probe: "tick", error: String(error) }))
