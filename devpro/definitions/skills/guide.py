@@ -293,8 +293,7 @@ mechanical members, from the family, or the devpro settings file's entries in fo
 The plan size limit (default {clauses.PLAN_SIZE_LIMIT_DEFAULT}) and `periodic review interval`
 (default {clauses.PERIODIC_REVIEW_INTERVAL_DEFAULT}), the number of landed plans between periodic
 reviews, are set the same way. The development skill says how the lands are counted: its
-*Periodic review* section and `references/periodic-review.md` read the count from the landing
-commits' messages.
+`references/periodic-review.md` reads the count from the landing commits' messages.
 
 ## A request becomes a design
 
@@ -325,14 +324,15 @@ commits' messages.
 *Plans*, *Plan status*, *Dispatchability*.
 
 - **Appearing:** `ACTIVE_PLAN.md`: a title; `Release: <version>` on the next line where the plan
-  serves a release; the status table in the status document `ACTIVE_PLAN_STATUS.md`, one row per
-  package, with `Package`, `State`, `Rating` and `Dispatch` columns; then each package under a
-  heading opening with its ID (`P1`). Each package states its
-  scope in files and its done-line: the runner targets whose passing run shows it done. A plan with
-  shipped work ends in the *Post-plan review* package, then the `## Post-plan burndown` section
-  holding its drafting ticket. A plan longer
+  serves a release; then each package under a heading opening with its ID (`P1`). Each package
+  states its scope in files and its done-line: the runner targets whose passing run shows it done.
+  A plan with shipped work ends in the post-plan review package, then the `## Post-plan burndown`
+  section holding its drafting ticket. A plan longer
   than the plan size limit may be the `ACTIVE_PLAN/` tree read from its `entry-point.md`; the plan
-  under way is that tree or the document `ACTIVE_PLAN.md`.
+  under way is that tree or the document `ACTIVE_PLAN.md`. Beside it, the status document
+  `ACTIVE_PLAN_STATUS.md`: the status table, one row per package, with `Package`, `State`, `Rating`,
+  `Lifetime`, `Dispatch` and `Notes` columns, which the session writes through the
+  `edit-plan-ticket` verb.
 - **Lifetime**, stated per package: **shipped**, reaches a user — the whole process (the default);
   **persistent**, tracked in the repository and reaching no user (tests, the project documents,
   ROADMAP.md, CI, configuration) — its done-line and the checkpoint gate, no post-plan review;
@@ -375,7 +375,7 @@ commits' messages.
 
 ## The post-plan review, the burndown section and landing
 
-*Post-plan review*, *Plans*.
+*Post-plan review*, *Plans*; `references/post-plan-review.md`.
 
 - **Part of the approved plan.** After the last work package the session runs the review and the
   burndown section under the same approval; no new go is needed. A plan with no shipped package has neither.
@@ -386,14 +386,15 @@ commits' messages.
   their findings, committed with the review's row `landed`.
 - **The burndown section:** a `## Post-plan burndown` section holding its drafting ticket; the session
   dispatches the architect to draft the burndown items from `ACTIVE_PLAN_REVIEW.md` into the section — one package per root-cause
-  group, each with its own row and rating — has the items reviewed as the
-  `{clauses.ref(name="development")}` skill's *Post-plan review* states, and runs them like any
+  group, each with its own row and rating — has the items reviewed as
+  `references/post-plan-review.md` states, and runs them like any
   package.
   Every finding that cites a written rule is
   fixed, whatever its severity; one that needs a choice nothing written settles comes to the user.
 - **The user** may read `ACTIVE_PLAN_REVIEW.md` and answers what comes to them; nothing else.
-- **Landing:** one commit deletes `ACTIVE_PLAN.md` (or replaces it with the next plan), the design
-  (`ACTIVE_DESIGN.md` or its tree) and `ACTIVE_PLAN_REVIEW.md`; its message says it lands a plan.
+- **Landing:** one commit deletes `ACTIVE_PLAN.md` and `ACTIVE_PLAN_STATUS.md` (or replaces them
+  with the next plan's), the design (`ACTIVE_DESIGN.md` or its tree) and `ACTIVE_PLAN_REVIEW.md`;
+  its message says it lands a plan.
   **Next:** a new request or a roadmap ticket, or the periodic review where it is due.
 
 ## Lighter process
@@ -452,7 +453,8 @@ commits' messages.
 
 ## The periodic review
 
-*Periodic review*; `references/project-documents.md`, *Full review*. Where the post-plan review
+*Periodic review*; `references/periodic-review.md`; `references/project-documents.md`, *Full
+review*. Where the post-plan review
 above follows one plan, this one looks at what many plans have left behind.
 
 - **Due** when two conditions are met together: the periodic review interval's count of plans
@@ -467,7 +469,7 @@ above follows one plan, this one looks at what many plans have left behind.
   technical writer and the project's coder: a conformance seat, which judges to that kind's own
   review criteria and owns no pair, and a consistency seat, which owns that kind's pair of texts.
   Each seat judges only what changed since the review last ran and reopens nothing settled; the
-  skill's *Periodic review* gives each pair's question and its two documents. The seat kinds are
+  skill's `references/periodic-review.md` gives each pair's question and its two documents. The seat kinds are
   fixed, where the post-plan review's reviewers follow the domains its plan changed. The user
   accepts the term list first where the review revises the set, and decides each contradiction and
   each piece pushed past its THESIS.md "it is not".
@@ -493,8 +495,8 @@ For a returning user, read the root and say what is next and what to say:
 - **`ACTIVE_DESIGN.md` with `## Drafts`:** a design in progress; its open questions wait on the user.
 - **`ACTIVE_DESIGN.md` in final form, no `ACTIVE_PLAN.md`:** offered for acceptance, or accepted
   and the plan not yet written.
-- **`ACTIVE_PLAN.md`:** its status table, read from the status document `ACTIVE_PLAN_STATUS.md`
-  where it exists, from the plan where not. Nothing past `dispatchable`, and no package commit in
+- **`ACTIVE_PLAN.md`:** a plan under way; where it stands is its status document's to say.
+- **`ACTIVE_PLAN_STATUS.md`:** the plan's status table. Nothing past `dispatchable`, and no package commit in
   `git log`: awaiting approval, or approved and not started. A row `in progress`: the run is under
   way. Work packages `landed` and the review's row not: the review is next. `ACTIVE_PLAN_REVIEW.md`
   present: the burndown section is next or under way. Every row `landed`: the landing commit is next.
@@ -517,7 +519,7 @@ A project with code, SPEC.md and ARCHITECTURE.md, and no written process, devpro
 3. The session offers the final form: a `## SPEC delta` entry adding the export to SPEC.md's orders
    section, a `## ARCHITECTURE delta` entry describing the export code. "I accept the design. Write
    the plan."
-4. `ACTIVE_PLAN.md` appears: P1 applies the two entries, P2 writes the export and its tests, P3 the
+4. `ACTIVE_PLAN.md` and its `ACTIVE_PLAN_STATUS.md` appear: P1 applies the two entries, P2 writes the export and its tests, P3 the
    post-plan review, and a `## Post-plan burndown` section holding its drafting ticket P4.
    "The plan is approved. Run it."
 5. The session names one agent and its model for P1, checks the result, runs `just test`, and
@@ -527,7 +529,8 @@ A project with code, SPEC.md and ARCHITECTURE.md, and no written process, devpro
 6. P3: the coder for the app's language, an architect and a prompt engineer review, and
    `ACTIVE_PLAN_REVIEW.md` is committed; the drafting ticket drafts its items, each fixing its
    findings and committed in its own right.
-7. The landing commit deletes `ACTIVE_PLAN.md`, `ACTIVE_DESIGN.md` and `ACTIVE_PLAN_REVIEW.md` and
+7. The landing commit deletes `ACTIVE_PLAN.md`, `ACTIVE_PLAN_STATUS.md`, `ACTIVE_DESIGN.md` and
+   `ACTIVE_PLAN_REVIEW.md` and
    says it lands a plan. SPEC.md and ARCHITECTURE.md hold the accepted entries, the code has the
    export, and the root is ready for the next request.""",
             ),

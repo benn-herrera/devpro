@@ -3,7 +3,7 @@ planning, dispatch, acceptance, checkpoints and post-plan review — and the ref
 project on it, bind its terms, adopt it into a project with process of its own, keep its project
 documents and run a release.
 
-Each term is one constant here, and every mention in the skill's nine files interpolates it, so no
+Each term is one constant here, and every mention in the skill's files interpolates it, so no
 two files can name a slot differently.
 """
 
@@ -21,6 +21,7 @@ STEP_DOWN_MODEL_TERM = "step-down model"
 STEP_DOWN_APPLICATION_TERM = "step-down application"
 POST_PLAN_REVIEWERS_TERM = "post-plan reviewers"
 REVIEW_DOCUMENT_TERM = "review document"
+STATUS_DOCUMENT_TERM = "status document"
 PLAN_SIZE_LIMIT_TERM = "plan size limit"
 PERIODIC_REVIEW_INTERVAL_TERM = "periodic review interval"
 CONCURRENT_DISPATCHES_TERM = "concurrent dispatches"
@@ -55,7 +56,7 @@ DEFINITIONS = (
 | writing or applying a design's deltas | `references/design.md` |
 | a drive the user names at need — a survey, an observation, a reorganization — or the question of what drives exist | `references/intermittent-drives.md` |
 | the {PERIODIC_REVIEW_INTERVAL_TERM}'s plans have landed and the user judges the project at a coherent boundary, or the user directs a review over work accumulated across plans | `references/periodic-review.md` |
-| a plan holding a shipped package reaches its end | `references/post-plan-review.md` |
+| a plan holding a shipped package is written, or reaches its end | `references/post-plan-review.md` |
 
 A reference is read only when its row is reached; the rest of this file applies in every case.
 
@@ -67,13 +68,14 @@ A reference is read only when its row is reached; the rest of this file applies 
 | --- | --- | --- |
 | {ACTIVE_DESIGN_TERM} | `ACTIVE_DESIGN.md` at the repository root, else the `ACTIVE_DESIGN/` tree there, read from its `entry-point.md` | the one design under way, which feeds a plan |
 | {ACTIVE_PLAN_TERM} | `ACTIVE_PLAN.md` at the repository root, or the `ACTIVE_PLAN/` tree there, read from its `entry-point.md` | the one plan under way |
+| {STATUS_DOCUMENT_TERM} | `ACTIVE_PLAN_STATUS.md` at the repository root | the {ACTIVE_PLAN_TERM}'s status table, under a `## Status` heading |
 | {PARKED_DESIGNS_TERM} | `ROADMAP_DESIGNS/` at the repository root | where work set aside waits |
 | {ROADMAP_TERM} | `ROADMAP.md` at the repository root for its tickets, and the {PARKED_DESIGNS_TERM} for work set aside | intended work not yet taken up, at whatever stage of refinement |
 | {SCRATCH_TERM} | `{clauses.PROJECT_TEMP_DIR}/` at the repository root | untracked working files |
 | {REFERENCE_SEARCH_TERM} | `git grep -l '<name>'` | lists every file that references a name |
 | {POST_PLAN_REVIEWERS_TERM} | the agent for each domain the plan changed substantively — a change where a defect would pass unseen without that seat: the coder for each changed language, `{clauses.ref(name="architect")}` where structure, or the project documents' claims about the code, changed, `{clauses.ref(name="tech-writer")}` where READMEs or human-facing guides changed, `{clauses.ref(name="prompt-engineer")}` where model-facing text, the project documents or ROADMAP.md changed | the agents that review a finished plan |
 | {REVIEW_DOCUMENT_TERM} | `ACTIVE_PLAN_REVIEW.md` at the repository root | the post-plan review's findings, which the burndown items are drafted from |
-| `{clauses.optional_ref(name="docdicer")}` verbs | `dice`, `undice`, `check-design`, `check-plan`, `{CHECK_ROADMAP_COMMAND}` | the `{clauses.optional_ref(name="docdicer")}` skill's verbs; run on a diced document, a check runs on its `entry-point.md` |
+| `{clauses.optional_ref(name="docdicer")}` verbs | `dice`, `undice`, `check-design`, `check-plan`, `{CHECK_ROADMAP_COMMAND}`, `edit-plan-ticket` | the `{clauses.optional_ref(name="docdicer")}` skill's verbs; run on a diced document, a check runs on its `entry-point.md` |
 
 **Bindable terms.** A project binds one with a line `<term>: <value>` in CONVENTIONS.md, and a
 binding replaces the default. A term marked — has no default.
@@ -129,8 +131,8 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   `{clauses.ref(name="prompt-engineer")}` review (*Plans*). *Purpose:* the design is drafted and
   revised by one seat, as the plan is.
 - The session may draft a design itself where the user drives the design, as through a settled
-  question-and-answer. *Purpose:* the asymmetry is deliberate, and a drafted design neither owes
-  the dispatch nor forbids it.
+  question-and-answer. *Purpose:* the session may draft a design but not a plan (*Plans*), and a
+  drafted design neither owes the dispatch nor forbids it.
 - After its level-1 heading, a design's final form states its intent: the outcomes and for whom, in
   a few sentences, with no history or rationale. The rest is the change it makes to SPEC.md,
   ARCHITECTURE.md and the code. `references/design.md` gives the opening's form and how the entries
@@ -148,8 +150,7 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   work not yet written as entries has one place, in a form a tool reads.
 - A design is offered for acceptance only in its final form, with no open question, and the user
   accepts it before a plan is written from it. Before offering it, run `check-design` on it
-  (*Terms*) and on any entry added before the design lands, and fix what it reports until it
-  reports nothing. *Purpose:* what the user accepts is
+  (*Terms*), and fix what it reports until it reports nothing. *Purpose:* what the user accepts is
   complete, so no plan is written from a design still deciding.
 - The plan written from a design cites each entry by a link to it — its leaf in a diced design,
   else its heading's `#anchor` — instead of carrying it, and the package that implements an entry
@@ -163,7 +164,8 @@ bindable term that has no default and is unbound, ask the user for it then, thro
 - The {ACTIVE_DESIGN_TERM} stays from before its plan is written until that plan is done, and is
   deleted, with its tree if it was diced, in the commit that lands the plan. A requirement or
   structural decision found while the plan runs is entered in the design, as an entry under its
-  delta, once the user decides it; the entry records the user's decision. A package that entry adds to
+  delta, once the user decides it; the entry records the user's decision. Once it is entered, run
+  `check-design` on the design and fix what it reports. A package that entry adds to
   the plan is a later change under *Plans*, reviewed in its changed text only; found in the work
   rather than a question planning could have asked, it does not breach an approved plan's running
   to completion. *Purpose:* the plan and its reviewers read one accepted statement of the change for
@@ -198,12 +200,13 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   after that run, or later — and names that run as its precondition. A removal dispatched
   concurrently with that run is not later. *Purpose:* no landed commit leaves a job with neither
   its old mechanism nor a new one shown doing it.
-- On landing, the plan is replaced by the next plan, or deleted. *Purpose:* a landed plan left in
-  place reads as work still under way.
+- On landing, the plan and its {STATUS_DOCUMENT_TERM} are replaced by the next plan's, or deleted.
+  *Purpose:* a landed plan left in place reads as work still under way.
 - Setting work aside moves every `ACTIVE_*` file or diced tree at the repository root into the
   {PARKED_DESIGNS_TERM}, its `ACTIVE_` prefix replaced by `<topic>_`, all under one topic no file
-  there already uses; the plan drops its `Release:` line, and the files and citations it names move
-  and are rewritten to the names they have there. Set-aside work returns under its `ACTIVE_` names
+  there already uses; the plan drops its `Release:` line, and its citations of the files it names
+  are rewritten to the names those files have there — a diced design cited through its
+  `entry-point.md`. Set-aside work returns under its `ACTIVE_` names
   only once no `ACTIVE_*` file or diced tree is at the root.
   It leaves the {PARKED_DESIGNS_TERM} as *Roadmap tickets* states. *Purpose:* work set aside
   survives without competing with the work under way, one piece of work is in one place at a time,
@@ -246,30 +249,30 @@ plan the same way.
 
 - A package heading opens with its ID, then its title, at any heading level. The ID is unique
   within the plan and contains no spaces (`P1`, `WP2a`, `S0`).
-- Package status goes in one table under a `## Status` heading, with a `Package` column, a
-  `State` column, a `Rating` column and a `Dispatch` column; other columns are free. The table
-  lives in the status document defined below, not in the plan. Each package has one row. A row
-  naming no package, such as a kickoff commit or a note, has an empty `Package` cell.
-- A `State` cell opens with one of four words: `drafted`, `dispatchable`, `in progress` or `landed`;
-  anything after the word is a note (`landed: inventory 49`). `drafted`: not yet ready to hand to
-  an agent as it stands. `dispatchable`: the package meets every condition in *Dispatchability*
-  now — set in the turn the last condition holds, never at authoring time, however settled the
+- Package status goes in one table under a `## Status` heading in the {STATUS_DOCUMENT_TERM}
+  (*Terms*), not in the plan, under the header row
+  `| Package | State | Rating | Lifetime | Dispatch | Notes |`; other columns are free. Each
+  package has one row.
+- Every write to the table after its creation (*Dispatch*) goes through `edit-plan-ticket`
+  (*Terms*): a row is added with `--add-row`, a row removed with `--delete-row`, and a cell set with
+  `--set-state`, `--rating`, `--lifetime` or `--note`. No row is edited by hand.
+- A `State` cell holds one of four words alone: `drafted`, `dispatchable`, `in progress` or
+  `landed`. `drafted`: not yet ready to hand to an agent as it stands. `dispatchable`: the package
+  meets every condition in *Dispatchability* now — set in the turn the last condition holds, never at authoring time, however settled the
   package's text looks. Run order above the last condition neither makes a package dispatchable nor
   withholds the state, and a wait for run order above it is not a note's condition. `in progress`:
   dispatched and not landed. `landed`: accepted and committed.
-- Each package's `Rating` cell opens with `mechanical` or `expert`, rated as *Dispatch* rates its
-  dispatch; anything after the word is a note, and names no model (*Dispatch*). *Purpose:* whoever
-  reads the table sees which work runs on the {STEP_DOWN_MODEL_TERM}.
+- Each package's `Rating` cell holds `mechanical` or `expert` alone, rated as *Dispatch* rates its
+  dispatch. *Purpose:* whoever reads the table sees which work runs on the
+  {STEP_DOWN_MODEL_TERM}.
 - **dispatch note** — the identifier of the dispatched agent run a package is under, as the
   activity capture records it, written into the package's row's `Dispatch` cell once the capture
-  holds the dispatch's record. A dispatched brief opens with a header line,
+  holds the dispatch's record. A brief dispatched under a package, or attending the whole
+  {ACTIVE_DESIGN_TERM} or the whole {ACTIVE_PLAN_TERM}, opens with a header line,
   `devpro-dispatch: <target>` as the first line of the brief holding a non-whitespace character,
-  where `<target>` is a package ID of the plan's status table, or `design` or `plan` for a dispatch
-  attending the whole {ACTIVE_DESIGN_TERM} or the whole {ACTIVE_PLAN_TERM}. The cell is the
-  capture's to write, and ids accumulate there, one per dispatch, and are not removed.
-- **status document** — the file `ACTIVE_PLAN_STATUS.md` at the repository root, holding the
-  {ACTIVE_PLAN_TERM}'s status table under a `## Status` heading. Where the status document is absent, the
-  first table under a `## Status` heading in the plan itself is the status table.
+  where `<target>` is that package's ID, or `design` or `plan`; any other brief carries none. The
+  cell is the capture's to write — no session writes it, through the verb or otherwise — and ids
+  accumulate there, one per dispatch, and are not removed.
 - The post-plan review is a package whose title opens with `Post-plan review`; the burndown section
   is a `## Post-plan burndown` section holding its drafting ticket, whose title opens with
   `Post-plan burndown`. That section heading is not a package title: a package titled only with its
@@ -279,8 +282,8 @@ plan the same way.
   row is corrected in the commit immediately after. *Purpose:* the table is a live update, not an
   audit trail; a state set late is not stale, it is a false claim about the present, and a row left
   behind deletes the only per-package record of the run.
-- A note states the condition that makes a row what it is, never the commit expected to set it.
-  *Purpose:* a note is judged against the tree wherever the row is read; a forecast of a future
+- A note, in the row's `Notes` cell, states the condition that makes a row what it is, never the
+  commit expected to set it. *Purpose:* a note is judged against the tree wherever the row is read; a forecast of a future
   commit is not, and a package under way then reads as one that landed nothing.
 
 After each edit to a plan, run `check-plan` on it (*Terms*) and fix what it reports. A change
@@ -350,20 +353,21 @@ A work package is dispatchable only when:
   running at once, whatever its model, each instance of the same agent separately, and it governs
   within an approved plan: up to the cap, the plan's dispatches need nothing further. *Purpose:*
   a fan-out's cost shows only once it is spent.
-- At the dispatch's return, a dispatch of a plan package names the package and sets its `State`
-  cell — the value the state *Plan status* defines for a dispatch. *Purpose:* the board is
-  read mid-run for what is under way, and a cell set at landing answers after the fact.
+- In the turn a plan package is dispatched, set its `State` cell, through `edit-plan-ticket`, to the
+  state *Plan status* defines for a dispatch. *Purpose:* the board is read mid-run for what is
+  under way, and a cell set at landing answers after the fact.
 - Read an agent's definition before briefing it, if you have not read it this session. *Purpose:*
   the brief adds to what the agent carries instead of contradicting or repeating it.
 - A brief adds the task's facts to the agent's definition; it never widens or replaces the question
   the definition gives the agent. *Purpose:* the agent keeps the discipline it was built for.
-- The dispatching session writes every row of a plan's Status table; no dispatched agent edits it,
-  not on a package's dispatch, a revision or a review, whatever its dispatch does to the tree, and
-  every brief says so. The row's `Dispatch` cell is the activity capture's to write — the
-  dispatch-note definition in *Plan status* carrying its source rule — and no session edits it by
-  hand. A dispatched brief opens with the header line that definition states. *Purpose:* the next
-  row the dispatching session writes would silently revert
-  an agent's edit, so the board's every cell must be one seat's claim.
+- The dispatching session creates the {STATUS_DOCUMENT_TERM} when the plan's first draft returns:
+  its `## Status` heading, the header row *Plan status* gives, and that row's delimiter row. It then
+  writes every row, as *Plan status* directs; no dispatched agent edits the table, not on a
+  package's dispatch, a revision or a review, whatever its dispatch does to the tree, and every
+  brief says so. The `Dispatch` cell is the one exception, written as the dispatch-note definition
+  in *Plan status* states. A brief opens with a header line only where that definition gives it
+  one. *Purpose:* the next row the dispatching session writes would silently revert an agent's
+  edit, so the board's every cell must be one seat's claim.
 - Every brief carries the verification discipline: verification is proportionate to the edit — the
   default is reading the file; a test runs only where the edit's correctness is genuinely in doubt,
   and it is the smallest test that could fail. The done-line's battery runs once, at the package's
@@ -892,7 +896,8 @@ conftest, the runner scripts moving with the seam they serve.""",
             ),
             SkillFile(
                 path="references/periodic-review.md",
-                body=f"""The periodic review's count, its members, its panel and its product (SKILL.md, *Periodic review*).
+                body=f"""The periodic review's count, its members, its panel and its product. Its trigger is SKILL.md's
+*Periodic review*.
 
 - The count is read from the history: a plan's landing commit says it lands a plan, and a periodic
   review's landing commit says it lands a periodic review. *Purpose:* the count needs no file of its
@@ -941,18 +946,6 @@ conftest, the runner scripts moving with the seam they serve.""",
                 body=f"""The post-plan review's reviewers, the {REVIEW_DOCUMENT_TERM}, the burndown items and the release's
 user-flow audit (SKILL.md, *Post-plan review*).
 
-- The drafting ticket's work: a dispatch to the {clauses.ref(name="architect")}, which drafts the
-  section's items from the {REVIEW_DOCUMENT_TERM} — work packages under the section, one per
-  root-cause group, each with its own ID, status-table row, rating and one-commit close — then one
-  `{clauses.ref(name="prompt-engineer")}` usability review over the drafted items together, the
-  revision applied, and each item's row set by its state. The ticket's row still moves through the
-  states. *Purpose:* the burndown items' real dispatches are visible on the board, each with its own
-  rating.
-- The items move through the states individually, and the plan lands once the last item's
-  row is `landed`; the drafting ticket stays `landed` throughout. Where the review finds
-  nothing needing a fix, the drafting ticket lands having drafted no items, and the plan
-  ends — a normal landing. *Purpose:* the count of burndown items per plan is recorded
-  data the process's tuning reads.
 - The {POST_PLAN_REVIEWERS_TERM} are given the project documents and the design, where there is
   one, not the plan, and review the changes and their tests against the project's standards and
   fitness for purpose. *Purpose:* they judge what shipped, not how well it matches the plan's
@@ -966,6 +959,18 @@ user-flow audit (SKILL.md, *Post-plan review*).
 - Until the review lands, the drafting ticket's body holds only: "Drafted from `ACTIVE_PLAN_REVIEW.md`
   once the post-plan review lands." Drafting the items removes that body, and the section's opening
   names the {REVIEW_DOCUMENT_TERM} they were drafted from.
+- The drafting ticket's work: a dispatch to the {clauses.ref(name="architect")}, which drafts the
+  section's items from the {REVIEW_DOCUMENT_TERM} — work packages under the section, one per
+  root-cause group, each with its own ID, status-table row, rating and one-commit close — then one
+  `{clauses.ref(name="prompt-engineer")}` usability review over the drafted items together, the
+  revision applied, and each item's row set by its state. The ticket's row still moves through the
+  states. *Purpose:* the burndown items' real dispatches are visible on the board, each with its own
+  rating.
+- The items move through the states individually, and the plan lands once the last item's
+  row is `landed`; the drafting ticket stays `landed` throughout. Where the review finds
+  nothing needing a fix, the drafting ticket lands having drafted no items, and the plan
+  ends — a normal landing. *Purpose:* the count of burndown items per plan is recorded
+  data the process's tuning reads.
 - The {REVIEW_DOCUMENT_TERM} is deleted in the commit that lands the plan, not before. *Purpose:*
   the burndown items cite it until it lands, and a review left in place after reads as findings still
   open.

@@ -98,10 +98,9 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
 
   The plugin is named through `clauses.PLUGIN_NAME`, and the repository through
   `clauses.REPOSITORY_URL`.
-- **Development skill** — `development` (`definitions/skills/development.py`): one `SKILL.md` and nine
-  supporting files (`references/new-project.md`, `project-documents.md`, `project-setup.md`,
-  `adopting.md`, `release.md`, `design.md`, `intermittent-drives.md`, `periodic-review.md`,
-  `post-plan-review.md`), carried as `SkillFile`s, delivered under every
+- **Development skill** — `development` (`definitions/skills/development.py`): one `SKILL.md` and the
+  supporting files under `references/` that its *Route* table names, carried as `SkillFile`s,
+  delivered under every
   harness, mage included. Beside them in the skill's directory sits the development scripts
   package, `scripts/cold-read.sh`, owned by `development`: a shipped package, not one of the
   `SkillFile`s (Install, Renders and copies). The skill states one development process for the main
@@ -118,7 +117,7 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   on an entry added to an accepted design, and *Roadmap tickets* has it run `check-roadmap` after
   each edit to `ROADMAP.md`. Each term the process names (active plan, step-down model and the
   rest), and a design's fixed summary line, is one module-level `*_TERM` constant that every mention
-  in `SKILL.md` and its nine supporting files interpolates; a test reads `development.py` and fails
+  in `SKILL.md` and every supporting file interpolates; a test reads `development.py` and fails
   where a term's value is written literally in a body string, so no two mentions can name a term
   differently. Its
   `docdicer` references are optional references (Rendering, Placeholders), and `docdicer` ships

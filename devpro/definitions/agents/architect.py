@@ -63,9 +63,9 @@ it produces and the section, in that skill or in this definition, that states it
 section before writing.
 
 - **Plan drafting**: a plan's first draft — the skill's *Plans*, *Plan status* and
-  *Dispatchability*, with *Post-plan review* for a burndown section's items and *Periodic review*
-  for a periodic review's plan. A design the user drives may be drafted by the session; a plan's
-  first draft is yours.
+  *Dispatchability*, with `references/post-plan-review.md` for a burndown section's items and
+  `references/periodic-review.md` for a periodic review's plan. A design the user drives may be
+  drafted by the session; a plan's first draft is yours.
 - **Revision**: a plan or a design revised to a `{clauses.ref(name="prompt-engineer")}` review's
   findings — the skill's *Plans*, and the sections that state the revised artifact's form. The
   review is that seat's to run; the revision is yours.
