@@ -16,23 +16,15 @@ from pathlib import Path
 
 from devpro.profiler.values import NEW_STORE_PREFIX
 from tests.fixtures import fixture_file
+from tests.profiler.test_record_fixtures import CAPTURE_SET_RUNNING
 
 from .conftest import Client, project
 
-# The dispatches `capture/`'s records open and no close ends, as `read.py` reads the set: the run a
-# resume keeps open, and a dispatch no store of the set holds.
-CAPTURE_RUNNING = [
-    "ses_background",
-    "ses_plan_a",
-    "ses_plan_b",
-    "ses_plan_c",
-    "ses_plan_d",
-    "ses_plan_e",
-    "ses_unstarted",
-    "ses_grandchild",
-]
+# The dispatches `capture/`'s records open and no close ends, the set `test_record_fixtures.py`
+# states over the reader: the run a resume keeps open, and a dispatch no store of the set holds.
+CAPTURE_RUNNING = CAPTURE_SET_RUNNING
 
-# The store the capture writes for opencode, `profiler.ts`'s `TRACE_DIR` from the project root.
+# The opencode store under a project root: `.profiler-opencode`, where the capture writes its records.
 STORE = Path(".devpro-temp") / f"{NEW_STORE_PREFIX}opencode"
 
 
@@ -47,20 +39,22 @@ def _fixture_root(tmp_path: Path, fixture_set: str) -> Path:
 def _agents(client: Client) -> list[str]:
     """The ids of the running set the board serves, in the payload's order."""
     status, _, body = client.get("api/board")
-    assert status == 200
+    assert status == 200, "GET api/board"
     return [card["id"] for card in json.loads(body)["agents"]]
 
 
 def test_the_capture_s_stores_stand_in_the_served_agents(tmp_path: Path, serve) -> None:
-    """A dashboard test reads the hand-built stores alone (`conftest.py`'s `store`: acknowledgments
-    naming children, and nothing else the capture writes), so a record shape the real capture writes —
-    an acknowledgment's fields, an idle-only store, a discovery's record — standing in or dropping out
-    of the board's `agents` against the leaf fails no dashboard test.
+    """`clauses.TEST_PRECONDITION`. `test_board_payload.py` reads hand-built stores, so the fixture
+    set through the SERVED payload is this module's alone: a panel or server change that filters,
+    caps or re-keys the served array drops or reorders the real capture's cards and no payload test
+    fails.
 
-    `capture/`'s fourteen stores served whole: every dispatch the set's opens name and no close ends
-    stands in `agents` while the board serves, and no other does. The idle-only store, the
-    acknowledgment naming no child, the dispatcher that names itself and a child whose incomplete run
-    its own idle ends open no card."""
+    `capture/`'s 15 stores served whole: every dispatch the set's opens name and no close ends stands
+    in `agents` while the board serves, and no other does. The idle-only store, the acknowledgment
+    naming no child, the dispatcher that names itself and a child whose incomplete run its own idle
+    ends open no card. The set's dispatch `ses_output` is excluded by the reader's `child_episodes` end
+    contract alone — `test_record_fixtures.py` reads it — so a board deriving the end it finds no
+    record for ends it."""
     root = _fixture_root(tmp_path, "capture")
     client = serve(root)
 
@@ -68,8 +62,9 @@ def test_the_capture_s_stores_stand_in_the_served_agents(tmp_path: Path, serve) 
 
 
 def test_the_close_set_s_poll_serves_the_set_s_own_running_child_while_it_serves(tmp_path: Path, serve) -> None:
-    """A dashboard test reading hand-built stores alone never reaches a fixture set's own record — a
-    child's discovery, its resume, an `ended` — as the board reads it.
+    """`clauses.TEST_PRECONDITION`. This module alone reads a fixture set's own records — a child's
+    discovery, its resume, an `ended` — through the served payload: a second poll that re-derives
+    only on change serves the first read again, and the record-level test never reaches it.
 
     `close-set/`'s four stores served whole, each parent acknowledging the child its store closes: the
     first read serves `a-child`, resumed past the discovery that follows its run and so back in the

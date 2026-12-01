@@ -9,6 +9,18 @@ from devpro.profiler.read import child_episodes, joined_session, read_sessions, 
 from devpro.profiler.values import SCHEMA_VERSION
 from tests.fixtures import fixture_file
 
+# The running set `capture/`'s records derive: the dispatches no close ends, in no particular order.
+CAPTURE_SET_RUNNING = [
+    "ses_background",
+    "ses_grandchild",
+    "ses_plan_a",
+    "ses_plan_b",
+    "ses_plan_c",
+    "ses_plan_d",
+    "ses_plan_e",
+    "ses_unstarted",
+]
+
 
 def _root(tmp_path: Path, fixture_set: str) -> Path:
     """A project root whose opencode store holds the fixture set `fixture_set`'s files."""
@@ -31,16 +43,7 @@ def test_the_reader_reads_the_fields_the_capture_writes(tmp_path: Path) -> None:
 
     assert {record["v"] for session in sessions for record in session["records"]} == {SCHEMA_VERSION}
     running = {dispatch.id: dispatch for dispatch in running_dispatches(root)}
-    assert sorted(running) == [
-        "ses_background",
-        "ses_grandchild",
-        "ses_plan_a",
-        "ses_plan_b",
-        "ses_plan_c",
-        "ses_plan_d",
-        "ses_plan_e",
-        "ses_unstarted",
-    ]
+    assert sorted(running) == CAPTURE_SET_RUNNING
     assert [running[child].plan_target for child in ("ses_plan_a", "ses_plan_b", "ses_plan_c", "ses_plan_d")] == [
         "P3",
         None,
