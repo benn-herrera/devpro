@@ -13,6 +13,12 @@ Scope: `devpro/harnesses/resources/opencode/index.ts`, `devpro/harnesses/resourc
 
 Facts it acts on:
 
+- A comment BD10 made false. `devpro/harnesses/resources/opencode/profiler.ts:343` reads "The
+  record's fields are `devpro/profiler/capture.py`'s `build_record` / `build_event_record` in their
+  schema order, every one present". BD10 (`a446d35e`) added a `resumes` field to claude's
+  `build_record`, written on a successful `SendMessage` only, which the opencode record does not
+  carry: opencode's resume is its own `resume` record. Correct the comment to state the fields the
+  opencode record carries, or the exception, in the same edit that moves the note write.
 - B1 and B2. `index.ts:159-166` `writeNote` reads the child id from `result.sessionID` alone, and
   `index.ts:286` returns unless `call.tool === "subagent"`. `profiler.ts:401` records
   `child_agent_id: subagent ? (childSessionOf(result) ?? null) : null`, where `childSessionOf`
