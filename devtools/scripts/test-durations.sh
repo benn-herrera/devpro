@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # `test-durations`' body. Runs a surface's default run through `just test` (no surface is the full
-# run, its link check, wheel check and time limit included) with every pytest phase's duration shown,
+# run, its link check and wheel check included) with every pytest phase's duration shown,
 # then sums each test's setup, call and teardown and prints the sums by file and by test, slowest
 # first, then every test over the 100ms line not marked `slow`. pytest prints a phase to the
 # hundredth of a second, so a sum is good to about 15ms. A failing run's output goes to stderr, the

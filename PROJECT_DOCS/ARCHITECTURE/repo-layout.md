@@ -58,11 +58,7 @@ or loses the weight: rewritten to a fixture, merged into a sibling, retired, or 
 marker for a test that earns its cost but not its place in the default run; every default run
 excludes it, and `just test slow` runs the marked tests. `just test-durations [surface]` reports a
 surface's default run by file and by test, each test's setup, call and teardown summed, slowest
-first, and names every test over the 100ms line that is not marked `slow`. The suite's default
-run, `just test` with no surface, has an absolute limit on its whole wall time, every step it runs
-(the link check and the wheel check included), in seconds, written in the test runner. A run that
-takes longer fails, naming the limit and the time it took, so the change that slows the suite is
-caught by its own run. The limit changes only by an edit to it.
+first, and names every test over the 100ms line that is not marked `slow`.
 
 The package's modules depend one way: `kanban/` imports `doccheck/` and `dicing/`,
 `doccheck/` imports `dicing/`, `profiler/` reads `kanban/`'s stylesheet as package data,

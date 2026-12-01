@@ -14,15 +14,15 @@ finding).
 - **Commits:** each closes in one commit.
 - **Gates and discipline:** the checkpoint gate and the verification discipline are the plan's
   (entry point).
-- **Time limit:** the suite's limit is `full_run_limit_seconds=63` (`devtools/scripts/test.sh:30`).
-  No package raises it. A package whose `just test` exceeds it reports the time and stops.
+- **Time limit:** none. The owner removed the full run's time limit; test efficiency is taken up
+  after this plan.
 - **Doc corrections:** a correction to a SPEC or ARCHITECTURE leaf is made in the leaf directly, by
   the sentence the package names. The design's pairs have all landed, and these are corrections,
   not deltas.
 - **After a leaf edit:** `just check-links` runs, and the search for the replaced wording applies
   ([A delta application ends by searching the doc set](../PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-by-searching-the-doc-set.md#a-delta-application-ends-by-searching-the-doc-set)).
 - **Costs:**
-  - `just test`'s cost is its limit, 63s.
+  - `just test` costs about 65s.
   - A narrower test surface's figure predates T2 and T3's trimming, so it reads "cost unmeasured
     since T0; the executor reports it".
   - The non-test targets keep the plan's base figures (entry point).
@@ -423,20 +423,10 @@ Facts:
     `_installed_projects` builds. The defect: an installed file
     holding the absolute install path, which a copied tree would carry wrongly. Run it once to show
     it passes, and once with a planted absolute path to show it fails.
-- **G6.4, the wording.** The limit counts from `test.sh`'s start (`SECONDS`,
-  `devtools/scripts/test.sh:138`), not `just test`'s dependency steps. `test-durations` refuses the
-  `bun`, `docs` and `wheel` surfaces.
+- **G6.4, the wording.** `test-durations` refuses the `bun`, `docs` and `wheel` surfaces.
   - In `repo-layout.md:59-60`, "`just test-durations [surface]` reports a / surface's default run"
     becomes "`just test-durations [surface]` reports a pytest surface's default run".
-  - In `repo-layout.md:62-63`, "has an absolute limit on its whole wall time, every step it runs
-    / (the link check and the wheel check included), in seconds, written in the test runner"
-    becomes "has an absolute limit, in seconds, on its wall time from the test runner's start, every
-    step that follows included (pytest, the bun tests, the link check and the wheel check), written
-    in `devtools/scripts/test.sh` as `full_run_limit_seconds`".
-  - PR1's L3 also names the CONVENTIONS scratch leaf. That leaf names no limit
-    (`grep -n "limit" PROJECT_DOCS/CONVENTIONS/planning-and-execution/scratch-for-tests-and-recipes.md`
-    returns nothing), and the limit is not its subject, so it takes no edit. L3 closes with the
-    Repo Layout edit above, which names the file.
+  - The full run's time limit is removed by the owner's direction, so PR1's L3 closes with no edit.
 - **G6.5.** The two close-set tests (`test_record_fixtures.py:60` and `:73`) each copy the
   `close-set` fixture to check one child. They become one test asserting both, `a-child` running
   and the two-close child ended, each assertion keeping its docstring's defect.

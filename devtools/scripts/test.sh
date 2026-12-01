@@ -24,10 +24,8 @@
 # The full run (no surface) runs the `bun` surface, the link check and the wheel check after pytest,
 # and fails when any of them fails. It shows
 # check-wheel's last line only, its full output on failure, so the pytest result stays near the end
-# of the log. The full run's whole wall time, from this script's start through check-wheel, has a
-# limit in whole seconds; a run over it fails, naming both. Only an edit to the limit changes it.
+# of the log.
 set -euo pipefail
-full_run_limit_seconds=63
 : "${PROJECT_ROOT:?PROJECT_ROOT is empty or unset — run this script through its justfile recipe}"
 : "${VENV_PYTHON:?VENV_PYTHON is empty or unset — run this script through its justfile recipe}"
 : "${JUST:?JUST is empty or unset — run this script through its justfile recipe}"
@@ -133,11 +131,6 @@ if [[ "${full_run}" -eq 1 ]]; then
         printf '%s\n' "${wheel_out}" | tail -n 1
     else
         printf '%s\n' "${wheel_out}" >&2
-        status=1
-    fi
-    if [[ "${SECONDS}" -gt "${full_run_limit_seconds}" ]]; then
-        printf 'error: the full test run took %ss, over its limit of %ss\n' \
-            "${SECONDS}" "${full_run_limit_seconds}" >&2
         status=1
     fi
 fi
