@@ -424,11 +424,16 @@ Facts:
   whose case arm is gone prints it in every unknown-surface error. The assertions: every name the
   line names opens a case arm in `test.sh`; every surface the map's rows name is derived or
   explicit.
-- **R-A3, the held property.** The leaf's "a test file a pytest surface runs is therefore mapped
-  to it" states the map's property; one assertion holds it from the listing — for every test-named
-  file the tree holds, the surfaces whose derived paths include it are among the surfaces the
-  file's first-matching row names. The defect it dies on: a test file a surface runs whose row is
-  forgotten routes elsewhere while the suite stays green.
+- **R-A3, the held property — resolved to the routing's own semantics.** The map's stated design
+  is first-match with shadowing (the justfile header's "a broader row below a specific one is
+  shadowed"; the broader row is the fallback for files no specific row names), so the strong
+  property — every surface that runs a file is named on its row — contradicts the economy the
+  specificity exists for and is not held. The assertion holds what the routing promises: every
+  test-named file in the tree routes by first-match to at least one surface, and that surface's
+  derived paths include the file — no file is unrouted, and none routes to a surface that would
+  not run it. The defect it dies on: a file whose only routing is a surface that never runs it.
+  The leaf's sentence states the shadowing design — a specific row's surface runs the change; the
+  broader rows catch what no specific row names — instead of the over-broad property.
 - **M-A6 subsumed:** the parse-twice and the twice-spelled row-path filter are the listing's to
   delete; the "mapped to it" invariant lives in the assertion above and the map's header comment
   gains the sentence.
@@ -574,7 +579,7 @@ Scope:
 
 Facts:
 
-- The gap, quoted: [the convention](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-harness-resource-s-version-claims-testing.md#a-harness-resource-s-version-claims-testing)
+- The gap, quoted: [the convention](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-harness-resource-s-version-claims-testing.md#a-harness-resources-version-claims-testing)
   and the capture leaf state the floor's child-id read as `metadata.sessionID` →
   `output.sessionID` → top-level `sessionID`, plus the prose id; `childSessionOf` reads the
   top-level field and the prose alone (`sed -n '272,284p'

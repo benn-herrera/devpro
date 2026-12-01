@@ -26,18 +26,15 @@ The suite earns its keep: a test exists only where a defect exists that it dies 
 
 ```
 The test routing has one home: the justfile's `TEST_SURFACE_MAP` (justfile, `test` and
-`test-changed`). `devtools/scripts/test.sh` derives the pytest surfaces' run paths from the map
-itself: it evaluates the map through `just --evaluate TEST_SURFACE_MAP` and runs pytest over every
-row path naming the surface, pytest collecting nothing from the source paths among them. The empty
-surface's run paths are `tests` and `devtools/tests`, as its full run names them. The case statement
-keeps only the cases that are not path routing: the empty surface's full run, its own `bun`,
-`cold-read`, `slow`, `docs` and `wheel`, and the `bun` surface — pytest collects nothing from a
-source path and runs the same tests, but bun's filter semantics are not that permissive and a
-filter matching no test file changes the run — so its one directory, `tests/profiler/`, stays a
-case of its own beside the same map row that routes a change to it. A test file a pytest surface
-runs is therefore mapped to it: a change to the map moves the surface's run paths with it.
-`devtools/tests/test_changed_map.py` holds the map's rows most specific first and its surface
-fields to the names the map's rows and the explicit cases define.
+`test-changed`). Which surfaces exist and which paths each one runs is one answer the runner prints,
+`devtools/scripts/test.sh --list`; the derivation's rules are stated once, in that script's header,
+and this leaf does not restate them. The map's rows stand most specific first and a broader row
+below a specific one is shadowed — the specific surface runs the change, the broad row catches what
+no specific row names — and `devtools/tests/test_changed_map.py` holds that ordering, the names of
+the rows' surface fields, and that every test file routes to a surface that runs it.
+The full run — no surface, `just test` — runs pytest, then the `bun` surface, `just check-links` and
+`just check-wheel`; the `cold-read` and `slow` surfaces run their markers, and the `docs`, `wheel`
+and `bun` surfaces are the non-pytest cases the script's header names.
 
 The suite earns its keep: a test exists only where a defect exists that it dies on while the source
 ```

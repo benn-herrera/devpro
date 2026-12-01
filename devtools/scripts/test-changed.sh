@@ -16,6 +16,11 @@
 # first and the FIRST row that matches a path names all the surfaces the path selects — a broader
 # row below a specific one is shadowed by design, and devtools/tests/test_changed_map.py refuses
 # that ordering. The surface field names one or more surfaces, or ALL.
+#
+# The surfaces themselves are `test.sh --list`'s to name, not the rows': the listing is the routing's
+# one answer, and this script reads its names. Where `devtools/scripts/test.sh` is itself among the
+# changed paths, the listing is not run — that script is the entry point the listing is computed
+# with — and the rows' own names stand: today's map names exactly that listing's surfaces.
 set -euo pipefail
 : "${PROJECT_ROOT:?PROJECT_ROOT is empty or unset — run this script through its justfile recipe}"
 : "${TEST_SURFACE_MAP:?TEST_SURFACE_MAP is empty or unset — run this script through its justfile recipe}"
@@ -25,17 +30,6 @@ set -euo pipefail
 cd "${PROJECT_ROOT}"
 base="${1}"
 rows="${TEST_SURFACE_MAP}"
-# The surface list is the map's own rows, in their order, ALL excluded — it is the runner rows'
-# wildcard, not a surface — and each name once, at its first occurrence.
-all_surfaces=()
-while read -r prefix surface; do
-    [[ -n "${prefix}" ]] || continue
-    for each in ${surface}; do
-        [[ "${each}" == ALL ]] && continue
-        [[ " ${all_surfaces[*]:-} " == *" ${each} "* ]] && continue
-        all_surfaces+=("${each}")
-    done
-done <<< "${rows}"
 
 changed=()
 # -z: NUL-separated, unquoted paths; a rename or copy entry (R/C in either
@@ -58,6 +52,36 @@ if [[ -n "${base}" ]]; then
     done < <(git diff --name-only --no-renames -z "${base}...HEAD")
 fi
 
+# The surfaces the map's rows name, in their order, each once — ALL dropped, it is the wildcard, not
+# a surface. The fallback below reads this list where the listing cannot answer.
+map_surfaces=()
+while read -r prefix surface; do
+    [[ -n "${prefix}" ]] || continue
+    for each in ${surface}; do
+        [[ "${each}" == ALL ]] && continue
+        [[ " ${map_surfaces[*]:-} " == *" ${each} "* ]] && continue
+        map_surfaces+=("${each}")
+    done
+done <<< "${rows}"
+
+# The surfaces, in the order the one answer names them: the shared listing (`test.sh --list`), which
+# is also the answer to which paths each surface runs — the names alone are what this script needs.
+# Where `devtools/scripts/test.sh` is itself among the changed paths, the listing is not run — that
+# script is the entry point the listing is computed with — and `map_surfaces` stands: today's map
+# names exactly the listing's surfaces.
+all_surfaces=()
+test_sh_changed=0
+for path in ${changed[@]+"${changed[@]}"}; do
+    [[ "${path}" == devtools/scripts/test.sh ]] && test_sh_changed=1
+done
+if [[ "${test_sh_changed}" -eq 0 ]]; then
+    while read -r name; do
+        all_surfaces+=("${name}")
+    done < <(./devtools/scripts/test.sh --list | cut -d' ' -f1)
+else
+    all_surfaces=("${map_surfaces[@]}")
+fi
+
 # "<surface> <path>" lines, one per (surface, changed path) match.
 hits=""
 for path in ${changed[@]+"${changed[@]}"}; do
@@ -69,7 +93,7 @@ for path in ${changed[@]+"${changed[@]}"}; do
         if [[ "${path}" == "${prefix}" || ( "${prefix}" == */ && "${path}" == "${prefix}"* ) \
             || ( "${prefix}" == \** && "${path}" != */* && "${path}" == ${prefix} ) ]]; then
             if [[ "${surface}" == ALL ]]; then
-                for each in "${all_surfaces[@]}"; do
+                for each in "${map_surfaces[@]}"; do
                     hits+="${each} ${path}"$'\n'
                 done
             else

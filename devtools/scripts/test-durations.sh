@@ -38,8 +38,9 @@ printf '%s\n' "${per_test}" | awk -F '\t' '
 ' | sort -t "$(printf '\t')" -k1,1nr
 printf '\n%s\n%s\n' "By test, seconds, slowest first:" "${per_test}"
 printf '\n%s\n' "Over the 100ms line, not marked slow:"
-# test.sh's default -m keeps `slow` tests out of every surface's default run but the `slow`
+# `test.sh`'s default -m keeps `slow` tests out of every surface's default run but the `slow`
 # surface's, whose tests are all marked, so that surface names none.
+
 if [[ "${surface}" != "slow" ]]; then
   printf '%s\n' "${per_test}" | awk -F '\t' 'NF && $1 > 0.1'
 fi

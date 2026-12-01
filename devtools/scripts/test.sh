@@ -13,12 +13,19 @@
 # is that value, never a path.
 #
 # A pytest surface's run paths are derived from the justfile's TEST_SURFACE_MAP, the routing's one
-# home: every row naming the surface contributes its path, and pytest runs over them — it collects
-# nothing from a source path and runs the tests under every directory among them. A row naming an
-# exact file contributes it only when it is a test file pytest can run (`.py`); a row naming a
-# directory contributes the directory, its trailing `/` kept so pytest recurses into it. `devpro`,
-# `profiler`, `kanban`, `render` and `dupe_sweep` are derived this way, so a change to the map
-# moves the surface's run paths with it and the two cannot drift apart.
+# home: a row naming the surface contributes its path when it is a directory (its trailing `/`
+# kept, so pytest recurses into it) or a `.py` file — a test file only, so every other exact file
+# a row names (`justfile`, `pyproject.toml`, `package.json`, `bun.lock`) never reaches pytest.
+# `devpro`, `profiler`, `kanban`, `render` and `dupe_sweep` are derived this way, so a change to the
+# map moves the surface's run paths with it. A test file pytest runs is mapped to its surface: a
+# directory's tests route through its row, and any other test file the tree holds has a row of its
+# own, so no change routes elsewhere.
+#
+# The surface-to-path listing is computed once, by `--list` (see below), which prints it and runs
+# nothing; this file, `../tests/test_changed_map.py` and `test-changed.sh` all read that answer
+# rather than restating the rules. The listing holds one `<surface> <path...>` line per surface the
+# map's rows and this file's explicit cases name, ALL included, a surface with no path on a line of
+# its own.
 #
 # The empty surface's full run, `cold-read`, `slow`, `docs`, `wheel` and `bun` are not path
 # routing and stay explicit cases. The `docs` surface is the markdown link check (`just check-links`
@@ -27,7 +34,12 @@
 # `bun`'s one directory stays a case rather than a derivation because bun's filter semantics are not
 # pytest's: a filter matching no test file changes the run, so the one directory its rows name is
 # spelled here, beside those rows.
-# The `cold-read` surface is pytest with the `cold_read` marker as its default `-m`, the `slow`
+# All derives `test-changed`'s wildcard: `test-changed.sh` reads the listing's names, ALL dropped,
+# for both that wildcard and the surfaces it walks in order.
+#
+# The empty surface's full run is `just test` with no surface: pytest from `tests` and
+# `devtools/tests`, then the `bun` surface, the link check and the wheel check. The `cold-read`
+# surface is pytest with the `cold_read` marker as its default `-m`, the `slow`
 # surface its `slow` marker; the other pytest surfaces default to `-m "not cold_read and not slow"`
 # when the caller passes no `-m`, because the cold-read suite's subprocess cases cost about a fifth
 # of the full run and are a rare, manual surface, and the `slow` cases — tests that earn their cost
@@ -52,10 +64,83 @@ surface="${1}"
 # caller reaching this check with `-k` meant to pass a flag and needs the explicit empty surface.
 full_run=0
 # The surfaces the case statement below runs that the map's rows need not name: `cold-read`, `slow`,
-# `docs`, `wheel` and `bun`. The unknown-surface arm lists them beside the map's own rows, and
-# `_surfaces()` in devtools/tests/test_changed_map.py reads them there, in this one line's form.
+# `docs`, `wheel` and `bun`. The listing names them beside the map's own rows, and the unknown-surface
+# arm lists them.
 explicit_surfaces=(cold-read slow docs wheel bun)
+# The listing's surfaces, in their order, each once: every name the map's rows carry, ALL among
+# them — a name of its own, never recovered from a path's trailing slash — then every explicit case.
+# It is the one answer the listing, the unknown-surface arm and test-changed.sh read.
+function listed_surfaces() {
+  local prefix names name
+  local -a names_seen=()
+  while read -r prefix names; do
+    [[ -n "${prefix}" ]] || continue
+    for name in ${names}; do
+      if [[ " ${names_seen[*]:-} " != *" ${name} "* ]]; then
+        names_seen+=("${name}")
+      fi
+    done
+  done <<< "${surface_map}"
+  for name in "${explicit_surfaces[@]}"; do
+    if [[ " ${names_seen[*]:-} " != *" ${name} "* ]]; then
+      names_seen+=("${name}")
+    fi
+  done
+  printf '%s\n' "${names_seen[@]}"
+}
+# Sets `dirs` to the surface's run paths, the listing's words after its name; a path argument
+# narrows them. The paths are directories or test files — the listing drops every other row path.
+function derived_dirs() {
+  local line
+  dirs=()
+  while read -r line; do
+    # The line's first word is its surface; the run paths follow it.
+    # shellcheck disable=SC2086 # the listing's words: the surface, then its run paths.
+    set -- ${line}
+    [[ "${1}" == "${surface}" ]] || continue
+    shift
+    dirs=("$@")
+    break
+  done <<< "${listing}"
+}
 case "${surface}" in
+    --list)
+        # Prints the surface-to-path listing and runs nothing: `--list` is no surface's name.
+        # A second argument is not `--list`'s to take.
+        if [[ "$#" -gt 1 ]]; then
+            printf '%s\n' "error: --list takes no arguments" >&2
+            exit 1
+        fi
+        surface_map="$("${JUST}" --justfile "${JUSTFILE}" --evaluate TEST_SURFACE_MAP)"
+        # `<surface> <path>` pairs, one per row path, then each surface's own line. Two passes:
+        # the first gathers every path by surface, the second prints it, so a surface's paths are
+        # one line whatever order the map's rows stand in.
+        listing=""
+        while IFS= read -r row; do
+          # shellcheck disable=SC2086 # the row's fields are the point: a path, then its surfaces.
+          set -- ${row}
+          (( $# > 1 )) || continue
+          for name in "${@:2}"; do
+            listing+="${name} ${1}"$'\n'
+          done
+        done <<< "${surface_map}"
+        # An exact file is a run path only when it is a test file; a directory's trailing `/` keeps
+        # it recursing.
+        while IFS= read -r name; do
+          surface_paths=()
+          while IFS= read -r entry; do
+            [[ "${entry}" == "${name} "* ]] || continue
+            path="${entry#"${name} "}"
+            if [[ "${path}" == */ || "${path}" == *.py ]]; then
+              surface_paths+=("${path}")
+            fi
+          done <<< "${listing}"
+          printf '%s' "${name}"
+          (( ${#surface_paths[@]} == 0 )) || printf ' %s' "${surface_paths[@]}"
+          printf '\n'
+        done < <(listed_surfaces)
+        exit 0
+        ;;
     "") dirs=(tests devtools/tests); full_run=1 ;;
     cold-read) dirs=(tests) ;;
     slow) dirs=(tests devtools/tests) ;;
@@ -82,43 +167,24 @@ case "${surface}" in
         exec bun test tests/profiler
         ;;
 esac
-# Sets `dirs` to the surface's derived run paths, which a path argument narrows.
-function derived_dirs() {
-  local wanted="${1}"
-  local prefix names name
-  dirs=()
-  while read -r prefix names; do
-    [[ -n "${prefix}" ]] || continue
-    for name in ${names}; do
-      [[ "${name}" == "${wanted}" ]] || continue
-      if [[ "${prefix}" == */ || -d "${prefix}" || "${prefix}" == *.py ]]; then
-        dirs+=("${prefix}")
-      fi
-      break
-    done
-  done <<< "${surface_map}"
-}
 if [[ "${full_run}" -eq 0 ]]; then
   surface_map="$("${JUST}" --justfile "${JUSTFILE}" --evaluate TEST_SURFACE_MAP)"
-  derived_dirs "${surface}"
-  # A surface the explicit cases above do not name and whose rows name no path pytest can run is
-  # unknown: the message lists every surface either defines. A surface whose rows all name exact
-  # files pytest cannot run keeps its run — it is known, its arguments are empty.
-  if [[ "${#dirs[@]}" -eq 0 ]] && [[ ! " ${explicit_surfaces[*]} " == *" ${surface} "* ]]; then
-    known=("${explicit_surfaces[@]}")
-    while read -r prefix names; do
-      [[ -n "${prefix}" ]] || continue
-      for name in ${names}; do
-        [[ "${name}" == ALL ]] && continue
-        known+=("${name}")
-      done
-    done <<< "${surface_map}"
-    known_list=""
-    while read -r name; do
-      known_list+="${known_list:+, }${name}"
-    done < <(printf '%s\n' "${known[@]}" | sort -u)
-    printf '%s\n' "error: unknown test surface '${surface}' — valid values: ${known_list}; a leading flag binds here instead — pass it with an explicit empty surface: just test \"\" ${surface}" >&2
-    exit 1
+  listing="$(./"${BASH_SOURCE[0]}" --list)"
+  derived_dirs
+  # The listing names every surface the map's rows and the explicit cases define, a surface with no
+  # run path on a line of its own: a name the listing holds is known even where its arguments are
+  # empty, and one it does not is unknown.
+  known_name=0
+  while read -r line; do
+    [[ "${line%% *}" == "${surface}" ]] && known_name=1
+  done <<< "${listing}"
+  if [[ "${known_name}" -eq 0 ]]; then
+  known_list=""
+  while read -r name; do
+    known_list+="${known_list:+, }${name}"
+  done < <(printf '%s\n' "${listing}" | cut -d' ' -f1)
+  printf '%s\n' "error: unknown test surface '${surface}' — valid values: ${known_list}; a leading flag binds here instead — pass it with an explicit empty surface: just test \"\" ${surface}" >&2
+  exit 1
   fi
 fi
 root="${PROJECT_ROOT}"
