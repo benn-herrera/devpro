@@ -23,11 +23,11 @@
 | P3a | landed | expert | shipped | a5b5a8843576a6fa5 |  |
 | BD1 | landed | expert | shipped | a24f9b31897e0984e |  |
 | BD2 | landed | expert | shipped | a64a99306a67b3197 |  |
-| BD3 | in progress | mechanical | shipped | aa9708531b0cf53af |  |
-| BD4 | in progress | mechanical | persistent |  |  |
-| BD5 | in progress | expert | shipped | a056e6b7e5d31145c |  |
-| BD6 | in progress | expert | persistent | a8dcb4f471d694585 |  |
-| BD7 | in progress | expert | persistent | a2f457af3df137c9c |  |
-| BD8 | dispatchable | expert | persistent |  |  |
+| BD3 | landed | mechanical | shipped | aa9708531b0cf53af |  |
+| BD4 | landed | mechanical | persistent |  |  |
+| BD5 | landed | expert | shipped | a056e6b7e5d31145c |  |
+| BD6 | landed | expert | persistent | a8dcb4f471d694585 |  |
+| BD7 | landed | expert | persistent | a2f457af3df137c9c |  |
+| BD8 | landed | expert | persistent |  |  |
 | BD9 | landed | mechanical | shipped |  |  |
-| BD10 | in progress | mechanical | persistent |  |  |
+| BD10 | landed | mechanical | persistent |  |  |

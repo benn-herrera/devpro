@@ -249,7 +249,7 @@ excludes it, and `just test slow` runs the marked tests.
 or loses the weight: rewritten to a fixture, merged into a sibling, retired, or marked `slow`, the
 marker for a test that earns its cost but not its place in the default run; every default run
 excludes it, and `just test slow` runs the marked tests. `just test-durations [surface]` reports a
-surface's default run by file and by test, each test's setup, call and teardown summed, slowest
+pytest surface's default run by file and by test, each test's setup, call and teardown summed, slowest
 first, and names every test over the 100ms line that is not marked `slow`.
 ```
 
