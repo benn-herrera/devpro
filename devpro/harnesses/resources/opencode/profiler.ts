@@ -766,11 +766,6 @@ const RESOLVE_MS = 30_000
 // killed before its first record leaves its card standing with nothing else to close it.
 const START_GRACE_MS = 300_000
 
-// Which store files the scan has decided, and the stat digest each was decided at: one it discovered,
-// whose append re-stats it. A file whose digest still matches since is skipped; a file the held list
-// named is left out, so the next tick decides it again.
-const scanned = new Map<string, string>()
-
 // What the resolver takes from a store file: the acknowledgments it holds, their `child_agent_id` and
 // `at`, and whether its own run is open — taken at the stat digest it was read at, and read again only
 // once that digest moves.
@@ -801,15 +796,12 @@ const now = (): number => Date.now()
 // it may still be starting — its record's `at` within `START_GRACE_MS` of this tick's `now()` — and is
 // one past that: a spawn refused or killed before its first record writes nothing any close could ride
 // on, so its discovery creates the store its id names. The scan is stateless — a zombie stays
-// discoverable until a close reaches it, whichever process wrote the record — and a file the pass
-// decided is skipped while it reads unchanged, so a discovery stands across the ticks that re-observe
-// it: a discovery's store is stamped, and a store the held list named, or left as no candidate, is not;
-// a store-less child's discovery stands in the file it creates, which the next tick's read finds closed.
-// A store is read once per stat digest, and a tick with nothing to decide reads no held list. `setup`
-// runs this once before the timer's registration and the timer
-// thereafter, its callback being this function: a direct call is one tick observed.
+// discoverable until a close reaches it, whichever process wrote the record — and the candidates are the
+// running, acknowledged stores each tick: a discovered store's own close keeps it out, and one whose
+// discovery append failed is a candidate again. A store is read once per stat digest, and a tick with
+// nothing to decide reads no held list. `setup` runs this once before the timer's registration and the
+// timer thereafter, its callback being this function: a direct call is one tick observed.
 export async function resolveDiscovered(ctx: Context, root: string): Promise<string[]> {
-  const digest = new Map(scanned)
   const store = join(root, TRACE_DIR)
   // The reads the pass decides on, taken together: the stores' files and their records, and the host's
   // held list. A store root with no directory entry to read — no opencode store written under this
@@ -831,28 +823,21 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
     try {
       stat = statSync(file)
     } catch {
-      digest.delete(file)
       continue
     }
     const at = `${stat.mtimeMs}\0${stat.size}`
-    digest.set(file, at)
     const known = storeReads.get(file)
     reads.set(file, known?.digest === at ? known : storeRead(file, at))
   }
   storeReads = reads
   const lines = [...reads.values()].flatMap((read) => read.acknowledgments)
-  const changed = (file: string) => !scanned.has(file) || digest.get(file) !== scanned.get(file)
-  const candidates = [...digest.keys()].filter(
-    (file) =>
-      changed(file) && reads.get(file)?.running === true && acknowledged(lines, basename(file, ".jsonl")),
+  const candidates = [...reads.keys()].filter(
+    (file) => reads.get(file)?.running === true && acknowledged(lines, basename(file, ".jsonl")),
   )
   const at = now()
   const starting = staleDispatches(root, lines, at)
-  // Nothing to decide reads no held list, and leaves no file decided.
-  if (candidates.length === 0 && starting.length === 0) {
-    scanned.clear()
-    return []
-  }
+  // Nothing to decide reads no held list.
+  if (candidates.length === 0 && starting.length === 0) return []
   // The held list is read once for the pass: it decides both which candidates are zombies and the class
   // each discovery carries, and a list that cannot be read discovers nothing.
   const held = await sessionsHeld(ctx)
@@ -887,13 +872,6 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
     }
     silently(() => append(root, child, record))
     written.push(child)
-    // The append moved the file's stat data, and now stands as the record the next tick reads it with.
-    try {
-      const after = statSync(file)
-      digest.set(file, `${after.mtimeMs}\0${after.size}`)
-    } catch {
-      digest.delete(file)
-    }
   }
   // The store-less children: the discovery's write creates the store its id names, and its record is
   // the file's first — the store's read finds that close, so the next tick writes no second.
@@ -909,11 +887,6 @@ export async function resolveDiscovered(ctx: Context, root: string): Promise<str
     silently(() => append(root, child, record))
     written.push(child)
   }
-  scanned.clear()
-  // A discovered file's digest is the one its append left; a file the held list named is left out, so
-  // the next tick re-decides it, and a close another writer appended since moves its digest, so the next
-  // tick reads it again.
-  for (const file of zombies) scanned.set(file, digest.get(file)!)
   return written
 }
 

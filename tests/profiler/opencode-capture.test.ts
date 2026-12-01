@@ -9,7 +9,7 @@
 // a stepped system clock, so what it writes is the fixture byte for byte.
 
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test"
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync } from "node:fs"
+import { chmodSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import {
@@ -523,6 +523,41 @@ describe("the resolver", () => {
     expect(resolverCases.omitted.written).toContain("c8")
     expect(events(resolverCases.omitted.stores, "c8")).toEqual([null, "discovered"])
     expect(events(resolverCases.omitted.stores, "c6")).toEqual([null, "discovered"])
+  })
+
+  test("discovers a child whose discovery write failed once the write returns", async () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the pass stamped every zombie it decided at the digest its
+    // append left, the re-stat taken whether or not the write landed, so a swallowed append failure left a
+    // mark at the unchanged digest and the child no candidate on any later tick — its close never written,
+    // its card standing until the plugin restarted. `f-c1`'s store is made read-only as the tick that omits
+    // it runs: the append throws, the store holds the call alone, and the discovery lands on the tick after
+    // the write's permission returns.
+    const faultyRoot = join(scratch, "faulty")
+    const faultyStore = join(faultyRoot, STORE)
+    const resolver: Unhooked = { tool: { hook: unhooked }, session: { hook: unhooked, list: standInList(heldList) } }
+    const faultyTick = (held: string[]) => {
+      listed.ids = held
+      return profiler.resolveDiscovered(resolver as ResolverContext, faultyRoot)
+    }
+    writeText(
+      join(faultyStore, "f-c1.jsonl"),
+      jsonl([{ v: 5, harness: "opencode", at: "2026-01-01T00:00:06.000Z", session: "f-c1", tool: "shell", ok: true }]),
+    )
+    writeText(
+      join(faultyStore, "d-f-c1.jsonl"),
+      jsonl([{ v: 5, harness: "opencode", at: "2026-01-01T00:00:11.000Z", session: "d-f-c1", tool: "Agent", name: "devpro-coder", child_agent_id: "f-c1", ok: true }]),
+    )
+    expect(events(storesIn(faultyStore), "f-c1")).toEqual([null])
+    chmodSync(join(faultyStore, "f-c1.jsonl"), 0o444)
+    // The append fails alone: the store's own write is the only one the failed tick attempted, so the call
+    // alone stands and the id the tick answers is the one it decided.
+    expect(await faultyTick([])).toEqual(["f-c1"])
+    expect(events(storesIn(faultyStore), "f-c1")).toEqual([null])
+    chmodSync(join(faultyStore, "f-c1.jsonl"), 0o644)
+    expect(await faultyTick([])).toEqual(["f-c1"])
+    expect(events(storesIn(faultyStore), "f-c1")).toEqual([null, "discovered"])
+    // The close that landed keeps it out of the ticks after.
+    expect(await faultyTick([])).toEqual([])
   })
 
   test("leaves a dispatcher's own store undiscovered", () => {
