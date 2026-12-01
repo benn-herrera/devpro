@@ -17,7 +17,17 @@
 | T4 | landed | expert | persistent | a7260e2d96ac49eb3 |  |
 | T5 | landed | expert | persistent | a2e3dd2cf9d17a7c5 |  |
 | PR1 | landed | expert | persistent | a39a09bd4bb3f7a76 a819aa7c8506d48f3 ad723fed4292b1b17 aaa5f08a259c157d0 |  |
-| PB1 | drafted | expert | persistent |  | its items are drafted from the review document PR1 writes, which does not exist yet |
+| PB1 | landed | expert | persistent |  |  |
 | P5 | landed | expert | shipped | a76cce67e72f3de9a |  |
 | T0 | landed | expert | persistent | add4c6f98f38215ca |  |
 | P3a | landed | expert | shipped | a5b5a8843576a6fa5 |  |
+| BD1 | dispatchable | expert | shipped |  |  |
+| BD2 | dispatchable | expert | shipped |  |  |
+| BD3 | dispatchable | mechanical | shipped |  |  |
+| BD4 | dispatchable | mechanical | persistent |  |  |
+| BD5 | dispatchable | expert | shipped |  |  |
+| BD6 | dispatchable | expert | persistent |  |  |
+| BD7 | dispatchable | expert | persistent |  |  |
+| BD8 | dispatchable | expert | persistent |  |  |
+| BD9 | dispatchable | mechanical | shipped |  |  |
+| BD10 | dispatchable | mechanical | persistent |  |  |
