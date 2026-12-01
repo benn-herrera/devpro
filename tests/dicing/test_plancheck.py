@@ -448,7 +448,7 @@ def test_a_diced_design_reads_as_its_monolith(tmp_path, deltas_applied):
     def states(out: str) -> list[str]:
         return [line.split(": ", 1)[1] for line in out.splitlines()[:-1]]
 
-    summary = "pairs: 4, landed: 1, pending: 2, drifted: 1" if deltas_applied else "entries: 3, problems: 2"
+    summary = "pairs: 4, landed: 1, pending: 2, drifted: 1" if deltas_applied else "entries: 3, problems: 1"
     assert summary in monolith[1]
     assert tree[0] == monolith[0]
     assert tree[1].splitlines()[-1] == monolith[1].splitlines()[-1].replace(

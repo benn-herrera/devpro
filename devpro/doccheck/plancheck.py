@@ -239,7 +239,7 @@ def _target_breach(pair: Pair) -> Breach:
 
 
 def _from_breach(pair: Pair) -> Breach:
-    """The breach a pair's from passage makes where it does not match its target."""
+    """The breach a pair makes where neither its from nor its becomes passage matches its target."""
     return Breach(
         BreachKind.FROM_NOT_FOUND, pair.path, pair.line, _first_line(pair.source), f"matching in {pair.target}"
     )
@@ -275,8 +275,8 @@ def _document_order(files: list[str]) -> Callable[[Breach], tuple[int, int]]:
 
 def _design_report(path: str, *, deltas_applied: bool) -> _Report:
     """The report read_design's design gives: without deltas_applied every pair's from must match its
-    target; with it every pair must have landed, its state printed in document order and its summary
-    counted. Targets are read, never written."""
+    target or, where it does not, its becomes must; with it every pair must have landed, its state
+    printed in document order and its summary counted. Targets are read, never written."""
     design = read_design(path)
     order = _document_order(design.files)
     pairs = [pair for part in design.parts if part.kind == ENTRY for pair in part.pairs]
@@ -287,7 +287,7 @@ def _design_report(path: str, *, deltas_applied: bool) -> _Report:
             target = _target_text(pair.target, targets)
             if target is None:
                 breaches.append(_target_breach(pair))
-            elif _normalized(pair.source) not in _normalized(target):
+            elif not any(_normalized(passage) in _normalized(target) for passage in (pair.source, pair.becomes)):
                 breaches.append(_from_breach(pair))
         breaches.sort(key=order)
         return _Report(
@@ -341,11 +341,12 @@ def check_design(
     design: str | None, *, start: str, stdout: TextIO, stderr: TextIO, deltas_applied: bool = False
 ) -> int:
     """Check the design at design, or with None the active design of the project the directory start
-    is in; without deltas_applied every pair's from must match its target, with it every pair must
-    have landed. The design's own breaches come from its reader, `read_design`; the breaches of a
-    pair's target come from this check, which reads every target's text and reports a target that
-    cannot be read, and, without deltas_applied, a from that matches none of it, with it a pair
-    drifted or conflicting. 0 when the design passes or there is no active design, 1 on any breach
+    is in; without deltas_applied every pair's from must match its target or, where it does not, its
+    becomes must, so a landed pair passes; with it every pair must have landed. The design's own
+    breaches come from its reader, `read_design`; the breaches of a pair's target come from this
+    check, which reads every target's text and reports a target that cannot be read, and, without
+    deltas_applied, a pair whose from and becomes both match none of it, with it a pair drifted or
+    conflicting. 0 when the design passes or there is no active design, 1 on any breach
     or a pair that has not landed, 2 when the project root is not found, both forms of the active
     design exist, or a file of the design cannot be read."""
     return _check(
