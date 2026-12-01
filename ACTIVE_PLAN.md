@@ -334,8 +334,9 @@ The reviewers are the post-plan reviewers for the domains changed:
 - `devpro:prompt-engineer` (the repo-layout pair P1 applies to a PROJECT_DOCS leaf, and the drive
   module's `TEST_PRECONDITION` comments — model-facing text).
 
-**Dispatchable once P2 has landed**: the review's `git diff` base is P2's closing commit, the last
-landing the plan ships.
+**Dispatchable once P2 has landed**: the review's `git diff` base is the commit before the
+plan's first landing — the maintenance plan's own landing, `01adad00` — and its head is the
+last landing the plan ships.
 
 Each reviewer is given the project documents and the design, not the plan, and writes their own
 review into `.devpro-temp/`. The session synthesizes the reviews into `ACTIVE_PLAN_REVIEW.md`.
