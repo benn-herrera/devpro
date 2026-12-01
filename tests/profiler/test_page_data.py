@@ -8,18 +8,10 @@ from pathlib import Path
 import pytest
 
 from devpro.components import NAME
-from devpro.profiler.pages import (
-    AGENT_PREFIX_LINE,
-    AGENT_PREFIX_MARK,
-    DECO_INLINE,
-    INDEX,
-    SHARED_CSS,
-    ansi_colors,
-    call_label,
-    contexts_of,
-    index_html,
-)
-from devpro.profiler.read import AGENT_PLUGIN, DISPATCH_HUES, dispatch_hues, dispatcher_of, read_sessions
+from devpro.profiler.pages.index import INDEX, index_html
+from devpro.profiler.pages.presentation import AGENT_PREFIX_LINE, AGENT_PREFIX_MARK, SHARED_CSS
+from devpro.profiler.pages.session import DECO_INLINE, ansi_colors, contexts_of
+from devpro.profiler.read import AGENT_PLUGIN, DISPATCH_HUES, call_label, dispatch_hues, dispatcher_of, read_sessions
 
 from .conftest import (
     _PACKAGE_ROOT,
@@ -209,7 +201,7 @@ def test_the_terminal_tree_shows_each_hue_in_a_color_of_its_own() -> None:
 def test_every_script_spelling_of_the_prefix_is_the_services_one(tmp_path: Path) -> None:
     """`clauses.TEST_PRECONDITION`: the defect is a page's script carrying the set's prefix as its
     own literal — a re-stringed `devpro-` in `view.html`'s `shownName`, or in the index's row strip,
-    beside `pages.agent_prefix_line` — so a change to the install's one name leaves the page dropping a
+    beside `pages.presentation.AGENT_PREFIX_LINE` — so a change to the install's one name leaves the page dropping a
     prefix the set's agents no longer carry, silently, the rendering's own text still saying it does.
 
     The lane is the engine's reading of both scripts: each reads a name with no prefix line standing

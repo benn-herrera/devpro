@@ -26,7 +26,7 @@ from typing import cast
 from devpro.errors import InputError
 from devpro.install.install_base import PACKAGE_ROOT
 
-from .pages import UsageError
+from .pages.presentation import UsageError
 from .stores import rename_stores
 from .values import (
     CAPTURED_EVENTS,

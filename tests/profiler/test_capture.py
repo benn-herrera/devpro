@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from devpro.profiler.capture import capture, subagent_transcript
-from devpro.profiler.pages import DATA_MARK
+from devpro.profiler.pages.presentation import DATA_MARK
 from devpro.profiler.read import running_dispatches
 from devpro.profiler.values import SCHEMA_VERSION
 from tests.conftest import page_data

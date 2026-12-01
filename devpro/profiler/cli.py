@@ -59,7 +59,8 @@ def run(args: argparse.Namespace) -> int:
 
     from .capture import capture
     from .hooks import USAGE, init
-    from .pages import UsageError, tree
+    from .pages.presentation import UsageError
+    from .pages.session import tree
     from .values import project_dir
 
     stdout = cast(TextIOWrapper, sys.stdout)

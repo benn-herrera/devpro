@@ -4,17 +4,16 @@ from pathlib import Path
 
 import pytest
 
-from devpro.profiler.pages import (
+from devpro.profiler.pages.index import INDEX, index_html
+from devpro.profiler.pages.presentation import (
     BAND_LEGEND,
     DATA_MARK,
     DECO_MARK,
     DISPATCHED_MARK,
-    INDEX,
     LAYER_MARK,
     PROJECT_MARK,
     PROJECT_TITLE_MARK,
     RETURN_MARK,
-    index_html,
 )
 
 from .conftest import _PACKAGE_ROOT, _fetch, _installed_wrapper, _run, _serve, _write_store
@@ -37,11 +36,11 @@ def test_the_strict_fill_refuses_unknown_and_unfilled_marks_and_leaves_none_stan
     is for this check alone: `monkeypatch` reverts at the end and the serve below runs in a child
     process that reads `INDEX` from disk, so nothing after it sees the swap."""
     # (a) `index_html`: an `INDEX` whose legend mark the text no longer carries, still told to fill it.
-    monkeypatch.setattr("devpro.profiler.pages.INDEX", INDEX.replace(BAND_LEGEND, ""))
+    monkeypatch.setattr("devpro.profiler.pages.index.INDEX", INDEX.replace(BAND_LEGEND, ""))
     with pytest.raises(KeyError):
         index_html("project")
     # (a) the fill itself: `view.html` with a mark removed, still told to fill it.
-    from devpro.profiler.pages import project_fills, strict_fill
+    from devpro.profiler.pages.presentation import project_fills, strict_fill
 
     view_text = (_PACKAGE_ROOT / "devpro" / "profiler" / "view.html").read_text(encoding="utf-8")
     fills = {DATA_MARK: "data", LAYER_MARK: "layer", BAND_LEGEND: "legend", **project_fills("project")}
@@ -82,7 +81,7 @@ def test_the_strict_fill_refuses_a_value_carrying_another_marks_mark() -> None:
     """`clauses.TEST_PRECONDITION`: the defect is a fill that refuses a value carrying its own mark
     only, so a value carrying a later mark is read as that mark and filled. A value is inserted as
     it stands, never read for a mark of the same fill, so such a value is refused, not filled."""
-    from devpro.profiler.pages import strict_fill
+    from devpro.profiler.pages.presentation import strict_fill
 
     with pytest.raises(KeyError):
         strict_fill(f"{BAND_LEGEND}{RETURN_MARK}", {BAND_LEGEND: RETURN_MARK, RETURN_MARK: "back"})

@@ -28,7 +28,8 @@ from devpro.dashboard.server import (
     loopback,
 )
 from devpro.kanban.board import read_board
-from devpro.profiler.pages import (
+from devpro.profiler.pages.index import traces_feed
+from devpro.profiler.pages.presentation import (
     BAND_LEGEND,
     DECO_MARK,
     DISPATCHED_MARK,
@@ -38,7 +39,6 @@ from devpro.profiler.pages import (
     PROJECT_TITLE_MARK,
     RETURN_MARK,
     SHARED_CSS,
-    traces_feed,
 )
 from devpro.profiler.read import dispatches, read_sessions
 from tests.conftest import page_data
@@ -109,7 +109,7 @@ def test_the_profiler_view_serves_its_list_and_its_pages(tmp_path: Path, serve) 
 
 
 def _feed_schema(directory: Path) -> tuple[set[str], set[str]]:
-    """What `pages.traces_feed` emits: the keys a session's entry carries and those a dispatched
+    """What `pages.index.traces_feed` emits: the keys a session's entry carries and those a dispatched
     session's adds, read off the rows it answers — the one home of the schema a client reads."""
     entries = [entry for entry in traces_feed(directory) if "id" in entry]
     dispatched = next(entry for entry in entries if "dispatcher" in entry)
@@ -127,7 +127,7 @@ def test_the_traces_feed_answers_one_entry_per_session(tmp_path: Path, serve) ->
     the session that dispatched the child and the call that did, on a child's entry alone.
     A feed answering an empty list, one entry per store instead of per session, or an entry whose
     moments are strings is the index drawing nothing, or drawing what the script cannot read. The
-    schemas pinned are `pages.traces_feed`'s own answers: the served feed is its entries, the
+    schemas pinned are `pages.index.traces_feed`'s own answers: the served feed is its entries, the
     server adding no key and dropping none."""
     root = project(tmp_path / "proj", {})
     store(root, "s-claude", [_tool_call("s-claude", "2026-01-01T00:00:09.000Z", "ls")], directory=".profiler-claude")
@@ -1015,7 +1015,7 @@ def test_a_session_page_is_served_without_reading_the_stores_a_second_time(tmp_p
         groupings.append(len(sessions))
         return real_grouping(sessions)
 
-    monkeypatch.setattr("devpro.profiler.pages.read_sessions", counted_read)
+    monkeypatch.setattr("devpro.profiler.pages.session.read_sessions", counted_read)
     monkeypatch.setattr("devpro.dashboard.server.read_sessions", counted_read)
     monkeypatch.setattr("devpro.dashboard.server.dispatches", counted_grouping)
     monkeypatch.setattr("devpro.profiler.read.dispatches", counted_grouping)
@@ -1042,7 +1042,7 @@ def test_the_static_index_answers_without_reading_the_stores(tmp_path: Path, ser
         return real_read(directory)
 
     monkeypatch.setattr("devpro.profiler.read.read_sessions", counted_read)
-    monkeypatch.setattr("devpro.profiler.pages.read_sessions", counted_read)
+    monkeypatch.setattr("devpro.profiler.pages.index.read_sessions", counted_read)
     monkeypatch.setattr("devpro.dashboard.server.read_sessions", counted_read)
     served.get("profiler/")
 

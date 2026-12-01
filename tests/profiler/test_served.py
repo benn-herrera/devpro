@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from devpro.profiler.pages import SHARED_CSS
+from devpro.profiler.pages.presentation import SHARED_CSS
 from devpro.profiler.values import _epoch_ms
 from tests.conftest import page_data
 

@@ -2,7 +2,7 @@
 
 Neither panel's rendering is this module's. The board panel is `devpro.kanban.server`'s serve
 surface — its page, files, payload, moves and served documents, answered by the `KanbanServer` built
-over the dashboard's root — and the profiler view is `devpro.profiler.pages`' index and pages, read
+over the dashboard's root — and the profiler view is `devpro.profiler.pages`' index and session pages, read
 from the stores as they stand. This module adds the routes that hold them apart and the state
 endpoint every view's deco reads; the view's deco — the top nav and the frame band — is the
 templates' own text, this module adding only the band's per-page facts, the way back and the
@@ -13,10 +13,10 @@ Endpoints:
 - `GET /`: a `302` to `/board/`'s absolute URL. The board is the landing surface, and it serves from
   `/board/` so its page's assets, its payload and its served documents stay under that path; the
   redirect is the one answer the root owes.
-- `GET /profiler/`: the profiler view's static index — `pages.index_html` — with the nav and the band,
+- `GET /profiler/`: the profiler view's static index — `pages.index.index_html` — with the nav and the band,
   the shared layer linked at `/board/board.css` and the decoration's script linked at
   `/profiler/deco.js`; its rows are rendered client-side from the feed below.
-- `GET /api/traces`: the index's feed — `pages.traces_feed` — one JSON entry per recorded session, the
+- `GET /api/traces`: the index's feed — `pages.index.traces_feed` — one JSON entry per recorded session, the
   rows' one schema. A feed that cannot be assembled answers a `500` naming the exception's text, and
   the index's notice renders it: a store the exact names find and cannot read fails the feed, rather
   than standing in it as an entry of its own.
@@ -43,8 +43,9 @@ from typing import Any, TextIO
 from urllib.parse import unquote, urlsplit
 
 from devpro import __version__
-from devpro.profiler import pages
-from devpro.profiler.pages import PAGE_PREFIX, PROFILER_PATH
+from devpro.profiler.pages.index import index_html, traces_feed
+from devpro.profiler.pages.presentation import PAGE_PREFIX, PROFILER_PATH, served_page
+from devpro.profiler.pages.session import contexts_of, page_for, session_for
 from devpro.profiler.read import (
     Depth,
     Dispatcher,
@@ -95,7 +96,7 @@ def profiler_page(
     dispatcher its lookup names. A page's dispatch rows join to their child's end at the read
     boundary, already in the session's records, and its depth-2 chain reads the child's store through
     `depth` beside that join."""
-    return pages.page_for(session, project=project, return_to=return_to, dispatcher=dispatcher, depth=depth)
+    return page_for(session, project=project, return_to=return_to, dispatcher=dispatcher, depth=depth)
 
 
 def loopback(url: str) -> bool:
@@ -159,12 +160,12 @@ class DashboardServer(ThreadingHTTPServer):
 
         `CLAUDE_PROJECT_DIR` is not followed — it names the outermost claude session's launch
         directory, which for a terminal-launched server is another project."""
-        return pages.served_page(pages.index_html(os.path.basename(self.root)))
+        return served_page(index_html(os.path.basename(self.root)))
 
     def traces(self) -> bytes:
-        """The index's feed as the JSON answer `/api/traces` serves: `pages.traces_feed`'s entries,
+        """The index's feed as the JSON answer `/api/traces` serves: `traces_feed`'s entries,
         read per request so a session recorded a moment ago is in the next answer."""
-        return json.dumps(pages.traces_feed(self.root)).encode("utf-8")
+        return json.dumps(traces_feed(self.root)).encode("utf-8")
 
     def page(self, session: str) -> str | None:
         """The page at `/page/<session>`, or nothing where it names no recorded session: the view's
@@ -177,7 +178,7 @@ class DashboardServer(ThreadingHTTPServer):
         the detector's verdicts off it, and the same sessions threaded to the render as `Depth`,
         so no chain re-reads or rebuilds a child's store. The page of the session that named this one
         is a second render, never a second index."""
-        session_record = pages.session_for(PAGE_PREFIX + session, self.root)
+        session_record = session_for(PAGE_PREFIX + session, self.root)
         if session_record is None:
             return None
         sessions = read_sessions(self.root)
@@ -187,7 +188,7 @@ class DashboardServer(ThreadingHTTPServer):
             joined_session(session_record, sessions),
             project=os.path.basename(self.root),
             return_to=PROFILER_PATH,
-            dispatcher=dispatcher_of(session, sessions, contexts_of=pages.contexts_of, hues=hues),
+            dispatcher=dispatcher_of(session, sessions, contexts_of=contexts_of, hues=hues),
             depth=Depth(
                 sessions=sessions,
                 dispatched=dispatched,

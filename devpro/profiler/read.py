@@ -1,7 +1,7 @@
 """The read boundary: the stores' sessions, the record joins, the dispatch hierarchy and the fan-out
 detector, and the depth-2 chain `Depth` threads to the render.
 
-Every read of a store is here; nothing in this module renders. `pages.py` renders the sessions these
+Every read of a store is here; nothing in this module renders. `pages/` renders the sessions these
 functions return, and the dashboard's server calls `dispatches`, `review_fanouts` and `Depth` directly,
 reading the stores once per request.
 """

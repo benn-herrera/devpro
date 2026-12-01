@@ -107,7 +107,7 @@ child's own records naming no parent; the dispatch hue map it colors with is its
 once per read. On a page, a context a dispatching call opens wears that dispatch's hue, a copy keeps
 its parent's, and the page's other contexts take the sequence hues from 1 up, skipping the root's
 hue and, while the palette has any other, every hue a dispatch context on the page wears
-(`pages.contexts_of`). A page nothing dispatched names
+(`pages.session.contexts_of`). A page nothing dispatched names
 its root `main`, in hue 0. A call row whose tool is `Agent` links to the child session's page where the record names one: a
 child's page the dashboard does not serve answers the 404 any unrecorded session's page answers.
 

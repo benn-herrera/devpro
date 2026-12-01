@@ -19,7 +19,7 @@ from typing import IO
 import pytest
 
 from devpro.dashboard.server import BOARD_PATH
-from devpro.profiler.pages import COLUMNS
+from devpro.profiler.pages.session import COLUMNS
 from tests.conftest import _dispatch_store
 from tests.install.conftest import _claude_plugin, _definition_install
 
@@ -292,7 +292,7 @@ def _call_row(tree: str) -> tuple[str, str]:
     """A tree's call row as its time and duration columns: `"15:59:59", "500 ms"`.
 
     A dispatch's call is drawn after its context's placeholder, and neither is indented, so the call is
-    the last row opening with a clock. Its columns are `pages.COLUMNS`', the time and duration the
+    the last row opening with a clock. Its columns are `pages.session.COLUMNS`', the time and duration the
     first two."""
     line = [line for line in tree.splitlines() if re.match(r"\d\d:\d\d:\d\d ", line)][-1]
     time_width, duration_width = (width for _, width, _ in COLUMNS[:2])

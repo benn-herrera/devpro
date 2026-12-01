@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from devpro.profiler.pages import call_label, clock, stamp
-from devpro.profiler.read import joined_session, read_sessions
+from devpro.profiler.pages.presentation import clock, stamp
+from devpro.profiler.read import call_label, joined_session, read_sessions
 from devpro.profiler.values import _epoch_ms
 from tests.conftest import page_data
 from tests.fixtures import fixture_file

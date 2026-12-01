@@ -3,8 +3,8 @@
 ## The template and its marks
 
 `view.html` is the wheel's package data,
-`devpro/profiler/view.html`, read by `pages.py` through `importlib.resources` beside the module that
-renders it: a self-contained page that loads nothing from the network, no install resource and no
+`devpro/profiler/view.html`, read by `pages/session.py` through `importlib.resources` from the
+profiler package that holds it: a self-contained page that loads nothing from the network, no install resource and no
 committed hook file. It carries no palette of its own: its head carries the layer's mark,
 `<!--LAYER-->` (`LAYER_MARK`),
 which fills with the presentation layer one way per carrier — the page's one rendering, two carriers:
@@ -22,7 +22,7 @@ presentation.
 
 ## One stylesheet
 
-One CSS source serves both views, and `pages.SHARED_CSS` is that text: the board serves
+One CSS source serves both views, and `pages.presentation.SHARED_CSS` is that text: the board serves
 the file at `/board/board.css`, the render inlines it into the page it prints, and the dashboard links
 the same file into the pages it serves, the layer fetched from the server's own origin, which the
 site's content-security policy allows.
@@ -46,7 +46,7 @@ wears. No palette hue reads as the accent in the mode shown.
 
 ## The legend and the strict fill
 
-The frame band's `<!--LEGEND-->` mark is where the how-to-read legend goes: `pages.LEGEND` holds the
+The frame band's `<!--LEGEND-->` mark is where the how-to-read legend goes: `pages.presentation.LEGEND` holds the
 legend once — its prose and its symbol key — its two carriers the standalone render's filled copy and
 the dashboard's frame band, which reads the same constant, no second copy in the template. Every fill
 is strict: a fill that finds an unknown or unfilled placeholder in the template's text refuses —
