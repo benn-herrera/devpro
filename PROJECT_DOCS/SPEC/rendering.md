@@ -104,14 +104,15 @@ Every rendering of the definitions in the deployed surfaces has five observable 
 A cross-definition reference renders with the plugin's namespace under the harness: under claude and
 mage `<plugin>:<name>` for an agent, a command or a skill, and under opencode `<plugin>-<name>`.
 Apart from the namespace, text differs between installs only
-by an optional reference's paragraph being present or absent.
+by an optional reference's paragraph, or table row, being present or absent.
 
 References close within the shipped set, the definitions the render carries — the plugin's set with
 its components on. A render in
 which a definition refers to one outside that set is refused,
 naming the definition that refers and the one it refers to, and nothing is written. An **optional
 reference** is the one exception: where its referent does not ship, the paragraph holding it is
-dropped whole, and the rest of the definition is unchanged.
+dropped whole — or, where it stands in a table's body row, that row alone — and the rest of the
+definition is unchanged.
 
 An install renders the definitions under the tuning arguments it was given and the devpro settings
 file, where it supplies entries; Generated files, below, holds whatever they are.

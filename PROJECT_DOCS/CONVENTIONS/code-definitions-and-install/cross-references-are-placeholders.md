@@ -10,9 +10,9 @@ that holds one is an f-string.
   the not-shipped name, state the role instead of the name ("a security review's findings"), so the
   text reads the same with the component off.
 - **An optional reference** is `clauses.optional_ref(name="development")`. It fills as a plain one
-  does where the referent ships and drops its whole paragraph where it does not, so it stands in a
-  paragraph of its own: a sentence or bullet that goes with the reference, holding nothing the render
-  keeps with the component off.
+  does where the referent ships and drops its whole paragraph where it does not — in a table's body
+  row, that row alone — so it stands in a paragraph or a table row of its own: a sentence, bullet or
+  row that goes with the reference, holding nothing the render keeps with the component off.
 - **Tuning text cannot carry one.** Filled text is never rescanned (Composed text is never
   rescanned), so tuning text names no definition at all.
 

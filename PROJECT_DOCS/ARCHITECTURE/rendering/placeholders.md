@@ -59,8 +59,8 @@ An **optional reference**, `@!opt-<name>!@`, spelled by `vocabulary.optional_ref
 `clauses.optional_ref(name=…)`, fills exactly as a plain one does where the referent ships. Where it
 does not, it fills to nothing and its paragraph is dropped whole, with its blank line, as the
 `tun` rule below drops one: the site is explicit, so no paragraph vanishes because of a plain
-reference. It stands in a paragraph of its own, so the drop takes a bullet and not the heading
-beside it. No definition text contains `@!` except as a placeholder.
+reference. It stands in a paragraph of its own, or in a table's body row, so the drop takes a
+bullet or a row and not the heading or the table beside it. No definition text contains `@!` except as a placeholder.
 
 `render.filled_text` fills a body in one pass over its paragraphs and does not rescan what it
 filled, so a family's tuning text or a harness string cannot introduce a further placeholder;
@@ -76,7 +76,11 @@ reference to a definition the render does not ship. `filled_text`
 drops a paragraph that fills to nothing, with its blank line. It drops a paragraph whose source
 holds a `tun` placeholder that fills to nothing, an `OptionalHarnessText` placeholder that fills to
 the empty string, or an optional reference that fills to nothing,
-whatever else the paragraph says, so a sentence that cites the value goes with it. `Render.overlay` gives an anchor's text: the family's text for
+whatever else the paragraph says, so a sentence that cites the value goes with it. A table is the
+one unit finer than a paragraph, for every placeholder that drops its paragraph whole: a paragraph every line of
+which opens with `|` is a table, and where such a placeholder stands in a body row — a line below
+the delimiter row — that row alone is dropped and the table stands; one in the header or the
+delimiter row drops the table whole. `Render.overlay` gives an anchor's text: the family's text for
 the definition's effective member — its `primary` pin where one is set, the category-mapped member
 where none is — else the family-wide text, else nothing (`family.py` states
 the rules for authoring one).

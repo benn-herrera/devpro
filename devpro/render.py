@@ -170,7 +170,9 @@ def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
     scope name and the package version. A paragraph that fills to nothing is dropped with its blank
     line, so an unfilled anchor standing as its own paragraph leaves no empty one. A paragraph whose
     source holds a tuning hole or an optional harness text that fills to "", or an optional reference
-    to a definition the render does not ship, is dropped whole, whatever else it says. A plain reference to a definition the render does not ship is refused, naming `where` and the
+    to a definition the render does not ship, is dropped whole, whatever else it says — except in a table,
+    a paragraph every line of which opens with `|`, where such a placeholder in a body row below the
+    delimiter row drops that row alone; one in the header or delimiter row drops the table. A plain reference to a definition the render does not ship is refused, naming `where` and the
     definition; so is a placeholder-shaped span naming no key. Filled text is not rescanned."""
     seat = seated(defn, ctx)
     shipped = frozenset(name for name in _referents().values() if ctx.plugin.ships(name))
@@ -194,13 +196,18 @@ def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
             raise InputError(f"{where}: references '{_referents()[match[0]]}', which this render does not ship")
         raise InputError(f"{where}: unknown placeholder {match[0]}")
 
-    paragraphs = body.split("\n\n")
-    filled = [PLACEHOLDER.sub(value, paragraph) for paragraph in paragraphs]
-    return "\n\n".join(
-        text
-        for text, source in zip(filled, paragraphs)
-        if (text or not source) and drops_whole.isdisjoint(PLACEHOLDER.findall(source))
-    )
+    def drops(source: str) -> bool:
+        return not drops_whole.isdisjoint(PLACEHOLDER.findall(source))
+
+    def kept(paragraph: str) -> str | None:
+        lines = paragraph.split("\n")
+        if all(line.startswith("|") for line in lines) and not drops("\n".join(lines[:2])):
+            filled_lines = [PLACEHOLDER.sub(value, line) for line in lines]
+            return "\n".join(text for text, line in zip(filled_lines, lines) if not drops(line))
+        text = PLACEHOLDER.sub(value, paragraph)
+        return text if (text or not paragraph) and not drops(paragraph) else None
+
+    return "\n\n".join(text for text in map(kept, body.split("\n\n")) if text is not None)
 
 
 def filled_body(defn: Definition, ctx: Render) -> str:

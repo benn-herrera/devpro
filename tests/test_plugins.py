@@ -103,6 +103,17 @@ def test_an_optional_reference_fills_where_its_referent_ships_and_drops_its_para
     )
 
 
+def test_an_unfilled_optional_reference_drops_only_its_table_body_row_and_a_header_one_drops_the_table() -> None:
+    body = f"| Term | Use |\n|---|---|\n| one | first |\n| {optional_reference('kbase')} | ask |\n| two | last |"
+    defn = Definition(name="probe", kind=Kind.COMMAND, body=f"Before.\n\n{body}\n\nAfter.")
+    assert filled_body(defn, _PLAIN_RENDER) == (
+        "Before.\n\n| Term | Use |\n|---|---|\n| one | first |\n| two | last |\n\nAfter."
+    )
+    header = f"| {optional_reference('kbase')} | Use |\n|---|---|\n| one | first |"
+    defn = Definition(name="probe", kind=Kind.COMMAND, body=f"Before.\n\n{header}\n\nAfter.")
+    assert filled_body(defn, _PLAIN_RENDER) == "Before.\n\nAfter."
+
+
 @pytest.mark.parametrize("harness", [CLAUDE, OPENCODE], ids=lambda harness: harness.name)
 @pytest.mark.parametrize("components", [PLAIN, WITH_KBASE], ids=["plain", "with-kbase"])
 def test_each_selections_agents_file_carries_the_development_bullet(harness: Harness, components: Components) -> None:
