@@ -111,7 +111,9 @@ class PackageCard(WorkPackage):
     """A work package's fields, flat, and its card's link."""
 
     href: str  # as RoadmapCard's, to its heading; untitled, the URL path of the file holding its row
-    dispatch_colors: list[DispatchNote] = field(default_factory=list)  # the running dispatches its Dispatch cell names
+    dispatch_colors: list[DispatchNote] = field(
+        default_factory=list
+    )  # the running dispatches joined to this package: its Dispatch cell names them and their target is the package
 
 
 _Card = TypeVar("_Card", RoadmapCard, DesignCard)

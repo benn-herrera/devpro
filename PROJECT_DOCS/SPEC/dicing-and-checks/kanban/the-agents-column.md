@@ -36,9 +36,9 @@ a follow-up that resumes the dispatch with a message opening with a header line.
 whose message opens with none leaves the earlier target standing, under either harness.
 A header line names a target: a package of the plan's status table, `design`
 for the whole active design, or `plan` for the whole active plan
-([Plan Status Form](../../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)). A dispatch is **joined** where a row of the plan's status
-table carries its identifier in the row's `Dispatch` cell, written there once the capture holds the
-dispatch's record; while it runs, that package's card carries a dot in its color, one dot for each
+([Plan Status Form](../../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)). A dispatch is **joined** to the row
+of the package its target names, where that row's `Dispatch` cell carries its identifier,
+written there once the capture holds the dispatch's record; while it runs, that package's card carries a dot in its color, one dot for each
 running dispatch joined to the package. A dispatch whose target is `design` joins no row, and while
 it runs the Design column's header carries its dot; one whose target is `plan`, the Drafted
 column's header. A header dot is in its dispatch's color, and no card carries the dot of a dispatch

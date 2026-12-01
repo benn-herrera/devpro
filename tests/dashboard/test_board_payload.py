@@ -151,7 +151,8 @@ def test_a_running_dispatch_colors_its_packages_dots(tmp_path: Path, serve) -> N
     board in execution mode, `agents` carries it with the palette's first hue and its child's page, and
     the row whose Dispatch cell carries its child session id wears that hue, beside the dispatch's
     agent name — a card dot told apart by more than its color. The row carrying no id, the one
-    carrying the id inside a longer word, and the one whose State cell notes the id wear none."""
+    carrying the id inside a longer word, and the one whose State cell notes the id wear none, and so
+    does P2, whose cell names the id though the dispatch's target is P1."""
     plan = (
         "# Plan\n\nRelease: 9.9.9\n\n## Status\n\n| Package | Rating | State | Dispatch |\n|---|---|---|---|\n"
         "| P1 | expert | in progress | ses_child |\n"
@@ -165,7 +166,7 @@ def test_a_running_dispatch_colors_its_packages_dots(tmp_path: Path, serve) -> N
         "s-parent",
         [
             record("2026-01-01T00:00:05.000Z", tool="Agent", name="devpro-coder", session="s-parent")
-            | {"harness": "opencode", "child_agent_id": "ses_child", "background": True}
+            | {"harness": "opencode", "child_agent_id": "ses_child", "background": True, "plan_target": "P1"}
         ],
         directory=".profiler-opencode",
     )
@@ -177,7 +178,7 @@ def test_a_running_dispatch_colors_its_packages_dots(tmp_path: Path, serve) -> N
         ("ses_child", 1, "coder", "s-parent", "ses_child")
     ]
     dot = {"hue": 1, "name": "coder"}
-    assert [pkg["dispatch_colors"] for pkg in payload["board"]["packages"]] == [[dot], [dot], [], []]
+    assert [pkg["dispatch_colors"] for pkg in payload["board"]["packages"]] == [[dot], [], [], []]
 
 
 def test_a_claude_dispatch_s_card_and_dot_read_its_agent_bare(tmp_path: Path, serve) -> None:
@@ -193,7 +194,13 @@ def test_a_claude_dispatch_s_card_and_dot_read_its_agent_bare(tmp_path: Path, se
         "s-parent",
         [
             record("2026-01-01T00:00:05.000Z", tool="Agent", name="devpro:coder", session="s-parent")
-            | {"harness": "claude", "agent_type": "devpro:coder", "child_agent_id": "a1", "background": True}
+            | {
+                "harness": "claude",
+                "agent_type": "devpro:coder",
+                "child_agent_id": "a1",
+                "background": True,
+                "plan_target": "P1",
+            }
         ],
     )
 
@@ -260,7 +267,9 @@ def test_a_resume_with_no_header_line_leaves_the_launch_s_target(tmp_path: Path,
     assert {a["id"]: a["plan_target"] for a in payload["agents"]} == {"ses_a": "design"}
 
 
-@pytest.mark.parametrize(
+# A follow-up resuming `a1`, under each harness: a claude `SendMessage` record naming it in `resumes`,
+# an opencode acknowledgment naming it in `child_agent_id`.
+RESUMES = pytest.mark.parametrize(
     ("harness", "follow_up", "directory"),
     [
         pytest.param("claude", {"tool": "SendMessage", "resumes": "a1"}, ".profiler-claude", id="claude"),
@@ -272,55 +281,114 @@ def test_a_resume_with_no_header_line_leaves_the_launch_s_target(tmp_path: Path,
         ),
     ],
 )
+
+
+def _resumed(root: Path, *, harness: str, follow_up: dict, directory: str, launched: str, resumed: str) -> None:
+    """A store holding a launch of `a1` under launched, then a later follow-up resuming it under resumed."""
+    launch = record("2026-01-01T00:00:05.000Z", tool="Agent", name="devpro-coder", session="s-parent") | {
+        "harness": harness,
+        "child_agent_id": "a1",
+        "background": True,
+        "plan_target": launched,
+    }
+    resume = record("2026-01-01T00:00:09.000Z", name="devpro-coder", session="s-parent") | {
+        "harness": harness,
+        "plan_target": resumed,
+        **follow_up,
+    }
+    store(root, "s-parent", [launch, resume], directory=directory)
+
+
+@RESUMES
 def test_a_resume_with_a_header_line_moves_the_dispatch_to_its_target(
     tmp_path: Path, serve, harness: str, follow_up: dict, directory: str
 ) -> None:
     """`clauses.TEST_PRECONDITION`: the defect is the board keeping a dispatch's first target, so a
     follow-up whose message opens with a header line leaves the dispatch where the launch put it.
 
-    A launch of `a1` under `design`, then a later follow-up resuming it under `plan` — a claude
-    `SendMessage` record naming it in `resumes`, an opencode acknowledgment naming it in
-    `child_agent_id`: the payload's target for `a1` is `plan`."""
+    A launch of `a1` under `design`, then a later follow-up resuming it under `plan`: the payload's
+    target for `a1` is `plan`."""
     root = project(tmp_path / "proj", {"ACTIVE_DESIGN.md": "# Design\n\nText.\n"})
-    launch = record("2026-01-01T00:00:05.000Z", tool="Agent", name="devpro-coder", session="s-parent") | {
-        "harness": harness,
-        "child_agent_id": "a1",
-        "background": True,
-        "plan_target": "design",
-    }
-    resume = record("2026-01-01T00:00:09.000Z", name="devpro-coder", session="s-parent") | {
-        "harness": harness,
-        "plan_target": "plan",
-        **follow_up,
-    }
-    store(root, "s-parent", [launch, resume], directory=directory)
+    _resumed(root, harness=harness, follow_up=follow_up, directory=directory, launched="design", resumed="plan")
 
     payload = json.loads(serve(root).get("api/board")[2])
 
     assert {a["id"]: a["plan_target"] for a in payload["agents"]} == {"a1": "plan"}
 
 
-def test_records_sharing_an_at_take_the_later_line_s_target(tmp_path: Path, serve) -> None:
-    """`clauses.TEST_PRECONDITION`: the defect is a tie between two of a dispatch's records at one
-    `at` settled by the read's order rather than the store file's.
+@RESUMES
+@pytest.mark.parametrize(("resumed", "dots"), [("P2", [[], [{"hue": 1, "name": "coder"}]]), ("design", [[], []])])
+def test_a_resumed_dispatch_s_dot_leaves_the_card_it_was_launched_under(
+    tmp_path: Path, serve, harness: str, follow_up: dict, directory: str, resumed: str, dots: list
+) -> None:
+    """`clauses.TEST_PRECONDITION`: the defect is the join reading the Dispatch cell alone, so a
+    dispatch resumed to another target keeps its dot on the card it left — both packages' cards
+    carry it, or a card carries the dot of a dispatch whose target is a whole document.
 
-    Two records for one child in one store file, `design` then `plan`, at an equal `at`: the target
-    is `plan`, the later line."""
-    root = project(tmp_path / "proj", {"ACTIVE_DESIGN.md": "# Design\n\nText.\n"})
-    store(
-        root,
-        "s-parent",
-        [
-            record("2026-01-01T00:00:05.000Z", tool="Agent", name="devpro-coder", session="s-parent")
-            | {"harness": "opencode", "child_agent_id": "ses_a", "background": True, "plan_target": target}
-            for target in ("design", "plan")
-        ],
-        directory=".profiler-opencode",
+    P1's and P2's Dispatch cells both carry `a1`, launched under P1: resumed to P2, only P2's card
+    carries its dot; resumed to `design`, no card does."""
+    plan = (
+        "# Plan\n\nRelease: 9.9.9\n\n## Status\n\n| Package | Rating | State | Dispatch |\n|---|---|---|---|\n"
+        "| P1 | expert | in progress | a1 |\n"
+        "| P2 | expert | in progress | a1 |\n"
     )
+    root = project(tmp_path / "proj", {"ACTIVE_PLAN.md": plan, "ACTIVE_DESIGN.md": "# Design\n\nText.\n"})
+    _resumed(root, harness=harness, follow_up=follow_up, directory=directory, launched="P1", resumed=resumed)
 
     payload = json.loads(serve(root).get("api/board")[2])
 
-    assert {a["id"]: a["plan_target"] for a in payload["agents"]} == {"ses_a": "plan"}
+    assert [pkg["dispatch_colors"] for pkg in payload["board"]["packages"]] == dots
+
+
+@pytest.mark.parametrize(("launch_file", "resume_file", "target"), [("s-a", "s-b", "plan"), ("s-b", "s-a", "design")])
+def test_records_sharing_an_at_take_the_target_of_the_file_named_later(
+    tmp_path: Path, serve, launch_file: str, resume_file: str, target: str
+) -> None:
+    """`clauses.TEST_PRECONDITION`: the defect is a tie between two of a dispatch's records at one
+    `at` settled by the read's order rather than the store files' names.
+
+    A claude launch of `a1` under `design` in one store file and a `SendMessage` resuming it under
+    `plan` in another, at an equal `at`, the launch in either file: the target is the one the file
+    whose name sorts later records."""
+    root = project(tmp_path / "proj", {"ACTIVE_DESIGN.md": "# Design\n\nText.\n"})
+    at = "2026-01-01T00:00:05.000Z"
+    launch = record(at, tool="Agent", name="devpro-coder", session=launch_file) | {
+        "child_agent_id": "a1",
+        "background": True,
+        "plan_target": "design",
+    }
+    resume = record(at, tool="SendMessage", name="devpro-coder", session=resume_file) | {
+        "resumes": "a1",
+        "plan_target": "plan",
+    }
+    store(root, launch_file, [launch])
+    store(root, resume_file, [resume])
+
+    payload = json.loads(serve(root).get("api/board")[2])
+
+    assert {a["id"]: a["plan_target"] for a in payload["agents"]} == {"a1": target}
+
+
+def test_a_record_whose_at_does_not_parse_names_no_target(tmp_path: Path, serve) -> None:
+    """`clauses.TEST_PRECONDITION`: the defect is a record whose `at` does not parse naming the
+    dispatch's target — sorted as the earliest record, yet still read for one.
+
+    A claude launch of `a1` naming no target, then a `SendMessage` resuming it under `plan` whose `at`
+    does not parse: `a1` has no target."""
+    root = project(tmp_path / "proj", {"ACTIVE_DESIGN.md": "# Design\n\nText.\n"})
+    launch = record("2026-01-01T00:00:05.000Z", tool="Agent", name="devpro-coder", session="s-parent") | {
+        "child_agent_id": "a1",
+        "background": True,
+    }
+    resume = record("not a time", tool="SendMessage", name="devpro-coder", session="s-parent") | {
+        "resumes": "a1",
+        "plan_target": "plan",
+    }
+    store(root, "s-parent", [launch, resume])
+
+    payload = json.loads(serve(root).get("api/board")[2])
+
+    assert {a["id"]: a["plan_target"] for a in payload["agents"]} == {"a1": None}
 
 
 def test_a_whole_document_dispatch_colors_no_card_s_dot(tmp_path: Path, serve) -> None:

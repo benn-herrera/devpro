@@ -344,16 +344,17 @@ def _plan_targets(sessions: list[Json]) -> dict[tuple[str | None, str], str | No
     the child is one of its records. A record carrying no target — a follow-up whose message has no
     header line, a claude `SubagentStart` whose lookup missed or that resumed the child — is passed
     over, so it leaves the target an earlier record named, and a child with no target in any record
-    names none."""
+    names none. So is a record whose `at` does not parse, as `session_of` passes it over: it has no
+    place in the order."""
     found: list[tuple[tuple[int, str, int], tuple[str | None, str], str]] = []
     for session in sessions:
         for line, record in enumerate(session["records"]):
             harness = record.get("harness")
             child = record.get("child_agent_id") or (record.get("resumes") if harness == "claude" else None)
             target = plan_target(record.get("plan_target"))
-            if child and isinstance(record.get("at"), str) and target is not None:
-                order = (_epoch_ms(record["at"]) or 0, session["path"].name, line)
-                found.append((order, (harness, str(child)), target))
+            at = _epoch_ms(record.get("at"))
+            if child and at is not None and target is not None:
+                found.append(((at, session["path"].name, line), (harness, str(child)), target))
     return {key: target for _, key, target in sorted(found, key=lambda item: item[0])}
 
 
@@ -445,24 +446,25 @@ def _reopened(records: list[Json], harness: str | None, child: str) -> int | Non
 
 @dataclass
 class DispatchNote:
-    """A running dispatch a row's Dispatch cell names, as its card's dot draws it."""
+    """A running dispatch joined to a package's row, as its card's dot draws it."""
 
     hue: int  # the dispatch's color, `Dispatch.hue`
-    name: str | None  # the dispatch's agent, `Dispatch.name` as `rendered_name` renders it
+    name: str | None  # the dispatch's agent as recorded, `Dispatch.name`
 
 
-def dispatch_notes(notes: list[str], running: list[Dispatch]) -> list[DispatchNote]:
-    """The hue and agent name, in the running set's order, of each running dispatch one row's Dispatch
-    cell names.
+def dispatch_notes(package: str, notes: list[str], running: list[Dispatch]) -> list[DispatchNote]:
+    """The hue and agent name, in the running set's order, of each running dispatch joined to one
+    package's row: its target is the package, and the row's Dispatch cell names it.
 
     A cell names the dispatches its row is under by the identifiers it carries, read as the plan's
     reader reads them, each compared exactly to a dispatch's identifier, so an identifier inside a
-    longer word names nothing."""
+    longer word names nothing. A cell keeps the identifier of a dispatch resumed to another target,
+    so the target settles which row it joins."""
     named = {token for note in notes for token in dispatch_ids(note)}
     return [
-        DispatchNote(dispatch.hue, rendered_name(dispatch.name, "Agent"))
+        DispatchNote(dispatch.hue, dispatch.name)
         for dispatch in running
-        if dispatch.id in named
+        if dispatch.id in named and dispatch.plan_target == package
     ]
 
 

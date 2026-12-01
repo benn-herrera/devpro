@@ -40,7 +40,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from .. import __version__
 from ..dicing.textfile import read_text
 from ..doccheck.planform import Plan
-from ..profiler.read import Dispatch, dispatch_notes, rendered_name, running_dispatches
+from ..profiler.read import Dispatch, DispatchNote, dispatch_notes, rendered_name, running_dispatches
 from .board import (
     MoveRefused,
     MoveWriteFailed,
@@ -203,7 +203,7 @@ class KanbanServer:
         mode = board_mode(self._plan)
         columns = plan_columns(mode)
         packages = [
-            replace(pkg, dispatch_colors=dispatch_notes([pkg.dispatch], self._agents) if pkg.state in columns else [])
+            replace(pkg, dispatch_colors=_dots(pkg.id, pkg.dispatch, self._agents) if pkg.state in columns else [])
             for pkg in self._board.packages
         ]
         board = asdict(self._board)
@@ -275,6 +275,12 @@ def _card(dispatch: Dispatch) -> dict[str, Any]:
     card.pop("harness")
     card["name"] = rendered_name(dispatch.name, "Agent")
     return card
+
+
+def _dots(package: str, cell: str, running: list[Dispatch]) -> list[DispatchNote]:
+    """A package card's dots: the running dispatches joined to its row, each agent's name rendered as
+    `_card` renders it."""
+    return [replace(note, name=rendered_name(note.name, "Agent")) for note in dispatch_notes(package, [cell], running)]
 
 
 def _field(body: dict[str, Any], name: str, kind: type) -> Any:
