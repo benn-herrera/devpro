@@ -346,8 +346,332 @@ Done-line: `just check-links` (under 1s); `just dev-check-plan` (under 1s).
 
 ## Post-plan burndown
 
-The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, the post-plan review PR1 landed.
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, the post-plan review PR1 landed
+(`3c007e4a`) — one item per root-cause group the review names, merged or split where the causes
+genuinely differ. The parked gate work (`ROADMAP_DESIGNS/DISPATCH_GATE_DESIGN.md`, the two
+Features tickets) is deferred work with its own record; it is no item here.
+
+**Every package below:**
+
+- **Run order:** linear, BD1 through BD7, after PB1. **No concurrency:** each edits the scripts,
+  the shipped resources or the test tree one shared build runs.
+- **Commits:** each item closes in one commit carrying its work.
+- **Doc corrections:** a correction to a SPEC or ARCHITECTURE leaf is made in the leaf directly,
+  by the sentence the item names; the design's pairs have all landed, and these are corrections,
+  not deltas.
+- **After a leaf edit:** `just check-links` and `just dev-check-design-deltas-applied` run, an
+  `ACTIVE_DESIGN.md` pair the edit drifts or turns pending is amended in the same change, and the
+  search for the replaced wording applies
+  ([A delta application ends by searching the doc set](PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-by-searching-the-doc-set.md#a-delta-application-ends-by-searching-the-doc-set)).
+- **Gates and discipline:** the checkpoint gate and the verification discipline are the plan's
+  (entry point).
+- **Costs:** the test surfaces' figures are unmeasured at draft; the executor reports each beside
+  its done-line. `just check-links` and the deltas-applied form: under 1s each.
 
 ## PB1 Post-plan burndown: draft the items
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+Landed with this section: the seven items below.
+
+## BD1 The routing's contract is stated once, and one answer is read everywhere
+
+Lifetime: persistent. Rating: expert.
+
+Closes B-A1, B-A2, R-A3, R-A4, R-A5, M-A6, M-A7, python M2, python M7, prompt R1 and prompt R2.
+
+Scope:
+
+- `devtools/scripts/test.sh`: a `--list` branch through `derived_dirs` (:69-83) printing the
+  surface-to-path listing the derivation already computes, one `<surface> <path...>` line per
+  surface; the derivation's rules stay stated in the file's header (:14-24).
+- `devtools/tests/test_changed_map.py`: `_surfaces()` (:17-38) and its tests read the listing
+  instead of re-deriving the runner's rule; the docstring's ALL claim and the code agree.
+- `devtools/scripts/test-changed.sh`: the surface list `all_surfaces` builds (:30-38) reads the
+  listing's names.
+- `devtools/scripts/test-durations.sh`: its comment describing `test.sh`'s surfaces is brought in
+  line with the derivation (its own header's description), its case arms as the reference gone.
+- `PROJECT_DOCS/ARCHITECTURE/repo-layout.md`: the routing paragraph — the prose paragraph below
+  the code-block listing (:49-62), opening "The test routing has one home: the justfile's
+  `TEST_SURFACE_MAP`", and not the listing's `tests/`-tree lines (:43-47) — keeps the statement it
+  owns, the routing's one home is the map with the pointer to `test.sh`, and drops the restatement
+  that contradicts the runner (`test.sh`'s header rules, :15-24).
+
+Boundary: BD1 rewrites `test.sh`'s header and the leaf's routing paragraph; BD3's edits to both
+apply to BD1's result, and BD3 runs after BD1.
+
+Facts:
+
+- **B-A1, the demonstration.** `_surfaces()` re-derives the runner's rule as a union
+  (`sed -n '17,38p' devtools/tests/test_changed_map.py`) while the runner resolves first-match and
+  `test-changed.sh` walks the map first-match: a `.py` row standing under a broader row routes
+  only through the runner's prefix and its surface never sees it, with the suite green. The
+  reviewer's mutant map demonstrated it (`.devpro-temp/pr1-verify/mutant_map.py`: the suite
+  `2 passed` against a routing the runner refuses). The fix: one answer, printed once — `test.sh
+  --list` — and read everywhere: `_surfaces()`, the map test and `test-changed.sh`'s surface list.
+- **B-A2, the three contradictions.** The leaf's restatement disagrees with `test.sh` on which
+  surfaces derive ("the pytest surfaces" against the five named), on what a row contributes
+  ("every row path" against directories and `.py` test files only), and on why the `bun` case
+  stays (the filter-semantics clause where `test.sh`'s header states not-pytest as the reason and
+  the spelling-beside-the-rows as the separate one, :24-28). A model trusting the leaf deletes the
+  `bun)` arm and `just test bun` breaks twice over. The leaf keeps the one-home statement and the
+  pointer; the header carries the rules.
+- **R-A5, the resolution: restore `| {"ALL"}`.** The docstring's claim — the map's `ALL` keyword
+  is a known surface — is the contract; the code dropped it and the test passes only because the
+  `devtools/scripts/ ALL` row's trailing slash smuggles the name through the derived set
+  (`sed -n '28,36p' devtools/tests/test_changed_map.py`). Restoring the union entry makes the
+  docstring true without the accident.
+- **R-A4, two assertions, one each way.** Today nothing dies on the `explicit_surfaces` line's
+  content: dropping a name leaves it known through a row's trailing slash, and keeping a name
+  whose case arm is gone prints it in every unknown-surface error. The assertions: every name the
+  line names opens a case arm in `test.sh`; every surface the map's rows name is derived or
+  explicit.
+- **R-A3, the held property.** The leaf's "a test file a pytest surface runs is therefore mapped
+  to it" states the map's property; one assertion holds it from the listing — for every test-named
+  file the tree holds, the surfaces whose derived paths include it are among the surfaces the
+  file's first-matching row names. The defect it dies on: a test file a surface runs whose row is
+  forgotten routes elsewhere while the suite stays green.
+- **M-A6 subsumed:** the parse-twice and the twice-spelled row-path filter are the listing's to
+  delete; the "mapped to it" invariant lives in the assertion above and the map's header comment
+  gains the sentence.
+- **python M2:** `derived_dirs` takes a parameter its one call site already holds — the parameter
+  goes.
+- **python M7:** the bun rationale is written twice in shipped text (`test.sh`'s header :24-28 and
+  the leaf) — the leaf points, the header carries it
+  ([A sentence two resources carry is one text](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-sentence-two-resources-carry-is-one-text.md#a-sentence-two-resources-carry-is-one-text)).
+- **prompt R1:** "the empty surface" is named once at first use in the leaf — "the full run — no
+  surface, `just test`" — before the short form is used.
+- **prompt R2:** the leaf's last sentence restating `test_changed_map.py`'s docstring becomes a
+  pointer.
+
+Tests pinning it: `devtools/tests/test_changed_map.py`'s two tests, reading the listing now.
+Tests added: R-A4's two assertions and R-A3's listing assertion, each with its defect named above;
+the mutant-map demonstration rerun before the fix shows B-A1's defect alive.
+
+Done-line: `just test` (the full run); `just test profiler`; `just test kanban`; `just test
+render`; `just lint` (shellcheck over the edited scripts); `just check-links` (under 1s).
+
+## BD2 The cold-read and slow surfaces keep their run paths
+
+Lifetime: persistent. Rating: mechanical.
+
+Closes B-B1.
+
+Scope:
+
+- `devtools/scripts/test.sh`: the derivation runs only where the case statement set no paths —
+  the `cold-read` and `slow` arms' directories (:60-61) stand, and a path argument narrows them
+  again; the header comment (:29-30) and the arms say which.
+- `PROJECT_DOCS/ARCHITECTURE/repo-layout.md`: the paragraph's "stay explicit cases" sentence says
+  the derivation runs only where the case statement set no paths.
+
+Facts:
+
+- The defect, quoted: the case arms set `dirs` for `cold-read` and `slow` (`sed -n '60,61p'
+  devtools/scripts/test.sh`), and the derivation overwrites it unconditionally for every non-full
+  run (`if [[ "${full_run}" -eq 0 ]]; then ... derived_dirs "${surface}"`, :84-86) — no map row
+  names either surface, so `dirs` is emptied: every path argument is refused, the default run
+  collects from the project root (today's identical test set preserved only by where the
+  `slow`/`cold_read` marker carriers happen to live), and the arms are dead text.
+- The resolution the evidence supports: the leaf's own statement — the non-path cases stay —
+  makes the arms the contract; the derivation yields to them. The header comment and the leaf say
+  which surfaces derive and which keep their arms.
+
+Tests pinning it: none — the battery never ran `test.sh`'s explicit cases through a narrowed
+argument, which is why the defect survived a green battery. Tests added: a data-driven check is
+not added (the owner rejected a backstop test for the routing); the done-line's narrowed
+`cold-read` run is the proof. At HEAD that run does not narrow: `test.sh:128` and `:160` read
+`dirs[@]` under `set -u` after the derivation emptied it, and the run fails
+`dirs[@]: unbound variable` (exit 1) — so the fix's observation is that the same two commands then
+narrow and refuse as stated.
+
+Done-line: `just test` (the full run), then `just test cold-read tests/test_stamp.py` (narrows —
+and at HEAD fails `unbound variable` before the fix, the observation above; the executor reports
+its cost); `just test cold-read devtools` (refused, exit 1); `just lint`; `just check-links`
+(under 1s).
+
+## BD3 The pytest targets take only directories and test files
+
+Lifetime: persistent. Rating: mechanical.
+
+Closes R-C1.
+
+Scope:
+
+- `devtools/scripts/test.sh`: the derivation contributes only directories and test-named `.py`
+  files to the pytest targets — a row naming any other path keeps its routing and passes no
+  argument; the header comment's "collects nothing from a source path" (:16-18) reworded to the
+  mechanism.
+- `PROJECT_DOCS/ARCHITECTURE/repo-layout.md`: the routing paragraph's two sentences carrying the
+  same claim (:52, "pytest collecting nothing from the source paths among them"; :55-56, "pytest
+  collects nothing from a source path") reworded to the mechanism.
+
+Facts:
+
+- The misstatement, quoted: "it collects / nothing from a source path and runs the tests under
+  every directory among them" (`test.sh`'s header :16-18) and the leaf's "pytest collecting
+  nothing from the source paths among them" (:52) are false in mechanism — pytest collects an
+  explicitly-passed `.py` file regardless of `python_files`, so `devpro/clauses.py`,
+  `devtools/render_diff.py` and `devtools/clause_join_sites.py` are imported on every
+  `render`/`dupe_sweep` run. The rows stand in the map (:340, :357, :358), and the derivation
+  passes their paths: `sed -n '94,101p' devtools/scripts/test.sh` shows a `*.py` row accepted.
+- The exposure, with the command: `PYTHONPATH=. .venv/bin/python -m pytest devpro/clauses.py
+  --collect-only -q` answers `no tests collected` and exits 5 — the import ran. Its import-time
+  cost and any import-time side effect are on every run of the surfaces the rows route to;
+  harmless today, but the sentence is the guarantee a future change leans on.
+- The fix: rows keep routing — a change to `devtools/render_diff.py` still selects `render` — and
+  the pytest targets take only directories and test-named `.py` files (a basename matching
+  `test_*.py` or `*_test.py`), so the source files are imported by no run; the header comment and
+  the leaf's two sentences state the mechanism. The sentences stand in the tree as quoted above;
+  this item rewords them.
+
+Boundary: this item's edits to `test.sh`'s header and the leaf's routing paragraph apply to BD1's
+result — BD3 runs after BD1.
+
+Tests pinning it: none — no test pins what pytest collects from the arguments. Tests added: none —
+the done-line's `--collect-only` run against the changed derivation is the proof (the surface's
+test set unchanged; the source files imported by no run, shown by `--collect-only -q` naming no
+source module).
+
+Done-line: `just test render`; `just test dupe_sweep`; `just test` (the full run); `just lint`;
+`just check-links` (under 1s).
+
+## BD4 The resolver's comments state the close record's safety
+
+Lifetime: shipped. Rating: mechanical.
+
+Closes R-D1 and R-D2.
+
+Scope: `devpro/harnesses/resources/opencode/profiler.ts` — two comments, no code.
+
+Facts:
+
+- **R-D1.** Setup's overlap comment — "this pass's stamps make its discoveries no candidate for
+  the first tick, and a store either pass has closed is skipped by the digest" (:1120-1122) —
+  describes the `scanned` map's safety (:1126-1129); the map is gone (P2) and the safety is the
+  close record.
+  The comment restates it: a discovered store's own close keeps it out of the candidates.
+- **R-D2.** The resolver overview's "a store is read once per stat digest" (:806-807) overstates:
+  a store closed at the same digest is re-read, and `open()`/`isClose` is what keeps it from
+  mattering. The claim is named as the close record's, wherever the sentence survives.
+
+Tests pinning it: none — comments. No test added.
+
+Done-line: `just test` (the `bun` surface runs the resource's suite); `just lint` (the resource
+type-checks against the host's declarations).
+
+## BD5 The child-id read covers the ladder the documents state
+
+Lifetime: shipped. Rating: expert.
+
+Closes B-E1.
+
+Scope:
+
+- `devpro/harnesses/resources/opencode/profiler.ts`: `childSessionOf` (:272-284) gains the two
+  homes the documents state — `metadata.sessionID`, then `output.sessionID`, then the top-level
+  field, then the prose id — each step a miss-naming the way the `no-id` probe names one.
+- `tests/profiler/opencode-capture.test.ts`: a case per added home.
+- The contract comment above the function names the whole ladder it now reads.
+
+Facts:
+
+- The gap, quoted: [the convention](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-harness-resource-s-version-claims-testing.md#a-harness-resource-s-version-claims-testing)
+  and the capture leaf state the floor's child-id read as `metadata.sessionID` →
+  `output.sessionID` → top-level `sessionID`, plus the prose id; `childSessionOf` reads the
+  top-level field and the prose alone (`sed -n '272,284p'
+  devpro/harnesses/resources/opencode/profiler.ts`). The gap predates the plan; the plan rewrote
+  the function's contract comment and left it narrower than the documents.
+- The resolution the evidence supports: the documents' ladder is the contract, stated in two
+  places, and the host's result shapes are why the ladder exists — the code meets it. Narrowing
+  the convention and the leaf to the code's two homes would weaken a stated contract to match a
+  lazier read, the wrong direction.
+
+Reference search: `git grep -n "childSessionOf" -- devpro tests` returns the function's own sites
+in `profiler.ts` (:272-284, :326-332, :415, :948) — module-private; no test imports it; the bun
+suite pins the behavior.
+
+Tests pinning it: the bun suite's `childSessionOf`-shaped cases through the acknowledgment
+records. Tests added: one case per added home — a result whose metadata carries the child's
+session id, and one whose output carries it, each recorded with the child's id. The defect each
+dies on: the read misses a home the documents state, and the dispatch records no child.
+
+Done-line: `just test` (the `bun` surface runs the resource's suite); `just lint` (the resource
+type-checks).
+
+## BD6 The drive module's defect comments name the seam it alone reaches
+
+Lifetime: persistent. Rating: mechanical.
+
+Closes B-F1, B-F2, R-F3, python M4, python M5, python M6, prompt m2 and prompt m3.
+
+Scope: `tests/dashboard/test_board_records.py` — the two tests' precondition comments and the
+module's literals; no production file.
+
+Facts:
+
+- **B-F1, the resolution.** The module's unique reach is the fixture set through the served
+  payload: `test_board_payload.py` reads hand-built stores, so a panel or server change that
+  filters, caps, re-keys the served array, or a second poll that re-derives only on change —
+  anything that mishandles the served seam — is visible only here, where the records are the real
+  capture's. The comments state that seam as the defect, not the ids another test also asserts.
+- **B-F2.** The self-naming bun case's defect comment leads with a wrong board mechanism (a name
+  swap in `board.js`); the card's name comes from the dispatch record's `name`, and the mis-join's
+  symptom came from the dispatcher's store opening a dispatch of its own. The comment states the
+  defect at the record, the card as the consequence.
+- **R-F3.** `clauses.TEST_PRECONDITION` is spelled as a Python identifier where the clause's
+  rendered lead is "Test precondition"; the spelling is corrected and the module's docstrings that
+  omit the marker gain it. The gap a mechanical check would close is reported to the session, not
+  built here.
+- **M4.** "fourteen stores" — `capture/` holds 15 (`command ls tests/fixtures/profiler-records/capture | wc -l`).
+- **M5.** `CAPTURE_RUNNING` (:24) hand-copies the running set `test_record_fixtures.py` also hand-
+  copies; the module derives its ids from `test_record_fixtures.py`'s, so one hand-copy remains.
+- **M6.** The bare `assert status == 200` names the request on failure.
+- **m2, m3.** The excluded `ses_output` id is named in the docstring; the store directory is named
+  by its own name, not the resource's `TRACE_DIR` spelling.
+
+Tests pinning it: the module's two tests are the pin. The comments are the work; the assertions
+stand.
+
+Done-line: `just test devpro` (the drive module is in the `devpro` surface's tree); `just lint`.
+
+## BD7 The new tests cover the paths the plan's fixes opened
+
+Lifetime: shipped. Rating: expert.
+
+Closes R-G1, M-G2, M-G3 and M-G4.
+
+Scope:
+
+- `tests/profiler/opencode-capture.test.ts`: the resumed path's self-naming case (R-G1); the
+  prose-rescue observability case (M-G2); the faulty-write case's mode restore and sink-line
+  assertion (M-G3).
+- `devpro/harnesses/resources/opencode/profiler.ts`: the prose rescue writes the sink line with
+  its own reason (M-G2) — a code change in the resource, not a comment edit, so the observability
+  case has something to pass on.
+- `devpro/profiler/read.py`: the two self-naming guards' predicates unified (M-G4).
+
+Facts:
+
+- **R-G1.** The resumed path's self-naming behavior — a follow-up whose `to` names the dispatching
+  session writes no resume — is untested; the record-level case catches it only by omission. A
+  case dispatches, resumes with the self-id, and asserts no resume record stands.
+- **M-G2, the resolution.** A self-naming top-level id plus prose naming a real child returns the
+  child and writes no sink line — the mis-naming is unobservable. It should be observable: the
+  rescue is the host's shape surprise, the capture's forensics exist for exactly that, so the
+  prose rescue writes the sink line with its own reason, and the comment says so.
+- **M-G3.** The faulty-write case restores `0o644` rather than the created `0o600`, and asserts
+  nothing of the failed append's sink line; it restores the created mode and asserts the line.
+- **M-G4.** The two self-naming guards use different predicates — `_dispatched` gates on
+  `harness == "opencode"`, `dispatcher_of` asks nothing (`read.py:294-336`, :706-716) — so a claude
+  record carrying `child_agent_id == session` finds the sites disagree. One predicate, harness-
+  agnostic, both sites read.
+
+Reference search: `git grep -n "_dispatched\|dispatcher_of" -- devpro tests` returns the two
+definitions and their callers in `read.py` and the pages' read boundary; the unification changes
+no signature, so no caller moves.
+
+Tests pinning it: the bun suite's resolver cases; the reader's tests. Tests added: R-G1's and
+M-G2's cases, with the defects named above; M-G3's assertions join the existing case.
+
+Done-line: `just test` (the `bun` and `profiler` surfaces run the capture's suite and the reader's);
+`just lint`.
+

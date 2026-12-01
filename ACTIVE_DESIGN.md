@@ -50,7 +50,7 @@ Refactor. `devtools/scripts/test.sh`'s case statement carries the surface-to-dir
 (lines 42-77) and the justfile's `TEST_SURFACE_MAP` carries the change-path-to-surface routing by
 hand (lines 337-366); nothing checks their agreement. The drift the two sources hold today: the `render` arm
 runs `devtools/tests/test_render_diff.py` and `devtools/tests/test_clause_join_sites.py` (line 47),
-which the map's first matching row routes to `dupe_sweep` alone (`devtools/ dupe_sweep`, line 359)
+which the map's first matching row routes to `dupe_sweep` alone (`devtools/ dupe_sweep`, line 363)
 — a change to either file selects `dupe_sweep` and never `render`, the render surface's own tests
 owned by a surface the map never names for them. Every other arm directory is a row path, and every
 row's surface names an arm that runs it (`devtools/tests/test_changed_map.py` holds the latter).
@@ -105,7 +105,7 @@ it the `scanned` map and the digest comparisons it serves (`profiler.ts:812`, `8
 `916`), the scan's per-file stat digest staying only where the read cache reads it — and the
 candidates are the running, acknowledged stores each tick, the stateless scan the module and the
 capture's leaf state: a discovered child drops out because its own close makes it not running
-(`profiler.ts:1338`), a child whose append failed drops out of nothing and is retried. Its
+(`profiler.ts:1314`), a child whose append failed drops out of nothing and is retried. Its
 store-less sibling's failed write is retried the same way, against the session file's absence. The
 defect a new bun case fails on: a zombie whose store file is made read-only — the append fails once,
 the mark stands — is never discovered; after the write's permission returns it is, on the tick
