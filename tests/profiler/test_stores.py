@@ -99,6 +99,154 @@ def test_two_claude_dispatches_close_in_opening_order(tmp_path: Path) -> None:
     assert running_dispatches(project) == []
 
 
+def _claude_records(project: Path, *records: dict) -> None:
+    """Appends `records` to session `s-parent`'s claude store, each a claude record of that session at
+    second `at` past the hour — the capture's shape, the fields the read takes."""
+    store = project / ".devpro-temp" / ".profiler-claude"
+    store.mkdir(parents=True, exist_ok=True)
+    with (store / "s-parent.jsonl").open("a", encoding="utf-8") as trace:
+        for record in records:
+            at = f"2026-11-30T07:00:{record['at']:02d}.000Z"
+            trace.write(json.dumps({"v": 5, "harness": "claude", "session": "s-parent", **record, "at": at}) + "\n")
+
+
+def _launch(at: int, **fields: object) -> dict:
+    """A background `Agent` launch of `a1`, as `a08049d02d207388a`'s launch record stands."""
+    return {
+        "at": at,
+        "tool_use_id": f"toolu_launch_{at}",
+        "tool": "Agent",
+        "name": "devpro:architect",
+        "duration_ms": 7,
+        "ok": True,
+        "child_agent_id": "a1",
+        "child_agent_type": "devpro:architect",
+        "background": True,
+        **fields,
+    }
+
+
+def _subagent_stop(at: int) -> dict:
+    return {"at": at, "agent_id": "a1", "event": "SubagentStop", "agent_type": "devpro:architect"}
+
+
+def _subagent_start(at: int, **fields: object) -> dict:
+    return {
+        "at": at,
+        "agent_id": "a1",
+        "event": "SubagentStart",
+        "agent_type": "devpro:architect",
+        "child_agent_id": "a1",
+        **fields,
+    }
+
+
+def _send_message(at: int) -> dict:
+    return {"at": at, "tool_use_id": f"toolu_send_{at}", "tool": "SendMessage", "ok": True, "resumes": "a1"}
+
+
+def _stop(at: int, **fields: object) -> dict:
+    return {"at": at, "event": "Stop", **fields}
+
+
+def _running(project: Path) -> list[tuple[str, str]]:
+    return [(dispatch.id, dispatch.at) for dispatch in running_dispatches(project)]
+
+
+_LAUNCHED = "2026-11-30T07:00:01.000Z"
+
+
+@pytest.mark.parametrize(
+    "resumes",
+    [
+        pytest.param((_subagent_start, _send_message), id="both-signals"),
+        pytest.param((_subagent_start,), id="subagent-start-alone"),
+        pytest.param((_send_message,), id="send-message-alone"),
+    ],
+)
+def test_a_resumed_claude_dispatch_runs_again(tmp_path: Path, resumes: tuple) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: every `SubagentStop` ends its claude dispatch
+    unconditionally, so a dispatch continued with `SendMessage` reads as ended after its first stop
+    while it works again (`a08049d02d207388a`'s records).
+
+    A launch of `a1` and its stop, then the resume — the child's `SubagentStart`, the `SendMessage`
+    record naming it, or both: `a1` runs again, ranked at its launch. A later stop ends it; the
+    session's `Stop` omitting it and then a second resume reopen it once more."""
+    project = tmp_path / "project"
+    _claude_records(
+        project, _launch(1), _subagent_stop(2), *(resume(3 + index) for index, resume in enumerate(resumes))
+    )
+    assert _running(project) == [("a1", _LAUNCHED)]
+
+    _claude_records(project, _subagent_stop(10))
+    assert _running(project) == []
+
+    _claude_records(
+        project, _stop(11, background_agents=[]), *(resume(12 + index) for index, resume in enumerate(resumes))
+    )
+    assert _running(project) == [("a1", _LAUNCHED)]
+
+
+def test_a_dead_claude_run_closes_at_its_sessions_stop(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a claude run an API error ends writes no
+    `SubagentStop`, so it reads as running for good (`a108d4b282730e66a`'s records).
+
+    A launch of `a1` with no stop, then the session's `Stop` whose `background_agents` is empty: `a1`
+    is ended. A `Stop` naming `a1`, a `Stop` carrying no `background_agents`, and a `Stop` before the
+    launch each close nothing."""
+    project = tmp_path / "project"
+    _claude_records(project, _stop(0, background_agents=[]), _launch(1), _stop(2, background_agents=["a1"]), _stop(3))
+    assert _running(project) == [("a1", _LAUNCHED)]
+
+    _claude_records(project, _stop(4, background_agents=[]))
+    assert _running(project) == []
+
+
+def test_a_claude_dispatch_opens_as_its_child_starts(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a claude dispatch opens only on its `Agent` record, which
+    a foreground call writes once the child has returned, so the dispatch never shows while it runs.
+
+    The child's `SubagentStart` record and a call of the child's, no `Agent` record: `a1` runs, with
+    the start's target and type. Once the foreground `Agent` record stands it is the same one
+    dispatch, opened at the start; its `SubagentStop` ends it."""
+    project = tmp_path / "project"
+    _claude_records(
+        project,
+        _subagent_start(1, agent_type="general-purpose", plan_target="plan"),
+        {
+            "at": 2,
+            "agent_id": "a1",
+            "agent_type": "general-purpose",
+            "tool_use_id": "toolu_read",
+            "tool": "Read",
+            "ok": True,
+        },
+    )
+    [dispatch] = running_dispatches(project)
+    assert (dispatch.id, dispatch.plan_target, dispatch.name) == ("a1", "plan", "general-purpose")
+
+    foreground = _launch(3, name="general-purpose", child_agent_type="general-purpose", plan_target="plan")
+    del foreground["background"]
+    _claude_records(project, foreground)
+    assert _running(project) == [("a1", "2026-11-30T07:00:01.000Z")]
+
+    _claude_records(project, _subagent_stop(4))
+    assert _running(project) == []
+
+
+def test_a_start_whose_lookup_missed_leaves_the_launchs_target(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the latest record naming a child sets its target even
+    where it carries none, so a resume's `SubagentStart` whose lookup missed clears the target the
+    launch named.
+
+    A launch of `a1` naming `BD3`, its stop, then a `SubagentStart` for `a1` carrying no target: `a1`
+    runs, its target `BD3`."""
+    project = tmp_path / "project"
+    _claude_records(project, _launch(1, plan_target="BD3"), _subagent_stop(2), _subagent_start(3))
+    [dispatch] = running_dispatches(project)
+    assert (dispatch.id, dispatch.plan_target) == ("a1", "BD3")
+
+
 def test_an_opencode_dispatch_whose_child_idled_last_ends_at_that_idle(tmp_path: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect (the killed child, found live): a child that idled with
     background work listed and never woke — the idle its store's last record — kept its dispatch

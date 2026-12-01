@@ -22,7 +22,7 @@
 | PB1 | landed | expert | persistent | a08049d02d207388a a95f77c5465f2aacd |
 | BD1 | landed | expert | shipped | a1e408a7035486911 |
 | BD0 | landed | expert | shipped | add5fdeadbfbb1b3e a108d4b282730e66a a91abba38ab2c9d97 ad93aaa03d478fb0f |
-| BD10 | dispatchable | expert | shipped | aa6aeb4b883137448 a906a172219c64115 a70d89f9f7cefe6a1 ac24135e55f361783 a8c92e6e85c8d715b aa59a52f196812013 |
+| BD10 | landed | expert | shipped | aa6aeb4b883137448 a906a172219c64115 a70d89f9f7cefe6a1 ac24135e55f361783 a8c92e6e85c8d715b aa59a52f196812013 a5a005f0f589d51d1 |
 | BD2 | dispatchable | expert | shipped | |
 | BD3 | dispatchable | expert | shipped | |
 | BD4 | dispatchable | expert | shipped | |

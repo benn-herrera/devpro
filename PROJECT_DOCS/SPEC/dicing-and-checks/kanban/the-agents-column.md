@@ -4,8 +4,16 @@ The board's last column is the **agents column**, in both modes. It shows the pr
 dispatches: one card per dispatch of an agent that is working now.
 
 A **running dispatch** is one the activity capture has recorded the start of and not the completion
-of. Under opencode, a follow-up that resumes a dispatched child records the child's next run's start
-— the resume record — and the dispatch is reopened, not a second dispatch. Whether a dispatch runs is
+of. Its start is the child's own, recorded as the child begins, whether the dispatcher waits on the
+child or works on beside it. Under either harness, a follow-up that resumes a dispatched child
+records the child's next run's start — the resume record — and the dispatch is reopened, not a
+second dispatch. A run that ends with no completion of its own recorded — killed, or ended on an
+error — is complete at the first later record in which the harness reports it no longer running:
+the dispatching session's account of its outstanding work, or the host's account of the sessions it
+holds. Every surface that shows whether a dispatch runs — the agents column and the profiler's
+session page alike — reads this one definition, so a session's page shows running exactly those of
+its dispatches the agents column shows, under either harness and whether the dispatcher waits on
+the child or not. Whether a dispatch runs is
 the capture's events' answer, read from the same records the
 profiler view reads ([Shipped files](../../../../PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md#shipped-files)), never a measurement of time and never a poll of any
 harness: the board starts no observation of its own. A change in the stores surfaces on the open

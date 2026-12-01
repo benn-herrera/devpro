@@ -74,7 +74,7 @@ def test_a_fresh_claude_install_ships_the_guardrail_and_registers_it_in_the_plug
     registration = json.loads((_claude_plugin(root) / _REGISTRATION).read_text(encoding="utf-8"))
     assert list(registration) == ["hooks"]
     hooks = registration["hooks"]
-    assert [entry["matcher"] for entry in hooks["PreToolUse"]] == [_GUARDRAIL_MATCHER]
+    assert [entry["matcher"] for entry in hooks["PreToolUse"]] == [_GUARDRAIL_MATCHER, "Agent"]
     assert "Agent" in [entry["matcher"] for entry in hooks["PostToolUse"]]
     assert not (tmp_path / _SETTINGS).exists()
 
@@ -94,8 +94,10 @@ def test_the_profiler_ships_the_skill_and_no_launcher(tmp_path: Path) -> None:
 
 def test_the_claude_registration_carries_the_profiler_on_every_event_it_captures(tmp_path: Path) -> None:
     """A hooks file missing an entry ships a claude install that records no activity of that kind: each
-    of the profiler's six events carries one matcher group on every call, running the capture out of
-    band and short, beside the guardrail's and the reminder's entries."""
+    of the profiler's nine events carries one matcher group of its own: eight on every call, running the
+    capture out of band and short, and the `PreToolUse` one on the `Agent` call alone, running it in
+    band so its record stands before the child starts — beside the guardrail's and the reminder's
+    entries."""
     root = tmp_path / ".claude"
     root.mkdir()
     _definition_install(root, project_root=tmp_path)
@@ -104,7 +106,9 @@ def test_the_claude_registration_carries_the_profiler_on_every_event_it_captures
         [profiler] = [entry for entry in hooks[event] if entry["matcher"] == "*"]
         [hook] = profiler["hooks"]
         assert hook == {"type": "command", "command": _PROFILER_COMMAND, "async": True, "timeout": 5}, event
-    assert [entry["matcher"] for entry in hooks["PreToolUse"]] == [_GUARDRAIL_MATCHER]
+    assert [entry["matcher"] for entry in hooks["PreToolUse"]] == [_GUARDRAIL_MATCHER, "Agent"]
+    [capture] = [entry for entry in hooks["PreToolUse"] if entry["matcher"] == "Agent"]
+    assert capture["hooks"] == [{"type": "command", "command": _PROFILER_COMMAND, "timeout": 5}]
 
 
 def test_the_profiler_hook_command_runs_an_executable_the_install_wrote(tmp_path: Path) -> None:

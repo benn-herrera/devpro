@@ -54,6 +54,9 @@ ENDED = "ended"
 # the end, never the end itself. `profiler.ts`'s `DISCOVERED`; the later notes here name that resolver
 # as the `RESOLVE_MS` one.
 DISCOVERED = "discovered"
+# The claude event the capture writes as a child begins, a resumed child's next run included: it opens
+# the dispatch its `child_agent_id` names, and reopens one a close already ended.
+SUBAGENT_START = "SubagentStart"
 
 
 def child_episodes(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
@@ -88,13 +91,21 @@ def child_episodes(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
 
 
 def joined_session(session: Json, sessions: list[Json]) -> Json:
-    """A session with each opencode dispatch row joined to its child's end: the child's agent, model
-    and end read from the child's own store rather than the dispatch's acknowledgment, the fill
-    `with_stop` once performed for the episode. `child_episodes` is built here, once, over every store
-    `sessions` holds — the read boundary — so the map is computed at the read and threaded through no
-    render signature, and its key carries the harness with the id so a cross-store join rides on
-    neither alone. A dispatch whose child's end never came keeps the acknowledgment as it was written."""
+    """A session with each opencode dispatch row joined to its child's end, and every dispatching
+    record marked by the running set.
+
+    The join: the child's agent, model and end read from the child's own store rather than the
+    dispatch's acknowledgment, the fill `with_stop` once performed for the episode. `child_episodes`
+    is built here, once, over every store `sessions` holds — the read boundary — so the map is computed
+    at the read and threaded through no render signature, and its key carries the harness with the id
+    so a cross-store join rides on neither alone. A dispatch whose child's end never came keeps the
+    acknowledgment as it was written.
+
+    The mark: each record carrying a `child_agent_id` whose dispatch `_running` holds over `sessions`
+    carries `running: True`, under either harness — the derivation the agents column reads, so the
+    page marks running exactly the dispatches the board shows. No other rule marks a page's row."""
     episodes = child_episodes(sessions)
+    running = {(dispatch.harness, dispatch.id) for dispatch in _running(sessions)}
     records = []
     for record in session["records"]:
         child = record.get("child_agent_id")
@@ -106,6 +117,8 @@ def joined_session(session: Json, sessions: list[Json]) -> Json:
                 "model": episode.get("model") or record.get("model"),
                 "duration_ms": max(0, (_epoch_ms(episode.get("at")) or 0) - (_epoch_ms(record.get("at")) or 0)),
             }
+        if child and (record.get("harness"), str(child)) in running:
+            record = {**record, "running": True}
         records.append(record)
     return {**session, "records": records}
 
@@ -160,11 +173,14 @@ def running_dispatches(directory: Path | str) -> list[Dispatch]:
     The derivation reads records alone — no subprocess, no clock, and a change in the stores reaches it
     as `read_sessions` reads them again. Under opencode the dispatch is the acknowledgment `execute.after`
     wrote, its `child_agent_id` the child's session; the child's idle with an empty `background`
-    (`child_episodes`' end contract) closes it. Under claude the `Agent` tool call whose `child_agent_id`
-    names the child opens the dispatch and the `SubagentStop` event record closes it, its own `agent_id`
-    the child's id the opening call named — the key the session page's stop join reads — so each stop ends
-    the dispatch it names, and two dispatches of one session close at their own stops. A dispatch with no
-    closing record is running.
+    (`child_episodes`' end contract) closes it. Under claude the child's `SubagentStart` record opens
+    the dispatch as the child begins, and so does the `Agent` tool call whose `child_agent_id` names
+    the child, the collapse joining the two; the `SubagentStop` event record closes it, its own
+    `agent_id` the child's id — the key the session page's stop join reads — so each stop ends the
+    dispatch it names, and so does the dispatching session's later `Stop` whose `background_agents`
+    omits it, the run that ended with no stop of its own. Under either harness a resume after a close
+    reopens the dispatch (`_ended`). A dispatch with no close is running; the set is `_running`'s, the
+    one derivation the session page's mark reads too (`joined_session`).
 
     The color is a function of the dispatch alone: its rank in the store's full dispatch history —
     every dispatch the records open, closed ones included — ordered by the opening record's `at`,
@@ -176,9 +192,15 @@ def running_dispatches(directory: Path | str) -> list[Dispatch]:
     `read_sessions`."""
     sessions = read_sessions(directory)
     hues = dispatch_hues(sessions)
-    ended = _ended(sessions)
-    running = [dispatch for dispatch in _history(sessions) if (dispatch.harness, dispatch.id) not in ended]
-    return [replace(dispatch, hue=hues[dispatch.id]) for dispatch in running]
+    return [replace(dispatch, hue=hues[dispatch.id]) for dispatch in _running(sessions)]
+
+
+def _running(sessions: list[Json]) -> list[Dispatch]:
+    """The dispatches the sessions' records open and no close ends, in open order, uncolored: the
+    running set `running_dispatches` colors and `joined_session` marks a page's rows by."""
+    history = _history(sessions)
+    ended = _ended(sessions, history)
+    return [dispatch for dispatch in history if (dispatch.harness, dispatch.id) not in ended]
 
 
 def _history(sessions: list[Json]) -> list[Dispatch]:
@@ -278,14 +300,21 @@ def _dispatched(
     call that names one, as `pages.models_in` reads a session's models, and its idle's agent where
     it stamps one, else the opening record's name. A child whose records name no model names none:
     the opening record's is the dispatching session's, the step-down scheme's to run, and never the
-    child's. A child no record names carries no model for the same reason."""
+    child's. A child no record names carries no model for the same reason.
+
+    Under claude two records open a dispatch: the `Agent` call's, and the child's `SubagentStart`,
+    whose `agent_type` is the child's and names the dispatch."""
     child = record.get("child_agent_id")
     if not child or not isinstance(record.get("at"), str):
         return None
+    name = record.get("name")
     if record.get("harness") == "opencode":
         page = quote(str(child))
     elif record.get("harness") == "claude" and record.get("tool") == "Agent":
         page = quote(str(record.get("session")))
+    elif record.get("harness") == "claude" and record.get("event") == SUBAGENT_START:
+        page = quote(str(record.get("session")))
+        name = record.get("agent_type")
     else:
         return None
     calls = children.get((record.get("harness"), str(child)), [])
@@ -293,7 +322,7 @@ def _dispatched(
     episode = episodes.get((record.get("harness"), str(child)), {})
     return Dispatch(
         id=str(child),
-        name=episode.get("agent_type") or record.get("name"),
+        name=episode.get("agent_type") or name,
         model=model,
         session=str(record.get("session")),
         page=page,
@@ -308,57 +337,103 @@ def _plan_targets(sessions: list[Json]) -> dict[tuple[str | None, str], str | No
     """Each dispatch's plan target, keyed on the store's harness with its id as `child_episodes` keys
     its map: the target the record that opens it carries where the dispatched brief's header line named
     one. A resume under opencode carries no target, so a child with no target in any record names
-    none; where acknowledgments of one child disagree, the latest one read stands."""
+    none; where acknowledgments of one child disagree, the latest one read stands. A claude
+    `SubagentStart` record carrying no target — its lookup missed, a resume's included — is passed
+    over, so it leaves the target the dispatch's other records name."""
     targets: dict[tuple[str | None, str], str | None] = {}
     for session in sessions:
         for record in session["records"]:
             child = record.get("child_agent_id")
             if not child or not isinstance(record.get("at"), str):
                 continue
+            if record.get("event") == SUBAGENT_START and not record.get("plan_target"):
+                continue
             targets[(record.get("harness"), str(child))] = plan_target(record.get("plan_target"))
     return targets
 
 
-def _ended(sessions: list[Json]) -> set[tuple[str | None, str]]:
+def _ended(sessions: list[Json], history: list[Dispatch]) -> set[tuple[str | None, str]]:
     """The dispatches a closing record ends, keyed as the episode map and the collapse are: opencode's
     child idled with an empty `background` or with its store's last record that idle, the capture's
     `ENDED` record for a child the idling session's own `background` array did not name, the
-    `RESOLVE_MS` resolver's `DISCOVERED` record — a close of its own, never an episode — and claude's
-    `SubagentStop`, its `agent_id` the child's id — the opening `Agent` call's `child_agent_id`, the key
-    the session page's stop join reads — so each stop ends the dispatch it names.
+    `RESOLVE_MS` resolver's `DISCOVERED` record — a close of its own, never an episode — claude's
+    `SubagentStop`, its `agent_id` the child's id — the opening records' `child_agent_id`, the key the
+    session page's stop join reads — so each stop ends the dispatch it names, and claude's `Stop` of
+    the dispatching session, later than the dispatch's opening in `history`, whose `background_agents`
+    omits the child: the run that ended with no stop of its own. A `Stop` carrying no
+    `background_agents` closes nothing.
 
-    A resume record reopens the dispatch it names: a closing record older than a resume is no end of
-    the run the resume opened, so the dispatch runs again until a closing record follows the latest
-    resume — or stays running where none does, since no second dispatch record stands. The dispatch's
-    opening `at` stays the acknowledgment's, so the reopen re-ranks nothing. Only the opencode path
-    writes a resume record, so a stop ends its dispatch unconditionally."""
+    A resume reopens the dispatch it names (`_reopened`), under either harness: a closing record older
+    than a resume is no end of the run the resume opened, so the dispatch runs again until a closing
+    record follows the latest resume — or stays running where none does, since no second dispatch
+    record stands. The dispatch's opening `at` stays its first opening's, so the reopen re-ranks
+    nothing."""
     episodes = child_episodes(sessions)
     ended: set[tuple[str | None, str]] = set()
     records = [record for session in sessions for record in session["records"]]
-    closes = [
-        ((record.get("harness"), str(record["session"])), _epoch_ms(record.get("at")) or 0)
-        for record in records
-        if record.get("event") in CLOSES and record.get("session")
-    ] + [(key, _epoch_ms(episode.get("at")) or 0) for key, episode in episodes.items()]
+    closes = (
+        [
+            ((record.get("harness"), str(record["session"])), _epoch_ms(record.get("at")) or 0)
+            for record in records
+            if record.get("event") in CLOSES and record.get("session")
+        ]
+        + [(key, _epoch_ms(episode.get("at")) or 0) for key, episode in episodes.items()]
+        + [
+            ((record.get("harness"), str(record["agent_id"])), _epoch_ms(record.get("at")) or 0)
+            for record in records
+            if record.get("event") == "SubagentStop" and record.get("session") and record.get("agent_id")
+        ]
+        + _stop_closes(records, history)
+    )
+    reopenings = {key: _reopened(records, *key) for key in {key for key, _ in closes}}
     for key, at in closes:
-        reopened = _reopened(records, *key)
+        reopened = reopenings[key]
         if reopened is not None and reopened > at:
             continue
         ended.add(key)
-    for record in records:
-        if record.get("event") == "SubagentStop" and record.get("session") and record.get("agent_id"):
-            ended.add((record.get("harness"), str(record["agent_id"])))
     return ended
 
 
+def _stop_closes(records: list[Json], history: list[Dispatch]) -> list[tuple[tuple[str | None, str], int]]:
+    """The closes claude's `Stop` records make: each claude dispatch of the `Stop`'s session opened
+    before it, at its moment, where its `background_agents` — the session's in-flight subagents —
+    omits the dispatch."""
+    closes: list[tuple[tuple[str | None, str], int]] = []
+    for record in records:
+        listed = record.get("background_agents")
+        stopped = _epoch_ms(record.get("at"))
+        if record.get("event") != "Stop" or not isinstance(listed, list) or stopped is None:
+            continue
+        for dispatch in history:
+            opened = _epoch_ms(dispatch.at)
+            if (
+                dispatch.harness == "claude"
+                and record.get("harness") == "claude"
+                and dispatch.session == record.get("session")
+                and opened is not None
+                and opened < stopped
+                and dispatch.id not in listed
+            ):
+                closes.append(((dispatch.harness, dispatch.id), stopped))
+    return closes
+
+
 def _reopened(records: list[Json], harness: str | None, child: str) -> int | None:
-    """The moment of the latest resume record the records hold for a child — its `session` the child's
-    id, as the idle record's is, and its `harness` the store's — or nothing where no follow-up reopened
-    it."""
+    """The moment of the latest resume the records hold for a child, or nothing where none reopened it.
+
+    Under opencode a resume is the resume record — its `session` the child's id, as the idle record's
+    is. Under claude it is either of two records, each on its own: the child's `SubagentStart` — the
+    host's report that the child began, again where a close already ended it — and the `SendMessage`
+    call record whose `resumes` names the child. Each is matched in its store's `harness`."""
     resumed = [
         _epoch_ms(record.get("at")) or 0
         for record in records
-        if record.get("event") == RESUME and record.get("harness") == harness and record.get("session") == child
+        if record.get("harness") == harness
+        and (
+            (record.get("event") == RESUME and record.get("session") == child)
+            or (harness == "claude" and record.get("event") == SUBAGENT_START and record.get("child_agent_id") == child)
+            or (harness == "claude" and record.get("resumes") == child)
+        )
     ]
     return max(resumed, default=None)
 

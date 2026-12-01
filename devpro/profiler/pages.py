@@ -23,6 +23,7 @@ from urllib.parse import quote
 from .capture import fill_context_tokens, spent_tokens, transcript_files
 from .read import (
     AGENT_PREFIX,
+    SUBAGENT_START,
     Depth,
     Dispatcher,
     call_label,
@@ -195,18 +196,16 @@ LAUNCH_NOTICE = re.compile(r"^Running in the background as @")
 def with_stop(record: Json, stop: Json | None, handback: str | None) -> Json:
     """A background subagent's call, ended by its stop where one is recorded.
 
-    Its call returns at once and it ends at its SubagentStop; its result is what it handed back. Until
-    its first stop it is `running`: the duration recorded so far is the launch, not the work.
+    Its call returns at once and it ends at its SubagentStop; its result is what it handed back. A run
+    closed with no stop keeps the launch record as the capture wrote it.
 
-    The `running` mark is claude's alone — a launch the capture wrote to run on, with no stop yet to
-    end it. An opencode dispatch records no stop and is never marked so: its child's end is the join
-    `joined_session` performs at the read boundary from the child's own store, and a dispatch whose end
-    never came keeps the acknowledgment as the capture wrote it."""
+    The `running` mark is not this function's: it sets none and clears none. The mark is the one
+    `joined_session` put on the record at the read boundary from the running set the agents column
+    reads, under either harness, so a resumed run past its stop and a dead run with none read there
+    as the board reads them."""
     call = {**record, "background": True} if LAUNCH_NOTICE.match(record.get("result") or "") else record
     if not stop:
-        # A claude launch with `background` and no stop runs; no opencode dispatch is ever marked so,
-        # its child's end being the join `joined_session` performs at the read boundary.
-        return {**call, "running": True} if call.get("harness") == "claude" and call.get("background") else call
+        return call
     merged = {**call, "child_agent_type": call.get("child_agent_type") or stop.get("agent_type")}
     if not call.get("background"):
         return merged
@@ -218,21 +217,42 @@ def with_stop(record: Json, stop: Json | None, handback: str | None) -> Json:
     }
 
 
+def started_call(record: Json) -> Json:
+    """A claude `SubagentStart` record as its dispatch's call row: an `Agent` call of the record's
+    `agent_type`, its child the record's `child_agent_id`, carrying whatever mark `joined_session` put
+    on the record. The record's `agent_id` and `agent_type` are the child's own, not a calling
+    context's, so the row carries neither: it names no dispatcher, and stands in main's context."""
+    row = {key: value for key, value in record.items() if key not in ("agent_id", "agent_type")}
+    return {**row, "tool": "Agent", "name": record.get("agent_type"), "child_agent_type": record.get("agent_type")}
+
+
 def unique_calls(records: list[Json]) -> list[Json]:
     """The calls a trace holds once each: a plugin and a committed hook on one machine record everything
     twice.
 
     An opencode dispatch's child end is already joined into its record at the read boundary
-    (`joined_session`), so nothing extra is read here for it — the child's store is not `records`."""
+    (`joined_session`), so nothing extra is read here for it — the child's store is not `records`.
+
+    A claude child that has started while its `Agent` call has not returned stands as a call row read
+    from its `SubagentStart` record (`started_call`), until a tool record naming the child stands:
+    then the `SubagentStart` record is no row."""
     stops = subagent_stops(records)
     handbacks = {
         record["agent_id"]: record["result"]
         for record in records
         if record.get("tool") == HANDBACK and record.get("agent_id") and record.get("result")
     }
+    called = {
+        str(record["child_agent_id"]) for record in records if record.get("tool") and record.get("child_agent_id")
+    }
     seen: set[str] = set()
     calls = []
     for record in records:
+        if record.get("event") == SUBAGENT_START and record.get("child_agent_id"):
+            if str(record["child_agent_id"]) in called:
+                continue
+            called.add(str(record["child_agent_id"]))
+            record = started_call(record)
         if not record.get("tool"):
             continue
         if record.get("tool_use_id"):
@@ -506,7 +526,7 @@ def paint(text: str, ctx: str | None, colors: dict[str, int] | None) -> str:
 
 
 BAR_CELLS = 8
-# In the duration column of a background call that has not stopped yet.
+# In the duration column of a dispatching call whose dispatch the running set holds.
 RUNNING = "running"
 BAR_EIGHTHS = ("", "▏", "▎", "▍", "▌", "▋", "▊", "▉")
 BAR_STEPS = len(BAR_EIGHTHS)

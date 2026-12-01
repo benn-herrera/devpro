@@ -440,7 +440,7 @@ def test_a_failed_probe_installs_everything_else_and_neither_ships_nor_registers
     assert not (_claude_plugin(root) / _GUARDRAIL).exists()
     assert (_claude_plugin(root) / _REMINDER).is_file()
     hooks = json.loads((_claude_plugin(root) / _REGISTRATION).read_text(encoding="utf-8"))["hooks"]
-    assert "PreToolUse" not in hooks
+    assert [entry["matcher"] for entry in hooks["PreToolUse"]] == ["Agent"]
     assert "Agent" in [entry["matcher"] for entry in hooks["PostToolUse"]]
     assert not (tmp_path / _SETTINGS).exists()
     [skipped] = [line for line in capsys.readouterr().err.splitlines() if line.startswith("guardrail hook skipped")]
@@ -460,7 +460,7 @@ def test_a_probe_that_fails_and_then_passes_registers_the_guardrail_again(
     monkeypatch.undo()
     _definition_install(root, project_root=tmp_path)
     hooks = json.loads((_claude_plugin(root) / _REGISTRATION).read_text(encoding="utf-8"))["hooks"]
-    assert [entry["matcher"] for entry in hooks["PreToolUse"]] == [_GUARDRAIL_MATCHER]
+    assert [entry["matcher"] for entry in hooks["PreToolUse"]] == [_GUARDRAIL_MATCHER, "Agent"]
     assert "Agent" in [entry["matcher"] for entry in hooks["PostToolUse"]]
 
 

@@ -75,14 +75,13 @@ def test_an_intermediate_idle_fills_nothing(tmp_path: Path, _wrapper: Path) -> N
         assert (session, call["dur"]) == (session, span)
 
 
-def test_a_dispatch_whose_child_never_ended_is_not_running(tmp_path: Path, _wrapper: Path) -> None:
+def test_a_dispatch_whose_child_never_ended_is_running(tmp_path: Path, _wrapper: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a child whose idle never came renders as nothing,
-    raises, or is marked running.
+    raises, or is shown ended while the agents column shows it running.
 
-    A dispatch record carrying the capture's `background: true` and a child store holding no idle — the
-    child killed, or a host delivering none: the page renders the row as the acknowledgment wrote it,
-    not `running` — the mark claude's stop join gives a background call that never stopped — and the
-    tree's duration column states the firing cost rather than the mark."""
+    A dispatch record carrying the capture's `background: true` and a child store holding no idle — no
+    close reaches it, so the running set holds it: the page renders the row `running`, its duration
+    the acknowledgment's, and the tree's duration column states the mark."""
     project = tmp_path / "project"
     project.mkdir()
     _dispatch_store(project, "ses_parent", "2026-01-01T00:00:00.000Z", "ses_killed")
@@ -93,9 +92,9 @@ def test_a_dispatch_whose_child_never_ended_is_not_running(tmp_path: Path, _wrap
 
     assert page.returncode == 0, page.stderr
     [call] = page_data(page.stdout)["calls"]
-    assert (call["dur"], call["running"], call["model"]) == (500, None, "wafer.ai/parent-model")
+    assert (call["dur"], call["running"], call["model"]) == (500, True, "wafer.ai/parent-model")
     assert tree.returncode == 0, tree.stderr
-    assert "500 ms" in tree.stdout
+    assert _call_row(tree.stdout)[1] == "running"
 
 
 def test_a_claude_background_launch_still_running_renders_running(tmp_path: Path, _wrapper: Path) -> None:
@@ -116,6 +115,7 @@ def test_a_claude_background_launch_still_running_renders_running(tmp_path: Path
         "2026-01-01T00:00:00.000Z",
         extra={
             "tool": "Agent",
+            "child_agent_id": "a1",
             "background": True,
             "duration_ms": 1000,
             "result": '{"status":"async_launched","agentId":"a1"}',
@@ -172,12 +172,12 @@ def test_a_stopped_claude_background_launch_ends_its_running_state(tmp_path: Pat
     assert (len(time.split(":")), duration) == (3, "3.0 s")
 
 
-def test_an_opencode_dispatch_is_never_running(tmp_path: Path, _wrapper: Path) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect (R1): an opencode dispatch — its acknowledgment carrying
-    `background` true and no stop — reaches the running mark claude's launches get.
+def test_an_opencode_dispatch_no_close_reaches_is_running(tmp_path: Path, _wrapper: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the session page never marks an opencode dispatch
+    running, though the board shows it running while no close reaches it.
 
-    An unjoined opencode dispatch renders the acknowledgement it was written as: `background` true,
-    no running mark, its duration the firing cost."""
+    An unjoined opencode dispatch — its acknowledgment carrying `background` true, no store of its
+    child's — renders `running`, as the running set holds it, its duration the firing cost."""
     project = tmp_path / "project"
     project.mkdir()
     _dispatch_store(project, "ses_parent", "2026-01-01T00:00:00.000Z", "ses_child")
@@ -186,7 +186,107 @@ def test_an_opencode_dispatch_is_never_running(tmp_path: Path, _wrapper: Path) -
 
     assert page.returncode == 0, page.stderr
     [call] = page_data(page.stdout)["calls"]
-    assert (call["background"], call["running"], call["dur"]) == (True, None, 500)
+    assert (call["background"], call["running"], call["dur"]) == (True, True, 500)
+
+
+def _claude_session(project: Path, *records: dict) -> None:
+    """Session `s-claude`'s claude store holding `records`, each a claude record of that session at
+    second `at` past the hour."""
+    store = project / ".devpro-temp" / ".profiler-claude"
+    store.mkdir(parents=True, exist_ok=True)
+    (store / "s-claude.jsonl").write_text(
+        "".join(
+            json.dumps(
+                {
+                    "v": 5,
+                    "harness": "claude",
+                    "session": "s-claude",
+                    **record,
+                    "at": f"2026-01-01T00:00:{record['at']:02d}.000Z",
+                }
+            )
+            + "\n"
+            for record in records
+        ),
+        encoding="utf-8",
+    )
+
+
+_BACKGROUND_LAUNCH = {
+    "at": 1,
+    "tool_use_id": "toolu_launch",
+    "tool": "Agent",
+    "name": "devpro:architect",
+    "duration_ms": 7,
+    "ok": True,
+    "child_agent_id": "a1",
+    "child_agent_type": "devpro:architect",
+    "background": True,
+    "result": '{"status":"async_launched","agentId":"a1"}',
+}
+
+
+@pytest.mark.parametrize(
+    ("later", "running"),
+    [
+        pytest.param([{"at": 2, "event": "Stop", "background_agents": []}], None, id="dead-run-closed-by-stop"),
+        pytest.param(
+            [
+                {"at": 2, "agent_id": "a1", "event": "SubagentStop", "agent_type": "devpro:architect"},
+                {"at": 3, "tool_use_id": "toolu_send", "tool": "SendMessage", "ok": True, "resumes": "a1"},
+            ],
+            True,
+            id="resumed-past-its-stop",
+        ),
+    ],
+)
+def test_the_page_marks_a_claude_launch_by_the_running_set(
+    tmp_path: Path, _wrapper: Path, later: list[dict], running: bool | None
+) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: `with_stop` holds a close rule of its own, marking every
+    unstopped background launch running and never a stopped one, so a dead run stays `running` on the
+    page and a resumed run past its first stop shows ended, while the agents column shows otherwise.
+
+    A background launch of `a1` and the session's `Stop` naming no background agent: the launch's row
+    is not `running`. A launch, its `SubagentStop`, then a `SendMessage` resuming `a1`: the row is
+    `running`."""
+    project = tmp_path / "project"
+    project.mkdir()
+    _claude_session(project, _BACKGROUND_LAUNCH, *later)
+
+    page = _run(_wrapper, "tree", "s-claude", "--format", "html", cwd=project)
+
+    assert page.returncode == 0, page.stderr
+    [call] = [call for call in page_data(page.stdout)["calls"] if call["child"] == "a1"]
+    assert call["running"] == running
+
+
+def test_a_started_child_with_no_agent_record_is_a_running_call_row(tmp_path: Path, _wrapper: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: an event record is never a call row, so a foreground
+    dispatch whose `Agent` call has not returned has no row on the page while its child runs.
+
+    A `SubagentStart` record for `a1` and no `Agent` record: the page draws one call row for `a1`, an
+    `Agent` call marked `running`."""
+    project = tmp_path / "project"
+    project.mkdir()
+    _claude_session(
+        project,
+        {"at": 1, "agent_id": "a1", "event": "SubagentStart", "agent_type": "general-purpose", "child_agent_id": "a1"},
+        {
+            "at": 2,
+            "agent_id": "a1",
+            "agent_type": "general-purpose",
+            "tool_use_id": "toolu_read",
+            "tool": "Read",
+            "ok": True,
+        },
+    )
+
+    page = _run(_wrapper, "tree", "s-claude", "--format", "html", cwd=project)
+
+    assert page.returncode == 0, page.stderr
+    [call] = [call for call in page_data(page.stdout)["calls"] if call["child"] == "a1"]
+    assert (call["tool"], call["running"]) == ("Agent", True)
 
 
 def test_the_join_reads_the_childs_idles_where_a_discovery_close_stands(tmp_path: Path) -> None:

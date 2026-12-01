@@ -30,6 +30,7 @@ from .pages import UsageError
 from .stores import rename_stores
 from .values import (
     CAPTURED_EVENTS,
+    DISPATCH_START_EVENT,
     PROFILER_SKILL,
     Json,
     git_root,
@@ -69,19 +70,18 @@ HOOK_COMMAND = _hook_command(f'"$CLAUDE_PROJECT_DIR/{INSTALL_WRAPPER}"')
 INIT_HARNESS = "claude"
 
 
-def hook_entry(harness: str) -> Json:
-    """One committed hook entry: the capture for `harness`, run out of band and bounded."""
-    return {
-        "matcher": "*",
-        "hooks": [
-            {
-                "type": "command",
-                "command": _hook_command(f'"$CLAUDE_PROJECT_DIR/{PROJECT_WRAPPERS[harness]}"'),
-                "timeout": HOOK_TIMEOUT_S,
-                "async": True,
-            }
-        ],
+def hook_entry(harness: str, *, event: str) -> Json:
+    """One committed hook entry on `event`: the capture for `harness`, run out of band and bounded — except on
+    `DISPATCH_START_EVENT`, where it fires on the `Agent` tool alone and runs in band, so its record
+    stands before the child starts."""
+    hook: Json = {
+        "type": "command",
+        "command": _hook_command(f'"$CLAUDE_PROJECT_DIR/{PROJECT_WRAPPERS[harness]}"'),
+        "timeout": HOOK_TIMEOUT_S,
     }
+    if event == DISPATCH_START_EVENT:
+        return {"matcher": "Agent", "hooks": [hook]}
+    return {"matcher": "*", "hooks": [{**hook, "async": True}]}
 
 
 def is_recognized_command(command: str | None, *, harness: str) -> bool:
@@ -119,11 +119,12 @@ def merge_hooks(settings: Json, *, harness: str) -> Json:
     for event in CAPTURED_EVENTS:
         entries = merged["hooks"].get(event) or []
         ours = [index for index, entry in enumerate(entries) if any_ours(entry, harness=harness)]
+        committed = hook_entry(harness, event=event)
         if not ours:
-            merged["hooks"][event] = [*entries, hook_entry(harness)]
+            merged["hooks"][event] = [*entries, committed]
         else:
             rest = [entry for index, entry in enumerate(entries) if index not in ours]
-            merged["hooks"][event] = [*entries[: ours[0]], hook_entry(harness), *rest]
+            merged["hooks"][event] = [*entries[: ours[0]], committed, *rest]
     return merged
 
 
@@ -137,7 +138,7 @@ def profiler_skill_text() -> str:
 
 
 def init(argv: list[str], cwd: Path | str) -> str:
-    """Commit the hook into the repository at `cwd`: the skill, and the six entries in its
+    """Commit the hook into the repository at `cwd`: the skill, and the nine entries in its
     `.claude/settings.json`, for a session that loads no plugin's hooks, run through the project's
     committed wrapper. The repository's stores from before the `.profiler-*` rename are renamed here
     too, as an install renames them.

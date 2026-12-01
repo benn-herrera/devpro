@@ -97,6 +97,40 @@ def test_a_verb_refusal_is_named_on_stderr_and_the_record_stands(tmp_path: Path,
     assert record["child_agent_id"] == _CHILD
 
 
+def test_the_note_is_written_as_the_child_starts(tmp_path: Path, _wrapper: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the note is written only at the `Agent` call's
+    `PostToolUse`, which a foreground call reaches once its child has returned, so the dispatch's dot
+    is never live while it runs.
+
+    The `Agent` call's `PreToolUse`, its brief naming P7, then the child's `SubagentStart`, its
+    metadata file naming that call's `toolUseId`: P7's Dispatch cell carries the child's id with no
+    `Agent` payload captured."""
+    project = _project(tmp_path)
+    session = _FIXTURE["session_id"]
+    transcript = tmp_path / "transcripts" / f"{session}.jsonl"
+    subagents = transcript.parent / session / "subagents"
+    subagents.mkdir(parents=True)
+    (subagents / "agent-a1.meta.json").write_text(
+        json.dumps({"agentType": "general-purpose", "toolUseId": "toolu_start", "requestShape": "foreground"}),
+        encoding="utf-8",
+    )
+    common = {"session_id": session, "transcript_path": str(transcript), "cwd": str(project)}
+    pre_tool_use = {
+        **common,
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Agent",
+        "tool_input": {**_FIXTURE["tool_input"], "run_in_background": False},
+        "tool_use_id": "toolu_start",
+    }
+    start = {**common, "hook_event_name": "SubagentStart", "agent_id": "a1", "agent_type": "general-purpose"}
+
+    for payload in (pre_tool_use, start):
+        done = _run(_wrapper, "capture", "claude", cwd=project, stdin=json.dumps(payload))
+        assert (done.returncode, done.stderr) == (0, "")
+
+    assert "| P7 | in progress | a1 |\n" in (project / "ACTIVE_PLAN_STATUS.md").read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("target", ["design", "plan"])
 def test_a_whole_document_target_is_recorded_and_runs_no_verb(tmp_path: Path, _wrapper: Path, target: str) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a `design` or `plan` target left off the record — the

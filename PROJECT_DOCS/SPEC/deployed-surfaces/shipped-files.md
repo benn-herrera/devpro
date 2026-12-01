@@ -169,9 +169,10 @@ stay local: reachable only from the
 machine that runs the server. Every presentation of a recorded moment — the pages, the index and the
 text tree — reads in the reader's local time, and none shows UTC, a
 hover title included. UTC stays in what the records store and in markup no reader is shown, such
-as a `<time>` element's `datetime`. Six hook entries, one per
-event (`PostToolUse`, `PostToolUseFailure`, `PreCompact`, `PostCompact`, `SessionStart`,
-`SubagentStop`), are written into `hooks/hooks.json` on every claude project install; each runs the
+as a `<time>` element's `datetime`. Nine hook entries, one per
+event (`PreToolUse` for the `Agent` tool alone, `PostToolUse`, `PostToolUseFailure`, `PreCompact`,
+`PostCompact`, `SessionStart`, `Stop`, `SubagentStart`, `SubagentStop`), are written into
+`hooks/hooks.json` on every claude project install; each runs the
 install directory's `tools/devpro.sh profiler capture claude`, appends one line to the project's
 `.devpro-temp/.profiler-claude/<session-id>.jsonl`, and a capture that fails exits 0 with nothing on
 the hook's stdout, the failure named on stderr. A claude session on the web loads no plugin's hooks

@@ -79,8 +79,9 @@ _PLUGIN_REMINDER_COMMAND = _hook_command(interpreter="bash", script=_REMINDER_SC
 # The activity profiler's capture: one hook payload on stdin, one record appended to the project's
 # `.devpro-temp/.profiler-claude/` — claude's own capture, beside the opencode plugin's store. Its
 # command names the installed wrapper, resolved from the plugin's root: no launcher stands between the
-# hook and it. The capture runs out of band and short, and its subcommand exits 0 on every path, so
-# neither a failed capture nor a missing wrapper blocks the call that fired it.
+# hook and it. The capture runs out of band and short on every event but one: its `PreToolUse` entry on
+# `Agent` runs in band, and the call waits on it up to its timeout. Its subcommand exits 0 on every path,
+# so neither a failed capture nor a missing wrapper blocks the call that fired it.
 _PROFILER_COMMAND = f'"${{CLAUDE_PLUGIN_ROOT}}/{WRAPPER}" profiler capture claude'
 _PROFILER_TIMEOUT = 5
 _PROFILER_EVENTS = (
@@ -89,6 +90,8 @@ _PROFILER_EVENTS = (
     "PreCompact",
     "PostCompact",
     "SessionStart",
+    "Stop",
+    "SubagentStart",
     "SubagentStop",
 )
 # The registration's marker: the phrase both commands' reports write for a script they cannot open.
@@ -96,9 +99,10 @@ _PROFILER_EVENTS = (
 # in it, and a later install still has to read it as this repository's own.
 _REGISTRATION_MARKER = "no readable script at"
 _GUARDRAIL_MATCHER = "Bash|Read|Write|Edit|NotebookEdit|Grep|Glob"
-# A subagent is dispatched by the `Agent` tool, named that since v2.1.63. Its call's return is the one
-# parent-side moment: Claude Code names a `PostToolUse` hook on `Agent` as the way to inject context
-# into the parent session after a subagent returns.
+# A subagent is dispatched by the `Agent` tool, named that since v2.1.63. Its call has two parent-side
+# moments: its return, where Claude Code names a `PostToolUse` hook on `Agent` as the way to inject
+# context into the parent session after a subagent returns, and its start, where the capture's
+# synchronous `PreToolUse` entry reads the brief before the child begins.
 _AGENT_MATCHER = "Agent"
 
 
@@ -118,8 +122,9 @@ def _profiler_entry(*, command: str) -> dict[str, object]:
 def _registration_hooks(*, with_guardrail: bool) -> dict[str, list[dict[str, object]]]:
     """The registration's `hooks` object: the guardrail's entry on every Bash and file-tool call
     where `with_guardrail` says the install-time probe leaves it, one plan-state reminder entry
-    on every install, at the `Agent` call's return, and the profiler's entry on each event it
-    captures.
+    on every install, at the `Agent` call's return, the profiler's entry on each event it
+    captures, and the profiler's synchronous `PreToolUse` entry on `Agent`, run at the call's start,
+    a matcher group of its own after the guardrail's.
 
     That return is when the reminder is read: a foreground `Agent` call blocks its parent and Claude
     Code hands a hook's context to the parent's next request, so the sentence arrives at the
@@ -129,6 +134,12 @@ def _registration_hooks(*, with_guardrail: bool) -> dict[str, list[dict[str, obj
     hooks: dict[str, list[dict[str, object]]] = {}
     if with_guardrail:
         hooks["PreToolUse"] = [_hook_entry(matcher=_GUARDRAIL_MATCHER, command=_PLUGIN_GUARDRAIL_COMMAND)]
+    hooks.setdefault("PreToolUse", []).append(
+        {
+            "matcher": _AGENT_MATCHER,
+            "hooks": [{"type": "command", "command": _PROFILER_COMMAND, "timeout": _PROFILER_TIMEOUT}],
+        }
+    )
     hooks["PostToolUse"] = [_hook_entry(matcher=_AGENT_MATCHER, command=_PLUGIN_REMINDER_COMMAND)]
     for event in _PROFILER_EVENTS:
         hooks.setdefault(event, []).append(_profiler_entry(command=_PROFILER_COMMAND))

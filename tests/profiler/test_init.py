@@ -117,6 +117,34 @@ def test_init_renames_the_repositorys_old_pattern_stores(tmp_path: Path, _wrappe
     assert sorted(path.name for path in (stores / ".profiler-opencode").iterdir()) == ["s-opencode.jsonl"]
 
 
+def test_init_writes_the_agent_calls_pre_tool_use_entry_synchronous(tmp_path: Path, _wrapper: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: `init` writes one shape, `matcher "*"` and `async`, on
+    every captured event, so a committed-hook session records no `Agent` call's brief before its child
+    starts — an `async` `PreToolUse` capture can land after the child's `SubagentStart` reads for it.
+
+    After `init claude`, `.claude/settings.json`'s `PreToolUse` holds one entry, `matcher "Agent"`,
+    whose command hook has no `async` key; each other captured event's entry is `matcher "*"` and
+    `async`."""
+    project = tmp_path / "project"
+    project.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=project, check=True)
+
+    done = _profiler_init(_wrapper, project)
+
+    assert done.returncode == 0, done.stderr
+    hooks = json.loads((project / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]
+    [pre_tool_use] = hooks["PreToolUse"]
+    [hook] = pre_tool_use["hooks"]
+    assert (pre_tool_use["matcher"], "async" in hook) == ("Agent", False)
+    others = {event: entries for event, entries in hooks.items() if event != "PreToolUse"}
+    assert set(others) == set(CAPTURED_EVENTS) - {"PreToolUse"}
+    assert all(
+        [(entry["matcher"], [command.get("async") for command in entry["hooks"]]) for entry in entries]
+        == [("*", [True])]
+        for entries in others.values()
+    )
+
+
 def test_an_install_renames_an_old_pattern_store_and_a_second_install_touches_nothing(tmp_path: Path) -> None:
     """A project holding `.devpro-temp/claude-profiler/`: the install moves it to `.profiler-claude/`,
     contents and all, naming the rename in its report, and a second install reports the target up to

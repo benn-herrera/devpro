@@ -184,6 +184,8 @@ _PROFILER_EVENTS = (
     "PreCompact",
     "PostCompact",
     "SessionStart",
+    "Stop",
+    "SubagentStart",
     "SubagentStop",
 )
 _PROFILER_COMMAND = '"${CLAUDE_PLUGIN_ROOT}/tools/devpro.sh" profiler capture claude'

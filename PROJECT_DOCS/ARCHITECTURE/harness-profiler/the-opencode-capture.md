@@ -39,7 +39,8 @@ by the capture's declared session hooks, the child's `model.request` and `experi
 dispatch record never rewritten, and the
 render joins them to the dispatch at read, keyed by the session id both name — a join across two
 stores, the dispatch record's and the child's, the pattern of the claude records' stop join and the
-reason its degrade exists: `with_stop` marks a background call that never stopped as still running.
+reason its degrade exists: the session page marks a dispatching call running exactly where the
+agents column's running set holds its dispatch, a call that never stopped included.
 The signals are the two the declared hook
 surface delivers for every session, the child's included:
 
