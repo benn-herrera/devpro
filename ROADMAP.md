@@ -131,10 +131,10 @@ top-level `sessionID` — the one home the capture's floor reports — and the c
 the read observed,
 shipped behavior: the host's published declarations are narrower than what its runtime reports.
 Since the capture's stand-in runner was retired (`f1c226a`), that observation has been the read's
-only evidence, and nothing holds it. `tests/profiler_contract_runner.ts` drives the record
+only evidence, and nothing holds it. `tests/profiler/opencode-capture.test.ts` drives the record
 construction over the shape, but its shape is an input it authors: it pins what the capture
 builds from a given result and says nothing about what the host reports, so a release that moves the
-read's location, or drops it, leaves the capture failing live with the runner green.
+read's location, or drops it, leaves the capture failing live with the test green.
 
 The ticket is the live evidence, restored as a recurring understanding rather than a one-time record:
 an opencode dispatch on each covered release that fires a subagent call, the child's id observed in

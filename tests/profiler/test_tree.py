@@ -9,17 +9,14 @@ from devpro.profiler.pages.presentation import clock, stamp
 from devpro.profiler.read import call_label, joined_session, read_sessions
 from devpro.profiler.values import _epoch_ms
 from tests.conftest import page_data
-from tests.fixtures import fixture_file
 
 from .conftest import (
-    _HERE,
     _call_row,
     _claude_store,
     _dispatch_store,
     _fetch,
     _idle_store,
     _run,
-    _run_ts,
     _serve,
     _stop_at,
     _write_store,
@@ -346,39 +343,6 @@ def test_the_join_reads_the_childs_idles_where_an_ended_close_stands(tmp_path: P
         "reaper/Qwen3.8-Flash-Next",
         20_000,
     )
-
-
-def test_a_line_over_the_bound_is_fitted_at_its_root(tmp_path: Path) -> None:
-    """`serialize` holds every line to `LINE_LIMIT`, which the torn-tail read relies on: a record whose
-    fixed `session` alone is longer than the bound is fitted by clipping that field too, and a line
-    already inside the bound is left as it stands. The record measured is the fixture
-    `profiler_serialize_record.json` — a dispatch the capture wrote, frozen — so the two bounds are
-    that fixture's field lengths."""
-    line_limit = 4096
-    record = json.loads(fixture_file("profiler_serialize_record.json").read_text(encoding="utf-8"))
-    first, second = tmp_path / "first", tmp_path / "second"
-    first.mkdir()
-    second.mkdir()
-    over = json.loads(
-        _run_ts(
-            _HERE / "profiler_serialize_runner.ts",
-            directory=first,
-            stdin=json.dumps({"directory": str(first), "record": record, "sessionLength": 4090}),
-        ).stdout
-    )
-    assert over["bytes"] <= line_limit
-    assert over["session"] < 4090
-    inside = json.loads(
-        _run_ts(
-            _HERE / "profiler_serialize_runner.ts",
-            directory=second,
-            stdin=json.dumps({"directory": str(second), "record": record, "sessionLength": 200}),
-        ).stdout
-    )
-    # A line inside the bound keeps its session whole: the field the over case clips is untouched here,
-    # which is what says the runner measured the length it was given.
-    assert inside["session"] == 200
-    assert inside["bytes"] <= line_limit
 
 
 def test_a_claude_child_agent_id_groups_no_session(tmp_path: Path, _wrapper: Path) -> None:

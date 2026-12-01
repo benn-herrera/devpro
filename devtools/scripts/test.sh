@@ -12,20 +12,22 @@
 # the surface's directory is refused. The word after a flag that takes a separate value (`-k expr`)
 # is that value, never a path.
 #
-# The `docs` surface is the markdown link check (`just check-links` with its default roots), and
-# the `wheel` surface is `just check-wheel`; neither is pytest, so neither takes pytest arguments.
+# The `docs` surface is the markdown link check (`just check-links` with its default roots), the
+# `wheel` surface is `just check-wheel`, and the `bun` surface is the profiler's TypeScript tests
+# under `bun test`; none is pytest, so none takes pytest arguments.
 # The `cold-read` surface is pytest with the `cold_read` marker as its default `-m`, the `slow`
 # surface its `slow` marker; the other pytest surfaces default to `-m "not cold_read and not slow"`
 # when the caller passes no `-m`, because the cold-read suite's subprocess cases cost about a fifth
 # of the full run and are a rare, manual surface, and the `slow` cases — the screenshot suite, all
 # under `devtools/tests` — would otherwise add their share to the `dupe_sweep` surface's wall time,
 # which runs that same directory. A caller's own `-m` wins over either default.
-# The full run (no surface) runs both after pytest, and fails when any of them fails. It shows
+# The full run (no surface) runs the `bun` surface, the link check and the wheel check after pytest,
+# and fails when any of them fails. It shows
 # check-wheel's last line only, its full output on failure, so the pytest result stays near the end
 # of the log. The full run's whole wall time, from this script's start through check-wheel, has a
 # limit in whole seconds; a run over it fails, naming both. Only an edit to the limit changes it.
 set -euo pipefail
-full_run_limit_seconds=129
+full_run_limit_seconds=127
 : "${PROJECT_ROOT:?PROJECT_ROOT is empty or unset — run this script through its justfile recipe}"
 : "${VENV_PYTHON:?VENV_PYTHON is empty or unset — run this script through its justfile recipe}"
 : "${JUST:?JUST is empty or unset — run this script through its justfile recipe}"
@@ -58,8 +60,16 @@ case "${surface}" in
         fi
         exec "${JUST}" --justfile "${JUSTFILE}" check-wheel
         ;;
+    bun)
+        if [[ "$#" -gt 1 ]]; then
+            printf '%s\n' "error: test surface 'bun' is the profiler's bun tests and takes no pytest arguments" >&2
+            exit 1
+        fi
+        cd "${PROJECT_ROOT}"
+        exec bun test tests/profiler
+        ;;
     *)
-        printf '%s\n' "error: unknown test surface '${surface}' — valid values: devpro, profiler, kanban, render, dupe_sweep, cold-read, slow, docs, wheel; a leading flag binds here instead — pass it with an explicit empty surface: just test \"\" ${surface}" >&2
+        printf '%s\n' "error: unknown test surface '${surface}' — valid values: devpro, profiler, kanban, render, dupe_sweep, cold-read, slow, docs, wheel, bun; a leading flag binds here instead — pass it with an explicit empty surface: just test \"\" ${surface}" >&2
         exit 1
         ;;
 esac
@@ -112,6 +122,7 @@ fi
 status=0
 PYTHONPATH="${root}" "${VENV_PYTHON}" -m pytest ${targets[@]+"${targets[@]}"} ${marker[@]+"${marker[@]}"} "${@:2}" || status=$?
 if [[ "${full_run}" -eq 1 ]]; then
+    (cd "${root}" && bun test tests/profiler) || status=1
     "${JUST}" --justfile "${JUSTFILE}" check-links || status=1
     wheel_out=""
     if wheel_out="$("${JUST}" --justfile "${JUSTFILE}" check-wheel 2>&1)"; then

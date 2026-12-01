@@ -4,12 +4,11 @@ A fixture is a file a test reads, never one that drove a run: a file that vouche
 producing runner copied is the removed stand-ins' shape, and a fixture stands in its place only where
 what it holds is the input a shipped function is measured over.
 
-`profiler_serialize_record.json` is a probe dispatch record from the shipped `profiler.ts`, written
-through the capture runner and frozen here when that runner was removed. It is the input
-`test_a_line_over_the_bound_is_fitted_at_its_root` measures `serialize` over, and it is not derived
-from the capture: a field the record gains, renames or drops leaves the fixture holding the old shape,
-and no test reads the record's key set from the construction. The capture's own records are the
-contract runner's, `tests/profiler_contract_runner.ts`.
+`profiler-records/` is the opencode record format's one fixture set. `capture/` holds the stores the
+shipped `profiler.ts` writes over the host-shape inputs `tests/profiler/opencode-capture.test.ts` fires,
+which that test holds the capture to byte for byte, so a field the capture gains, renames or drops fails
+there until the files move with it. `close-set/` holds the closes and resumes both close-set readers
+decide on. The Python reader's tests, `tests/profiler/test_record_fixtures.py`, read both.
 """
 
 from pathlib import Path

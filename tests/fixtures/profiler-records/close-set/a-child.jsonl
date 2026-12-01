@@ -1,0 +1,2 @@
+{"v":5,"harness":"opencode","session":"a-child","event":"discovered","discovery":"post-hoc","at":"2026-02-01T00:00:01.000Z"}
+{"v":5,"harness":"opencode","at":"2026-02-01T00:00:02.000Z","session":"a-child","event":"resume","trigger":null,"source":null,"context_tokens":null,"transcript":null,"background":null,"agent_type":null,"model":null}

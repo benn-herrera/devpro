@@ -1220,7 +1220,7 @@ export default Plugin.define({
 // the rule is idempotent across the idles that re-observe it. An idle carrying no `background` array
 // closes nothing and stamps `null`; an array's own length is the count stamped, the parent's report of
 // its outstanding work.
-// Exported for the contract runner, which fires the idle's admission directly: the hook's own
+// Exported for the capture's bun tests, which fire the idle's admission directly: the hook's own
 // reconciliation is otherwise unreachable from outside the plugin.
 export async function reconcileIdle(ctx: Context, root: string, idle: Idle): Promise<void> {
   try {

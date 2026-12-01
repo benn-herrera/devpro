@@ -1,4 +1,4 @@
-"""bun contract/serialize/digest/mask/stamp runners"""
+"""The review seat the profiler's fan-out detector reads, held to the definition set's post-plan reviewer."""
 
 import re
 
