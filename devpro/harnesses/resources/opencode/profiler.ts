@@ -269,22 +269,36 @@ function resultOf(call: Finished): string | undefined {
 // prose naming no id yields none.
 const BACKGROUND_CHILD = /\(sessionID:\s*(ses_[A-Za-z0-9]+)\)/
 
-// childSessionOf is the session a subagent call dispatched: the result's top-level `sessionID`, read
-// under the host's own string guard, so a non-string there is no child — or, where the host reports no
-// such field, the id a background result's prose carries. Each opencode session owns its own trace
-// file, so this id names the child's page and its row in the index, never a context in the parent's
-// file. The dispatching session never dispatched itself: an id the call's own `sessionID` equals is no
-// child, read past to the prose's, and dropped where the prose names none. A result carrying neither —
+// The homes the host reports a dispatched child's session id in, newest first — the floor's read, as the
+// convention and the capture leaf state it: `metadata.sessionID`, then `output.sessionID`, then the
+// result's top-level `sessionID`. Each is read under the host's own string guard, so a non-string in a
+// home is no id there and the read goes on to the next.
+const CHILD_HOMES = ["metadata", "output", null] as const
+
+// childSessionOf is the session a subagent call dispatched, read down the homes the host reports it in —
+// `CHILD_HOMES`' order, newest first — and, where none names one, the id a background result's prose
+// carries. Each opencode session owns its own trace file, so this id names the child's page and its row
+// in the index, never a context in the parent's file. The dispatching session never dispatched itself:
+// an id a home names that the call's own `sessionID` equals is no child, read past to the home below it,
+// and an id the prose names that equals it is dropped too. A result whose homes and prose all miss —
 // a result with none, an output string naming no id, and a self-naming result — is a valid no-child
-// state, and the record keeps `null`.
+// state, and the record keeps `null`; the sink line names which miss it was.
 function childSessionOf(result: unknown, dispatcher: string): string | undefined {
-  const named = isRecord(result) ? result.sessionID : undefined
-  if (typeof named === "string" && named !== dispatcher) return named
+  const homes = isRecord(result) ? result : {}
+  const held = (home: (typeof CHILD_HOMES)[number]) => {
+    const holder = home === null ? homes : homes[home]
+    return isRecord(holder) ? holder.sessionID : undefined
+  }
+  const selfNaming = CHILD_HOMES.some((home) => held(home) === dispatcher)
+  for (const home of CHILD_HOMES) {
+    const named = held(home)
+    if (typeof named === "string" && named !== dispatcher) return named
+  }
   const child = BACKGROUND_CHILD.exec(resultText(result))?.[1]
   if (child !== undefined && child !== dispatcher) return child
   debug({
     probe: "childSessionOf",
-    why: named === dispatcher || child === dispatcher ? "self-naming" : "no-id",
+    why: selfNaming || child === dispatcher ? "self-naming" : "no-id",
     shape: typeof result,
     keys: isRecord(result) ? Object.keys(result).slice(0, 20) : null,
     head: resultText(result).slice(0, 140),
@@ -413,8 +427,9 @@ function callRecord(call: Finished, start: number, end: number, sessionStamp: St
     name: nameOf(raw, input) ?? (subagent ? DEFAULT_AGENT : tool),
     duration_ms: end - start,
     ok: call.status === "completed",
-    // A subagent call starts its child's context, and the host names that child's session at the
-    // result's top level: the id goes in the slot the render groups children by.
+    // A subagent call starts its child's context, and the host names that child's session in the
+    // result — `childSessionOf` reads down the homes: the id goes in the slot the render groups
+    // children by.
     child_agent_id: subagent ? (childSessionOf(result, call.sessionID) ?? null) : null,
     child_agent_type: subagent ? (childAgentTypeOf(raw, input, result) ?? DEFAULT_AGENT) : null,
     // A subagent call starts its child and returns at once — so from the floor it is a background run,

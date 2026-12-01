@@ -216,10 +216,12 @@ export async function captureRun(run: string): Promise<void> {
     status: "running",
     output: "The subagent is working...",
   })
-  // A top-level id the host did not report as a string: the guard refuses it, and no read follows.
+  // A top-level id the host did not report as a string: the guard refuses that home, and the read goes on
+  // to the homes below it, which name none.
   await completed("call_5", "subagent", dispatch("devpro-typescript-coder"), {
     sessionID: 5,
-    output: { sessionID: "ses_guard", status: "running" },
+    status: "running",
+    output: { sessionID: 5, status: "running" },
   })
   // The background launch acknowledgment: a bare result string naming the child in its prose, no field
   // at all — the shape a live background dispatch returned, and the one the capture dropped.

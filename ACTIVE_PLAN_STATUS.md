@@ -13,7 +13,7 @@
 | BD1 | landed | expert | persistent | ses_dcc4805c4ffeBy4uIbTUWI34Cx |  |
 | BD2 | landed | mechanical | persistent | ses_dcc3571beffefHuud3EMIMn0Nc |  |
 | BD3 | landed | expert | persistent | ses_dcc37c1c4ffdjih9ebnobiwo5X |  |
-| BD4 | in progress | mechanical | shipped | ses_dcc2aba6cffeM8vMjE5tzzy35G ses_dcc259e67ffePId4AhfA9ziHZ0 |  |
-| BD5 | dispatchable | expert | shipped |  |  |
+| BD4 | landed | mechanical | shipped | ses_dcc2aba6cffeM8vMjE5tzzy35G ses_dcc259e67ffePId4AhfA9ziHZ0 |  |
+| BD5 | in progress | expert | shipped | ses_dcc1bd354ffejnCfDNfvmx54Wb |  |
 | BD6 | dispatchable | mechanical | persistent |  |  |
 | BD7 | dispatchable | expert | shipped |  |  |

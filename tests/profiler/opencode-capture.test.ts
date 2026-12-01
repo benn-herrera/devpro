@@ -345,7 +345,8 @@ describe("the capture", () => {
     expect([calls[1].ok, calls[1].result]).toEqual([false, "The user rejected this tool call"])
     expect(calls[2].result).toBe("loaded")
     // A subagent dispatch: the child's id the result names, and the kind its input names; a top-level id
-    // that is not a string is refused; a background result's prose names the child.
+    // that is not a string is refused and no home below it names one; a background result's prose names
+    // the child.
     expect(calls.slice(3).map((record) => [record.child_agent_id, record.child_agent_type])).toEqual([
       ["ses_output", "devpro-python-coder"],
       [null, "devpro-typescript-coder"],
@@ -432,6 +433,59 @@ describe("the capture", () => {
     expect([record.tool, record.child_agent_id, record.session]).toEqual(["Agent", null, caller])
     const line = readStore(sink).find((entry) => entry.probe === "childSessionOf" && entry.why === "self-naming")
     expect(line?.shape).toBe("object")
+  })
+
+  test("reads the child's id from the result's metadata", async () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the floor's child-id read reaches `metadata.sessionID`, but
+    // the capture read the top-level field and the prose alone, so a host reporting the child there
+    // dispatched and the record's `child_agent_id` was `null` — no dispatch the render can join, the
+    // child off the board's agents column. The call goes through the hooks `setup` registered, into a
+    // root of its own: the record is the dispatcher's, `child_agent_id` the child's id, and no sink line
+    // names the miss.
+    const missRoot = join(scratch, "metadata-child")
+    const sink = join(missRoot, ".devpro-temp", "resolver-debug.jsonl")
+    const caller = "ses_metadata_caller"
+    const child = "ses_metadata_child"
+    hooks.clear()
+    stepClock()
+    writeText(sink, "")
+    await profiler.default.setup(context(missRoot, async () => ({ data: [] })) as SetupContext)
+    await completed(
+      "call_71",
+      "subagent",
+      dispatch("devpro-python-coder"),
+      { metadata: { sessionID: child }, output: "working" },
+      caller,
+    )
+    const [record] = readStore(join(missRoot, STORE, `${caller}.jsonl`))
+    expect([record.tool, record.child_agent_id, record.session]).toEqual(["Agent", child, caller])
+    expect(readStore(sink).filter((entry) => entry.probe === "childSessionOf")).toEqual([])
+  })
+
+  test("reads the child's id from the result's output", async () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the floor's child-id read reaches `output.sessionID`, but
+    // the capture read the top-level field and the prose alone, so a host reporting the child there
+    // dispatched and the record's `child_agent_id` was `null` — the same unjoined dispatch. The output is
+    // an object, not the background acknowledgment's prose, so the read names the child or none. The
+    // record is the dispatcher's, `child_agent_id` the child's id, and no sink line names the miss.
+    const missRoot = join(scratch, "output-child")
+    const sink = join(missRoot, ".devpro-temp", "resolver-debug.jsonl")
+    const caller = "ses_output_caller"
+    const child = "ses_output_child"
+    hooks.clear()
+    stepClock()
+    writeText(sink, "")
+    await profiler.default.setup(context(missRoot, async () => ({ data: [] })) as SetupContext)
+    await completed(
+      "call_72",
+      "subagent",
+      dispatch("devpro-python-coder"),
+      { output: { sessionID: child } },
+      caller,
+    )
+    const [record] = readStore(join(missRoot, STORE, `${caller}.jsonl`))
+    expect([record.tool, record.child_agent_id, record.session]).toEqual(["Agent", child, caller])
+    expect(readStore(sink).filter((entry) => entry.probe === "childSessionOf")).toEqual([])
   })
 
   test("writes a follow-up to a dispatched child as the resume record", () => {
