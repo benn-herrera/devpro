@@ -209,6 +209,10 @@ render-diff a="reference-claude" b="latest":
 test surface="" *pytest_args: _venv _js-deps
     @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test.sh "$@"
 
+[doc("[dev] report a test surface's default run by file and by test, slowest first, naming each unmarked test over 100ms")]
+test-durations surface="":
+    @PROJECT_ROOT="{{PROJECT_ROOT}}" JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test-durations.sh "$@"
+
 FLAKE8_IGNORE := "E122,E201,E202,E203,E225,E226,E228,E261,E265,E302,E303,E501,E704,E731,W291,W293,W391,W503"
 # Formats the generator (devpro), the tests and devtools, or the given path(s) in place of all of
 # them.
