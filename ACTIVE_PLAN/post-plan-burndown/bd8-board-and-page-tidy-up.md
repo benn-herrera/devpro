@@ -7,9 +7,19 @@ Covers F2 under owner decision 3, and the F notes.
 Scope: `tests/dashboard/test_board_panel.py`, `tests/dashboard/test_server.py`,
 `tests/profiler/test_page_data.py`, `devpro/kanban/server.py` (`_card`), `devpro/profiler/read.py`
 (`dispatcher_of` and the history reads), `devpro/profiler/pages.py` (`contexts_of`'s parameter and
-its callers), `devpro/dashboard/server.py` (its `dispatcher_of` call).
+its callers), `devpro/dashboard/server.py` (its `dispatcher_of` call), `tests/opencode_entry_runner.ts`
+(its launch meter) and `tests/test_opencode_entry.py` (any reader of the runner's `notes`).
 
 Facts it acts on:
+
+- Code BD4 obviated (CONVENTIONS "Obviated code is deleted, not parked"). BD4 moved the opencode
+  note write into `profiler.ts`, which runs the verb through `execFile`, so nothing calls
+  `Bun.spawnSync` any more. `tests/opencode_entry_runner.ts` still wraps it to record launches
+  (`grep -n 'spawnSync\|metered\|notes:' tests/opencode_entry_runner.ts` returns `:67`, `:83`,
+  `:101`, `:214-216`, `:406-414`, `:458`): its `Bun.spawnSync` declaration, the wrapper, the
+  `metered` list, the `notes` output field and the comments describing "the capture's record first,
+  then the entry's note". Delete them, and any reader of `notes` in `tests/test_opencode_entry.py`;
+  the tests BD4 rewrote assert the row and the log instead.
 
 - F2 and decision 3. `test_the_column_headers_derive_their_dots_from_the_entries_targets`
   (`test_board_panel.py:575`) asserts `board.js` source substrings. Keep its `HEADER_TARGET` mapping
