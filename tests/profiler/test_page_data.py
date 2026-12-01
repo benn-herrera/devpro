@@ -15,11 +15,12 @@ from devpro.profiler.pages import (
     DECO_INLINE,
     INDEX,
     SHARED_CSS,
+    ansi_colors,
     call_label,
     contexts_of,
     index_html,
 )
-from devpro.profiler.read import dispatch_hues, dispatcher_of, read_sessions
+from devpro.profiler.read import DISPATCH_HUES, dispatch_hues, dispatcher_of, read_sessions
 
 from .conftest import (
     _PACKAGE_ROOT,
@@ -179,6 +180,31 @@ def test_a_dispatching_calls_context_wears_the_dispatchs_color(tmp_path: Path) -
 
     dispatcher = dispatcher_of("c-open", sessions, contexts_of)
     assert dispatcher is not None and dispatcher.hue == 2
+
+
+def test_a_pages_remaining_context_skips_the_hues_its_dispatch_contexts_wear() -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the sequence skipped only the root's hue, so a
+    context no dispatch opened took the hue a dispatch context on the same page wears — here the
+    dispatch `c-open` wears hue 1 and the ghost, the page's first remaining context, took 1 beside it,
+    two conversations in one color. The remaining contexts skip every hue a dispatch context on the
+    page wears while any hue remains."""
+    records = [
+        {"at": "2026-01-01T00:00:05.000Z", "tool": "subagent", "name": "devpro-coder", "child_agent_id": "c-open"},
+        {"at": "2026-01-01T00:00:06.000Z", "tool": "shell", "name": "ls", "agent_id": "a-ghost"},
+    ]
+
+    contexts, _ = contexts_of(records, dispatch_hues={"c-open": 1})
+
+    assert {context["id"]: context["hue"] for context in contexts} == {"main": 0, "c-open": 1, "a-ghost": 2}
+
+
+def test_the_terminal_tree_shows_each_hue_in_a_color_of_its_own() -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the terminal tree mapped the sixteen hues onto six
+    terminal colors, so hues 1, 7 and 13 printed alike and a dispatch showed there in a color other
+    than its hue's. Each hue takes a terminal color no other hue shares."""
+    contexts = [{"id": f"c-{hue}", "hue": hue} for hue in range(1, DISPATCH_HUES + 1)]
+
+    assert len(set(ansi_colors(contexts).values())) == DISPATCH_HUES
 
 
 def test_every_script_spelling_of_the_prefix_is_the_services_one(tmp_path: Path) -> None:

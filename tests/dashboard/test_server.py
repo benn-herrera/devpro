@@ -435,9 +435,9 @@ def test_a_running_dispatch_colors_its_packages_dots(tmp_path: Path, serve) -> N
 
     An opencode dispatch the stores record no end for is running: the plan's `in progress` row puts the
     board in execution mode, `agents` carries it with the palette's first hue and its child's page, and
-    the row whose Dispatch cell carries its child session id wears that hue. The row carrying no id,
-    the one carrying the id inside a longer word, and the one whose State cell notes the id wear
-    none."""
+    the row whose Dispatch cell carries its child session id wears that hue, beside the dispatch's
+    agent name — a card dot told apart by more than its color. The row carrying no id, the one
+    carrying the id inside a longer word, and the one whose State cell notes the id wear none."""
     plan = (
         "# Plan\n\nRelease: 9.9.9\n\n## Status\n\n| Package | Rating | State | Dispatch |\n|---|---|---|---|\n"
         "| P1 | expert | in progress | ses_child |\n"
@@ -462,7 +462,8 @@ def test_a_running_dispatch_colors_its_packages_dots(tmp_path: Path, serve) -> N
     assert [(a["id"], a["hue"], a["name"], a["session"], a["page"]) for a in payload["agents"]] == [
         ("ses_child", 1, "devpro-coder", "s-parent", "ses_child")
     ]
-    assert [pkg["dispatch_colors"] for pkg in payload["board"]["packages"]] == [["1"], ["1"], [], []]
+    dot = {"hue": 1, "name": "devpro-coder"}
+    assert [pkg["dispatch_colors"] for pkg in payload["board"]["packages"]] == [[dot], [dot], [], []]
 
 
 def test_the_payload_carries_each_dispatch_s_plan_target(tmp_path: Path, serve) -> None:
@@ -1064,28 +1065,19 @@ def test_a_child_page_names_its_root_for_the_call_that_dispatched_it(tmp_path: P
 
 
 def test_a_child_pages_fresh_context_skips_the_roots_hue(tmp_path: Path, serve) -> None:
-    """`clauses.TEST_PRECONDITION`: the defect is a dispatched page whose own fresh context wears its
-    root's hue — before the change, `page/s-child`'s first fresh context takes hue 2 beside a root
-    in hue 2, so the page draws two conversations in one color and the bar cannot tell them apart.
+    """`clauses.TEST_PRECONDITION`: the defect is a dispatched page whose remaining fresh context
+    wears its root's hue, or the hue a dispatch context on the page wears — two conversations drawn in
+    one color the bar cannot tell apart.
 
-    A page's fresh contexts take hues from 1 up, and its root holds its own hue whether or not a
-    fresh context counted past it: `s-child` is a dispatched page whose root wears hue 2, so its one
-    fresh context opens in hue 1.
-
-    The page-template pair moves dispatch-opening contexts off the sequence: `read.dispatch_hues` is
-    the derivation's one home, the open-order rank over every dispatch the stores record, and
-    `pages.contexts_of` gives a context a dispatching call opens that hue rather than a sequence
-    number, so an exhausted sequence skips the root's hue only for the contexts still drawing on it.
-    `s-child`'s store records two dispatches — `s-other` and `s-child` (of `s-parent`), `s-grand`
-    (of `s-child`) — ranked 1, 2 and 3, so `s-grand`'s context opens in hue 3, not the 1 a sequence
-    would have given it had the dispatch contexts consumed numbers."""
+    `s-child` is the store's first dispatch, so its page's root wears hue 1, and `s-grand`, the
+    second, wears hue 2 there. The ghost, a context no dispatch opened, starts the sequence at 1,
+    skips the root's 1 and `s-grand`'s 2, and opens in hue 3; before the change it skipped the root's
+    alone and took `s-grand`'s 2."""
     root = project(tmp_path / "proj", {})
     store(
         root,
         "s-parent",
         [
-            record("2026-01-01T00:00:00.000Z", tool="Agent", name="devpro-architect", session="s-parent")
-            | {"harness": "opencode", "child_agent_id": "s-other"},
             record("2026-01-01T00:00:01.000Z", tool="Agent", name="devpro-coder", session="s-parent")
             | {"harness": "opencode", "child_agent_id": "s-child"},
         ],
@@ -1097,7 +1089,7 @@ def test_a_child_pages_fresh_context_skips_the_roots_hue(tmp_path: Path, serve) 
         [
             record("2026-01-01T00:00:05.000Z", tool="Agent", name="devpro-tech-writer", session="s-child")
             | {"harness": "opencode", "child_agent_id": "s-grand"},
-            _tool_call("s-child", "2026-01-01T00:00:06.000Z", "ls") | {"harness": "opencode"},
+            _tool_call("s-child", "2026-01-01T00:00:06.000Z", "ls") | {"harness": "opencode", "agent_id": "a-ghost"},
         ],
         directory=".profiler-opencode",
     )
@@ -1110,7 +1102,7 @@ def test_a_child_pages_fresh_context_skips_the_roots_hue(tmp_path: Path, serve) 
     page = serve(root).get("page/s-child")[2].decode("utf-8")
     contexts = page_data(page)["contexts"]
 
-    assert [(context["id"], context["hue"]) for context in contexts] == [("main", 2), ("s-grand", 3)]
+    assert [(context["id"], context["hue"]) for context in contexts] == [("main", 1), ("s-grand", 2), ("a-ghost", 3)]
 
 
 def test_a_grandchilds_root_wears_the_hue_its_dispatchers_page_draws_it_in(tmp_path: Path, serve) -> None:

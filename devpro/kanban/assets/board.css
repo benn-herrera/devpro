@@ -7,8 +7,10 @@
    the brand at 80% brightness (the active view's smaller text), --on-accent the text that reads on the
    accent, and --view-inactive the gray a
    view wears when it is not the one shown — lifted, so it reads available rather than disabled.
-   The sequence diagram's palette is the layer's too — --c0…--c15, sixteen hues alternating in value
-   so adjacent hues hold apart, one color per hue, no hue reading as the accent in the mode shown —
+   The sequence diagram's palette is the layer's too — --c0…--c15, sixteen hues alternating in value,
+   one color per hue. Consecutive dispatches take consecutive hues, so each sits a wide step from the
+   one before it, --c0 from --c15 included; no two of a mode are near alike, each holds 4.5:1 under its
+   mode's label text (white in the light mode, --on-accent in the dark), and none reads as the accent —
    as is each harness's mark, --harness-claude and --harness-opencode,
    the harness brands' colors themselves in both modes.
    The site's own light-mode green mapping and its dim value are superseded: the light
@@ -28,22 +30,22 @@
   --on-accent: #1d1d1f;
   --view-inactive: #63636b;
   --alert: #b3261e;
-  --c0: #c55e5d;
-  --c1: #8a6a4f;
-  --c2: #8fb32b;
-  --c3: #3f8a4a;
-  --c4: #3d6fb3;
-  --c5: #2f7f86;
-  --c6: #6c58b5;
-  --c7: #933f3e;
-  --c8: #b0517f;
-  --c9: #23608f;
-  --c10: #b352c8;
-  --c11: #6b7f24;
-  --c12: #6683cc;
-  --c13: #7d3f96;
-  --c14: #3fa6c4;
-  --c15: #8f2a62;
+  --c0: #bf4a59;
+  --c1: #6a2177;
+  --c2: #9e4300;
+  --c3: #0e5258;
+  --c4: #98316b;
+  --c5: #3d7c75;
+  --c6: #373896;
+  --c7: #801f1b;
+  --c8: #00639c;
+  --c9: #2b842c;
+  --c10: #556ece;
+  --c11: #76691d;
+  --c12: #7248a8;
+  --c13: #156207;
+  --c14: #95648f;
+  --c15: #594605;
   --harness-claude: #d97757;
   --harness-opencode: #7b7bf0;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -64,22 +66,22 @@
     --on-accent: #18181b;
     --view-inactive: #a6a6ad;
     --alert: #ff8a80;
-    --c0: #e07d7b;
-    --c1: #c05cab;
-    --c2: #d6a542;
-    --c3: #3d80c4;
-    --c4: #7fd4dc;
-    --c5: #4fb0b8;
-    --c6: #9b89e0;
-    --c7: #c0607e;
-    --c8: #dd7fae;
-    --c9: #7d63c4;
-    --c10: #6f9ee0;
-    --c11: #b08259;
-    --c12: #b8d248;
-    --c13: #b5885f;
-    --c14: #c069d8;
-    --c15: #2f95a8;
+    --c0: #fa8664;
+    --c1: #0ab7dc;
+    --c2: #f683b6;
+    --c3: #3b94a1;
+    --c4: #f7aafd;
+    --c5: #938562;
+    --c6: #05e2ee;
+    --c7: #c89307;
+    --c8: #b696f9;
+    --c9: #ce6332;
+    --c10: #aaccfe;
+    --c11: #cd6094;
+    --c12: #f8c042;
+    --c13: #986fca;
+    --c14: #ffb5ab;
+    --c15: #4c8ae4;
   }
 }
 
@@ -274,13 +276,16 @@ button { font: inherit; }
 }
 
 /* Outside the scrolling .cards, so it stays put; a full-width rule, a shape no card has, sets it
-   apart in outlined and filled columns alike. */
+   apart in outlined and filled columns alike. One row: the heading takes the width its dots leave. */
 .column-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   padding: 0.5rem 0.6rem 0.4rem;
   border-bottom: 2px solid var(--line);
   overflow-wrap: anywhere;
 }
-.column h2 { font-size: 0.95rem; margin: 0; }
+.column h2 { flex: 1 1 auto; min-width: 0; font-size: 0.95rem; margin: 0; }
 
 .cards {
   flex: 1;
@@ -353,9 +358,11 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; }
 /* A running dispatch's color: the dot a dispatch card and a package card carry, its fill the
    dispatch's own (the page sets it from the payload's hue, the layer's palette). */
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
-.dots { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.3rem; }
-/* A plan column header's dots, the dispatches attending the column's whole document: right-justified
-   in the header cell, under the heading. */
-.column-head .dots { justify-content: flex-end; }
+/* A package card's dots, on their own line at the card's foot, and a column header's: right-justified,
+   so both sit at the right edge. */
+.dots { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.3rem; margin-top: 0.3rem; }
+/* A plan column header's dots, the dispatches attending the column's whole document: beside the
+   heading and shorter than its line, so they add no height. */
+.column-head .dots { margin-top: 0; }
 .card.dispatch .title { display: flex; align-items: center; gap: 0.4rem; }
 .card.dispatch .title a { display: flex; align-items: center; gap: 0.4rem; }

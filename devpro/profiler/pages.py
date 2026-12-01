@@ -23,6 +23,7 @@ from urllib.parse import quote
 from .capture import fill_context_tokens, spent_tokens, transcript_files
 from .read import (
     AGENT_PREFIX,
+    DISPATCH_HUES,
     SUBAGENT_START,
     Depth,
     Dispatcher,
@@ -66,7 +67,6 @@ class UsageError(Exception):
     """A command line or an environment this tool cannot act on."""
 
 
-ANSI_COLORS = (36, 33, 35, 32, 34, 31)
 DATA_MARK = "/*DATA*/null"
 # The shared layer's carriage, the one thing the standalone page and the served page hold differently:
 # the render fills it with the layer's text, the serve path with the link to the board panel's own file.
@@ -122,6 +122,16 @@ def shared_css() -> str:
 
 
 SHARED_CSS = shared_css()
+# The terminal tree's color for each palette hue: the layer's dark-mode `--c0`…`--c15` as truecolor
+# foreground escapes, the dark mode's hues being the ones made to read on a dark ground, the ground
+# most terminals show.
+[_DARK_ROOT] = re.findall(r"prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([^}]*)\}", SHARED_CSS)
+ANSI_COLORS = tuple(
+    "38;2;" + ";".join(str(int(value[i : i + 2], 16)) for i in (0, 2, 4))
+    for _, value in sorted(
+        (int(index), value) for index, value in re.findall(r"--c(\d+):\s*#([0-9a-fA-F]{6})", _DARK_ROOT)
+    )
+)
 # The standalone page's own layer element: the shared layer's text in a style block of its own,
 # placed where the mark stands — before the template's own style block, so the layer's rules cascade
 # first and the template's own rules override them. The deco's element is its text in a script block
@@ -392,9 +402,13 @@ def contexts_of(
 
     # Color follows history: a copy keeps its parent's hue, a context a dispatching call opens wears
     # that dispatch's color from the derivation, and a remaining context gets the next sequence hue —
-    # never the root's, which a page's root holds whether or not a remaining context counted past it.
+    # never the root's, which a page's root holds whether or not a remaining context counted past it,
+    # nor, while the palette has any other, one a dispatch context on the page wears.
     hues: dict[str, int] = {}
     worn = dispatch_hues or {}
+    avoided = {root_hue} | {worn[context["id"]] for context in contexts[1:] if worn.get(context["id"]) is not None}
+    if all(hue in avoided for hue in range(1, DISPATCH_HUES + 1)):
+        avoided = {root_hue}
     next_hue = 1
     for context in contexts:
         if context["id"] == MAIN:
@@ -404,7 +418,7 @@ def contexts_of(
         elif worn.get(context["id"]) is not None:
             context["hue"] = worn[context["id"]]
         else:
-            while next_hue == root_hue:
+            while (next_hue - 1) % DISPATCH_HUES + 1 in avoided:
                 next_hue += 1
             context["hue"] = next_hue
             next_hue += 1
@@ -519,7 +533,7 @@ def detail(record: Json, budget: int | None) -> str:
     return " ".join(part for part in (f"({args})" if args else None, f"-> {result}" if result else None) if part)
 
 
-def paint(text: str, ctx: str | None, colors: dict[str, int] | None) -> str:
+def paint(text: str, ctx: str | None, colors: dict[str, str] | None) -> str:
     """`text` in its context's color, where the terminal takes one."""
     code = colors.get(ctx, None) if colors and ctx is not None else None
     return f"\x1b[{code}m{text}\x1b[0m" if code else text
@@ -572,7 +586,7 @@ class TreeOptions(TypedDict):
 
     verbose: bool
     kinds: dict[str, str]
-    colors: dict[str, int] | None
+    colors: dict[str, str] | None
     spend: dict[str, Json]
     longest: int | float
 
@@ -583,7 +597,7 @@ def format_line(
     *,
     verbose: bool,
     kinds: dict[str, str],
-    colors: dict[str, int] | None,
+    colors: dict[str, str] | None,
     spend: dict[str, Json],
     longest: int | float,
 ) -> str:
@@ -628,8 +642,9 @@ def format_line(
     return prefix + " ".join(part for part in (paint(head, context_of(record), colors), shown_words, tail) if part)
 
 
-def ansi_colors(contexts: list[Json]) -> dict[str, int]:
-    """Each context's terminal color. Main keeps the terminal's own, and so does a copy of main."""
+def ansi_colors(contexts: list[Json]) -> dict[str, str]:
+    """Each context's terminal color, its hue's own escape. Main keeps the terminal's own, and so does
+    a copy of main."""
     return {
         context["id"]: ANSI_COLORS[(context["hue"] - 1) % len(ANSI_COLORS)]
         for context in contexts

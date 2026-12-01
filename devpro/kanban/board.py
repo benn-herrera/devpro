@@ -52,6 +52,7 @@ from ..doccheck.planform import (
     roadmap_file,
     roadmap_from_file,
 )
+from ..profiler.read import DispatchNote
 from ..profiler.values import TRACE_DIR, TRACE_STORES
 
 # The plan columns, left to right; a work package's card is in the column its state names. The board
@@ -110,7 +111,7 @@ class PackageCard(WorkPackage):
     """A work package's fields, flat, and its card's link."""
 
     href: str  # as RoadmapCard's, to its heading; untitled, the URL path of the file holding its row
-    dispatch_colors: list[str] = field(default_factory=list)  # the running dispatches its Dispatch cell names
+    dispatch_colors: list[DispatchNote] = field(default_factory=list)  # the running dispatches its Dispatch cell names
 
 
 _Card = TypeVar("_Card", RoadmapCard, DesignCard)

@@ -19,7 +19,9 @@ import colorsys
 import errno
 import http.client
 import io
+import itertools
 import json
+import math
 import os
 import re
 import select
@@ -547,29 +549,87 @@ def test_the_palette_size_is_held_across_read_and_css() -> None:
         assert variables == want
 
 
+def _rgb(hex_color: str) -> tuple[float, float, float]:
+    """The color's sRGB channels, each 0 to 1, from `#rgb` or `#rrggbb`."""
+    digits = hex_color[1:] if len(hex_color) == 7 else "".join(2 * digit for digit in hex_color[1:])
+    red, green, blue = (int(digits[i : i + 2], 16) / 255 for i in (0, 2, 4))
+    return red, green, blue
+
+
 def _hsv(hex_color: str) -> tuple[float, float, float]:
     """The color's hue, saturation and value, each 0 to 1."""
-    return colorsys.rgb_to_hsv(*(int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)))
+    return colorsys.rgb_to_hsv(*_rgb(hex_color))
 
 
-def test_the_palette_is_sixteen_hues_alternating_in_value() -> None:
+def _linear(channel: float) -> float:
+    """An sRGB channel's linear light."""
+    return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+
+def _oklab(hex_color: str) -> tuple[float, float, float]:
+    """The color in OKLab, scaled by 100 so a distance reads as the conventional ΔE."""
+    red, green, blue = (_linear(channel) for channel in _rgb(hex_color))
+    long_, medium, short = (
+        math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue),
+        math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue),
+        math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue),
+    )
+    return (
+        100 * (0.2104542553 * long_ + 0.7936177850 * medium - 0.0040720468 * short),
+        100 * (1.9779984951 * long_ - 2.4285922050 * medium + 0.4505937099 * short),
+        100 * (0.0259040371 * long_ + 0.7827717662 * medium - 0.8086757660 * short),
+    )
+
+
+def _contrast(first: str, second: str) -> float:
+    """The WCAG contrast ratio of two colors."""
+
+    def luminance(color: str) -> float:
+        red, green, blue = (_linear(channel) for channel in _rgb(color))
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+    darker, lighter = sorted((luminance(first), luminance(second)))
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+# The palette's floors. Consecutive dispatches wear consecutive hues, so a neighbor — the last hue's
+# being the first — must read apart at a dot's size; any two hues must not read as one; and each hue
+# carries the profiler's header labels at WCAG AA body-text contrast.
+PALETTE_NEIGHBOR_DELTA_E = 20.0
+PALETTE_PAIR_DELTA_E = 10.0
+PALETTE_LABEL_CONTRAST = 4.5
+
+
+def test_the_palette_tells_its_sixteen_hues_apart_under_their_labels() -> None:
     """`clauses.TEST_PRECONDITION`. The defects: a palette left eight hues wide while the derivation
     widened to sixteen — `test_the_palette_size_is_held_across_read_and_css` holds the read and the
-    layer together but pins no width, so both could move back together; and hues that do not alternate
-    in value, adjacent ones failing to hold apart, or an unsaturated hue among them — one of the
-    slates the widening retired — back among the options the definitions' colors choose among."""
+    layer together but pins no width, so both could move back together; hues that do not alternate in
+    value, or an unsaturated hue among them; consecutive hues that read as one — the dark mode's
+    `--c7`/`--c8`, two pinks, at ΔE 10.4 — so two dispatches opened one after the other show in one
+    color; two hues of a mode near identical — the dark `--c11`/`--c13`, one tan, at ΔE 1.8; and hues
+    under which the profiler's header labels — white in the light mode, `--on-accent` in the dark —
+    fall below 4.5:1, the light `--c2` at 2.43."""
     assert DISPATCH_HUES == 16
-    css = (Path(__file__).resolve().parents[2] / "devpro" / "kanban" / "assets" / "board.css").read_text(
-        encoding="utf-8"
+    package = Path(__file__).resolve().parents[2] / "devpro"
+    css = (package / "kanban" / "assets" / "board.css").read_text(encoding="utf-8")
+    view = (package / "profiler" / "view.html").read_text(encoding="utf-8")
+    light, dark = re.findall(r":root\s*\{[^}]*\}", css)
+    labels = (
+        re.search(r"svg \.head \{ fill:(#[0-9a-fA-F]+);", view).group(1),
+        re.search(r"--on-accent:\s*(#[0-9a-fA-F]{6})", dark).group(1),
     )
-    for root_block in re.findall(r":root\s*\{[^}]*\}", css):
+    for root_block, label in zip((light, dark), labels, strict=True):
         found = {int(m.group(1)): m.group(2) for m in re.finditer(r"--c(\d+):\s*(#[0-9a-fA-F]{6})", root_block)}
-        assert sorted(found) == list(range(DISPATCH_HUES))
-        values = [_hsv(found[index])[2] for index in range(DISPATCH_HUES)]
+        palette = [found[index] for index in range(DISPATCH_HUES)]
+        values = [_hsv(color)[2] for color in palette]
         deltas = [b - a for a, b in zip(values, values[1:])]
         assert all((a > 0) != (b > 0) for a, b in zip(deltas, deltas[1:]))
         assert min(abs(d) for d in deltas) >= 0.06
-        assert min(_hsv(found[index])[1] for index in range(DISPATCH_HUES)) >= 0.30
+        assert min(_hsv(color)[1] for color in palette) >= 0.30
+        lab = [_oklab(color) for color in palette]
+        assert min(math.dist(a, b) for a, b in zip(lab, lab[1:] + lab[:1])) >= PALETTE_NEIGHBOR_DELTA_E
+        assert min(math.dist(a, b) for a, b in itertools.combinations(lab, 2)) >= PALETTE_PAIR_DELTA_E
+        assert min(_contrast(color, label) for color in palette) >= PALETTE_LABEL_CONTRAST
 
 
 def test_the_column_headers_derive_their_dots_from_the_entries_targets() -> None:

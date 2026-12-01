@@ -430,14 +430,23 @@ def _reopened(records: list[Json], harness: str | None, child: str) -> int | Non
     return max(resumed, default=None)
 
 
-def dispatch_notes(notes: list[str], running: list[Dispatch]) -> list[str]:
-    """The colors, in the running set's order, of the running dispatches one row's Dispatch cell names.
+@dataclass
+class DispatchNote:
+    """A running dispatch a row's Dispatch cell names, as its card's dot draws it."""
+
+    hue: int  # the dispatch's color, `Dispatch.hue`
+    name: str | None  # the dispatch's agent, `Dispatch.name`
+
+
+def dispatch_notes(notes: list[str], running: list[Dispatch]) -> list[DispatchNote]:
+    """The hue and agent name, in the running set's order, of each running dispatch one row's Dispatch
+    cell names.
 
     A cell names the dispatches its row is under by the identifiers it carries, read as the plan's
     reader reads them, each compared exactly to a dispatch's identifier, so an identifier inside a
     longer word names nothing."""
     named = {token for note in notes for token in dispatch_ids(note)}
-    return [str(dispatch.hue) for dispatch in running if dispatch.id in named]
+    return [DispatchNote(dispatch.hue, dispatch.name) for dispatch in running if dispatch.id in named]
 
 
 TOOL_WORDS = {"Skill": "skill", "Agent": "agent"}

@@ -330,6 +330,7 @@ function headerDots(key, agents) {
   for (const dispatch of attending) {
     const dot = el("span", "dot");
     dot.style.background = hueColor(dispatch.hue);
+    dot.title = dispatch.name ?? "agent";
     dot.setAttribute("aria-hidden", "true");
     dots.append(dot);
   }
@@ -348,9 +349,10 @@ function packageCard(pkg) {
   if (pkg.dispatch_colors.length) {
     const dots = el("div", "dots");
     dots.title = "running dispatches";
-    for (const hue of pkg.dispatch_colors) {
+    for (const dispatch of pkg.dispatch_colors) {
       const dot = el("span", "dot");
-      dot.style.background = hueColor(hue);
+      dot.style.background = hueColor(dispatch.hue);
+      dot.title = dispatch.name ?? "agent";
       dot.setAttribute("aria-hidden", "true");
       dots.append(dot);
     }

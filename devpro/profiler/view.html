@@ -107,8 +107,8 @@ const order = new Map(D.contexts.map((c, i) => [c.id, i]));
 // 3:1 on white.
 const hueColor = (h) => (h === 0 ? 'var(--accent)' : `var(--c${(h - 1) % PALETTE})`);
 const color = (id) => hueColor(byId.get(id) ? byId.get(id).hue : 0);
-// A header's labels read on its own fill: the dark token on the accent, and on every palette hue in
-// the dark mode, where each of the palette's colors is light enough that white text is unreadable.
+// A header's labels read on its own fill: the dark token on the accent and, in the dark mode, on every
+// palette hue; white on the light mode's palette. Each palette hue holds 4.5:1 under its mode's label.
 const headClass = (id) => (byId.get(id) ? byId.get(id).hue : 0) === 0 ? ' on-accent' : ' on-palette';
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const ROOT_BAR = `stroke="${css('--line')}" stroke-width="1"`;
