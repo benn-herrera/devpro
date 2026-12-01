@@ -7,6 +7,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 
 import pytest
@@ -78,12 +79,9 @@ from .conftest import (
     ids=["claude", "opencode", "mage"],
 )
 def test_a_project_install_ships_the_cold_read_script_stamped_and_executable(
-    tmp_path: Path, harness_args: list[str]
+    _installed_projects: Mapping[tuple[str, ...], Path], harness_args: list[str]
 ) -> None:
-    project = tmp_path / "project"
-    project.mkdir()
-    main(["install", str(project), *harness_args])
-    (script,) = _installed_cold_reads(project)
+    (script,) = _installed_cold_reads(_installed_projects[("install", *harness_args)])
     lines = script.read_text(encoding="utf-8").split("\n")
     source_lines = _COLD_READ_SOURCE.read_text(encoding="utf-8").split("\n")
     assert lines[0] == source_lines[0] and lines[0].startswith("#!")
@@ -98,11 +96,15 @@ def test_a_user_level_install_ships_no_cold_read_script(_home: Path) -> None:
     assert _installed_cold_reads(_home) == []
 
 
-def test_a_project_install_writes_the_devpro_copy_and_a_wrapper_that_runs_it(tmp_path: Path) -> None:
+def test_a_project_install_writes_the_devpro_copy_and_a_wrapper_that_runs_it_from_any_directory(
+    tmp_path: Path,
+) -> None:
     """The copy is the package content the run stages from, byte for byte, and the wrapper runs it with
-    no devpro on PATH, under an interpreter outside any virtual environment. Defect: before the devpro
-    tools package no copy was installed, so an installed tree could not run devpro once the system's was
-    removed."""
+    no devpro on PATH, under an interpreter outside any virtual environment — from a directory holding a
+    `devpro` package too. Defect: before the devpro tools package no copy was installed, so an installed
+    tree could not run devpro once the system's was removed. Defect: `python -m devpro` put the working
+    directory ahead of the copy on `sys.path`, so a `devpro` package there — this repository's root among
+    them — ran in the copy's place."""
     project = tmp_path / "project"
     project.mkdir()
     main(["install", str(project), "--harness=claude"])
@@ -116,25 +118,16 @@ def test_a_project_install_writes_the_devpro_copy_and_a_wrapper_that_runs_it(tmp
     assert recorded is not None
     in_a_venv = sys.prefix != sys.base_prefix
     assert not (in_a_venv and Path(shlex.split(recorded.group(1))[0]).is_relative_to(sys.prefix))
-    ran = _run_wrapper(wrapper, path=_NO_DEVPRO_PATH, home=tmp_path)
-    assert (ran.returncode, ran.stdout) == (0, f"{__version__}\n"), ran.stderr
-
-
-def test_a_wrapper_run_from_a_directory_holding_a_devpro_package_runs_the_copy(tmp_path: Path) -> None:
-    """Defect: `python -m devpro` put the working directory ahead of the copy on `sys.path`, so a `devpro`
-    package there — this repository's root among them — ran in the copy's place."""
-    project = tmp_path / "project"
-    project.mkdir()
-    main(["install", str(project), "--harness=claude"])
     impostor = tmp_path / "impostor"
     _plant(impostor / "devpro/__init__.py", "")
     _plant(impostor / "devpro/__main__.py", "print('impostor')\n")
-    ran = _run_wrapper(_claude_plugin(project / ".claude") / "tools/devpro.sh", path=_NO_DEVPRO_PATH, home=impostor)
-    assert (ran.returncode, ran.stdout) == (0, f"{__version__}\n"), ran.stderr
+    for directory in (tmp_path, impostor):
+        ran = _run_wrapper(wrapper, path=_NO_DEVPRO_PATH, home=directory)
+        assert (ran.returncode, ran.stdout) == (0, f"{__version__}\n"), (directory, ran.stderr)
 
 
 def test_an_install_run_from_an_installations_copy_into_that_installation_reenters(
-    tmp_path: Path, _staged, capsys
+    _prior_install, _staged, capsys
 ) -> None:
     """An install run from an installation's own copy into the installation holding that copy passes over
     the copy and the wrapper — writing nothing at either and reporting nothing about the pass-over — and
@@ -143,9 +136,7 @@ def test_an_install_run_from_an_installations_copy_into_that_installation_reente
     is the one that runs, with a stale `.pyc` beside the row file the row does not ship. Defect
     (TEST_PRECONDITION): such a run refuses, rewrites the copy's row file or drops it, keeps the stale
     `.pyc`, or passes over a path other than the two named."""
-    project = tmp_path / "project"
-    project.mkdir()
-    main(["install", str(project), "--harness=claude"])
+    project = _prior_install("install", "--harness=claude")
     plugin = _claude_plugin(project / ".claude")
     copy = plugin / "tools/devpro"
     wrapper = plugin / "tools/devpro.sh"
@@ -171,14 +162,12 @@ def test_an_install_run_from_an_installations_copy_into_that_installation_reente
     assert not foreign.exists()
 
 
-def test_a_symlinked_copy_destination_is_refused(tmp_path: Path, capsys) -> None:
+def test_a_symlinked_copy_destination_is_refused(tmp_path: Path, _prior_install, capsys) -> None:
     """`is_the_running_copy` and the replacement's pass-over both read the copy destination resolved, so
     a link planted there sends the pass-over and the copy through the link into whatever it names. The
     install refuses, naming the link, and leaves the link's target untouched. Defect
     (TEST_PRECONDITION): such a run clears and writes through the link, or refuses without naming the path."""
-    project = tmp_path / "project"
-    project.mkdir()
-    main(["install", str(project), "--harness=claude"])
+    project = _prior_install("install", "--harness=claude")
     copy = _claude_plugin(project / ".claude") / "tools/devpro"
     foreign = tmp_path / "foreign"
     foreign.mkdir()
@@ -227,14 +216,12 @@ def test_a_user_level_reentry_reports_up_to_date_and_passes_over_its_wrapper(
     assert wrapper.read_bytes() == wrapper_before
 
 
-def test_a_reinstall_over_an_older_copy_reports_the_version_it_replaces(tmp_path: Path, capsys) -> None:
+def test_a_reinstall_over_an_older_copy_reports_the_version_it_replaces(_prior_install, capsys) -> None:
     """The install replaces the copy whichever of the two versions is the newer, and its report names the
     version it replaces and the version it installs. Defect: an older copy is replaced without the
     version it held being named, so the operator reads a run that changed what it ran as no change."""
-    project = tmp_path / "project"
-    project.mkdir()
+    project = _prior_install("install", "--harness=claude")
     argv = ["install", str(project), "--harness=claude"]
-    main(argv)
     init = _claude_plugin(project / ".claude") / "tools/devpro/__init__.py"
     init.write_text(
         init.read_text(encoding="utf-8").replace(f'__version__ = "{__version__}"', '__version__ = "0.0.1"'),
@@ -247,17 +234,15 @@ def test_a_reinstall_over_an_older_copy_reports_the_version_it_replaces(tmp_path
 
 
 def test_a_reinstall_over_a_newer_copy_reports_the_version_it_replaces_and_the_one_it_installs(
-    tmp_path: Path, capsys
+    _prior_install, capsys
 ) -> None:
     """The direction the first case cannot show: a copy holding a version newer than this release is
     replaced too — the install writes its own regardless of which is newer — and the report names the
     newer version being replaced by this one. Defect: a run over a newer copy reports the install of this
     version without naming the version it holds, reads the newer copy as up to date, or names the two the
     other way round."""
-    project = tmp_path / "project"
-    project.mkdir()
+    project = _prior_install("install", "--harness=claude")
     argv = ["install", str(project), "--harness=claude"]
-    main(argv)
     init = _claude_plugin(project / ".claude") / "tools/devpro/__init__.py"
     newer = f"{int(__version__.split('.')[0]) + 1}.0.0"
     init.write_text(
@@ -284,54 +269,42 @@ def test_a_user_level_install_writes_the_devpro_tools_package_and_no_other(_home
     assert os.access(plugin / "tools/devpro.sh", os.X_OK)
 
 
-def test_a_foreign_file_inside_the_install_directory_is_removed_and_named_in_the_dry_run(
-    tmp_path: Path, capsys
+def test_a_foreign_file_or_link_inside_the_install_directory_is_removed_not_followed_and_named_in_the_dry_run(
+    tmp_path: Path, _prior_install, capsys
 ) -> None:
     """Nothing inside the install directory is read to decide its fate: a file the consumer left there —
-    hand-written, carrying no banner — goes with the tree, and the dry run names it in its removed
-    group before the run that removes it. Defect: a file that is not ours survives a changing install,
-    or the dry run omits its removal while the run makes it."""
-    project = tmp_path / "project"
-    project.mkdir()
+    hand-written, carrying no banner — goes with the tree, and a link there is unlinked as the link it
+    is, whatever it names outside the install directory keeping every file; the dry run names each in
+    its removed group before the run that removes it. Defect: a file that is not ours survives a
+    changing install, or the dry run omits its removal while the run makes it. Defect: the wipe follows
+    the link out of the install directory, removing what it names."""
+    project = _prior_install("install", "--harness=claude")
     argv = ["install", str(project), "--harness=claude"]
-    main(argv)
     plugin = _claude_plugin(project / ".claude")
     foreign = _plant(plugin / "agents/mine.md", "---\nname: mine\n---\n")
     my_directory = _plant(plugin / "notes/keep.txt", "mine\n").parent
-    groups = _assert_dry_run_predicts(argv, project=project, capsys=capsys)
-    assert not foreign.exists() and not my_directory.exists()
-    removed = {foreign.relative_to(project).as_posix(), f"{my_directory.relative_to(project).as_posix()}/"}
-    assert removed <= groups["removed"]
-
-
-def test_a_symlink_inside_the_install_directory_is_removed_not_followed(tmp_path: Path, capsys) -> None:
-    """A link inside the install directory is unlinked as the link it is: whatever it names, outside the
-    install directory, keeps every file. Defect: the wipe follows the link out of the install
-    directory, removing what it names."""
-    project = tmp_path / "project"
-    project.mkdir()
-    argv = ["install", str(project), "--harness=claude"]
-    main(argv)
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     keep = _plant(elsewhere / "keep.txt", "keep\n")
-    link = _claude_plugin(project / ".claude") / "linked"
+    link = plugin / "linked"
     link.symlink_to(elsewhere)
     groups = _assert_dry_run_predicts(argv, project=project, capsys=capsys)
+    assert not foreign.exists() and not my_directory.exists() and not link.exists()
     assert keep.read_text(encoding="utf-8") == "keep\n"
-    assert not link.exists()
-    assert f"{link.relative_to(project).as_posix()}/" in groups["removed"]
+    removed = {
+        foreign.relative_to(project).as_posix(),
+        *(f"{directory.relative_to(project).as_posix()}/" for directory in (my_directory, link)),
+    }
+    assert removed <= groups["removed"]
 
 
 def test_a_stale_pyc_under_the_re_entry_copy_is_absent_and_the_copy_byte_identical(
-    tmp_path: Path, _staged, capsys
+    _prior_install, _staged, capsys
 ) -> None:
     """A re-entry run passes over the copy's own files by path and removes everything else inside the
     copy's tree, a stale bytecode file included, and rewrites none of the copy it runs from. Defect:
     the pass-over preserves junk, or the replacement rewrites the copy the run executes from."""
-    project = tmp_path / "project"
-    project.mkdir()
-    main(["install", str(project), "--harness=claude"])
+    project = _prior_install("install", "--harness=claude")
     copy = _claude_plugin(project / ".claude") / "tools/devpro"
     _staged(copy, ())
     copy_before = _files(copy)
@@ -342,11 +315,10 @@ def test_a_stale_pyc_under_the_re_entry_copy_is_absent_and_the_copy_byte_identic
     assert _files(copy) == copy_before
 
 
-def test_the_cold_read_script_installed_under_mage_refuses(tmp_path: Path) -> None:
-    project = tmp_path / "project"
-    project.mkdir()
-    main(["install", str(project), "--harness=mage", "--subdir=plugins/devpro"])
-    (script,) = _installed_cold_reads(project)
+def test_the_cold_read_script_installed_under_mage_refuses(
+    tmp_path: Path, _installed_projects: Mapping[tuple[str, ...], Path]
+) -> None:
+    (script,) = _installed_cold_reads(_installed_projects[("install", "--harness=mage", "--subdir=plugins/devpro")])
     brief = tmp_path / "brief.md"
     brief.write_text("brief\n", encoding="utf-8")
     result = subprocess.run(
@@ -590,11 +562,9 @@ def test_a_second_identical_run_whose_decisions_read_the_real_location_is_up_to_
     assert _state(base) == state
 
 
-def test_a_changed_component_installs(tmp_path: Path, capsys) -> None:
-    project = tmp_path / "project"
-    project.mkdir()
+def test_a_changed_component_installs(_prior_install, capsys) -> None:
+    project = _prior_install("install", "--harness=claude")
     argv = [str(project), "--harness=claude"]
-    main(["install", *argv])
     files = _files(project)
     capsys.readouterr()
     main(["install", *argv, "--components=kbase"])
@@ -609,7 +579,7 @@ def test_a_changed_component_installs(tmp_path: Path, capsys) -> None:
     ids=["added-component", "plain"],
 )
 def test_a_changing_mage_install_passes_over_the_agents_file_it_does_not_rewrite(
-    tmp_path: Path, capsys, changing: list[str]
+    _prior_install, capsys, changing: list[str]
 ) -> None:
     """Mage's install directory is the harness directory `--subdir` names, so the plugin's `CLAUDE.md`
     sits there at ROOT's root — naming neither the directory the preflight makes for the run nor the
@@ -619,8 +589,9 @@ def test_a_changing_mage_install_passes_over_the_agents_file_it_does_not_rewrite
     (TEST_PRECONDITION): a run that does not pass the agents file over removes it before
     `write_agents_file` rewrites it — the operator's text with it — and writes the backup from the run's
     own render; a dry run names the file or its directory among the removals."""
-    argv, project = _mage_below_its_project(tmp_path, pytest.MonkeyPatch())
-    main(argv)
+    run = ("install", "--components=kbase", "--harness=mage", "--subdir=plugins/devpro")
+    project = _prior_install(*run)
+    argv = [run[0], str(project), *run[1:]]
     mage = project / "plugins/devpro"
     agents = mage / "CLAUDE.md"
     above, below = "# My rules\n\nkeep this above\n", "\nkeep this below\n"
@@ -699,26 +670,22 @@ def test_a_dry_run_after_a_family_change_lists_the_renders_as_changed(tmp_path: 
     assert groups["changed"] and set(groups) == {"changed"}
 
 
-def test_a_dry_run_lists_a_stale_render_as_removed(tmp_path: Path, capsys) -> None:
-    project = tmp_path / "project"
+def test_a_dry_run_lists_a_stale_render_as_removed(_prior_install, capsys) -> None:
+    project = _prior_install("install", "--harness=claude")
     root = project / ".claude"
-    root.mkdir(parents=True)
     argv = ["install", str(project), "--harness=claude"]
-    main(argv)
     (_claude_plugin(root) / "agents/gone.md").write_text(_NEW_BANNER, encoding="utf-8")
     groups = _assert_dry_run_predicts(argv, project=project, capsys=capsys)
     assert groups == {"removed": {f"{_CLAUDE_PLUGIN_RELPATH}/agents/gone.md"}}
 
 
-def test_a_dry_run_lists_a_renamed_profiler_store_as_a_path_removed_and_a_path_created(tmp_path: Path, capsys) -> None:
+def test_a_dry_run_lists_a_renamed_profiler_store_as_a_path_removed_and_a_path_created(_prior_install, capsys) -> None:
     """A project up to date, then given a `.devpro-temp/claude-profiler/`: the dry run names the old store
     removed and `.devpro-temp/.profiler-claude/` created, and neither its files nor a store's contents as
     changed. A preflight that cannot read the rename reports the target up to date and promises a dry run
     that omits the one change the run makes."""
-    project = tmp_path / "project"
-    project.mkdir()
+    project = _prior_install("install", "--harness=claude")
     argv = ["install", str(project), "--harness=claude"]
-    main(argv)
     store = project / ".devpro-temp" / "claude-profiler"
     store.mkdir(parents=True)
     (store / "s-old.jsonl").write_text('{"v": 2}\n', encoding="utf-8")
@@ -739,18 +706,12 @@ def test_a_dry_run_lists_a_renamed_profiler_store_as_a_path_removed_and_a_path_c
 
 @pytest.mark.usefixtures("_no_uncommitted")
 @pytest.mark.parametrize(
-    "argv",
-    [
-        ["install", "{project}", "--harness=claude"],
-        ["install-agents-file", "{project}", "--harness=claude"],
-    ],
-    ids=["install", "install-agents-file"],
+    "verb",
+    ["install", "install-agents-file"],
 )
-def test_a_dry_run_on_an_up_to_date_target_says_so(tmp_path: Path, capsys, argv: list[str]) -> None:
-    project = tmp_path / "project"
-    project.mkdir()
-    argv = [part.format(project=project) for part in argv]
-    main(argv)
+def test_a_dry_run_on_an_up_to_date_target_says_so(_prior_install, capsys, verb: str) -> None:
+    project = _prior_install(verb, "--harness=claude")
+    argv = [verb, str(project), "--harness=claude"]
     state = _state(project)
     capsys.readouterr()
     main([*argv, "--dry-run"])

@@ -92,28 +92,15 @@ def test_the_profiler_ships_the_skill_and_no_launcher(tmp_path: Path) -> None:
     assert not (PACKAGE_ROOT / HARNESS_RESOURCES_SOURCE / "claude" / _PROFILER).exists()
 
 
-def test_the_claude_registration_carries_the_profiler_on_every_event_it_captures(tmp_path: Path) -> None:
+def test_the_claude_registration_carries_the_profiler_on_every_event_it_captures_running_what_the_install_wrote(
+    tmp_path: Path,
+) -> None:
     """A hooks file missing an entry ships a claude install that records no activity of that kind: each
     of the profiler's nine events carries one matcher group of its own: eight on every call, running the
     capture out of band and short, and the `PreToolUse` one on the `Agent` call alone, running it in
     band so its record stands before the child starts — beside the guardrail's and the reminder's
-    entries."""
-    root = tmp_path / ".claude"
-    root.mkdir()
-    _definition_install(root, project_root=tmp_path)
-    hooks = json.loads((_claude_plugin(root) / _REGISTRATION).read_text(encoding="utf-8"))["hooks"]
-    for event in ASYNC_EVENTS:
-        [profiler] = [entry for entry in hooks[event] if entry["matcher"] == "*"]
-        [hook] = profiler["hooks"]
-        assert hook == {"type": "command", "command": _PROFILER_COMMAND, "async": True, "timeout": 5}, event
-    assert [entry["matcher"] for entry in hooks["PreToolUse"]] == [_GUARDRAIL_MATCHER, "Agent"]
-    [capture] = [entry for entry in hooks["PreToolUse"] if entry["matcher"] == "Agent"]
-    assert capture["hooks"] == [{"type": "command", "command": _PROFILER_COMMAND, "timeout": 5}]
-
-
-def test_the_profiler_hook_command_runs_an_executable_the_install_wrote(tmp_path: Path) -> None:
-    """Defect: the profiler hook command, resolved against the plugin root, named a wrapper path the
-    install does not write, so the async hook failed silently and no capture was recorded."""
+    entries. Defect: the profiler hook command, resolved against the plugin root, named a wrapper path
+    the install does not write, so the async hook failed silently and no capture was recorded."""
     root = tmp_path / ".claude"
     root.mkdir()
     _definition_install(root, project_root=tmp_path)
@@ -122,9 +109,13 @@ def test_the_profiler_hook_command_runs_an_executable_the_install_wrote(tmp_path
     for event in ASYNC_EVENTS:
         [profiler] = [entry for entry in hooks[event] if entry["matcher"] == "*"]
         [hook] = profiler["hooks"]
+        assert hook == {"type": "command", "command": _PROFILER_COMMAND, "async": True, "timeout": 5}, event
         command = hook["command"].replace("${CLAUDE_PLUGIN_ROOT}", str(plugin))
         program = Path(shlex.split(command)[0])
         assert program.is_file() and os.access(program, os.X_OK), (event, program)
+    assert [entry["matcher"] for entry in hooks["PreToolUse"]] == [_GUARDRAIL_MATCHER, "Agent"]
+    [capture] = [entry for entry in hooks["PreToolUse"] if entry["matcher"] == "Agent"]
+    assert capture["hooks"] == [{"type": "command", "command": _PROFILER_COMMAND, "timeout": 5}]
 
 
 def test_the_profile_skill_renders_under_every_harness() -> None:
@@ -265,13 +256,11 @@ def test_supporting_artifacts_ship_with_the_definition_that_owns_them(
     assert not (project / "Makefile").exists()
 
 
-def test_an_install_changes_nothing_outside_its_own_install_directory(tmp_path: Path) -> None:
+def test_an_install_changes_nothing_outside_its_own_install_directory(_prior_install) -> None:
     """An install directory of another tool, or of an earlier layout, sits beside this one inside the
     harness directory's `skills/`: a devpro install leaves its every file as it found them, its own
     ROOT's files beside it being the only ones it writes or prunes."""
-    project = tmp_path / "project"
-    project.mkdir()
-    main(["install", str(project), "--harness=claude"])
+    project = _prior_install("install", "--harness=claude")
     _plant(project / ".claude/skills/earlier-layout/agents/python-coder.md", _NEW_BANNER)
     others = {
         relative: data

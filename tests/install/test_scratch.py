@@ -78,16 +78,14 @@ def test_a_mage_install_prepares_no_scratch_directory_and_writes_no_gitignore(tm
 
 
 def test_a_project_install_that_writes_no_runner_line_still_prepares_the_scratch_directory(
-    tmp_path: Path, capsys
+    _prior_install, capsys
 ) -> None:
     """Defect: an install whose project already held the runner-file line found nothing to write there and
     returned before the scratch preparation, so a project whose `.devpro-temp/` was deleted printed
     `up to date` and kept the directory gone. The preparation is the install's own, and its idempotence
     is what leaves a prepared `.gitignore` as it stands."""
-    project = tmp_path / "project"
-    project.mkdir()
+    project = _prior_install("install", "--harness=claude")
     argv = ["install", str(project), "--harness=claude"]
-    main(argv)
     gitignore = project / ".gitignore"
     state = gitignore.stat().st_mtime_ns
     shutil.rmtree(project / ".devpro-temp")
@@ -135,22 +133,18 @@ def test_a_package_destination_is_replaced_whole_from_the_staged_tree(
     assert {"SPEC.md", "tests/test_tool.py", "tool.py"} <= set(staged)
 
 
-def test_a_direct_install_into_the_user_directory_is_user_level(_home: Path) -> None:
-    root = _home / ".claude"
-    root.mkdir(parents=True)
-    install(root, _CLAUDE_RENDER, verbose=False, project_root=_home, uncommitted=_committed)
-    assert (_claude_plugin(root) / "agents").is_dir()
-    assert not (_claude_plugin(root) / "hooks").exists() and not (root / "settings.json").exists()
-
-
-def test_a_user_level_claude_install_renders_the_profile_skill_and_copies_no_resource(_home: Path) -> None:
-    """A user-level install renders every definition, so the skill is there to say the profiler is
-    absent; it copies no resource, so neither the payload nor a registration reaches `~/.claude`."""
+def test_a_direct_install_into_the_user_directory_is_user_level_rendering_every_definition_and_no_resource(
+    _home: Path,
+) -> None:
+    """A user-level install renders every definition, so the profiler skill is there to say the profiler
+    is absent; it copies no resource, so neither the hooks, the profiler payload, a registration nor a
+    settings file reaches `~/.claude`."""
     root = _home / ".claude"
     root.mkdir(parents=True)
     install(root, _CLAUDE_RENDER, verbose=False, project_root=_home, uncommitted=_committed)
     plugin = _claude_plugin(root)
-    assert (plugin / _PROFILER_SKILL).is_file()
+    assert (plugin / "agents").is_dir() and (plugin / _PROFILER_SKILL).is_file()
+    assert not (plugin / "hooks").exists() and not (root / "settings.json").exists()
     assert not (plugin / _PROFILER).exists()
     assert not (plugin / _REGISTRATION).exists()
 

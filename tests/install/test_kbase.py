@@ -182,9 +182,13 @@ def test_a_mage_kbase_install_renders_its_mcp_json_whole_beside_the_set_at_root(
     assert not (project / "Makefile").exists()
 
 
-def test_a_mage_devpro_install_ships_no_part_of_the_kbase_toolchain(tmp_path: Path) -> None:
+def test_a_mage_devpro_install_ships_no_part_of_the_kbase_toolchain_no_hook_and_no_settings_file(
+    tmp_path: Path,
+) -> None:
     """Under mage too the selection decides: the plain install holds no kbase skill, no kb-tools package
-    and no MCP settings file."""
+    and no MCP settings file. mage has no guardrail, so no script lands under ROOT and no guardrail
+    settings file appears either beside the plugin or at the project it installs into — as an opencode
+    install writes none."""
     project = tmp_path
     root = project / "plugins/devpro"
     root.mkdir(parents=True)
@@ -192,44 +196,30 @@ def test_a_mage_devpro_install_ships_no_part_of_the_kbase_toolchain(tmp_path: Pa
     assert not (root / ".mcp.json").exists()
     assert not (root / "skills/kbase").exists()
     assert (root / "agents/python-coder.md").is_file()
+    assert not (root / "hooks").exists()
+    assert not (project / ".claude/settings.json").exists()
+    assert not (root / ".claude/settings.json").exists()
 
 
-def test_a_mage_kbase_install_ships_the_kbase_toolchain(tmp_path: Path) -> None:
-    """Under mage the kbase component carries its kbase skill and the kb-tools package."""
+def test_a_mage_kbase_install_ships_the_kbase_toolchain_naming_no_absolute_path_and_no_home_directory(
+    tmp_path: Path,
+) -> None:
+    """Under mage the kbase component carries its kbase skill and the kb-tools package. Nothing the plugin
+    writes names the directory it lands in, because that directory moves. The `~/` search is over the
+    manifest and the MCP settings file alone: a definition's prose names `~/.config` in order to forbid
+    hardcoding it, so a tree-wide search reports the advice rather than a path."""
     project = tmp_path
     root = project / "plugins/devpro"
     root.mkdir(parents=True)
     _definition_install(root, _KBASE_MAGE_RENDER, project_root=project)
     assert (root / _KBASE_PACKAGE).is_file()
     assert (root / "skills/kbase").is_dir()
-
-
-def test_a_mage_install_names_no_absolute_path_and_no_home_directory(tmp_path: Path) -> None:
-    """Nothing the plugin writes names the directory it lands in, because that directory moves. The `~/`
-    search is over the manifest and the MCP settings file alone: a definition's prose names `~/.config` in
-    order to forbid hardcoding it, so a tree-wide search reports the advice rather than a path."""
-    project = tmp_path
-    root = project / "plugins/devpro"
-    root.mkdir(parents=True)
-    _definition_install(root, _KBASE_MAGE_RENDER, project_root=project)
     files = _files(root)
     ours = (_MAGE_MANIFEST, ".mcp.json")
     assert set(ours) <= set(files)
     absolute = str(root.resolve()).encode()
     assert [relative for relative, data in files.items() if absolute in data] == []
     assert [relative for relative in ours if b"~/" in files[relative]] == []
-
-
-def test_a_mage_install_ships_no_hook_and_writes_no_settings_file(tmp_path: Path) -> None:
-    """mage has no guardrail, so no script lands under ROOT and no guardrail settings file appears
-    either beside the plugin or at the project it installs into — as an opencode install writes none."""
-    project = tmp_path
-    root = project / "plugins/devpro"
-    root.mkdir(parents=True)
-    _definition_install(root, _MAGE_RENDER, project_root=project)
-    assert not (root / "hooks").exists()
-    assert not (project / ".claude/settings.json").exists()
-    assert not (root / ".claude/settings.json").exists()
 
 
 def test_a_second_mage_install_passes_over_its_own_manifest_byte_identical(tmp_path: Path) -> None:

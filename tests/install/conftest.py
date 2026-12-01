@@ -4,8 +4,9 @@ import dataclasses
 import json
 import os
 import re
+import shutil
 import subprocess
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path, PurePosixPath
 
 import pytest
@@ -169,6 +170,46 @@ def _definition_install(
 def _committed() -> tuple[str, ...]:
     """No uncommitted sources, so a mage install's agents file does not turn on this tree's git state."""
     return ()
+
+
+_INSTALLED_PROJECT_RUNS = (
+    ("install", "--harness=claude"),
+    ("install", "--harness=opencode"),
+    ("install", "--harness=mage", "--subdir=plugins/devpro"),
+    ("install", "--components=kbase", "--harness=mage", "--subdir=plugins/devpro"),
+    ("install-agents-file", "--harness=claude"),
+)
+
+
+@pytest.fixture(scope="session")
+def _installed_projects(tmp_path_factory: pytest.TempPathFactory) -> Mapping[tuple[str, ...], Path]:
+    """Each run in `_INSTALLED_PROJECT_RUNS` — a verb and the arguments after its target — made once
+    into an empty directory named `project`, keyed by that run. Every run is made here, at the
+    fixture's setup, so none is made under a test's own patches. A test only reads these trees: one
+    that writes into its project takes `_prior_install`'s copy."""
+    base = tmp_path_factory.mktemp("installed-projects")
+    projects = {}
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("HOME", str(base / "home"))
+        patch.setattr("devpro.install.install.uncommitted_sources", _committed)
+        for number, (verb, *args) in enumerate(_INSTALLED_PROJECT_RUNS):
+            project = base / str(number) / "project"
+            project.mkdir(parents=True)
+            main([verb, str(project), *args])
+            projects[(verb, *args)] = project
+    return projects
+
+
+@pytest.fixture
+def _prior_install(_installed_projects: Mapping[tuple[str, ...], Path], tmp_path: Path) -> Callable[..., Path]:
+    """`tmp_path / "project"` holding a copy of `_installed_projects`' tree for a run, its files'
+    modes and modification times included: the earlier install a test's own run is made over. No
+    installed file names the directory it was installed into, so the copy is that install's tree."""
+
+    def copy(*run: str) -> Path:
+        return Path(shutil.copytree(_installed_projects[run], tmp_path / "project", symlinks=True))
+
+    return copy
 
 
 _TS_GUARDRAIL = "guardrail.ts"

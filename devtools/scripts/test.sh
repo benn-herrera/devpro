@@ -27,7 +27,7 @@
 # of the log. The full run's whole wall time, from this script's start through check-wheel, has a
 # limit in whole seconds; a run over it fails, naming both. Only an edit to the limit changes it.
 set -euo pipefail
-full_run_limit_seconds=67
+full_run_limit_seconds=63
 : "${PROJECT_ROOT:?PROJECT_ROOT is empty or unset — run this script through its justfile recipe}"
 : "${VENV_PYTHON:?VENV_PYTHON is empty or unset — run this script through its justfile recipe}"
 : "${JUST:?JUST is empty or unset — run this script through its justfile recipe}"

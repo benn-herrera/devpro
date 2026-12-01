@@ -79,24 +79,6 @@ def test_a_rename_leaves_a_directory_that_is_no_profiler_store_alone(tmp_path: P
     assert (their_own / "readme.txt").read_text(encoding="utf-8") == "an operator's own notes\n"
 
 
-def test_a_plain_install_renames_the_stores_once_with_no_wrapper(tmp_path: Path) -> None:
-    """`devpro install` on its one-harness branch — `install` called straight, no preflight and no stored
-    migration passed: its own call renames the project's old-pattern store and names the move, and a
-    second install of the same project renames nothing. A plain call renaming on every run renames on
-    every run, and a caller passing no wrapper reaches the operator's directories unguarded — the
-    incident this rule exists for."""
-    project = tmp_path / "project"
-    (project / ".claude").mkdir(parents=True)
-    claude = _write_store(project, "claude-profiler", "s-claude", "2026-01-01T00:00:00.000Z", harness="claude")
-
-    first, second = _install_project(project), _install_project(project)
-
-    stores = project / ".devpro-temp"
-    assert sorted(path.name for path in stores.iterdir()) == [".profiler-claude"]
-    assert f"renamed {claude} → {stores / '.profiler-claude'}" in first.stdout
-    assert "renamed " not in second.stdout + second.stderr
-
-
 def test_init_renames_the_repositorys_old_pattern_stores(tmp_path: Path, _wrapper: Path) -> None:
     """A repository holding `.devpro-temp/claude-profiler/` and `.devpro-temp/opencode-profiler/`:
     `init` moves each to its `.profiler-*` name and names it, the same migration an install runs. A
@@ -150,7 +132,10 @@ def test_an_install_renames_an_old_pattern_store_and_a_second_install_touches_no
     contents and all, naming the rename in its report, and a second install reports the target up to
     date and leaves the store alone. A rename left undone leaves the store outside the readers'
     stores, so the project's recorded history vanishes from the index at the upgrade with nothing
-    saying it happened."""
+    saying it happened. `devpro install` on its one-harness branch calls `install` straight, no
+    preflight and no stored migration passed, so the rename is its own call's: a plain call renaming
+    on every run renames on every run, and a caller passing no wrapper reaches the operator's
+    directories unguarded — the incident this rule exists for."""
     project = tmp_path / "project"
     (project / ".claude").mkdir(parents=True)
     subprocess.run(["git", "init", "-q"], cwd=project, check=True)

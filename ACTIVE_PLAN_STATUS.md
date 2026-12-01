@@ -13,7 +13,7 @@
 | S3 | landed | expert | persistent | af4a172b2b411fede |  |
 | T1 | landed | expert | persistent | a34e0d1bf97d90f22 |  |
 | T2 | landed | expert | persistent | a23f197dad4900c42 |  |
-| T3 | dispatchable | expert | persistent |  |  |
+| T3 | landed | expert | persistent | ab6b32fc70e31147f |  |
 | T4 | dispatchable | expert | persistent |  |  |
 | T5 | dispatchable | expert | persistent |  |  |
 | PR1 | dispatchable | expert | persistent |  |  |
