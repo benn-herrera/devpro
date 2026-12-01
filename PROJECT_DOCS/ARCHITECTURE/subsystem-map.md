@@ -120,7 +120,8 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   rest), and a design's fixed summary line, is one `*_TERM` constant in `development/skill.py` that every mention
   in `SKILL.md` and every supporting file interpolates; a test reads every module of the
   `development/` package and fails where a term's value is written literally in a body or in a
-  module-level string constant other than the term's own, so no two mentions can name a term
+  module-level string constant other than the term's own, and other than `CHECK_ROADMAP_COMMAND`, docdicer's
+  verb name, which holds the roadmap term's value as part of a command, so no two mentions can name a term
   differently. Its
   `docdicer` references are optional references (Rendering, Placeholders), and `docdicer` ships
   with every install, so each fills. The *Plan status* and *Roadmap tickets* sections render whole

@@ -510,8 +510,7 @@ registered by existing in the package or one of its subpackages (`definitions.di
 ```
 A module is
 registered by existing in the package or one of its subpackages (`definitions.discover` walks both);
-a package whose `__init__.py` defines `DEFINITIONS` is one such module, a **definition package**
-(Structural rules), and the modules inside it are never discovered on their own;
+a definition package (Structural rules) is one such module, and the modules inside it are never discovered on their own;
 ```
 
 ### [Structural rules](PROJECT_DOCS/ARCHITECTURE/rendering/structural-rules.md)
@@ -527,7 +526,7 @@ A module-level constant is a string literal or an f-string over
 
 ```
 A module-level constant is a string literal or an f-string over
-  constants in the same module or imported by name from a sibling module of its definition package (below), never a call;
+  constants in the same module or imported by name from a sibling module of its definition package (below), never a call, save a definition package module's body constant (below);
 ```
 
 **As it stands:**
@@ -543,8 +542,11 @@ The same
 ```
 The same
   walk confirms a definition module's top level holds only imports, string constants and
-  `DEFINITIONS`. A skill whose files outgrow one module is a **definition package** under
-  `skills/`, named as its module would be: `skill.py` holds the `SKILL.md` body and the constants
+  `DEFINITIONS`.
+- **A definition package is one definition.** A **definition package** is a subpackage under
+  `skills/` whose `__init__.py` assigns `DEFINITIONS`: one module per file the skill renders, in
+  place of the one module that would otherwise hold them all. It is named as its module would be:
+  `skill.py` holds the `SKILL.md` body and the constants
   the skill's files share, one module per supporting file holds that file's body and is named for
   it (`design.py` for `references/design.md`), importing by name what it uses from `skill.py` and
   from nothing else in the package, and `__init__.py` imports the others and assembles
@@ -555,7 +557,12 @@ The same
   check renders the package as one definition: its sentinel render stands the `clauses` constants
   and functions and the private constants of every module in the package as sentinels, not
   `__init__.py`'s alone, while the body each module holds renders as written, so its prose stays
-  under the check.
+  under the check. That body is the one module-level constant that may name `clauses`: it is walked
+  under the `body=` rule, and stands only as a whole `body=` value, never interpolated or passed. Discovery imports the package
+  and tests `DEFINITIONS` on it; the walk, which imports nothing, tests the assignment in
+  `__init__.py`'s syntax tree. `tests/render/test_structural_rules.py`'s agreement test asserts
+  `definition_sources()` equals the modules `discover()` names, so the two tests cannot part on the
+  tree.
 ```
 
 ### [Subsystem Map](PROJECT_DOCS/ARCHITECTURE/subsystem-map.md)
@@ -604,7 +611,8 @@ is one module-level `*_TERM` constant that every mention
 is one `*_TERM` constant in `development/skill.py` that every mention
   in `SKILL.md` and every supporting file interpolates; a test reads every module of the
   `development/` package and fails where a term's value is written literally in a body or in a
-  module-level string constant other than the term's own, so no two mentions can name a term
+  module-level string constant other than the term's own, and other than `CHECK_ROADMAP_COMMAND`, docdicer's
+  verb name, which holds the roadmap term's value as part of a command, so no two mentions can name a term
   differently.
 ```
 
@@ -620,8 +628,8 @@ The scale is held in the definition sources alone — `devpro/definitions/skills
 **Becomes:**
 
 ```
-The scale is held in the definition sources alone — `devpro/definitions/skills/development/skill.py`,
-`devpro/definitions/skills/development/release.py` and `devpro/definitions/skills/guide.py`;
+The scale is held in the definition sources alone — `devpro/definitions/skills/development/skill.py`
+and `devpro/definitions/skills/guide.py`;
 ```
 
 ## Code delta
