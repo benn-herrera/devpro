@@ -10,7 +10,9 @@ finding).
 - **G7 is split across BD7 and BD8** so each closes in one commit. Both edit
   `tests/profiler/opencode-capture.test.ts`: BD7 moves the scenario out of it, and BD8 edits what
   remains, in that order.
-- **Build:** all share one build, so none runs concurrently.
+- **Concurrency:** by the owner's direction, packages whose files are disjoint run at once, each
+  group in its own git worktree, merged into `develop` once done. The groups: BD2 then BD9; BD3,
+  BD4 and BD10; BD5; BD6; BD7 then BD8. The full gate runs again on the merged tree.
 - **Commits:** each closes in one commit.
 - **Gates and discipline:** the checkpoint gate and the verification discipline are the plan's
   (entry point).

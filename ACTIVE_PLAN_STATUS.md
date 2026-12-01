@@ -22,11 +22,11 @@
 | T0 | landed | expert | persistent | add4c6f98f38215ca |  |
 | P3a | landed | expert | shipped | a5b5a8843576a6fa5 |  |
 | BD1 | landed | expert | shipped | a24f9b31897e0984e |  |
-| BD2 | dispatchable | expert | shipped |  |  |
-| BD3 | dispatchable | mechanical | shipped |  |  |
+| BD2 | in progress | expert | shipped | a64a99306a67b3197 |  |
+| BD3 | in progress | mechanical | shipped | aa9708531b0cf53af |  |
 | BD4 | dispatchable | mechanical | persistent |  |  |
-| BD5 | dispatchable | expert | shipped |  |  |
-| BD6 | dispatchable | expert | persistent |  |  |
+| BD5 | in progress | expert | shipped | a056e6b7e5d31145c |  |
+| BD6 | in progress | expert | persistent | a8dcb4f471d694585 |  |
 | BD7 | dispatchable | expert | persistent |  |  |
 | BD8 | dispatchable | expert | persistent |  |  |
 | BD9 | dispatchable | mechanical | shipped |  |  |
