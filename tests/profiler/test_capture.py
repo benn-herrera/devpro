@@ -818,6 +818,24 @@ def test_the_plugin_resolver_discovers_nothing_for_a_held_child_or_a_failed_read
     assert cases["empty"]["stores"]["c1"] == []
 
 
+def test_the_plugin_resolver_reads_only_the_stores_that_changed(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the resolver read and parsed every store on every tick,
+    though it digests each store's stat beside the read, and read the host's held list on a tick with
+    nothing to decide.
+
+    The runner's `d-k` acknowledges `k`, and after the tick that reads it its bytes are swapped for an
+    acknowledgment of `q` — a store-less child past the start grace — at the same length and modification
+    time. A pass that re-reads the unchanged store discovers `q`; one deciding on its earlier read
+    discovers `k`, the held list's omission. The tick after has no candidate and no store-less child, and
+    reads no list."""
+    project = tmp_path / "project"
+    project.mkdir()
+    reread = json.loads(_run_ts(_HERE / "profiler_contract_runner.ts", directory=project).stdout)["resolver"]["reread"]
+
+    assert (reread["held"], reread["omitted"], reread["quiet"]) == ([], ["k"], [])
+    assert reread["quietListReads"] == 0
+
+
 def test_a_second_runner_run_over_one_directory_writes_its_own_dispatches(tmp_path: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: the runner re-run over a directory holding an earlier
     run's store reclassifies its own first acknowledgments, so a second run's records hold a resume

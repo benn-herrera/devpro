@@ -9,5 +9,5 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["opencode_entry_runner.ts", "profiler_contract_runner.ts"]
+  "include": ["opencode_entry_runner.ts", "profiler/profiler_contract_runner.ts"]
 }

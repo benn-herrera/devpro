@@ -24,8 +24,8 @@
 // measure is the capture: what its construction writes for these inputs.
 
 import "../opencode_plugin_stub.ts"
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
+import { existsSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
 
 type Callback = (event: unknown) => unknown
 type Input = { directory: string }
@@ -66,6 +66,13 @@ const fire = async (name: string, event: unknown) => {
   // The idle hook starts its reconciliation and returns; the run settles it before the next event, so a
   // later read sees the close the idle's array stated.
   await new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+// writeText writes a file whole, its directories made: the `Bun` global this runner type-checks against,
+// `opencode_entry_runner.ts`'s declaration, carries no `write` or `file`.
+function writeText(file: string, text: string): void {
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, text)
 }
 
 // readStore is a session's store as its records stand: the observation's read of what a pass wrote.
@@ -369,7 +376,7 @@ await fire("experimental.idle", {
 const records: Record<string, unknown>[] = []
 for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous", "ses_output", "ses_reconciler", nesting, plans]) {
   const file = `${run}/.devpro-temp/.profiler-opencode/${id}.jsonl`
-  const text = await Bun.file(file).text()
+  const text = readFileSync(file, "utf8")
   records.push(...text.trim().split("\n").map((line: string) => JSON.parse(line)))
 }
 // The reconciliation's cases read the run's own stores above; this root holds the cases' subjects alone —
@@ -377,8 +384,8 @@ for (const id of [session, modelless, "ses_child", "ses_worker", "ses_anonymous"
 // two — so the observation's own resolver run re-derives the reconciliation's cases from these.
 for (const id of ["ses_reconciler", "ses_ended", "ses_unstarted", "ses_running", "ses_idleonly", "ses_nameless", nestingChild, nestingGrandchild]) {
   const file = `${run}/.devpro-temp/.profiler-opencode/${id}.jsonl`
-  if (Bun.file(file).size > 0) {
-    const text = await Bun.file(file).text()
+  if (existsSync(file) && statSync(file).size > 0) {
+    const text = readFileSync(file, "utf8")
     records.push(...text.trim().split("\n").map((line: string) => JSON.parse(line)))
   }
 }
@@ -449,10 +456,10 @@ dispatchStores["s-dispatcher"] = [
 ]
 // A store no acknowledgment names, whose only record is an idle with an empty background array.
 const idleStore = { "s-idle": [{ v: 5, harness: "opencode", session: "s-idle", event: "experimental.idle", background: [], at: "2026-01-01T00:00:14.000Z" }] }
-const write = async (id: string, lines: Record<string, unknown>[]) =>
-  Bun.write(join(resolverStore, `${id}.jsonl`), lines.map((line) => `${JSON.stringify(line)}\n`).join(""))
-await Promise.all(Object.entries({ ...candidates, ...dispatchStores, ...idleStore }).map(([id, lines]) => write(id, lines)))
-const before = (await Bun.file(sink).exists()) ? (await Bun.file(sink).text()).trim().split("\n").length : 0
+const write = (id: string, lines: Record<string, unknown>[]) =>
+  writeText(join(resolverStore, `${id}.jsonl`), lines.map((line) => `${JSON.stringify(line)}\n`).join(""))
+for (const [id, lines] of Object.entries({ ...candidates, ...dispatchStores, ...idleStore })) write(id, lines)
+const before = existsSync(sink) ? readFileSync(sink, "utf8").trim().split("\n").length : 0
 // The startup pass, before the first tick: the run's root is set up a second time over the stores above,
 // and the pass runs while that setup runs — no tick fired, no interval awaited. It discovers the five
 // candidates whose file its list omits. The pass's own line in the sink is its witness, since the scan's
@@ -511,7 +518,7 @@ const resolver = {
 }
 const tick = () => profiler.resolveDiscovered(resolver as never, resolverRun)
 const readBack = async () => {
-  const stores: Record<string, unknown[]> = {}
+  const stores: Record<string, Record<string, unknown>[]> = {}
   for (const id of ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "s-dispatcher", "s-idle", "u-stale", "u-fresh"]) {
     // A store the pass never created — `u-fresh`'s — reads as no record, as an empty one does.
     stores[id] = readStore(join(resolverStore, `${id}.jsonl`))
@@ -549,17 +556,18 @@ listed = undefined
 resolverCases.failed = { written: await tick(), stores: await readBack() }
 await write("c1", [])
 listed = []
-resolverCases.empty = { written: await tick(), stores: await readBack() }
+const empty = { written: await tick(), stores: await readBack() }
+resolverCases.empty = empty
 // Every tick above ran with the list omitting `s-dispatcher` and `s-idle` and `u-fresh`: neither store is
 // an acknowledgment's, and neither gains a discovery; `u-fresh` holds no store at all, which is the case.
 resolverCases.acknowledged = {
-  dispatcher: resolverCases.empty.stores["s-dispatcher"],
-  idle: resolverCases.empty.stores["s-idle"],
+  dispatcher: empty.stores["s-dispatcher"],
+  idle: empty.stores["s-idle"],
 }
 
 // The discovery's schema, pinned off the record the resolver writes: `discovered` at the capture's
 // constant, unaltered by the field it carries.
-resolverCases.schema = resolverCases.empty.stores["c2"][1].v
+resolverCases.schema = empty.stores["c2"][1].v
 resolverCases.bootstrap = observations.bootstrap
 // The store-less children, as the last tick left them: `u-stale`'s store is the write's, and `u-fresh`'s
 // file never came — the grace's inside kept the pass from creating it. The existence is read off the
@@ -567,7 +575,49 @@ resolverCases.bootstrap = observations.bootstrap
 resolverCases.unstarted = {
   stale: "u-stale",
   fresh: "u-fresh",
-  freshStore: await Bun.file(join(resolverStore, "u-fresh.jsonl")).exists(),
+  freshStore: existsSync(join(resolverStore, "u-fresh.jsonl")),
+}
+
+// The resolver's reads, over a root of their own: `d-k` acknowledges `k`, whose store holds a call. Every
+// write leaves the file's modification time at one fixed moment, so a rewrite of equal length leaves the
+// stat the pass digests unchanged. After the tick that reads both, `d-k`'s bytes are swapped for an
+// acknowledgment of `q` — no store, launched long past the grace — at the same length and moment: a pass
+// that re-reads an unchanged store decides on `q`, and one that does not decides on `k`. The stand-in's
+// list counts its reads, and the last tick has no candidate and no store-less child left to decide.
+const rereadRun = join(input.directory, `.reread-run-${crypto.randomUUID()}`)
+const rereadStore = join(rereadRun, ".devpro-temp", ".profiler-opencode")
+const settled = new Date("2026-01-01T00:00:00.000Z")
+const settle = async (id: string, lines: Record<string, unknown>[]) => {
+  const file = join(rereadStore, `${id}.jsonl`)
+  writeText(file, lines.map((line) => `${JSON.stringify(line)}\n`).join(""))
+  utimesSync(file, settled, settled)
+}
+await settle("d-k", [dispatchRecord("d-k", "k")])
+await settle("k", [candidate("k", 1)])
+let listReads = 0
+const counting = {
+  ...resolver,
+  session: {
+    ...resolver.session,
+    list: async () => {
+      listReads += 1
+      return resolver.session.list()
+    },
+  },
+}
+const rereadTick = () => profiler.resolveDiscovered(counting as never, rereadRun)
+listed = ["k"]
+const heldWritten = await rereadTick()
+await settle("d-k", [dispatchRecord("d-k", "q")])
+listed = []
+const omittedWritten = await rereadTick()
+const listedBefore = listReads
+const quietWritten = await rereadTick()
+resolverCases.reread = {
+  held: heldWritten,
+  omitted: omittedWritten,
+  quiet: quietWritten,
+  quietListReads: listReads - listedBefore,
 }
 
 // The reconciliation, driven through the idle hook's own callback beside the shipped export, over its own
@@ -577,7 +627,7 @@ const reconcileRun = join(input.directory, `.reconcile-run-${crypto.randomUUID()
 const reconcileStore = join(reconcileRun, ".devpro-temp", ".profiler-opencode")
 const reconcileSink = sink
 const child = (id: string) => ({ v: 5, harness: "opencode", at: "2026-01-01T00:01:00.000Z", session: id, tool: "shell", name: "make", ok: true })
-await Bun.write(
+writeText(
   join(reconcileStore, `${reconciler}.jsonl`),
   [
     ...["ses_ended", "ses_unstarted", "ses_running", "ses_idleonly"].map((id) => ({
@@ -592,10 +642,10 @@ await Bun.write(
     .map((record) => `${JSON.stringify(record)}\n`)
     .join(""),
 )
-await Bun.write(join(reconcileStore, "ses_ended.jsonl"), `${JSON.stringify(child("ses_ended"))}\n`)
-await Bun.write(join(reconcileStore, "ses_running.jsonl"), `${JSON.stringify(child("ses_running"))}\n`)
-await Bun.write(join(reconcileStore, "ses_nameless.jsonl"), `${JSON.stringify(child("ses_nameless"))}\n`)
-await Bun.write(
+writeText(join(reconcileStore, "ses_ended.jsonl"), `${JSON.stringify(child("ses_ended"))}\n`)
+writeText(join(reconcileStore, "ses_running.jsonl"), `${JSON.stringify(child("ses_running"))}\n`)
+writeText(join(reconcileStore, "ses_nameless.jsonl"), `${JSON.stringify(child("ses_nameless"))}\n`)
+writeText(
   join(reconcileStore, "ses_idleonly.jsonl"),
   `${JSON.stringify({ v: 5, harness: "opencode", session: "ses_idleonly", event: "experimental.idle", background: [], at: "2026-01-01T00:01:30.000Z" })}\n`,
 )
@@ -703,11 +753,9 @@ const closeSetFiles: Record<string, Record<string, unknown>[]> = {
   "b-parent": [acknowledgeRecord("b-parent", "b-child", closeSetAt(3))],
   "b-child": [discoveredRecord("b-child", closeSetAt(4)), endedRecord("b-child", closeSetAt(5))],
 }
-await Promise.all(
-  Object.entries(closeSetFiles).map(([id, lines]) =>
-    Bun.write(join(closeSetStore, `${id}.jsonl`), lines.map((line) => `${JSON.stringify(line)}\n`).join("")),
-  ),
-)
+for (const [id, lines] of Object.entries(closeSetFiles)) {
+  writeText(join(closeSetStore, `${id}.jsonl`), lines.map((line) => `${JSON.stringify(line)}\n`).join(""))
+}
 const closeSetCases = { directory: closeSetRun }
 
 console.log(JSON.stringify({ records, resolver: resolverCases, reconcile: reconcileCases, closeSet: closeSetCases }))

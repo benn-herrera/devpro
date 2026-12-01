@@ -83,9 +83,10 @@ pass whole, and the cadence is the bound on how long a ghost survives on the boa
 reads the host's held list, `ctx.session.list`, the sessions the host still holds, in-process on the
 plugin's own Context, and takes its candidates from a scan of the opencode stores it owns — the
 children acknowledged without a close, the started-store guard read from records, the scan scoped to
-its own store root. The digests cache the scan's reads alone, adopted where the pass decided — a
-discovery written, or the store read as closed — a store the list holds staying unstamped, re-read
-and re-decided the next tick. The scan is stateless across restarts: a zombie stays discoverable until
+its own store root. Each store is read once per stat digest — its modification time and size — and
+read again only once that digest moves; an unchanged store is re-decided from its cached read. The
+pass stamps only the stores it discovered, a store the list holds staying unstamped and re-decided
+the next tick, and a tick with no candidate to decide reads no held list. The scan is stateless across restarts: a zombie stays discoverable until
 the day a close reaches it, so resolution heals after the fact. The candidates the held list does
 not hold are the zombie set, and where it is non-empty the resolver writes a discovery event into
 each zombie child's store: a record whose `event` is `discovered`, an event and no tool, its
