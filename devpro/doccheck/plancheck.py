@@ -4,11 +4,13 @@ text found there and the form accepted in its place, so that the fix can be made
 """
 
 import os
+import posixpath
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol, TextIO, TypeVar
 
+from ..dicing.linkrewrite import rebase_links
 from ..dicing.textfile import read_text
 from .planform import (
     ACTIVE_DESIGN,
@@ -61,7 +63,8 @@ _PROBLEMS = {
     BreachKind.NO_CATEGORY: "roadmap has no category",
 }
 
-# Matching reads each run of whitespace on either side as one space, every other character exact.
+# Matching reads each run of whitespace on either side as one space and each relative link as the
+# file it names (_matchable), every other character exact.
 _WHITESPACE = re.compile(r"\s+")
 
 # The states a pair's target text gives it, as SPEC §8.7 names them.
@@ -197,6 +200,15 @@ def _normalized(text: str) -> str:
     return _WHITESPACE.sub(" ", text)
 
 
+def _matchable(text: str, beside: str) -> str:
+    """Text in the form passages and targets are matched in: each relative link target read as the
+    absolute path it names from the directory of the file beside, then each run of whitespace read
+    as one space. The directory is made absolute so that it never equals rebase_links' "" and every
+    link, a `./` one included, takes the one form."""
+    directory = posixpath.dirname(os.path.abspath(beside))
+    return _normalized("\n".join(rebase_links(text.split("\n"), directory, "")))
+
+
 def _first_line(text: str) -> str:
     """The first line of text."""
     return text.split("\n", 1)[0]
@@ -219,9 +231,9 @@ def _pair_state(pair: Pair, target: str | None) -> str:
     survives."""
     if target is None:
         return UNREADABLE
-    source = _normalized(pair.source)
-    becomes = _normalized(pair.becomes)
-    text = _normalized(target)
+    source = _matchable(pair.source, pair.path)
+    becomes = _matchable(pair.becomes, pair.path)
+    text = _matchable(target, pair.target)
     applied = becomes in text
     if source and source in becomes:
         if applied:
@@ -287,8 +299,10 @@ def _design_report(path: str, *, deltas_applied: bool) -> _Report:
             target = _target_text(pair.target, targets)
             if target is None:
                 breaches.append(_target_breach(pair))
-            elif not any(_normalized(passage) in _normalized(target) for passage in (pair.source, pair.becomes)):
-                breaches.append(_from_breach(pair))
+            else:
+                text = _matchable(target, pair.target)
+                if not any(_matchable(passage, pair.path) in text for passage in (pair.source, pair.becomes)):
+                    breaches.append(_from_breach(pair))
         breaches.sort(key=order)
         return _Report(
             breaches,

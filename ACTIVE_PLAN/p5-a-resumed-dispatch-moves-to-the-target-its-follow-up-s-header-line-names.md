@@ -13,7 +13,7 @@ Applies these pairs:
   pairs: the latest-target rule with its tie rule, the resume's note at `SendMessage`'s
   `PostToolUse`, and the first-start wording.
 
-After this package lands, the deltas-applied run reports `landed: 20`.
+After this package lands, the deltas-applied run reports `landed: 21`.
 
 Scope:
 
@@ -128,5 +128,5 @@ Tests added:
 Done-line: `just test profiler` (about 16s); `just test kanban` (about 58s); `just test render`
 (about 3s, the skill text); `just render` then `just render-diff` (0.7s and 0.3s; the only new
 difference is the *Plan status* bullet); `just lint` (2.3s);
-`just dev-check-design-deltas-applied` (`landed: 20`, under 1s); `just check-links` (under 1s).
+`just dev-check-design-deltas-applied` (`landed: 21`, under 1s); `just check-links` (under 1s).
 

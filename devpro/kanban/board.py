@@ -20,10 +20,10 @@ from urllib.parse import quote
 
 from ..dicing.heads import CONTENTS, ENTRY_POINT, HEADS, INDEX, contents_cut, contents_line, section_head, volume_head
 from ..dicing.linkcheck import markdown_files, prose_links
-from ..dicing.linkrewrite import never_rebased, rel
-from ..dicing.linkscan import link_targets, scan
+from ..dicing.linkrewrite import never_rebased, rebase_links, rel
+from ..dicing.linkscan import link_targets
 from ..dicing.outline import contents_text, section_name, split_number
-from ..dicing.textfile import fence_flags, is_blank, read_text, replace_lines
+from ..dicing.textfile import is_blank, read_text, replace_lines
 from ..doccheck.planform import (
     ACTIVE_DESIGN,
     ACTIVE_PLAN,
@@ -266,7 +266,7 @@ def move_to_design(root: str, card: dict[str, Any], *, read: dict[str, str | Non
             remaining = cast(ParkedCard, parked)
             return _link_ticket(remaining.title, remaining.paths, here)
         part = now.roadmap_parts[at]
-        return _rebased(now.roadmap[part.first : part.last + 1], "", here)
+        return rebase_links(now.roadmap[part.first : part.last + 1], "", here)
 
     drafts = f"## {DRAFTS}"
     head = next((k for k, p in enumerate(now.design_parts) if p.kind == CATEGORY and p.heading == DRAFTS), None)
@@ -317,7 +317,7 @@ def move_to_roadmap(
         )
     changes: list[_Change] = []
     if now.design_cards[at].parked is None:
-        ticket = _rebased(lines[part.first : part.last + 1], _directory(root, part.path), "")
+        ticket = rebase_links(lines[part.first : part.last + 1], _directory(root, part.path), "")
         heads = [k for k, c in enumerate(now.roadmap_cards) if c.kind == CATEGORY]
         if now.sha256[ROADMAP] is None:
             added = _appended([CREATED_ROADMAP_HEADING], GENERAL_HEADING, ticket)
@@ -609,23 +609,6 @@ def _listed(lines: list[str], leaf: str, text: str) -> list[str] | None:
 
 def _indent(line: str) -> int:
     return len(line) - len(line.lstrip(" "))
-
-
-def _rebased(lines: list[str], source: str, destination: str) -> list[str]:
-    """A ticket's lines moved from a file in directory source to one in destination, both relative
-    to the root: each relative link target in their prose resolved from source and made relative to
-    destination, its fragment kept; lines inside fenced code and code spans unchanged. Between equal
-    directories, lines as given."""
-    if source == destination:
-        return lines
-
-    def rebased(raw: str, text: str, target: str, after: str) -> str:
-        if never_rebased(target):
-            return raw
-        path, mark, fragment = target.partition("#")
-        return f"[{text}]({rel(destination, posixpath.normpath(posixpath.join(source, path)))}{mark}{fragment})"
-
-    return [line if fenced else scan(line, rebased) for line, fenced in zip(lines, fence_flags(lines))]
 
 
 def _category(parts: list[Part], head: int) -> list[Part]:

@@ -70,7 +70,12 @@ the delta claims give.
 Whether an entry's link resolves is not checked: [check-links](../../../PROJECT_DOCS/SPEC/dicing-and-checks/check-links.md#check-links) does that.
 
 **The delta claims.** The check reads each pair's target file and matches its passages against
-the target's text with each run of whitespace on either side read as one space, every other
+the target's text with each run of whitespace on either side read as one space, and each relative
+link target on either side read as the file it names: a passage's link resolved from the directory
+of the design file the entry is in, and the target's own links from the target's directory. So a
+pair applied with its links rebased to the target leaf matches. An empty link target, a bare
+`#fragment`, a root-absolute path and a URL are read as written, a link's fragment is kept, and a
+link inside code is text, every other
 character exact. Without `--deltas-applied`, every pair's from must match or, where it does not,
 its becomes must: a landed pair, as a running plan leaves it, passes. A pair where neither matches
 is a breach. A removal passes while its from matches, and once its from is gone it passes where

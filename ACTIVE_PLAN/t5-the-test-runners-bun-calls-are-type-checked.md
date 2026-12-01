@@ -34,7 +34,7 @@ Tests pinning it: none (types only). No test is added.
 
 Done-line: `just lint-runner-typescript` (0.2s at base, over two files); `just lint` (2.3s);
 `just test bun`; `just test` (126s at base, under the limit in place);
-`just dev-check-design-deltas-applied`, **the plan's final delta check**: `pairs: 36, landed: 36,
+`just dev-check-design-deltas-applied`, **the plan's final delta check**: `pairs: 37, landed: 37,
 pending: 0, drifted: 0, conflicting: 0, problems: 0`, exit 0 (under 1s); `just check-links`
 (under 1s).
 

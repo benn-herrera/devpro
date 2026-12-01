@@ -3,7 +3,7 @@
 Lifetime: persistent. Rating: expert.
 
 Applies [Repo Layout](../ACTIVE_DESIGN.md#repo-layout): the second pair, the `profiler/*.test.ts`
-listing line. After this package lands, the deltas-applied run reports `landed: 36`.
+listing line. After this package lands, the deltas-applied run reports `landed: 37`.
 
 Scope:
 
@@ -52,6 +52,6 @@ both sides' own tests pass.
 Done-line: `just test bun` (new; the package measures it and states it); `just test profiler` (about 16s);
 `just test dupe_sweep` (under 1s); `just lint` (2.3s); `just lint-runner-typescript` (0.2s);
 the three re-measuring `just test` runs and the limit left (T0; about 126s each at base; the
-`bun` surface now runs inside them); `just dev-check-design-deltas-applied` (`landed: 36`, the
+`bun` surface now runs inside them); `just dev-check-design-deltas-applied` (`landed: 37`, the
 last pair; exit 0, under 1s); `just check-links` (under 1s).
 

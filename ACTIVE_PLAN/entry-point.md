@@ -4,10 +4,10 @@ Design: [ACTIVE_DESIGN.md](../ACTIVE_DESIGN.md). Each package cites the entries 
 It applies every `**As it stands:**`/`**Becomes:**` pair of its SPEC and ARCHITECTURE entries
 verbatim, rebasing only relative links: a link in a Becomes is written relative to the design at
 the repository root, and the applier rewrites it relative to the target leaf. The design carries
-36 pairs, 11 SPEC and 25 ARCHITECTURE. Each package below names the pairs it applies and the
+37 pairs, 12 SPEC and 25 ARCHITECTURE. Each package below names the pairs it applies and the
 `landed` count the deltas-applied run reports once it lands.
 
-**Run order.** Linear: P1, P2, P3, P4, P5, then S1, S2, S3, then T0 through T5, then PR1, then the
+**Run order.** Linear: P1, P2, P3, P3a, P4, P5, then S1, S2, S3, then T0 through T5, then PR1, then the
 burndown. **No two packages run concurrently.** Every package edits the `devpro` package or the
 test tree that `just test` builds and runs, so all of them share one build. Each package closes in
 one commit carrying its work.
@@ -56,6 +56,7 @@ Contents:
 - [P1 Plain check-design passes a landed pair](p1-plain-check-design-passes-a-landed-pair.md)
 - [P2 A table loses only the row an unfilled reference stands in](p2-a-table-loses-only-the-row-an-unfilled-reference-stands-in.md)
 - [P3 Agent names read without the plugin's namespace](p3-agent-names-read-without-the-plugin-s-namespace.md)
+- [P3a check-design reads a rebased link as the file it names](p3a-check-design-reads-a-rebased-link-as-the-file-it-names.md)
 - [P4 One public home for ticketedit's error, the placed level and the hook events](p4-one-public-home-for-ticketedit-s-error-the-placed-level-and-the-hook-events.md)
 - [P5 A resumed dispatch moves to the target its follow-up's header line names](p5-a-resumed-dispatch-moves-to-the-target-its-follow-up-s-header-line-names.md)
 - [S1 The profiler page renderer becomes the `pages/` package](s1-the-profiler-page-renderer-becomes-the-pages-package.md)

@@ -74,6 +74,25 @@ its becomes matches, as an empty becomes always does.
 | a pair whose from does not match and whose becomes does not either | `from not found` |
 ```
 
+**As it stands:**
+
+```
+the target's text with each run of whitespace on either side read as one space, every other
+character exact.
+```
+
+**Becomes:**
+
+```
+the target's text with each run of whitespace on either side read as one space, and each relative
+link target on either side read as the file it names: a passage's link resolved from the directory
+of the design file the entry is in, and the target's own links from the target's directory. So a
+pair applied with its links rebased to the target leaf matches. An empty link target, a bare
+`#fragment`, a root-absolute path and a URL are read as written, a link's fragment is kept, and a
+link inside code is text, every other
+character exact.
+```
+
 ### [Rendering](PROJECT_DOCS/SPEC/rendering.md)
 
 **As it stands:**

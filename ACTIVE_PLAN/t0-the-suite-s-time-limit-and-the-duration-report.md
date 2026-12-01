@@ -6,7 +6,7 @@ Applies [Repo Layout](../ACTIVE_DESIGN.md#repo-layout): the third pair, the `tes
 and the time limit. It implements the [Repo Layout](../ACTIVE_DESIGN.md#repo-layout-1) Code entry's
 limit sentence: the limit lands first among the test-suite packages, at today's figure, and each
 later package that cuts the runtime lowers it. After this package lands, the deltas-applied run
-reports `landed: 35`.
+reports `landed: 36`.
 
 Scope:
 
@@ -46,7 +46,7 @@ Done-line:
 - One confirming `just test` run with the limit in place. **It must pass.** If it exceeds the
   limit, the executor reports the four times and stops; the package does not land.
 - `just test-durations` (about 120s); `just lint` (2.3s);
-  `just dev-check-design-deltas-applied` (`landed: 35`, under 1s); `just check-links` (under 1s).
+  `just dev-check-design-deltas-applied` (`landed: 36`, under 1s); `just check-links` (under 1s).
 
 **Lowering the limit, in every later package that cuts the runtime.** T1, T2 and T3 each end by
 re-measuring: three `/usr/bin/time -p just test` runs, their output to

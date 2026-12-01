@@ -2,7 +2,8 @@
 
 Applying a design entry's passage pair ends with a mechanical byte-check, run before the
 application's commit: each `becomes` block of the entry occurs in its target leaf with each run of
-whitespace read as one space and every other character exact, and where the becomes-text does not
+whitespace read as one space, each relative link read as the file it names, and every other
+character exact, and where the becomes-text does not
 contain it, the from-text is gone rather than surviving beside it.
 "Applied as written, with nothing left to interpret" has no other witness: a partial application
 diffs clean against nothing and reads as done until something trusts the leaf. The runner target

@@ -11,7 +11,7 @@ Applies these pairs:
 - [Repo Layout](../ACTIVE_DESIGN.md#repo-layout): the first pair only, the dashboard line's
   `devpro/profiler/pages/`. The second pair is T1's and the third is T0's.
 
-After this package lands, the deltas-applied run reports `landed: 27`.
+After this package lands, the deltas-applied run reports `landed: 28`.
 
 Scope:
 
@@ -61,6 +61,6 @@ Facts:
 Tests pinning it: those listed. No behavior changes, and no test is added.
 
 Done-line: `just test devpro` (about 120s; it runs `tests/profiler/` too); `just lint` (2.3s);
-`just check-wheel` (package data, 4.9s); `just dev-check-design-deltas-applied` (`landed: 27`,
+`just check-wheel` (package data, 4.9s); `just dev-check-design-deltas-applied` (`landed: 28`,
 under 1s); `just check-links` (under 1s).
 

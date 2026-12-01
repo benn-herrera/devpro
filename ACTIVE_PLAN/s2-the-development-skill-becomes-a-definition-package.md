@@ -9,7 +9,7 @@ Applies these pairs:
 - [Subsystem Map](../ACTIVE_DESIGN.md#subsystem-map): all three.
 - [The package lifetime scale](../ACTIVE_DESIGN.md#the-package-lifetime-scale): its one pair.
 
-After this package lands, the deltas-applied run reports `landed: 34`.
+After this package lands, the deltas-applied run reports `landed: 35`.
 
 Scope:
 
@@ -99,6 +99,6 @@ from outside the package's one-way shape.
 
 Done-line: `just render` then `just render-diff` (0.7s and 0.3s); `just test devpro` (about 120s);
 `just test dupe_sweep` (under 1s); `just lint` (2.3s); `just check-wheel` (4.9s);
-`just dev-check-design-deltas-applied` (`landed: 34`, under 1s); `just check-links` (under 1s);
+`just dev-check-design-deltas-applied` (`landed: 35`, under 1s); `just check-links` (under 1s);
 `just dev-check-roadmap`.
 
