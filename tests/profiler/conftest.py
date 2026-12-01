@@ -10,7 +10,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -19,6 +19,7 @@ from typing import IO
 import pytest
 
 from devpro.dashboard.server import BOARD_PATH
+from devpro.profiler.capture import capture
 from devpro.profiler.pages.session import COLUMNS
 from tests.conftest import _dispatch_store
 from tests.install.conftest import _claude_plugin, _definition_install
@@ -80,6 +81,26 @@ def _wrapper(tmp_path_factory: pytest.TempPathFactory) -> Path:
     tree — so no test changes what another reads. A test that writes into the tree it runs takes
     `_installed_wrapper` and a directory of its own."""
     return _installed_wrapper(tmp_path_factory.mktemp("harness"))
+
+
+@pytest.fixture
+def captured(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> Callable[..., list[str]]:
+    """Each payload captured in `project`, in order, by a claude `capture` called in-process: what each
+    wrote to stderr. A test taking this pins what a payload writes; the hook's process — its silent
+    stdout, its exit status, the wrapper finding an interpreter — is pinned by the tests that run the
+    installed wrapper."""
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+
+    def run(project: Path, *payloads: dict) -> list[str]:
+        monkeypatch.chdir(project)
+        errors = []
+        for payload in payloads:
+            capsys.readouterr()
+            capture("claude", json.dumps(payload))
+            errors.append(capsys.readouterr().err)
+        return errors
+
+    return run
 
 
 def _devpro_shim(project: Path) -> Path:

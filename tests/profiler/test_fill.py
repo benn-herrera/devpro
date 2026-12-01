@@ -16,11 +16,11 @@ from devpro.profiler.pages.presentation import (
     RETURN_MARK,
 )
 
-from .conftest import _PACKAGE_ROOT, _fetch, _installed_wrapper, _run, _serve, _write_store
+from .conftest import _PACKAGE_ROOT, _fetch, _run, _serve, _write_store
 
 
 def test_the_strict_fill_refuses_unknown_and_unfilled_marks_and_leaves_none_standing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _wrapper: Path
 ) -> None:
     """`clauses.TEST_PRECONDITION`: a test a package adds is written for a named defect and the run
     that fails under it before the change. The defect is the render's silent no-op `str.replace` — a
@@ -53,8 +53,7 @@ def test_the_strict_fill_refuses_unknown_and_unfilled_marks_and_leaves_none_stan
     project = tmp_path / "project"
     project.mkdir()
     _write_store(project, ".profiler-claude", "s-claude", "2026-01-01T00:00:00.000Z", harness="claude", records=2)
-    launcher = _installed_wrapper(tmp_path / "harness")
-    printed = _run(launcher, "tree", "s-claude", "--format", "html", cwd=project)
+    printed = _run(_wrapper, "tree", "s-claude", "--format", "html", cwd=project)
     assert printed.returncode == 0, printed.stderr
     marks = (
         LAYER_MARK,

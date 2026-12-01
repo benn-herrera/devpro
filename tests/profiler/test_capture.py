@@ -11,6 +11,7 @@ import pytest
 
 from devpro.profiler.capture import capture, subagent_transcript
 from devpro.profiler.pages.presentation import DATA_MARK
+from devpro.profiler.pages.session import tree
 from devpro.profiler.values import SCHEMA_VERSION
 from tests.conftest import page_data
 
@@ -58,7 +59,7 @@ def test_a_capture_writes_the_record_the_page_and_tree_read(tmp_path: Path, _wra
     assert data["calls"][0]["tool"] == "Bash"
 
 
-def test_a_capture_records_the_model_its_transcript_names(tmp_path: Path, _wrapper: Path) -> None:
+def test_a_capture_records_the_model_its_transcript_names(tmp_path: Path, captured) -> None:
     """`clauses.TEST_PRECONDITION`. The defect is a capture that leaves out the model its transcript
     names: before the change the record has `context_tokens` 10 and no `model`, so a claude session's
     calls show which model spent the tokens and never which model itself.
@@ -85,16 +86,14 @@ def test_a_capture_records_the_model_its_transcript_names(tmp_path: Path, _wrapp
         encoding="utf-8",
     )
     payload = {**json.loads(_PAYLOAD), "transcript_path": str(transcript), "tool_use_id": "toolu_1"}
-    capture = _run(_wrapper, "capture", "claude", cwd=project, stdin=json.dumps(payload))
-    assert capture.returncode == 0, capture.stderr
+    captured(project, payload)
 
     trace = project / ".devpro-temp" / ".profiler-claude" / "s-profiler.jsonl"
     [record] = [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines() if line]
-    page = _run(_wrapper, "tree", "--format", "html", cwd=project)
+    page = tree(["--format", "html"], project)
 
     assert (record["model"], record["context_tokens"]) == ("claude-opus-4-5", 10)
-    assert page.returncode == 0, page.stderr
-    data = page_data(page.stdout)
+    data = page_data(page)
     assert (data["calls"][0]["model"], data["contexts"][0]["models"], data["models"]) == (
         "claude-opus-4-5",
         ["claude-opus-4-5"],
@@ -135,7 +134,7 @@ def test_a_capture_writes_its_line_in_the_bytes_it_measured(tmp_path: Path, _wra
     assert json.loads(line)["args"] == "echo h\u00e9 \ud800"
 
 
-def test_a_capture_stamps_every_record_with_the_sessions_operational_context(tmp_path: Path, _wrapper: Path) -> None:
+def test_a_capture_stamps_every_record_with_the_sessions_operational_context(tmp_path: Path, captured) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a capture wrote records with no operational context, so
     the render had no plan and no directives to answer what a session ran under.
 
@@ -153,8 +152,7 @@ def test_a_capture_stamps_every_record_with_the_sessions_operational_context(tmp
     definition.write_text("<!-- !GENERATED! from devpro/definitions/agents/coder.py -->\nbody\n", encoding="utf-8")
     agents_file = project / "AGENTS.md"
     agents_file.write_text("# agents\n", encoding="utf-8")
-    capture = _run(_wrapper, "capture", "claude", cwd=project, stdin=_PAYLOAD)
-    assert capture.returncode == 0, capture.stderr
+    captured(project, json.loads(_PAYLOAD))
     trace = project / ".devpro-temp" / ".profiler-claude" / "s-profiler.jsonl"
     [first] = [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines() if line]
 
@@ -178,8 +176,7 @@ def test_a_capture_stamps_every_record_with_the_sessions_operational_context(tmp
 
     agents_file.write_text("# agents, edited\n", encoding="utf-8")
     _plan(project, "the plan as it moved")
-    capture = _run(_wrapper, "capture", "claude", cwd=project, stdin=_PAYLOAD)
-    assert capture.returncode == 0, capture.stderr
+    captured(project, json.loads(_PAYLOAD))
     records = [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines() if line]
     assert [(record["plan"], record["directives"]) for record in records] == [(first["plan"], expected)] * 2
 
@@ -369,7 +366,7 @@ def test_the_wrapper_the_install_writes_captures_with_no_devpro_on_path(tmp_path
     assert record["tool"] == "Bash" and record["args"] == "ls"
 
 
-def test_a_tree_renders_an_opencode_store_beside_the_claude_capture(tmp_path: Path, _wrapper: Path) -> None:
+def test_a_tree_renders_an_opencode_store_beside_the_claude_capture(tmp_path: Path, captured) -> None:
     """A session in each harness's store under one project, and one `tree <id>` per store renders it:
     the read that walks both harnesses' stores, whose revert to claude's alone loses the opencode
     session silently.
@@ -381,8 +378,7 @@ def test_a_tree_renders_an_opencode_store_beside_the_claude_capture(tmp_path: Pa
     project = tmp_path / "project"
     project.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=project, check=True)
-    capture = _run(_wrapper, "capture", "claude", cwd=project, stdin=_PAYLOAD)
-    assert capture.returncode == 0, capture.stderr
+    captured(project, json.loads(_PAYLOAD))
     # A record the opencode capture writes, holding what `tree`'s render reads: an event at start and
     # the call, which only --verbose draws.
     opencode = project / ".devpro-temp" / ".profiler-opencode" / "s-opencode.jsonl"
@@ -452,20 +448,12 @@ def test_a_tree_renders_an_opencode_store_beside_the_claude_capture(tmp_path: Pa
         encoding="utf-8",
     )
 
-    opencode_tree = _run(_wrapper, "tree", "--verbose", "s-opencode", cwd=project)
-    assert opencode_tree.returncode == 0, opencode_tree.stderr
-    assert "make test" in opencode_tree.stdout
+    opencode_tree = tree(["--verbose", "s-opencode"], project)
+    assert "make test" in opencode_tree
     # The dispatch draws the context words the same fields draw under claude: the host's `fork` kind
     # makes the child a copy of its caller's history.
-    assert "new context ses_fo, copy of main" in opencode_tree.stdout
-    claude_tree = _run(_wrapper, "tree", "--verbose", "s-profiler", cwd=project)
-    assert claude_tree.returncode == 0, claude_tree.stderr
-    assert "ls" in claude_tree.stdout
-
-
-def _captured(project: Path, wrapper: Path, *payloads: dict) -> list[subprocess.CompletedProcess[str]]:
-    """Each payload run through the installed wrapper's capture in `project`, in order."""
-    return [_run(wrapper, "capture", "claude", cwd=project, stdin=json.dumps(payload)) for payload in payloads]
+    assert "new context ses_fo, copy of main" in opencode_tree
+    assert "ls" in tree(["--verbose", "s-profiler"], project)
 
 
 def _store_records(project: Path, session: str) -> list[dict]:
@@ -484,7 +472,7 @@ def _git_project(tmp_path: Path) -> Path:
     return project
 
 
-def test_a_stop_records_the_subagents_its_background_tasks_name(tmp_path: Path, _wrapper: Path) -> None:
+def test_a_stop_records_the_subagents_its_background_tasks_name(tmp_path: Path, captured) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: `Stop` is not captured, so a claude run an API error
     ends — no `SubagentStop` of its own — has no record that could close it, and reads as running for
     good.
@@ -499,14 +487,14 @@ def test_a_stop_records_the_subagents_its_background_tasks_name(tmp_path: Path, 
         {"id": "b1", "type": "shell", "status": "running"},
     ]
 
-    _captured(project, _wrapper, {**stop, "background_tasks": tasks}, stop)
+    captured(project, {**stop, "background_tasks": tasks}, stop)
 
     [listed, bare] = _store_records(project, "s-stop")
     assert (listed["event"], listed["background_agents"]) == ("Stop", ["a1"])
     assert bare["event"] == "Stop" and "background_agents" not in bare
 
 
-def test_a_send_message_records_the_child_it_resumes(tmp_path: Path, _wrapper: Path) -> None:
+def test_a_send_message_records_the_child_it_resumes(tmp_path: Path, captured) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a `SendMessage` call records its `to` only inside the
     clipped, masked `args` text, so nothing the read takes names the child it resumes, and a resumed
     claude dispatch reads as ended after its first stop.
@@ -521,9 +509,8 @@ def test_a_send_message_records_the_child_it_resumes(tmp_path: Path, _wrapper: P
         "tool_use_id": "toolu_send",
     }
 
-    _captured(
+    captured(
         project,
-        _wrapper,
         {**call, "hook_event_name": "PostToolUse"},
         {**call, "hook_event_name": "PostToolUseFailure", "tool_use_id": "toolu_failed"},
     )
@@ -576,7 +563,7 @@ def _metadata(project: Path, fields: dict) -> None:
     (directory / "agent-a1.meta.json").write_text(json.dumps(fields), encoding="utf-8")
 
 
-def test_an_agent_calls_pre_tool_use_records_its_target_and_opens_nothing(tmp_path: Path, _wrapper: Path) -> None:
+def test_an_agent_calls_pre_tool_use_records_its_target_and_opens_nothing(tmp_path: Path, captured) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: the dispatching call's brief stands nowhere the child's
     start can read it, so a foreground dispatch's target is known only once the child has returned.
 
@@ -585,14 +572,14 @@ def test_an_agent_calls_pre_tool_use_records_its_target_and_opens_nothing(tmp_pa
     `PreToolUse` writes nothing."""
     project = _git_project(tmp_path)
 
-    _captured(project, _wrapper, _pre_tool_use(project), _pre_tool_use(project, tool_name="Bash"))
+    captured(project, _pre_tool_use(project), _pre_tool_use(project, tool_name="Bash"))
 
     [record] = _store_records(project, "s-start")
     assert (record["event"], record["tool_use_id"], record["plan_target"]) == ("PreToolUse", "toolu_1", "plan")
     assert not {"tool", "agent_id", "child_agent_id"} & set(record)
 
 
-def test_a_subagent_start_opens_the_child_with_its_calls_target(tmp_path: Path, _wrapper: Path) -> None:
+def test_a_subagent_start_opens_the_child_with_its_calls_target(tmp_path: Path, captured) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: `SubagentStart` is not captured, so a foreground
     dispatch has no record while its child runs — its only opening is the `Agent` call's, written once
     the child has returned.
@@ -611,9 +598,9 @@ def test_a_subagent_start_opens_the_child_with_its_calls_target(tmp_path: Path, 
         },
     )
 
-    [_, started] = _captured(project, _wrapper, _pre_tool_use(project), _subagent_start(project))
+    [_, started] = captured(project, _pre_tool_use(project), _subagent_start(project))
 
-    assert started.stderr == ""
+    assert started == ""
     [_, record] = _store_records(project, "s-start")
     assert (record["event"], record["child_agent_id"], record["agent_type"], record["plan_target"]) == (
         "SubagentStart",
@@ -632,7 +619,7 @@ def test_a_subagent_start_opens_the_child_with_its_calls_target(tmp_path: Path, 
     ],
 )
 def test_a_subagent_start_whose_lookup_misses_stands_without_a_target(
-    tmp_path: Path, _wrapper: Path, metadata: dict | None, cause: str
+    tmp_path: Path, captured, metadata: dict | None, cause: str
 ) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a lookup miss drops the `SubagentStart` record, or
     leaves it silent, so a dispatch whose target cannot be read either vanishes from the board or
@@ -645,11 +632,11 @@ def test_a_subagent_start_whose_lookup_misses_stands_without_a_target(
     if metadata is not None:
         _metadata(project, metadata)
 
-    [_, started] = _captured(project, _wrapper, _pre_tool_use(project), _subagent_start(project))
+    [_, started] = captured(project, _pre_tool_use(project), _subagent_start(project))
 
     [_, record] = _store_records(project, "s-start")
     assert (record["child_agent_id"], "plan_target" in record) == ("a1", False)
-    [line] = started.stderr.splitlines()
+    [line] = started.splitlines()
     assert "a1" in line and cause in line
 
 

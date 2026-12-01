@@ -123,6 +123,13 @@ _SERVED_PROJECT = {
 """The project a test that only reads the panel is served: every file the board reads, standing."""
 
 
+@pytest.fixture(autouse=True)
+def _short_poll(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The panel's poll interval, shortened: these tests wait on the poll to see a change, and none
+    has the interval as its subject."""
+    monkeypatch.setattr(server_module, "POLL_SECONDS", 0.02)
+
+
 @pytest.fixture(scope="session")
 def served_project(tmp_path_factory: pytest.TempPathFactory) -> str:
     """`_SERVED_PROJECT` written once for the whole session. A test that writes under it would
@@ -516,16 +523,10 @@ def test_the_board_reads_the_discovery_close_and_writes_none(tmp_path: Path) -> 
     try:
         server.start()
         before = server.board.payload(None)
-    finally:
-        server.server_close()
+        assert [a["id"] for a in before["agents"]] == ["s-child"]
+        assert (store / "s-child.jsonl").read_text(encoding="utf-8") == child
 
-    assert [a["id"] for a in before["agents"]] == ["s-child"]
-    assert (store / "s-child.jsonl").read_text(encoding="utf-8") == child
-
-    _append(store / "s-child.jsonl", json.dumps(discovered) + "\n")
-    server = DashboardServer(root, stderr=io.StringIO())
-    try:
-        server.start()
+        _append(store / "s-child.jsonl", json.dumps(discovered) + "\n")
         during = server.board.payload(str(before["version"]))
     finally:
         server.server_close()
@@ -713,9 +714,8 @@ def test_an_unreadable_store_keeps_the_last_good_board_and_is_named(tmp_path):
             time.sleep(0.05)
         assert server.board.payload(None)["agents"] == before["agents"]
         store.chmod(0o755)
-        after = server.board.payload(str(before["version"]))
-        while after["agents"] == before["agents"] and time.monotonic() < deadline:
-            after = server.board.payload(str(after["version"]))
+        time.sleep(2 * server_module.POLL_SECONDS)
+        after = server.board.payload(None)
     finally:
         store.chmod(0o755)
         server.server_close()

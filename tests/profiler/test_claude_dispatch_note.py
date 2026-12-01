@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from .conftest import _HERE, _PACKAGE_ROOT, _run
+from .conftest import _HERE, _PACKAGE_ROOT
 
 _FIXTURE = json.loads((_HERE / "claude-launch-fixture.json").read_text(encoding="utf-8"))
 _CHILD = _FIXTURE["tool_response"]["agentId"]
@@ -25,9 +25,9 @@ def _project(tmp_path: Path) -> Path:
     return project
 
 
-def _launch(prompt: str) -> str:
+def _launch(prompt: str) -> dict:
     """The observed launch payload with its brief replaced by prompt."""
-    return json.dumps({**_FIXTURE, "tool_input": {**_FIXTURE["tool_input"], "prompt": prompt}})
+    return {**_FIXTURE, "tool_input": {**_FIXTURE["tool_input"], "prompt": prompt}}
 
 
 def _records(project: Path) -> list[dict]:
@@ -35,9 +35,7 @@ def _records(project: Path) -> list[dict]:
     return [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines() if line]
 
 
-def test_the_claude_capture_reads_the_child_and_the_brief_off_the_observed_launch(
-    tmp_path: Path, _wrapper: Path
-) -> None:
+def test_the_claude_capture_reads_the_child_and_the_brief_off_the_observed_launch(tmp_path: Path, captured) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: the capture's claude path reading the launch shape the
     host delivers wrongly — the child's id not taken from `tool_response.agentId`, the launch not seen
     as background, or the brief's header line not recovered from `tool_input.prompt` — so a note write
@@ -49,9 +47,8 @@ def test_the_claude_capture_reads_the_child_and_the_brief_off_the_observed_launc
     project.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=project, check=True)
 
-    done = _run(_wrapper, "capture", "claude", cwd=project, stdin=json.dumps(_FIXTURE))
+    captured(project, _FIXTURE)
 
-    assert done.returncode == 0, done.stderr
     trace = project / ".devpro-temp" / ".profiler-claude" / f"{_FIXTURE['session_id']}.jsonl"
     [record] = [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines() if line]
     brief = _FIXTURE["tool_input"]["prompt"]
@@ -66,69 +63,65 @@ def test_the_claude_capture_reads_the_child_and_the_brief_off_the_observed_launc
 @pytest.mark.parametrize(
     "lead", [pytest.param("", id="first-line"), pytest.param("\n  \n\t\n", id="after-blank-lines")]
 )
-def test_the_launch_writes_the_dispatch_note_into_the_packages_row(tmp_path: Path, _wrapper: Path, lead: str) -> None:
+def test_the_launch_writes_the_dispatch_note_into_the_packages_row(tmp_path: Path, captured, lead: str) -> None:
     """`clauses.TEST_PRECONDITION`. The defects: a capture that writes the note before the record
     stands — the verb then finds no dispatch by the child's id and refuses, so the cell stays empty —
     and one that reads the header line only off the brief's first line, missing it behind blank
     lines, as the header line's form allows."""
     project = _project(tmp_path)
 
-    done = _run(_wrapper, "capture", "claude", cwd=project, stdin=_launch(lead + _FIXTURE["tool_input"]["prompt"]))
+    [stderr] = captured(project, _launch(lead + _FIXTURE["tool_input"]["prompt"]))
 
-    assert done.returncode == 0, done.stderr
-    assert done.stderr == ""
+    assert stderr == ""
     assert f"| P7 | in progress | {_CHILD} |\n" in (project / "ACTIVE_PLAN_STATUS.md").read_text(encoding="utf-8")
     [record] = _records(project)
     assert record["plan_target"] == "P7"
 
 
-def test_a_verb_refusal_is_named_on_stderr_and_the_record_stands(tmp_path: Path, _wrapper: Path) -> None:
+def test_a_verb_refusal_is_named_on_stderr_and_the_record_stands(tmp_path: Path, captured) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a verb failure dropped silently — the note absent and
     nothing saying why — or raised out of the capture, losing the record or failing the hook."""
     project = _project(tmp_path)
     brief = _FIXTURE["tool_input"]["prompt"].replace("devpro-dispatch: P7", "devpro-dispatch: P99")
 
-    done = _run(_wrapper, "capture", "claude", cwd=project, stdin=_launch(brief))
+    [stderr] = captured(project, _launch(brief))
 
-    assert done.returncode == 0
-    assert "no such package: P99" in done.stderr
+    assert "no such package: P99" in stderr
     assert (project / "ACTIVE_PLAN_STATUS.md").read_text(encoding="utf-8") == _PLAN
     [record] = _records(project)
     assert record["child_agent_id"] == _CHILD
 
 
-def test_a_target_of_any_unspaced_text_reaches_the_verb(tmp_path: Path, _wrapper: Path) -> None:
+def test_a_target_of_any_unspaced_text_reaches_the_verb(tmp_path: Path, captured) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: the capture judging a header line's target by its own
     narrower shape than a package ID's — a letter to open with — so `1` is dropped silently, never
     reaching the verb, whose refusal is the one judgment of a target no row holds."""
     project = _project(tmp_path)
     brief = _FIXTURE["tool_input"]["prompt"].replace("devpro-dispatch: P7", "devpro-dispatch: 1")
 
-    done = _run(_wrapper, "capture", "claude", cwd=project, stdin=_launch(brief))
+    [stderr] = captured(project, _launch(brief))
 
-    assert done.returncode == 0
-    assert "no such package: 1" in done.stderr
+    assert "no such package: 1" in stderr
     [record] = _records(project)
     assert record["plan_target"] == "1"
 
 
 @pytest.mark.parametrize("header", ["devpro-dispatch P7", "devpro-dispatch: P7 now"])
-def test_a_header_line_that_does_not_parse_is_named_on_stderr(tmp_path: Path, _wrapper: Path, header: str) -> None:
+def test_a_header_line_that_does_not_parse_is_named_on_stderr(tmp_path: Path, captured, header: str) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a brief whose first non-blank line opens with
     `devpro-dispatch` but is no header line leaves its dispatch unjoined with nothing saying why."""
     project = _project(tmp_path)
     brief = _FIXTURE["tool_input"]["prompt"].replace("devpro-dispatch: P7", header)
 
-    done = _run(_wrapper, "capture", "claude", cwd=project, stdin=_launch(brief))
+    [stderr] = captured(project, _launch(brief))
 
-    assert done.returncode == 0
-    assert header in done.stderr
+    assert header in stderr
     assert (project / "ACTIVE_PLAN_STATUS.md").read_text(encoding="utf-8") == _PLAN
     [record] = _records(project)
     assert "plan_target" not in record
 
 
-def test_the_note_is_written_as_the_child_starts(tmp_path: Path, _wrapper: Path) -> None:
+def test_the_note_is_written_as_the_child_starts(tmp_path: Path, captured) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: the note is written only at the `Agent` call's
     `PostToolUse`, which a foreground call reaches once its child has returned, so the dispatch's dot
     is never live while it runs.
@@ -155,14 +148,11 @@ def test_the_note_is_written_as_the_child_starts(tmp_path: Path, _wrapper: Path)
     }
     start = {**common, "hook_event_name": "SubagentStart", "agent_id": "a1", "agent_type": "general-purpose"}
 
-    for payload in (pre_tool_use, start):
-        done = _run(_wrapper, "capture", "claude", cwd=project, stdin=json.dumps(payload))
-        assert (done.returncode, done.stderr) == (0, "")
-
+    assert captured(project, pre_tool_use, start) == ["", ""]
     assert "| P7 | in progress | a1 |\n" in (project / "ACTIVE_PLAN_STATUS.md").read_text(encoding="utf-8")
 
 
-def test_a_resume_s_header_line_targets_its_record_and_writes_its_note(tmp_path: Path, _wrapper: Path) -> None:
+def test_a_resume_s_header_line_targets_its_record_and_writes_its_note(tmp_path: Path, captured) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a resume's record carries no target and writes no
     note, so a dispatch resumed under a package never joins its row.
 
@@ -179,16 +169,13 @@ def test_a_resume_s_header_line_targets_its_record_and_writes_its_note(tmp_path:
         "tool_use_id": "toolu_send",
     }
 
-    for stdin in (_launch(brief), json.dumps(resume)):
-        done = _run(_wrapper, "capture", "claude", cwd=project, stdin=stdin)
-        assert (done.returncode, done.stderr) == (0, "")
-
+    assert captured(project, _launch(brief), resume) == ["", ""]
     [_, sent] = _records(project)
     assert (sent["resumes"], sent["plan_target"]) == (_CHILD, "P7")
     assert f"| P7 | in progress | {_CHILD} |\n" in (project / "ACTIVE_PLAN_STATUS.md").read_text(encoding="utf-8")
 
 
-def test_a_resumed_start_carries_no_target(tmp_path: Path, _wrapper: Path) -> None:
+def test_a_resumed_start_carries_no_target(tmp_path: Path, captured) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a resumed start re-copies the launch's target — its
     metadata file still names the launching call — restoring the target a resume replaced.
 
@@ -211,26 +198,21 @@ def test_a_resumed_start_carries_no_target(tmp_path: Path, _wrapper: Path) -> No
     }
     start = {**common, "hook_event_name": "SubagentStart", "agent_id": "a1", "agent_type": "general-purpose"}
 
-    for payload in (pre_tool_use, start, start):
-        done = _run(_wrapper, "capture", "claude", cwd=project, stdin=json.dumps(payload))
-        assert (done.returncode, done.stderr) == (0, "")
-
+    assert captured(project, pre_tool_use, start, start) == ["", "", ""]
     [_, first, resumed] = _records(project)
     assert first["plan_target"] == "P7"
     assert "plan_target" not in resumed
 
 
 @pytest.mark.parametrize("target", ["design", "plan"])
-def test_a_whole_document_target_is_recorded_and_runs_no_verb(tmp_path: Path, _wrapper: Path, target: str) -> None:
+def test_a_whole_document_target_is_recorded_and_runs_no_verb(tmp_path: Path, captured, target: str) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a `design` or `plan` target left off the record — the
     board's column-header dots read it from there alone — or handed to the verb, which has no row for
     it and refuses."""
     project = _project(tmp_path)
     brief = _FIXTURE["tool_input"]["prompt"].replace("devpro-dispatch: P7", f"devpro-dispatch: {target}")
 
-    done = _run(_wrapper, "capture", "claude", cwd=project, stdin=_launch(brief))
-
-    assert (done.returncode, done.stderr) == (0, "")
+    assert captured(project, _launch(brief)) == [""]
     assert (project / "ACTIVE_PLAN_STATUS.md").read_text(encoding="utf-8") == _PLAN
     [record] = _records(project)
     assert record["plan_target"] == target

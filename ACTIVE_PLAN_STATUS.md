@@ -12,7 +12,7 @@
 | S2 | landed | expert | shipped | a735a6479d62cca93 |  |
 | S3 | landed | expert | persistent | af4a172b2b411fede |  |
 | T1 | landed | expert | persistent | a34e0d1bf97d90f22 |  |
-| T2 | dispatchable | expert | persistent |  |  |
+| T2 | landed | expert | persistent | a23f197dad4900c42 |  |
 | T3 | dispatchable | expert | persistent |  |  |
 | T4 | dispatchable | expert | persistent |  |  |
 | T5 | dispatchable | expert | persistent |  |  |

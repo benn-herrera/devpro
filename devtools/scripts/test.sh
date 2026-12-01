@@ -18,16 +18,16 @@
 # The `cold-read` surface is pytest with the `cold_read` marker as its default `-m`, the `slow`
 # surface its `slow` marker; the other pytest surfaces default to `-m "not cold_read and not slow"`
 # when the caller passes no `-m`, because the cold-read suite's subprocess cases cost about a fifth
-# of the full run and are a rare, manual surface, and the `slow` cases — the screenshot suite, all
-# under `devtools/tests` — would otherwise add their share to the `dupe_sweep` surface's wall time,
-# which runs that same directory. A caller's own `-m` wins over either default.
+# of the full run and are a rare, manual surface, and the `slow` cases — tests that earn their cost
+# but not their place in the default run, under `tests` and `devtools/tests` — would otherwise add
+# their share to every surface that runs their directory. A caller's own `-m` wins over either default.
 # The full run (no surface) runs the `bun` surface, the link check and the wheel check after pytest,
 # and fails when any of them fails. It shows
 # check-wheel's last line only, its full output on failure, so the pytest result stays near the end
 # of the log. The full run's whole wall time, from this script's start through check-wheel, has a
 # limit in whole seconds; a run over it fails, naming both. Only an edit to the limit changes it.
 set -euo pipefail
-full_run_limit_seconds=127
+full_run_limit_seconds=67
 : "${PROJECT_ROOT:?PROJECT_ROOT is empty or unset — run this script through its justfile recipe}"
 : "${VENV_PYTHON:?VENV_PYTHON is empty or unset — run this script through its justfile recipe}"
 : "${JUST:?JUST is empty or unset — run this script through its justfile recipe}"
@@ -45,7 +45,7 @@ case "${surface}" in
     render) dirs=(tests/render tests/test_clause_groups.py tests/test_cross_references.py devtools/tests/test_render_diff.py devtools/tests/test_clause_join_sites.py) ;;
     dupe_sweep) dirs=(devtools/tests) ;;
     cold-read) dirs=(tests) ;;
-    slow) dirs=(devtools/tests) ;;
+    slow) dirs=(tests devtools/tests) ;;
     docs)
         if [[ "$#" -gt 1 ]]; then
             printf '%s\n' "error: test surface 'docs' is the link check and takes no pytest arguments" >&2

@@ -555,7 +555,7 @@ def test_a_probe_that_hangs_fails_within_its_timeout(tmp_path: Path, capsys, mon
     slow.write_text("#!/usr/bin/env bash\nexec sleep 30\n", encoding="utf-8")
     slow.chmod(0o755)
     monkeypatch.setattr("devpro.install.install.GUARDRAIL_INTERPRETER", str(slow))
-    monkeypatch.setattr("devpro.install.install.GUARDRAIL_PROBE_SECONDS", 0.5)
+    monkeypatch.setattr("devpro.install.install.GUARDRAIL_PROBE_SECONDS", 0.05)
     project = tmp_path / "project"
     project.mkdir()
     root = _claude_root(project)
@@ -563,7 +563,7 @@ def test_a_probe_that_hangs_fails_within_its_timeout(tmp_path: Path, capsys, mon
     _definition_install(root, project_root=project)
     assert not (project / _SETTINGS).exists()
     [skipped] = [line for line in capsys.readouterr().err.splitlines() if line.startswith("guardrail hook skipped")]
-    assert "did not exit within 0.5 seconds" in skipped
+    assert "did not exit within 0.05 seconds" in skipped
 
 
 @pytest.mark.usefixtures("_no_uncommitted")

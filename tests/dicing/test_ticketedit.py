@@ -383,7 +383,7 @@ def test_a_run_starting_after_a_blocked_run_took_the_lock_waits_for_it(tmp_path,
         release[0].set()
         assert held[1].wait(10)
         threads[2].start()
-        assert not held[2].wait(0.5)
+        assert not held[2].wait(0.05)
         release[1].set()
         assert held[2].wait(10)
     finally:
