@@ -291,6 +291,17 @@ def _children(sessions: list[Json]) -> dict[tuple[str | None, str], list[Json]]:
     return {key: held.get(key, records) for key, records in children.items()}
 
 
+def self_naming(record: Json) -> bool:
+    """Whether a record's `child_agent_id` names the record's own `session`: no dispatch, under either
+    harness — a session is not its own child, and a mis-joined acknowledgment carries exactly that id.
+    The one predicate `dispatches`, `_dispatched` and `dispatcher_of` read, so the sites agree on a
+    record's self-naming whatever its harness: an acknowledgment whose child is the dispatching
+    session opens no dispatch, and a session's own record names no parent for it — a claude record's
+    `child_agent_id` is an agent id, and a self-naming one is no agent either."""
+    child = record.get("child_agent_id")
+    return bool(child) and str(child) == record.get("session")
+
+
 def _dispatched(
     record: Json,
     children: dict[tuple[str | None, str], list[Json]],
@@ -308,13 +319,11 @@ def _dispatched(
     Under claude two records open a dispatch: the `Agent` call's, and the child's `SubagentStart`,
     whose `agent_type` is the child's and names the dispatch.
 
-    A session's own records are not an agent: an opencode record whose `child_agent_id` names its own
+    A session's own records are not an agent: a record whose `child_agent_id` names its own
     `session` opens nothing, the id a mis-joined acknowledgment carries like the session page's
-    `dispatch_child` refuses."""
+    `dispatch_child` refuses — under either harness, `self_naming`."""
     child = record.get("child_agent_id")
-    if not child or not isinstance(record.get("at"), str):
-        return None
-    if record.get("harness") == "opencode" and str(child) == record.get("session"):
+    if not child or not isinstance(record.get("at"), str) or self_naming(record):
         return None
     name = record.get("name")
     if record.get("harness") == "opencode":
@@ -606,9 +615,8 @@ def dispatches(sessions: list[Json]) -> dict[str, tuple[str, str, str | None]]:
     Only an opencode record names a session: its `child_agent_id` is a session id. A claude record's
     is an agent id, and claude records its subagents' calls in the parent's own file, so no claude
     session is ever a child here. A child two sessions name keeps the first in list order, and a
-    session naming itself is no child: it would be dropped from the index's top level and drawn as
-    its own child. The tool is the call's: a page rendering the dispatcher's name drops the set's
-    prefix on an Agent call and on no other."""
+    record naming its own session is no child (`self_naming`). The tool is the call's: a page
+    rendering the dispatcher's name drops the set's prefix on an Agent call and on no other."""
     found: dict[str, tuple[str, str, str | None]] = {}
     for session in sessions:
         for record in session["records"]:
@@ -620,12 +628,12 @@ def dispatches(sessions: list[Json]) -> dict[str, tuple[str, str, str | None]]:
 
 def dispatch_child(record: Json) -> str | None:
     """The session a record dispatched, where it is one `dispatches` makes a child of: an opencode
-    record naming a session, and never the session naming itself. A claude record's
+    record naming a session, and never the session naming itself (`self_naming`). A claude record's
     `child_agent_id` is an agent id."""
     child = record.get("child_agent_id")
-    if record.get("harness") != "opencode" or not child:
+    if record.get("harness") != "opencode" or not child or self_naming(record):
         return None
-    return None if str(child) == record.get("session") else str(child)
+    return str(child)
 
 
 def review_fanouts(sessions: list[Json], dispatched: dict[str, tuple[str, str, str | None]]) -> dict[str, bool]:
@@ -722,8 +730,9 @@ def dispatcher_of(
     is the caller's, so `pages` — which renders the dispatcher's page — passes it and the read stays
     below the render. `hues` is `dispatch_hues` over `sessions`, built once by the caller and passed
     beside the root's, so the context the dispatching call opened wears the dispatch's color here as
-    on every other surface. A self-naming key — the child's id the dispatcher's own — reads no hue: the
-    context that carries it is the dispatcher's root, never a call's."""
+    on every other surface. A self-naming key — the record's `child_agent_id` the session it was
+    dispatched by, `self_naming`'s — reads no hue: the context that carries it is the dispatcher's
+    root, never a call's."""
     found = dispatches([x for x in sessions if x["id"] != session]).get(session)
     if not found or found[0] == session:
         return None

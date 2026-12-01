@@ -11,7 +11,15 @@ from devpro.components import NAME
 from devpro.profiler.pages.index import INDEX, index_html
 from devpro.profiler.pages.presentation import AGENT_PREFIX_LINE, AGENT_PREFIX_MARK, SHARED_CSS
 from devpro.profiler.pages.session import DECO_INLINE, ansi_colors, contexts_of
-from devpro.profiler.read import AGENT_PLUGIN, DISPATCH_HUES, call_label, dispatch_hues, dispatcher_of, read_sessions
+from devpro.profiler.read import (
+    AGENT_PLUGIN,
+    DISPATCH_HUES,
+    call_label,
+    dispatch_hues,
+    dispatcher_of,
+    dispatches,
+    read_sessions,
+)
 
 from .conftest import (
     _PACKAGE_ROOT,
@@ -173,6 +181,52 @@ def test_a_dispatching_calls_context_wears_the_dispatchs_color(tmp_path: Path) -
 
     dispatcher = dispatcher_of("c-open", sessions, contexts_of=contexts_of, hues=hues)
     assert dispatcher is not None and dispatcher.hue == 2
+
+
+def test_the_self_naming_guards_read_one_predicate_under_either_harness(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: `_dispatched` gated on `harness == "opencode"` and
+    `dispatcher_of` asked nothing, so a claude record carrying `child_agent_id == session` opened no
+    dispatch while the session's page still named the dispatcher `dispatches` read from its own
+    records — the two sites disagreeing on the same record.
+
+    `s-parent` dispatched `s-open` and is itself dispatched by `s-grand`; `s-claude` carries a claude
+    record whose `child_agent_id` is its own session, and no other record names it. `self_naming` is
+    the one predicate all three reads answer by: neither a dispatch's map nor the dispatch history
+    holds the session, and its page names no dispatcher. The two records naming another session read
+    as before — the check that a guard could not have been satisfied by dropping the harness clause
+    alone, which would keep a claude agent id in the session map."""
+    project = tmp_path / "project"
+    store = project / ".devpro-temp" / ".profiler-opencode"
+    store.mkdir(parents=True)
+
+    def write(owner: str, **fields: object) -> None:
+        (store / f"{owner}.jsonl").write_text(
+            json.dumps({"v": 5, "harness": "opencode", "at": "2026-01-01T00:00:00.000Z", "ok": True, **fields}) + "\n",
+            encoding="utf-8",
+        )
+
+    write("s-open", session="s-open", tool="Bash", name="ls")
+    write("s-parent", session="s-parent", tool="subagent", name="devpro-coder", child_agent_id="s-open")
+    write("s-grand", session="s-grand", tool="subagent", name="devpro-architect", child_agent_id="s-parent")
+    write(
+        "s-claude",
+        harness="claude",
+        session="s-claude",
+        tool="Agent",
+        name="devpro-coder",
+        child_agent_id="s-claude",
+    )
+
+    sessions = read_sessions(project)
+    hues = dispatch_hues(sessions)
+
+    assert "s-claude" not in hues
+    assert "s-claude" not in dispatches(sessions)
+    assert dispatcher_of("s-claude", sessions, contexts_of=contexts_of, hues=hues) is None
+    assert {child: parent for child, (parent, _, _) in dispatches(sessions).items()} == {
+        "s-open": "s-parent",
+        "s-parent": "s-grand",
+    }
 
 
 def test_a_pages_remaining_context_skips_the_hues_its_dispatch_contexts_wear() -> None:

@@ -9,7 +9,7 @@
 // a stepped system clock, so what it writes is the fixture byte for byte.
 
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test"
-import { chmodSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync } from "node:fs"
+import { chmodSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import {
@@ -462,6 +462,41 @@ describe("the capture", () => {
     expect(readStore(sink).filter((entry) => entry.probe === "childSessionOf")).toEqual([])
   })
 
+  test("writes the sink line for the result the prose rescued", async () => {
+    // `clauses.TEST_PRECONDITION`. The defect: a result whose top-level id names the dispatching session
+    // and whose prose names a real child returned the child and wrote no sink line, so the one case the
+    // host answered in two shapes at once — the capture's forensics' shape surprise — was the one
+    // unobservable. The record still carries the child; the sink line says the prose is where it was
+    // found, beside the result's keys and head.
+    const rescueRoot = join(scratch, "prose-rescue")
+    const sink = join(rescueRoot, ".devpro-temp", "resolver-debug.jsonl")
+    const caller = "ses_rescue_caller"
+    const child = "ses_rescuekid"
+    hooks.clear()
+    stepClock()
+    writeText(sink, "")
+    await profiler.default.setup(context(rescueRoot, async () => ({ data: [] })) as SetupContext)
+    await completed(
+      "call_74",
+      "subagent",
+      dispatch("devpro-python-coder"),
+      {
+        sessionID: caller,
+        metadata: { exit: 0 },
+        stdout: `The subagent is working in the background (sessionID: ${child})`,
+      },
+      caller,
+    )
+    const [record] = readStore(join(rescueRoot, STORE, `${caller}.jsonl`))
+    expect([record.tool, record.child_agent_id, record.session]).toEqual(["Agent", child, caller])
+    // The read runs twice, in the record's `child_agent_id` and in the resumed path's question, and each
+    // pass writes the line: the lines are all one read's, and each names the prose and the child's head.
+    const lines = readStore(sink).filter((entry) => entry.probe === "childSessionOf")
+    expect(lines.length).toBeGreaterThan(0)
+    expect(lines.map((entry) => entry.why)).toEqual(Array(lines.length).fill("prose-rescue"))
+    for (const line of lines) expect(String(line.head)).toContain(`sessionID: ${child}`)
+  })
+
   test("reads the child's id from the result's output", async () => {
     // `clauses.TEST_PRECONDITION`. The defect: the floor's child-id read reaches `output.sessionID`, but
     // the capture read the top-level field and the prose alone, so a host reporting the child there
@@ -498,6 +533,41 @@ describe("the capture", () => {
     expect(dispatches.map((record) => record.tool)).toEqual(["Agent"])
     const resumes = records.filter((record) => record.event === "resume")
     expect(resumes.map((record) => [record.session, "tool" in record])).toEqual([["ses_output", false]])
+  })
+
+  test("writes no resume for a follow-up naming the dispatching session", async () => {
+    // `clauses.TEST_PRECONDITION`. The defect: a follow-up whose `to` names the dispatching session must
+    // write no resume, and no test carries that. The case before this one catches a regression only by
+    // omission: it reads the fixture run, where no follow-up names its caller, so a resumed path that
+    // took the caller for the child passes it. The call goes through the hooks `setup` registered, into
+    // a root of its own, and the child's store stands so either answer reaches the resumed path: the
+    // caller's store holds its own call and no resume, and neither store holds a dispatch record.
+    const resumeRoot = join(scratch, "self-naming-resume")
+    const caller = "ses_self_resume"
+    hooks.clear()
+    stepClock()
+    await profiler.default.setup(context(resumeRoot, async () => ({ data: [] })) as SetupContext)
+    writeText(
+      join(resumeRoot, STORE, `${caller}.jsonl`),
+      jsonl([{ v: 5, harness: "opencode", at: "2026-03-01T00:09:59.000Z", session: caller, tool: "shell", ok: true }]),
+    )
+    // The child the home names has a store, so whichever id the read answers, `resumed` finds one and the
+    // call's return is the resumed path's: the resume lands where the read pointed, or, a self-naming
+    // read's `undefined`, nowhere.
+    const child = "ses_self_resume_own"
+    writeText(
+      join(resumeRoot, STORE, `${child}.jsonl`),
+      jsonl([{ v: 5, harness: "opencode", at: "2026-03-01T00:09:58.000Z", session: child, tool: "shell", ok: true }]),
+    )
+    await completed(
+      "call_73",
+      "subagent",
+      dispatch("devpro-python-coder"),
+      { sessionID: child, output: `The subagent is working in the background (sessionID: ${caller})` },
+      caller,
+    )
+    expect(readStore(join(resumeRoot, STORE, `${caller}.jsonl`)).map((record) => record.tool)).toEqual(["shell"])
+    expect(readStore(join(resumeRoot, STORE, `${child}.jsonl`)).map((record) => record.tool)).toEqual(["shell"])
   })
 })
 
@@ -615,7 +685,7 @@ describe("the resolver", () => {
     // mark at the unchanged digest and the child no candidate on any later tick — its close never written,
     // its card standing until the plugin restarted. `f-c1`'s store is made read-only as the tick that omits
     // it runs: the append throws, the store holds the call alone, and the discovery lands on the tick after
-    // the write's permission returns.
+    // its own mode returns.
     const faultyRoot = join(scratch, "faulty")
     const faultyStore = join(faultyRoot, STORE)
     const resolver: Unhooked = { tool: { hook: unhooked }, session: { hook: unhooked, list: standInList(heldList) } }
@@ -632,12 +702,15 @@ describe("the resolver", () => {
       jsonl([{ v: 5, harness: "opencode", at: "2026-01-01T00:00:11.000Z", session: "d-f-c1", tool: "Agent", name: "devpro-coder", child_agent_id: "f-c1", ok: true }]),
     )
     expect(events(storesIn(faultyStore), "f-c1")).toEqual([null])
-    chmodSync(join(faultyStore, "f-c1.jsonl"), 0o444)
+    // The store's mode is put aside and restored to what it was, not to some other readable mode.
+    const faultyFile = join(faultyStore, "f-c1.jsonl")
+    const made = statSync(faultyFile).mode & 0o777
+    chmodSync(faultyFile, 0o444)
     // The append fails alone: the store's own write is the only one the failed tick attempted, so the call
     // alone stands and the id the tick answers is the one it decided.
     expect(await faultyTick([])).toEqual(["f-c1"])
     expect(events(storesIn(faultyStore), "f-c1")).toEqual([null])
-    chmodSync(join(faultyStore, "f-c1.jsonl"), 0o644)
+    chmodSync(faultyFile, made)
     expect(await faultyTick([])).toEqual(["f-c1"])
     expect(events(storesIn(faultyStore), "f-c1")).toEqual([null, "discovered"])
     // The close that landed keeps it out of the ticks after.

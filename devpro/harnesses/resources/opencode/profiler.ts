@@ -87,7 +87,8 @@ const DEBUG_FILE = join(".devpro-temp", "resolver-debug.jsonl")
 // reconciliation that raises closes nothing — and a silence nobody can read is indistinguishable from a
 // pass that never ran. It writes per observation: `sessionsHeld`'s null exits and its `ok`, the pass's
 // `no-pass` and the ids it decided, the tick's catches, the reconciliation's `pass` and catch, and the
-// extraction's no-id miss with the result's keys and head. Outside the scanned store directory, so the
+// extraction's miss — `no-id`, `self-naming` or `prose-rescue` — with the result's keys and head.
+// Outside the scanned store directory, so the
 // scanners never read it.
 let debugSink: string | null = null
 function debug(payload: Record<string, unknown>): void {
@@ -275,35 +276,46 @@ const BACKGROUND_CHILD = /\(sessionID:\s*(ses_[A-Za-z0-9]+)\)/
 // home is no id there and the read goes on to the next.
 const CHILD_HOMES = ["metadata", "output", null] as const
 
+// The child's id in a home, refused where it is the dispatcher's: an id a home names that the call's own
+// `sessionID` equals is the dispatcher, naming itself and no child, and the read goes on to the home
+// below it. The refusal is a string's, never a non-string's: a home carrying `5` is not a self-naming
+// home, so the prose beneath it is still read.
+function homeChild(value: unknown, dispatcher: string): string | undefined {
+  return typeof value === "string" && value !== dispatcher ? value : undefined
+}
+
 // childSessionOf is the session a subagent call dispatched, read down the homes the host reports it in —
 // `CHILD_HOMES`' order, newest first — and, where none names one, the id a background result's prose
 // carries. Each opencode session owns its own trace file, so this id names the child's page and its row
-// in the index, never a context in the parent's file. The dispatching session never dispatched itself:
-// an id a home names that the call's own `sessionID` equals is no child, read past to the home below it,
-// and an id the prose names that equals it is dropped too. A result whose homes and prose all miss —
-// a result with none, an output string naming no id, and a self-naming result — is a valid no-child
-// state, and the record keeps `null`; the sink line names which miss it was.
+// in the index, never a context in the parent's file. A home naming the dispatcher itself is read past,
+// and the prose's id dropped where it is the dispatcher's. A result whose homes and prose all miss —
+// a result with none, an output string naming no id, and a result naming the dispatcher alone — is a
+// valid no-child state, and the record keeps `null`; the sink line names which miss it was. A home
+// naming the dispatcher *and* prose beneath it naming a real child is the host's shape surprise — one
+// result answering in two shapes at once — so the prose's child is returned and the sink line written,
+// `prose-rescue`, with the result's head: the rescue is observable, and the record still joins.
 function childSessionOf(result: unknown, dispatcher: string): string | undefined {
   const homes = isRecord(result) ? result : {}
-  const held = (home: (typeof CHILD_HOMES)[number]) => {
+  // A home's `sessionID` as the host reported it, and the child it names, the dispatcher's refused.
+  const namedAt = (home: (typeof CHILD_HOMES)[number]) => {
     const holder = home === null ? homes : homes[home]
     return isRecord(holder) ? holder.sessionID : undefined
   }
-  const selfNaming = CHILD_HOMES.some((home) => held(home) === dispatcher)
+  const selfNaming = CHILD_HOMES.some((home) => namedAt(home) === dispatcher)
   for (const home of CHILD_HOMES) {
-    const named = held(home)
-    if (typeof named === "string" && named !== dispatcher) return named
+    const named = homeChild(namedAt(home), dispatcher)
+    if (named !== undefined) return named
   }
-  const child = BACKGROUND_CHILD.exec(resultText(result))?.[1]
-  if (child !== undefined && child !== dispatcher) return child
+  const child = homeChild(BACKGROUND_CHILD.exec(resultText(result))?.[1], dispatcher)
+  const why = child !== undefined ? "prose-rescue" : selfNaming ? "self-naming" : "no-id"
   debug({
     probe: "childSessionOf",
-    why: selfNaming || child === dispatcher ? "self-naming" : "no-id",
+    why,
     shape: typeof result,
     keys: isRecord(result) ? Object.keys(result).slice(0, 20) : null,
     head: resultText(result).slice(0, 140),
   })
-  return undefined
+  return child
 }
 
 // sessionsHeld is the sessions the host's own list still holds: the `session.list` read the resolver
