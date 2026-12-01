@@ -3,7 +3,7 @@
 import re
 
 from devpro.definitions import discover
-from devpro.definitions.skills.development import POST_PLAN_REVIEWERS_TERM
+from devpro.definitions.skills.development.skill import POST_PLAN_REVIEWERS_TERM
 from devpro.profiler.read import REVIEW_SEAT
 
 

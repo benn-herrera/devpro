@@ -11,7 +11,7 @@ from devpro import clauses
 from devpro.definitions import discover
 from devpro.install.install_base import PACKAGE_ROOT
 from devpro.vocabulary import Kind
-from tests._structure import carried_clauses, definition_paths
+from tests._structure import carried_clauses, definition_paths, definition_sources
 
 
 @dataclass(frozen=True)
@@ -271,8 +271,8 @@ def check_exemption_quotes(exemptions: dict[tuple[str, str], str], sources: dict
 
 def _real_carried() -> dict[str, set[str]]:
     carried: dict[str, set[str]] = {}
-    for path in definition_paths():
-        carried |= carried_clauses(path.read_text(encoding="utf-8"))
+    for source in definition_sources().values():
+        carried |= carried_clauses(source)
     return carried
 
 

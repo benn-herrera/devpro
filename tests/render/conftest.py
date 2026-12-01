@@ -39,7 +39,7 @@ from devpro.vocabulary import (
 )
 from devtools import render_diff
 from devtools.dupe_sweep import doc_sentences
-from tests._structure import ClauseRoot, body_roots, clause_graph, definition_paths, repeated_clause_reaches
+from tests._structure import ClauseRoot, body_roots, clause_graph, definition_sources, repeated_clause_reaches
 from tests.conftest import PLAIN, WITH_KBASE
 
 _ALL_INHERIT = dict.fromkeys(CATEGORIES, "inherit")
@@ -398,7 +398,7 @@ _CORPUS_JOIN_SITES = (
     "devpro/definitions/agents/web_app_expert.py: clauses.DEPENDENCIES_LEAD_PACKAGES + clauses.manual_over_large_dependency + clauses.PLATFORM_SDK_FIRST",
     "devpro/definitions/agents/web_app_expert.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
     "devpro/definitions/agents/windows_app_expert.py: clauses.logging_lead + clauses.LOGGING_ABSTRACTION_NOTE + clauses.LOGS_NOT_STDOUT",
-    "devpro/definitions/skills/development.py: clauses.PROVE_REPLACEMENT_RULE",
+    "devpro/definitions/skills/development/skill.py: clauses.PROVE_REPLACEMENT_RULE",
     "devpro/definitions/skills/kbase.py: clauses.kb_orientation_docs",
 )
 
@@ -440,8 +440,10 @@ def _credited_text() -> types.SimpleNamespace:
 
 
 def _source_definitions(source: str, *, module: str, credited: bool) -> tuple[Definition, ...]:
-    """DEFINITIONS as the module's source builds them; credited, with each of the module's string
-    constants and everything it reaches through `clauses` standing as a sentinel naming it."""
+    """DEFINITIONS as the module's source builds them — a definition package's as `definition_sources`
+    joins it, each body where its call names it; credited, with each of the module's string constants
+    and everything it reaches through `clauses` standing as a sentinel naming it, the bodies rendering
+    as written."""
     tree = ast.parse(source)
     namespace: dict[str, object] = {"__name__": module}
     if credited:
@@ -509,14 +511,6 @@ def _in_selection(defn: Definition, ctx: Render) -> bool:
     return defn.kind is Kind.AGENTS_FILE or ctx.plugin.ships(defn.name)
 
 
-def _definition_sources() -> dict[str, str]:
-    """Each definition module's dotted name, mapped to its source text."""
-    return {
-        ".".join(path.relative_to(_PACKAGE.parent).with_suffix("").parts): path.read_text(encoding="utf-8")
-        for path in definition_paths()
-    }
-
-
 def _uncredited_shared_paragraphs(sources: dict[str, str]) -> list[str]:
     """Every prose unit two or more outputs of one plugin write out rather than take from a constant, a
     slot constant or a text function: the unit survives each one's credited render unchanged."""
@@ -575,7 +569,7 @@ def _definition_sentences() -> list[str]:
     """Every sentence a definition module holds in its definitions' own text — a description included,
     which a rendering writes too — read off their source."""
     found = []
-    for module, source in _definition_sources().items():
+    for module, source in definition_sources().items():
         for defn in _source_definitions(source, module=module, credited=False):
             bodies = [defn.body, *(file.body for file in defn.files)]
             found += [

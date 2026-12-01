@@ -1,12 +1,15 @@
 """The source rules a definition module and the clauses module are written to, checked over their
 syntax trees. Nothing here runs at render: the suite asserts `check_structure` empty over the
 package, and proves each rule on a fixture. `definition_paths` is the one walk of the definition
-modules, subpackages included, and `kbase_skill_output_paths` the one reader of the definitions
-themselves: a test needing a definition's paths takes them from the definition rather than spelling
-them a second time.
+modules, subpackages included, `definition_sources` the one reader of their text as discovery
+groups it, a definition package as one source, and `kbase_skill_output_paths` the one reader of the
+definitions themselves: a test needing a definition's paths takes them from the definition rather
+than spelling them a second time.
 
 A definition module holds imports, string constants and `DEFINITIONS`. Its constants are string
-literals or f-strings over its own constants. Its only calls are `Definition(...)` as a
+literals or f-strings over its own constants. A definition package's module also takes the names it
+imports from a sibling as its own, and holds its bodies as constants walked under the body= rule.
+Its only calls are `Definition(...)` as a
 `DEFINITIONS` element, `SkillFile(...)` as a `files=` element, and, inside a `body=` or
 `description=` value or a `SkillFile` body, `clauses.<name>(...)` and `<constant>.format(...)` on one of its string literals,
 every argument a string literal or a constant. The clauses module holds string constants and text
@@ -46,13 +49,99 @@ DEFINITION_TOP_RULE = "a definition module's top level holds only imports, strin
 TEXT_TOP_RULE = "the text module's top level holds only string constants and text functions"
 IMPORT_RULE = "the clauses module is imported only as `from devpro import clauses`"
 FOLDER_KIND_RULE = "a module under agents/ declares Kind.AGENT, under skills/ Kind.SKILL, and one at the top neither"
+PACKAGE_IMPORT_RULE = (
+    "a definition package's modules import names one way: skill.py from no sibling, each other module from "
+    "skill.py alone, and __init__.py from the others"
+)
 
 
 def definition_paths() -> tuple[Path, ...]:
-    """Every definition module's path, its subpackages walked, in path order; a module below a
-    "_"-prefixed segment is the subpackages' own and is not one."""
+    """Every definition module's path, its subpackages and each definition package's modules walked, in
+    path order; a module below a "_"-prefixed segment is the subpackages' own and is not one, and an
+    `__init__.py` is one only where it is a definition package's."""
     root = PACKAGE_ROOT / "definitions"
-    return tuple(sorted(path for path in root.rglob("*.py") if not is_private(path.relative_to(root).parts)))
+    return tuple(
+        sorted(
+            path
+            for path in root.rglob("*.py")
+            if not is_private(path.relative_to(root).parent.parts)
+            and (
+                not is_private((path.name,))
+                or (path.name == f"{INIT_MODULE}.py" and _is_definition_package(path.parent))
+            )
+        )
+    )
+
+
+def definition_sources() -> dict[str, str]:
+    """Each definition source's dotted name, as discovery names it, mapped to one module's source text: a
+    definition module's own, and a definition package's as `joined_package_source` joins it."""
+    sources = {}
+    for path in definition_paths():
+        package = _package_module(path)
+        if package is None:
+            sources[_dotted(path.with_suffix(""))] = path.read_text(encoding="utf-8")
+        elif package.stem == INIT_MODULE:
+            sources[_dotted(path.parent)] = joined_package_source(package.sources)
+    return sources
+
+
+def _dotted(path: Path) -> str:
+    return ".".join(path.relative_to(PACKAGE_ROOT.parent).parts)
+
+
+def joined_package_source(sources: dict[str, str]) -> str:
+    """A definition package's modules, given as source by stem, as one module's source: `skill.py`, the
+    supporting files' modules and `__init__.py` in that order, each relative import dropped and each
+    `body=` naming a sibling's constant given that constant's source text — so a reader of one module's
+    `Definition(...)` calls reads the package whole, its bodies where the calls name them."""
+    order = [SHARED_MODULE, *sorted(set(sources) - {SHARED_MODULE, INIT_MODULE}), INIT_MODULE]
+    values: dict[str, str] = {}
+    joined = []
+    for stem in order:
+        source = sources[stem]
+        tree = ast.parse(source)
+        spans: list[tuple[ast.stmt | ast.expr, str]] = [
+            (node, "") for node in tree.body if isinstance(node, ast.ImportFrom) and node.level
+        ]
+        if stem == INIT_MODULE:
+            spans += [
+                (node.value, values[node.value.id])
+                for node in ast.walk(tree)
+                if isinstance(node, ast.keyword)
+                and node.arg == "body"
+                and isinstance(node.value, ast.Name)
+                and node.value.id in values
+            ]
+        else:
+            values |= {name: _segment(source, value) for name, value in _constants(tree).items()}
+        joined.append(_spliced(source, spans))
+    return "\n".join(joined)
+
+
+def _segment(source: str, node: ast.expr) -> str:
+    text = ast.get_source_segment(source, node)
+    assert text is not None, "a parsed node carries its position"
+    return text
+
+
+def _spliced(source: str, spans: list[tuple[ast.stmt | ast.expr, str]]) -> str:
+    """`source` with each node's text replaced by its paired text. A node's column is a UTF-8 byte offset,
+    so the splice runs over the encoded source."""
+    encoded = source.encode("utf-8")
+    starts = [0]
+    for line in encoded.splitlines(keepends=True):
+        starts.append(starts[-1] + len(line))
+
+    def offset(line: int | None, column: int | None) -> int:
+        assert line is not None and column is not None, "a parsed node carries its position"
+        return starts[line - 1] + column
+
+    for node, text in sorted(spans, key=lambda span: offset(span[0].lineno, span[0].col_offset), reverse=True):
+        start = offset(node.lineno, node.col_offset)
+        end = offset(node.end_lineno, node.end_col_offset)
+        encoded = encoded[:start] + text.encode("utf-8") + encoded[end:]
+    return encoded.decode("utf-8")
 
 
 def kbase_skill_output_paths() -> tuple[PurePosixPath, ...]:
@@ -199,25 +288,58 @@ def _is_clause(node: ast.AST) -> bool:
 def check_structure(paths: list[Path]) -> list[str]:
     """Every violation in the given files, as `<path>:<line>: <rule>`; the file named `clauses.py`
     is read as the clauses module, any other as a definition module, and the folder a definition
-    module sits in fixes the kind its definitions declare."""
+    module sits in fixes the kind its definitions declare — for a module of a definition package, the
+    folder holding the package."""
     violations = []
     for path in paths:
         source = path.read_text(encoding="utf-8")
         text_module = path.name == TEXT_MODULE
-        violations += check_source(source, where=str(path), text_module=text_module)
+        package = None if text_module else _package_module(path)
+        violations += check_source(source, where=str(path), text_module=text_module, package=package)
         if not text_module:
-            violations += [f"{path}:{line}: {rule}" for line, rule in _folder_kind_violations(source, path=path)]
+            folder = path.parent.parent if package else path.parent
+            violations += [f"{path}:{line}: {rule}" for line, rule in _folder_kind_violations(source, folder=folder)]
     return violations
+
+
+@dataclass(frozen=True)
+class PackageModule:
+    """A module of a definition package — a package whose `__init__.py` assigns `DEFINITIONS`: its stem,
+    and the source of every module of the package by stem."""
+
+    stem: str
+    sources: dict[str, str]
+
+
+SHARED_MODULE = "skill"
+"""The definition package's module whose constants the others import."""
+INIT_MODULE = "__init__"
+
+
+def _package_module(path: Path) -> PackageModule | None:
+    """`path` as a module of the definition package its folder is, or None where the folder is no
+    definition package."""
+    if not _is_definition_package(path.parent):
+        return None
+    sources = {module.stem: module.read_text(encoding="utf-8") for module in path.parent.glob("*.py")}
+    return PackageModule(stem=path.stem, sources=sources)
+
+
+def _is_definition_package(directory: Path) -> bool:
+    init = directory / f"{INIT_MODULE}.py"
+    return init.is_file() and any(
+        _target(node) == "DEFINITIONS" for node in ast.parse(init.read_text(encoding="utf-8")).body
+    )
 
 
 _FOLDER_KINDS = {"agents": Kind.AGENT, "skills": Kind.SKILL}
 
 
-def _folder_kind_violations(source: str, *, path: Path) -> list[tuple[int, str]]:
-    """Each `Definition(...)` in `source` whose declared kind disagrees with the folder its module sits
-    in: `agents/` an agent, `skills/` a skill, the package's top neither. A `kind=` that is not a
-    `Kind` member reads as no declared kind."""
-    expected = _FOLDER_KINDS.get(path.parent.name)
+def _folder_kind_violations(source: str, *, folder: Path) -> list[tuple[int, str]]:
+    """Each `Definition(...)` in `source` whose declared kind disagrees with `folder`, the folder its
+    module, or its module's definition package, sits in: `agents/` an agent, `skills/` a skill, the
+    package's top neither. A `kind=` that is not a `Kind` member reads as no declared kind."""
+    expected = _FOLDER_KINDS.get(folder.name)
     violations = []
     for call in ast.walk(ast.parse(source)):
         if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "Definition"):
@@ -234,11 +356,16 @@ def _folder_kind_violations(source: str, *, path: Path) -> list[tuple[int, str]]
     return violations
 
 
-def check_source(source: str, *, where: str, text_module: bool) -> list[str]:
-    """`check_structure` for one module's source."""
+def check_source(source: str, *, where: str, text_module: bool, package: PackageModule | None = None) -> list[str]:
+    """`check_structure` for one module's source. Where `package` places it in a definition package, a
+    name it imports from a sibling stands as one of its own constants, and a constant whose f-string
+    names `clauses` is a body, walked under the body= rule; only `__init__.py` holds `DEFINITIONS`."""
     tree = ast.parse(source)
     found: list[tuple[int, str]] = []
     constants = _constants(tree)
+    if package:
+        imported, found = _sibling_imports(tree, package)
+        constants |= imported
     for index, node in enumerate(tree.body):
         if index == 0 and isinstance(node, ast.Expr) and _is_literal(node.value):
             continue
@@ -251,13 +378,52 @@ def check_source(source: str, *, where: str, text_module: bool) -> list[str]:
             if not _is_text_function(node, constants):
                 found.append((node.lineno, FUNCTION_RULE))
         elif not text_module and _target(node) == "DEFINITIONS":
-            found += _definitions_violations(node, constants)
+            if package and package.stem != INIT_MODULE:
+                found.append((node.lineno, DEFINITION_TOP_RULE))
+            else:
+                found += _definitions_violations(node, constants)
         elif isinstance(node, ast.Assign) and _target(node):
-            if not _is_constant_text(node.value, names=constants, tuple_of_names=text_module):
+            if package and _names_clauses(node.value):
+                found += _body_violations(node.value, constants)
+            elif not _is_constant_text(node.value, names=_plain(constants), tuple_of_names=text_module):
                 found.append((node.lineno, ASSIGNMENT_RULE))
         else:
             found.append((node.lineno, TEXT_TOP_RULE if text_module else DEFINITION_TOP_RULE))
     return [f"{where}:{line}: {rule}" for line, rule in sorted(set(found))]
+
+
+def _sibling_imports(tree: ast.Module, package: PackageModule) -> tuple[dict[str, ast.expr], list[tuple[int, str]]]:
+    """The constants a definition package's module imports by name from its siblings, each with the value
+    the sibling binds it to, and each relative import off the package's one-way shape as a violation."""
+    imported: dict[str, ast.expr] = {}
+    found = []
+    for node in tree.body:
+        if not (isinstance(node, ast.ImportFrom) and node.level):
+            continue
+        if package.stem == INIT_MODULE:
+            allowed = node.module not in (None, INIT_MODULE)
+        else:
+            allowed = package.stem != SHARED_MODULE and node.module == SHARED_MODULE
+        if node.level != 1 or not allowed or node.module not in package.sources:
+            found.append((node.lineno, PACKAGE_IMPORT_RULE))
+            continue
+        exported = _constants(ast.parse(package.sources[node.module]))
+        for alias in node.names:
+            if alias.asname is not None or alias.name not in exported:
+                found.append((node.lineno, PACKAGE_IMPORT_RULE))
+            else:
+                imported[alias.name] = exported[alias.name]
+    return imported, found
+
+
+def _names_clauses(value: ast.expr) -> bool:
+    return any(_is_clause(node) for node in ast.walk(value))
+
+
+def _plain(constants: dict[str, ast.expr]) -> dict[str, ast.expr]:
+    """`constants` less the bodies: a constant naming `clauses` is a definition package's body, which
+    stands only as a whole `body=` value, so nothing a call returns reaches a second substitution."""
+    return {name: value for name, value in constants.items() if not _names_clauses(value)}
 
 
 def _target(node: ast.stmt) -> str:
@@ -376,6 +542,7 @@ def _body_violations(body: ast.expr, constants: dict[str, ast.expr]) -> list[tup
         return []
     if not isinstance(body, ast.JoinedStr):
         return [(body.lineno, BODY_RULE)]
+    constants = _plain(constants)
     found = []
     for part in body.values:
         if not isinstance(part, ast.FormattedValue):

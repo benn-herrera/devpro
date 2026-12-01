@@ -11,8 +11,8 @@ development skill's *Plans* section and in the guide's *Lifetime* bullet:
   no post-plan review: its tests verify by running and its documents by their checks.
 - **transient** — the package lives in the scratch directory only and is never committed.
 
-The scale is held in the definition sources alone — `devpro/definitions/skills/development.py` and
-`devpro/definitions/skills/guide.py`; no SPEC leaf states it, the skill being its own statement. A
+The scale is held in the definition sources alone — `devpro/definitions/skills/development/skill.py`,
+`devpro/definitions/skills/development/release.py` and `devpro/definitions/skills/guide.py`; no SPEC leaf states it, the skill being its own statement. A
 release's plans carry shipped packages only: a persistent package taken into a release is re-rated
 shipped before the hardening plan runs. An experiment kept becomes persistent; one discarded is
 transient.

@@ -26,10 +26,12 @@ from tests._structure import (
     FOLDER_KIND_RULE,
     FUNCTION_RULE,
     IMPORT_RULE,
+    PACKAGE_IMPORT_RULE,
     TEXT_TOP_RULE,
     check_source,
     check_structure,
     definition_paths,
+    definition_sources,
 )
 
 from .conftest import (
@@ -291,28 +293,50 @@ def test_the_definition_modules_and_the_text_module_hold_their_structure() -> No
     assert violations == [], "\n".join(violations)
 
 
+def test_the_source_sweeps_read_every_module_discovery_finds() -> None:
+    """The prose and clause sweeps read `definition_sources`: a source it drops, a definition package's
+    included, leaves that definition's text unchecked while every sweep still passes."""
+    assert sorted(definition_sources()) == sorted(module for module, _ in discover())
+
+
+_COMMAND_NAMING_A_TERM = "CHECK_ROADMAP_COMMAND"
+"""docdicer's `check-roadmap` command name, which holds the roadmap term's value without mentioning the term."""
+
+
 def test_development_bodies_spell_each_term_through_its_constant() -> None:
     """A project binds a term by its exact spelling, so a body writing one out literally drifts from the
     constant every other mention renders from."""
-    tree = ast.parse((_PACKAGE / "definitions" / "skills" / "development.py").read_text(encoding="utf-8"))
+    package = _PACKAGE / "definitions" / "skills" / "development"
+    trees = {path.name: ast.parse(path.read_text(encoding="utf-8")) for path in sorted(package.glob("*.py"))}
     terms = {
         node.targets[0].id: node.value.value
-        for node in tree.body
+        for node in trees["skill.py"].body
         if isinstance(node, ast.Assign) and node.targets[0].id.endswith("_TERM")
     }
     assert terms, "no *_TERM constant found, so the check below would pass vacuously"
-    literals = [
-        node
-        for call in ast.walk(tree)
-        if isinstance(call, ast.Call)
-        for keyword in call.keywords
-        if keyword.arg == "body"
-        for node in ast.walk(keyword.value)
-        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    scanned = [
+        (name, value)
+        for name, tree in trees.items()
+        for value in (
+            *(
+                keyword.value
+                for keyword in ast.walk(tree)
+                if isinstance(keyword, ast.keyword) and keyword.arg == "body"
+            ),
+            *(
+                node.value
+                for node in tree.body
+                if isinstance(node, ast.Assign)
+                and node.targets[0].id not in terms
+                and node.targets[0].id != _COMMAND_NAMING_A_TERM
+            ),
+        )
     ]
     found = [
-        f"a development.py body writes out {term} as {value!r}"
-        for node in literals
+        f"{name} writes out {term} as {value!r}"
+        for name, scanned_value in scanned
+        for node in ast.walk(scanned_value)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
         for term, value in terms.items()
         if value in node.value
     ]
@@ -432,6 +456,42 @@ def test_check_structure_holds_a_definition_module_to_its_folder(
         f'{_DEFINITION_HEAD}DEFINITIONS = (Definition(name="p", kind=Kind.{kind}, body="b"),)\n', encoding="utf-8"
     )
     assert check_structure([path]) == ([f"{path}:3: {FOLDER_KIND_RULE}"] if violates else [])
+
+
+_PACKAGE_INIT = (
+    "from devpro.definition import Definition, SkillFile\n"
+    "from .design import DESIGN_BODY\n"
+    "from .skill import SKILL_BODY\n"
+    'DEFINITIONS = (Definition(name="pkg", kind=Kind.SKILL, description="d", body=SKILL_BODY, '
+    'files=(SkillFile(path="references/design.md", body=DESIGN_BODY),)),)\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("design_import", "violates"), [("from .skill import TERM\n", False), ("from . import TERM\n", True)]
+)
+def test_check_structure_holds_a_definition_package_to_its_one_way_imports(
+    tmp_path: Path, design_import: str, violates: bool
+) -> None:
+    """A definition package's module takes a name a sibling defines as one of its own, reads its kind from
+    the folder holding the package, and imports one way: a supporting file's module from `skill.py` alone."""
+    package = tmp_path / "skills" / "pkg"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text(_PACKAGE_INIT, encoding="utf-8")
+    (package / "skill.py").write_text(
+        f'{_DEFINITION_HEAD}TERM = "a term"\nSKILL_BODY = f"Uses {{TERM}}."\n', encoding="utf-8"
+    )
+    design = package / "design.py"
+    design.write_text(
+        f"{_DEFINITION_HEAD}{design_import}DESIGN_BODY = f\"See {{TERM}} and {{clauses.ref(name='x')}}.\"\n",
+        encoding="utf-8",
+    )
+    violations = check_structure(sorted(package.iterdir()))
+    if violates:
+        assert f"{design}:3: {PACKAGE_IMPORT_RULE}" in violations
+        assert all(violation.startswith(f"{design}:") for violation in violations), violations
+    else:
+        assert violations == []
 
 
 def _references_clauses(tree: ast.Module, name: str) -> bool:

@@ -5,6 +5,7 @@ what it filled, and writes the rendered definitions and harness files."""
 
 import dataclasses
 import functools
+import importlib.util
 import re
 from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
@@ -90,8 +91,10 @@ def agent_fields(defn: Definition, ctx: Render) -> AgentFields:
 def generated_text(module: str) -> str:
     """`!GENERATED! from <module path> — ` + GENERATED_NOTICE: the banner's payload, which each carrier
     surrounds its own way. The module path is repository-relative, built out of the dotted module name and
-    never out of __file__."""
-    return f"{GENERATED_MARK}{'/'.join(module.split('.'))}.py — {GENERATED_NOTICE}"
+    never out of __file__: a module's `.py` file, or a package's directory."""
+    spec = importlib.util.find_spec(module)
+    suffix = "/" if spec is not None and spec.submodule_search_locations is not None else ".py"
+    return f"{GENERATED_MARK}{'/'.join(module.split('.'))}{suffix} — {GENERATED_NOTICE}"
 
 
 def generated_line(module: str) -> str:

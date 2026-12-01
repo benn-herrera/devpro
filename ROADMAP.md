@@ -47,7 +47,7 @@ its references, and the why its Purpose lines only hint at — the process encod
 (the periodic review's count, the seats, the burndown) while the discipline that acts on them
 stays human: the willingness to spend a dispatch proving one's own work wrong, and the restraint
 to fix what that proves before the next feature. The skill definition's `## Route` table
-(`devpro/definitions/skills/development.py`) gains the row at its top — the newcomer is routed
+(`devpro/definitions/skills/development/skill.py`) gains the row at its top — the newcomer is routed
 before any other row is reached — joining the references the table lists.
 
 ### Change-case analysis process

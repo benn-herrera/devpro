@@ -11,7 +11,7 @@ prompt takes the one plugin's agents file.
 
 - **Substitution depth is one.** `tests/_structure.py` walks the syntax trees of the definition
   modules and `clauses.py`. A module-level constant is a string literal or an f-string over
-  constants in the same module, never a call; the text module's one tuple of constant names is
+  constants in the same module or imported by name from a sibling module of its definition package (below), never a call; the text module's one tuple of constant names is
   `clauses.VALUE_CONSTANTS`. The only calls in a definition module are
   `Definition(...)` in `DEFINITIONS`, `SkillFile(...)` as a `files=` element, and, inside a `body=`
   or `description=` value or a `SkillFile` body, `clauses.<name>(...)` and `<constant>.format(...)` on a
@@ -23,7 +23,20 @@ prompt takes the one plugin's agents file.
   `body=` rule, so a supporting file takes shared text from `clauses` as a definition body does and
   cannot carry a call of its own — a `SkillFile` path is a string literal and nothing else. The same
   walk confirms a definition module's top level holds only imports, string constants and
-  `DEFINITIONS`.
+  `DEFINITIONS`. A skill whose files outgrow one module is a **definition package** under
+  `skills/`, named as its module would be: `skill.py` holds the `SKILL.md` body and the constants
+  the skill's files share, one module per supporting file holds that file's body and is named for
+  it (`design.py` for `references/design.md`), importing by name what it uses from `skill.py` and
+  from nothing else in the package, and `__init__.py` imports the others and assembles
+  `DEFINITIONS`, so the imports run one way. `development` is the one such package. Every module
+  in it holds imports and string constants only, `__init__.py` with its `DEFINITIONS`, under the
+  rules above, a `body=` taking a name imported from a sibling module as it takes a constant of
+  its own. The walk reads the package's kind from the folder that holds the package. The prose
+  check renders the package as one definition: its sentinel render stands the `clauses` constants
+  and functions and the private constants of every module in the package as sentinels, not
+  `__init__.py`'s alone, while the body each module holds renders as written, so its prose stays
+  under the check. That body is the one module-level constant that may name `clauses`: it is walked
+  under the `body=` rule, and stands only as a whole `body=` value, never interpolated or passed.
 - **A paragraph two rendered definitions share has one source.** `tests/render/test_prose.py` renders every definition twice, once as written and once with each
   `clauses` constant, function and private constant standing as a sentinel, and fails on a paragraph
   or list item that survives both in two rendered definitions: it was written out rather than taken

@@ -11,7 +11,14 @@ from devpro.families.claude import FAMILY as CLAUDE_FAMILY
 from devpro.harnesses.claude import HARNESS as CLAUDE
 from devpro.harnesses.opencode import HARNESS as OPENCODE
 from devpro.render import filled_body
-from tests._structure import ClauseRoot, body_roots, carried_clauses, clause_graph, repeated_clause_reaches
+from tests._structure import (
+    ClauseRoot,
+    body_roots,
+    carried_clauses,
+    clause_graph,
+    definition_sources,
+    repeated_clause_reaches,
+)
 from tests.conftest import PLAIN
 
 from .conftest import (
@@ -25,7 +32,6 @@ from .conftest import (
     RENDERED_DEFINITION_LINE_CAP,
     Discovered,
     _chain_output,
-    _definition_sources,
     _double_clause_deliveries,
     _double_paragraphs,
     _fixture_module,
@@ -101,7 +107,7 @@ def test_a_number_inside_a_sentence_is_prose_and_an_opening_marker_is_not(body: 
 
 
 def test_a_paragraph_two_outputs_carry_has_one_source() -> None:
-    sources = _definition_sources()
+    sources = definition_sources()
     found = _uncredited_shared_paragraphs(sources)
     assert found == [], "\n".join(found)
 
@@ -140,7 +146,7 @@ def test_a_paragraph_two_supporting_files_write_out_is_found() -> None:
 
 @pytest.mark.parametrize("check", [_double_clause_deliveries, _double_paragraphs])
 def test_no_prompt_delivers_a_span_twice(check: Callable[[dict[str, str]], list[str]]) -> None:
-    sources = _definition_sources()
+    sources = definition_sources()
     assert sum(prompt[0].path is None for prompt in _prompts(sources)) == len(_SELECTION_RENDERS)
     found = check(sources)
     assert found == [], "\n".join(found)

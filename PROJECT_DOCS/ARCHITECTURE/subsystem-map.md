@@ -98,13 +98,14 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
 
   The plugin is named through `clauses.PLUGIN_NAME`, and the repository through
   `clauses.REPOSITORY_URL`.
-- **Development skill** — `development` (`definitions/skills/development.py`): one `SKILL.md` and the
+- **Development skill** — `development` (`definitions/skills/development/`, a definition package
+  (Rendering, Structural rules)): one `SKILL.md` and the
   supporting files under `references/` that its *Route* table names, carried as `SkillFile`s,
   delivered under every
   harness, mage included. Beside them in the skill's directory sits the development scripts
   package, `scripts/cold-read.sh`, owned by `development`: a shipped package, not one of the
   `SkillFile`s (Install, Renders and copies). The skill states one development process for the main
-  session; the agents file's *Task management* points the session at it. `development.py` writes
+  session; the agents file's *Task management* points the session at it. `development/skill.py` writes
   the roadmap's tickets, plan, review document, design and set-aside locations and the forms stated
   in SPEC.md, Plan Status Form, at five sites: the *Terms* section's fixed table (the locations),
   the entry body's `## Plan status`, `## Roadmap tickets` and `## Design` sections, and its
@@ -116,9 +117,10 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   section has the session run `check-design` before a design is offered for acceptance and again
   on an entry added to an accepted design, and *Roadmap tickets* has it run `check-roadmap` after
   each edit to `ROADMAP.md`. Each term the process names (active plan, step-down model and the
-  rest), and a design's fixed summary line, is one module-level `*_TERM` constant that every mention
-  in `SKILL.md` and every supporting file interpolates; a test reads `development.py` and fails
-  where a term's value is written literally in a body string, so no two mentions can name a term
+  rest), and a design's fixed summary line, is one `*_TERM` constant in `development/skill.py` that every mention
+  in `SKILL.md` and every supporting file interpolates; a test reads every module of the
+  `development/` package and fails where a term's value is written literally in a body or in a
+  module-level string constant other than the term's own, so no two mentions can name a term
   differently. Its
   `docdicer` references are optional references (Rendering, Placeholders), and `docdicer` ships
   with every install, so each fills. The *Plan status* and *Roadmap tickets* sections render whole
