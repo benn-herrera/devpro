@@ -293,8 +293,10 @@ Facts:
   `<root>/.devpro-temp/.profiler-opencode/` and running `running_dispatches(root)` answers
   `['ses_background', 'ses_plan_a', 'ses_plan_b', 'ses_plan_c', 'ses_plan_d', 'ses_plan_e',
   'ses_unstarted', 'ses_grandchild']`; copying `close-set/` answers `['a-child']` — `a-child` runs
-  again, its resume past its discovery; `b-child` is ended by its `ended`, stamped before the
-  discovery that follows it.
+  again, its resume (00:01:22) standing past its discovery (00:01:19); `b-child` is ended — its
+  store holds the resolver's discovery (00:01:19) and then a newer `ended` (00:01:20), no resume
+  following either, so the discovery alone closes it, and the derivation reads the records alone:
+  the served board answers `['a-child']` at every poll.
 - The serving shape: `serve` is a fixture yielding `start(root) -> Client` (`conftest.py:123-124`),
   and the payload is `json.loads(serve(root).get("api/board")[2])`, `payload["agents"]` the
   running set the board page's script draws its cards from

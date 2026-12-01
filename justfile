@@ -349,6 +349,7 @@ tests/profiler/ profiler bun
 tests/dashboard/test_profiler_view.py profiler
 tests/dicing/test_board.py kanban
 tests/dashboard/test_board_panel.py kanban
+tests/dashboard/test_board_records.py kanban
 tests/dashboard/test_board_payload.py kanban
 tests/fixtures/profiler-records/ bun profiler
 tests/opencode_plugin_stub.ts bun profiler devpro

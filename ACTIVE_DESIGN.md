@@ -143,10 +143,13 @@ fixtures serve, and read twice: the dispatches the set's opens name and no close
 payload's `agents` while it serves, and the set's closes drop them at the next poll. Copying the set
 whole brings `close-set/`'s two parents with it, each acknowledging the child its store closes; a
 store-less child inside its `START_GRACE_MS` is no candidate, so neither parent is one. `read.py`
-reads the set at its own age: `a-child` runs again, its resume past its discovery, while `b-child`
-is ended by its `ended`, stamped before the discovery that follows it. The served board reads by the
-clock, where `b-child` is the resolver's zombie until its discovery closes it: the assertion is the
-ids the set expects, and no poll's read moves them. The payload is what the
+reads the set at its own age: `a-child` runs again, its resume (00:01:22) standing past its
+discovery (00:01:19), while `b-child` is ended — its store holds the resolver's discovery
+(00:01:19) and then, in file order, the reconciliation's `ended` at the newer moment (00:01:20);
+both are close members, no resume follows either, and the discovery alone closes it, the newer
+`ended` changing nothing. The served board derives the same set every poll — the derivation reads
+the records alone, the poll's clock reading nothing — so the assertion is the ids the set expects,
+stable across the polls. The payload is what the
 board page's script draws its cards from; the page's own rendering is the live half. The live half
 is a pass over this repository's own dashboard (`just dev-dashboard`), its polls the first half,
 the owner's judgment the second: a dispatched agent's card appears while the agent runs, and is gone
