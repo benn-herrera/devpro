@@ -280,8 +280,7 @@ and `cli.py` the `profiler` verb's dispatch. In `pages/`, `presentation.py` hold
 rendering shares (the template marks, the shared stylesheet, the legend, the hues, the moment,
 duration and count formats, the strict fill), `session.py` a session's contexts, its text tree and
 its page, and `index.py` the traces feed and the index page. `session.py` and `index.py` import
-`presentation.py` and not each other, and the package's `__init__.py` imports none of them, so an
-import of one module loads no other page module.
+`presentation.py` and not each other, and the package's `__init__.py` imports none of them.
 ```
 
 ### [The page template and its presentation](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-page-template-and-its-presentation.md)

@@ -9,8 +9,7 @@ threads to the render, `pages/` the tree and page render, `hooks.py` the committ
 rendering shares (the template marks, the shared stylesheet, the legend, the hues, the moment,
 duration and count formats, the strict fill), `session.py` a session's contexts, its text tree and
 its page, and `index.py` the traces feed and the index page. `session.py` and `index.py` import
-`presentation.py` and not each other, and the package's `__init__.py` imports none of them, so an
-import of one module loads no other page module. The verb is dispatched
+`presentation.py` and not each other, and the package's `__init__.py` imports none of them. The verb is dispatched
 lazily: registering it imports none of these modules, and `cli.py` imports the one whose subcommand
 runs. Its subcommands are `capture`, `tree` and `init`; the records are served by
 the `dashboard` verb, below.

@@ -300,7 +300,7 @@ def _dispatched(
     """The dispatch a record opens, as it stands in the store, or nothing where it opens none.
 
     The model and the agent are what the child's own records name: the model of the child's latest
-    call that names one, as `pages.models_in` reads a session's models, and its idle's agent where
+    call that names one, as `pages.presentation.models_in` reads a session's models, and its idle's agent where
     it stamps one, else the opening record's name. A child whose records name no model names none:
     the opening record's is the dispatching session's, the step-down scheme's to run, and never the
     child's. A child no record names carries no model for the same reason.
@@ -475,7 +475,7 @@ TOOL_WORDS = {"Skill": "skill", "Agent": "agent"}
 # it — opencode's `devpro-`, claude's `devpro:` — over the install's one name, `components.NAME`; this
 # module spells the name rather than importing a module the capture path may not pay for, and the lane
 # test pins the spelling to `components.NAME`. The pattern is also the pages' scripts' own
-# (`pages.AGENT_PREFIX_LINE`), so it stays one both regex engines read alike.
+# (`pages.presentation.AGENT_PREFIX_LINE`), so it stays one both regex engines read alike.
 AGENT_PLUGIN = "devpro"
 AGENT_PREFIX = re.compile(f"^{AGENT_PLUGIN}[-:]")
 

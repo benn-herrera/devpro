@@ -16,11 +16,6 @@ from urllib.parse import quote
 from ..read import AGENT_PREFIX, Dispatcher, rendered_name
 from ..values import Json, _local, _round_half_up
 
-
-class UsageError(Exception):
-    """A command line or an environment this tool cannot act on."""
-
-
 DATA_MARK = "/*DATA*/null"
 # The shared layer's carriage, the one thing the standalone page and the served page hold differently:
 # the render fills it with the layer's text, the serve path with the link to the board panel's own file.
@@ -138,7 +133,7 @@ def stamp(ms: int | float) -> str:
 # below: a mark a carrier has filled is no unfilled one, so the strict fill lets neither stand.
 AGENT_PREFIX_MARK = "/*AGENT_PREFIX*/"
 # The one line of JavaScript both pages' scripts get the prefix from, beside the template scripts that
-# read it: a rendering fills their `AGENT_PREFIX` mark with this text, so the four spellings — the
+# read it: a rendering fills their `AGENT_PREFIX` mark with this text, so the three spellings — the
 # prefix pattern, the index's row strip and `view.html`'s `shownName` — are one line the lane checks.
 AGENT_PREFIX_LINE = f"const AGENT_PREFIX = /{AGENT_PREFIX.pattern}/;"
 # The project's name in the page's title, escaped as text, and the nav's opening slot on every page
