@@ -1,7 +1,7 @@
 # A runner's stand-in is type-checked
 
 A change that edits a test runner's stand-in for a host's surface type-checks the stand-in against
-the host's pinned declarations in that change, and leaves the check green. The lint program covers
+the host's pinned declarations in that change (`just lint-runner-typescript`, which `just lint` runs), and leaves the check green. The lint program covers
 what ships, and a stand-in no program takes compiles nowhere: the shapes it invents are checked
 against nothing, and a field the host does not declare passes as one it declares.
 

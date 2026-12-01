@@ -70,7 +70,8 @@ keeping the program over the resources. The check settles the declared surface o
 host's runtime reports something its declarations do not publish, the reads are observed, shipped
 behavior and the gap is the opencode doc's. The compiler rides unpinned — `bunx` takes the latest at
 run time. The check's mandate is what ships: the test runners' TypeScript is dev-time only and
-outside it. One more pass, `bunx tsc -p devtools/tsconfig.json --noEmit`, type-checks the
+outside it, and `lint` checks it in a pass of its own, `just lint-runner-typescript`, every `.ts`
+under `tests/` against `tests/tsconfig.json`'s program. One more pass, `bunx tsc -p devtools/tsconfig.json --noEmit`, type-checks the
 repository's own `devtools/screenshot.ts` under `devtools/tsconfig.json`: a dev tool, checked though
 it does not ship. One more still type-checks the Python: mypy in its strict mode over `devpro/` and
 `devtools/`, run through the venv's own interpreter, nothing bespoke built around it — the checker a

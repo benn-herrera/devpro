@@ -222,12 +222,13 @@ format-python *paths: _venv
 
 # shellcheck over every tracked `*.sh` file, then the same three tools over the same paths as
 # `format-python`, checking and writing nothing, then the shipped TypeScript resources against the
-# host's published declarations, the version `package.json` pins, `@opencode/plugin`, then mypy in
+# host's published declarations, the version `package.json` pins, `@opencode/plugin`, then the test
+# runners' TypeScript against `tests/tsconfig.json`'s program (`lint-runner-typescript`), then mypy in
 # its strict mode over the package and the dev tool. mypy writes its cache to `.mypy_cache/` at the
 # repository root — gitignored, a run artifact and never a check input. A reviewer runs this one,
 # and `format-python` is what fixes what it reports.
-[doc("[dev] check the shell, the python, the types and the shipped TypeScript are clean, writing nothing")]
-lint: _venv _lint-shell _lint-typescript
+[doc("[dev] check the shell, the python, the types, the shipped TypeScript and the test runners' TypeScript are clean, writing nothing")]
+lint: _venv _lint-shell _lint-typescript lint-runner-typescript
     @{{VENV_PYTHON}} -m black --check --line-length=120 tests devpro devtools
     @{{VENV_PYTHON}} -m isort --profile black --check-only --line-length 120 tests devpro devtools
     @{{VENV_PYTHON}} -m flake8 --ignore="{{FLAKE8_IGNORE}}" devpro devtools tests
@@ -342,6 +343,7 @@ tests/dicing/test_board.py kanban
 tests/dashboard/test_board_panel.py kanban
 tests/dashboard/test_board_payload.py kanban
 tests/fixtures/profiler-records/ bun profiler
+tests/opencode_plugin_stub.ts bun profiler devpro
 tests/ devpro
 devtools/render_diff.py render
 devtools/clause_join_sites.py render

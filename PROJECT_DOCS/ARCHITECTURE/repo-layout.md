@@ -43,7 +43,7 @@ devtools/               repository-maintenance tooling — never installed; impo
     cli.py              argparse surface and dispatch
   tests/                the devtools test suite — dupe_sweep (`test_dupe_sweep` and its import-structure test), clause_join_sites, render_diff and screenshot — run as the `dupe_sweep` test surface (`just test dupe_sweep`), its screenshot cases marked `slow`, run as the `slow` surface (`just test slow`)
 tests/                  the root test suite, the `devpro` package's tests and the repository-wide checks, run as the `devpro` test surface (`just test devpro`) with the `cold_read` and `slow` markers excluded by default — the cold-read suite's subprocess cases run as the `cold-read` surface (`just test cold-read`) — never installed; the double-delivery check among the repository-wide checks compares sentences
-  profiler/*.test.ts    the profiler's TypeScript tests, run under `bun test` as the `bun` surface (`just test bun`) and not through pytest; an unscoped `just test` runs it, and `test-changed` selects it for a change to `devpro/harnesses/resources/opencode/` or to these files. The record files under `tests/fixtures/profiler-records/` are the format's one fixture set: these tests assert `profiler.ts` writes them and read them through its readers (the resolver's scan, the close-set and candidate reads), and the Python reader's tests read them too, so no side drifts from the others without a test failing. pytest drives `bun` only where a case crosses the two languages
+  profiler/*.test.ts    the profiler's TypeScript tests, beside `tests/opencode_plugin_stub.ts`, the host stub they and the pytest-driven runners import, run under `bun test` as the `bun` surface (`just test bun`) and not through pytest; an unscoped `just test` runs it, and `test-changed` selects it for a change to `devpro/harnesses/resources/opencode/` or to these files. The record files under `tests/fixtures/profiler-records/` are the format's one fixture set: these tests assert `profiler.ts` writes them and read them through its readers (the resolver's scan, the close-set and candidate reads), and the Python reader's tests read them too, so no side drifts from the others without a test failing. pytest drives `bun` only where a case crosses the two languages
 ```
 
 The suite earns its keep: a test exists only where a defect exists that it dies on while the source
@@ -57,7 +57,7 @@ a real defect no cheaper test pins, or exercises a real integration no fixture c
 or loses the weight: rewritten to a fixture, merged into a sibling, retired, or marked `slow`, the
 marker for a test that earns its cost but not its place in the default run; every default run
 excludes it, and `just test slow` runs the marked tests. `just test-durations [surface]` reports a
-surface's default run by file and by test, each test's setup, call and teardown summed, slowest
+pytest surface's default run by file and by test, each test's setup, call and teardown summed, slowest
 first, and names every test over the 100ms line that is not marked `slow`.
 
 The package's modules depend one way: `kanban/` imports `doccheck/` and `dicing/`,

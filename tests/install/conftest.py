@@ -172,6 +172,8 @@ def _committed() -> tuple[str, ...]:
     return ()
 
 
+_PROJECT_DIR = "project"
+
 _INSTALLED_PROJECT_RUNS = (
     ("install", "--harness=claude"),
     ("install", "--harness=opencode"),
@@ -193,7 +195,7 @@ def _installed_projects(tmp_path_factory: pytest.TempPathFactory) -> Mapping[tup
         patch.setenv("HOME", str(base / "home"))
         patch.setattr("devpro.install.install.uncommitted_sources", _committed)
         for number, (verb, *args) in enumerate(_INSTALLED_PROJECT_RUNS):
-            project = base / str(number) / "project"
+            project = base / str(number) / _PROJECT_DIR
             project.mkdir(parents=True)
             main([verb, str(project), *args])
             projects[(verb, *args)] = project
@@ -202,12 +204,13 @@ def _installed_projects(tmp_path_factory: pytest.TempPathFactory) -> Mapping[tup
 
 @pytest.fixture
 def _prior_install(_installed_projects: Mapping[tuple[str, ...], Path], tmp_path: Path) -> Callable[..., Path]:
-    """`tmp_path / "project"` holding a copy of `_installed_projects`' tree for a run, its files'
+    """`tmp_path / _PROJECT_DIR` holding a copy of `_installed_projects`' tree for a run, its files'
     modes and modification times included: the earlier install a test's own run is made over. No
-    installed file names the directory it was installed into, so the copy is that install's tree."""
+    installed file holds its install directory's absolute path, and the copy keeps the directory's
+    basename, which `AGENTS.md`'s heading holds, so the copy is that install's tree."""
 
     def copy(*run: str) -> Path:
-        return Path(shutil.copytree(_installed_projects[run], tmp_path / "project", symlinks=True))
+        return Path(shutil.copytree(_installed_projects[run], tmp_path / _PROJECT_DIR, symlinks=True))
 
     return copy
 
