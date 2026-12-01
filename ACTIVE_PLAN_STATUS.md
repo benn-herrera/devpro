@@ -27,7 +27,7 @@
 | BD4 | in progress | mechanical | persistent |  |  |
 | BD5 | in progress | expert | shipped | a056e6b7e5d31145c |  |
 | BD6 | in progress | expert | persistent | a8dcb4f471d694585 |  |
-| BD7 | dispatchable | expert | persistent |  |  |
+| BD7 | in progress | expert | persistent | a2f457af3df137c9c |  |
 | BD8 | dispatchable | expert | persistent |  |  |
-| BD9 | in progress | mechanical | shipped |  |  |
-| BD10 | dispatchable | mechanical | persistent |  |  |
+| BD9 | landed | mechanical | shipped |  |  |
+| BD10 | in progress | mechanical | persistent |  |  |

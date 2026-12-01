@@ -87,17 +87,12 @@ class EditError(Exception):
 class _Refused(EditError):
     """A refusal the run reports on stderr with exit status 1, naming its message."""
 
-    def __init__(self, message: str) -> None:
-        super().__init__(message)
-        self.message = message
-
 
 class _Unreadable(EditError):
     """A file the run cannot read, with exit status 2, naming its path."""
 
     def __init__(self, path: str) -> None:
         super().__init__(f"cannot read: {path}")
-        self.path = path
 
 
 class _Unwritable(Exception):
@@ -145,10 +140,10 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
         )
         applied, _ = apply_edit(Path(root), args.package, edit)
     except _Refused as refusal:
-        print(refusal.message, file=sys.stderr)
+        print(refusal, file=sys.stderr)
         return 1
     except _Unreadable as unreadable:
-        print(f"cannot read: {unreadable.path}", file=sys.stderr)
+        print(unreadable, file=sys.stderr)
         return 2
     except _Unwritable as unwritable:
         print(f"cannot write: {unwritable.path}", file=sys.stderr)
