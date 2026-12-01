@@ -55,11 +55,10 @@ def silent_stdout() -> None:
 def run(args: argparse.Namespace) -> int:
     """Run the profiler subcommand `args.arguments` names, and return its exit status. A refusal is
     reported as `error: <message>` on stderr with status 2, as every verb's is."""
-    from devpro.errors import InputError
+    from devpro.errors import InputError, UsageError
 
     from .capture import capture
     from .hooks import USAGE, init
-    from .pages.presentation import UsageError
     from .pages.session import tree
     from .values import project_dir
 

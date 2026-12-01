@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Any, TypedDict
 from urllib.parse import quote
 
+from devpro.errors import UsageError
+
 from ..capture import fill_context_tokens, spent_tokens, transcript_files
 from ..read import (
     DISPATCH_HUES,
@@ -62,7 +64,6 @@ from .presentation import (
     PAGE_PREFIX,
     PROFILER_PATH,
     SHARED_CSS,
-    UsageError,
     band_fills,
     clock,
     format_count,

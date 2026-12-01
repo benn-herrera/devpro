@@ -279,10 +279,27 @@ def test_importing_the_profiler_hook_wiring_never_reaches_the_renderer() -> None
     probe = (
         "import sys\n"
         "import devpro.profiler.hooks\n"
-        "banned = ('devpro.render', 'devpro.context', 'devpro.definitions', 'devpro.loading', 'devpro.family')\n"
+        "banned = ('devpro.render', 'devpro.context', 'devpro.definitions', 'devpro.loading', 'devpro.family',"
+        " 'devpro.profiler.pages.presentation')\n"
         "present = [name for name in banned if name in sys.modules]\n"
         "assert not present, present\n"
     )
+    env = {**os.environ, "PYTHONPATH": str(_PACKAGE.parent)}
+    result = subprocess.run([sys.executable, "-c", probe], env=env, capture_output=True, text=True)
+    assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
+
+
+@pytest.mark.parametrize(
+    ("imported", "absent"),
+    [
+        ("devpro.profiler.pages.index", "devpro.profiler.pages.session"),
+        ("devpro.profiler.pages.session", "devpro.profiler.pages.index"),
+    ],
+)
+def test_importing_one_profiler_page_module_never_loads_the_other(imported: str, absent: str) -> None:
+    """`session` and `index` share only `presentation`: an import from one page module to the other
+    makes every render of either page pay for both."""
+    probe = f"import sys\nimport {imported}\nassert {absent!r} not in sys.modules\n"
     env = {**os.environ, "PYTHONPATH": str(_PACKAGE.parent)}
     result = subprocess.run([sys.executable, "-c", probe], env=env, capture_output=True, text=True)
     assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"

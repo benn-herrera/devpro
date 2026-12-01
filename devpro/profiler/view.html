@@ -84,7 +84,7 @@ const KIND_WORDS = { Skill: 'skill', Agent: 'agent' };
 const kindWord = (tool) => KIND_WORDS[tool] || tool;
 // A call's name as the page renders it: an Agent call's set prefix dropped, every other name as
 // recorded — a Bash command's `devpro-check-plan` is that command. `AGENT_PREFIX` is the one line
-// `pages.AGENT_PREFIX_LINE` holds, filled here at the render.
+// `pages.presentation.AGENT_PREFIX_LINE` holds, filled here at the render.
 /*AGENT_PREFIX*/
 const shownName = (tool, n) => (n && tool === 'Agent' ? n.replace(AGENT_PREFIX, '') : n || '');
 // The way back carries the page's own query: the index's row links bring it here, and the list opened

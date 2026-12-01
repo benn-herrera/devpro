@@ -23,10 +23,9 @@ import json
 from pathlib import Path, PurePosixPath
 from typing import cast
 
-from devpro.errors import InputError
+from devpro.errors import InputError, UsageError
 from devpro.install.install_base import PACKAGE_ROOT
 
-from .pages.presentation import UsageError
 from .stores import rename_stores
 from .values import (
     CAPTURED_EVENTS,
