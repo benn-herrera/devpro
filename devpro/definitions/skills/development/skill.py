@@ -256,7 +256,8 @@ plan the same way.
   {ACTIVE_DESIGN_TERM} or the whole {ACTIVE_PLAN_TERM}, opens with a header line, and so does a
   follow-up message that resumes a dispatch to work under a package, the whole {ACTIVE_DESIGN_TERM} or the
   whole {ACTIVE_PLAN_TERM}: `devpro-dispatch: <target>` as the first line of the brief or follow-up message
-  holding a non-whitespace character, where `<target>` is that package's ID, or `design` or `plan`;
+  holding a non-whitespace character, where `<target>` is that package's ID, or `design`, `plan` or
+   `no-doc-or-ticket`;
   any other brief or follow-up message carries none. The
   cell is the capture's to write — no session writes it, through the verb or otherwise — and ids
   accumulate there, one per dispatch, and are not removed.

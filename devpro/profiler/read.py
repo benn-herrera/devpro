@@ -130,9 +130,8 @@ def joined_session(session: Json, sessions: list[Json]) -> Json:
 DISPATCH_HUES = 16
 
 
-# The whole documents a dispatched brief's header line can name instead of a package: the active design
-# and the active plan, a dispatch attending one of them rather than attending a package.
-WHOLE_DOCUMENTS = ("design", "plan")
+# The dispatch header line's targets that name no package, so no note is written for them.
+WHOLE_DOCUMENTS = ("design", "plan", "no-doc-or-ticket")
 
 
 @dataclass
