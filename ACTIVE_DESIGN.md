@@ -351,9 +351,8 @@ name, the child's model where the records name one
 
 ```
 A dispatch card's fields are the records': the agent's
-name as `read.rendered_name` renders it — the plugin's namespace, `devpro-` or `devpro:`, dropped,
-as on every agent name the board and the profiler pages show, the dots' titles included, while
-the stores and the traces feed keep the name as recorded — the child's model where the records name one
+name as `read.rendered_name` renders it, on the card and the dots' titles
+alike ([serving](PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md#serving) states the rule) — the child's model where the records name one
 ```
 
 **As it stands:**
@@ -400,8 +399,8 @@ write no second note.
 `SubagentStart` record as it follows the `Agent` record, the verb's idempotence making the second
 write no second note. A `SendMessage` call that resumes a child carries, in its `PostToolUse`
 record beside `resumes`, the `plan_target` its `message`'s header line names, read by the rule an
-`Agent` call's brief is read by. Where that target is a package, the record writes the dispatch
-note for the child `resumes` names, as the `Agent` record does.
+`Agent` call's brief is read by. The resumed child's dispatch note is written as
+[the dispatch note write](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-dispatch-note-write.md#the-dispatch-note-write) states.
 ```
 
 ### [The dispatch note write](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-dispatch-note-write.md)
@@ -424,7 +423,7 @@ two files, the one whose file name sorts later; the stores' read order is a dire
 and settles nothing. So a resume whose message opens with a header line moves the dispatch to the
 target it names, and a resume whose message carries none leaves the earlier target standing.
 Under opencode the follow-up's
-acknowledgment already carries its brief's target and writes its note
+acknowledgment already carries the target its message's header line names and writes its note
 ([the opencode capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)),
 so the latest-target read completes the rule there. Under claude the `SendMessage` record carries
 it ([the agents column](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
@@ -441,8 +440,7 @@ run.
 
 ```
 Under either harness the note is written as the child starts, so the dispatch's dot is live for its
-run. That holds for a claude resume as well: the resume's note is written at the `SendMessage`
-call's `PostToolUse`, which comes back once the message is delivered, as the resumed run begins.
+run.
 ```
 
 **As it stands:**
@@ -461,7 +459,7 @@ A first `SubagentStart` record that carries no target —
 the child's metadata file or the `PreToolUse` record not found, the reason named on stderr — writes
 no note, and the note falls to the `Agent` call's `PostToolUse`: at the launch for a call that
 returns there, at the child's end for one that waits on it. A resumed start carries no target and
-writes no note; the resume's note falls to the `SendMessage` call's `PostToolUse`.
+writes no note; the resume's note falls to the `SendMessage` call's `PostToolUse`, which comes back once the message is delivered, as the resumed run begins.
 ```
 
 ### [Placeholders](PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md)
@@ -510,8 +508,7 @@ registered by existing in the package or one of its subpackages (`definitions.di
 ```
 A module is
 registered by existing in the package or one of its subpackages (`definitions.discover` walks both);
-a package whose `__init__.py` defines `DEFINITIONS` is one such module, a **definition package**
-(Structural rules), and the modules inside it are never discovered on their own;
+a definition package (Structural rules) is one such module, and the modules inside it are never discovered on their own;
 ```
 
 ### [Structural rules](PROJECT_DOCS/ARCHITECTURE/rendering/structural-rules.md)
@@ -527,7 +524,7 @@ A module-level constant is a string literal or an f-string over
 
 ```
 A module-level constant is a string literal or an f-string over
-  constants in the same module or imported by name from a sibling module of its definition package (below), never a call;
+  constants in the same module or imported by name from a sibling module of its definition package (below), never a call, save a definition package module's body constant (below);
 ```
 
 **As it stands:**
@@ -543,8 +540,11 @@ The same
 ```
 The same
   walk confirms a definition module's top level holds only imports, string constants and
-  `DEFINITIONS`. A skill whose files outgrow one module is a **definition package** under
-  `skills/`, named as its module would be: `skill.py` holds the `SKILL.md` body and the constants
+  `DEFINITIONS`.
+- **A definition package is one definition.** A **definition package** is a subpackage under
+  `skills/` whose `__init__.py` assigns `DEFINITIONS`: one module per file the skill renders, in
+  place of the one module that would otherwise hold them all. It is named as its module would be:
+  `skill.py` holds the `SKILL.md` body and the constants
   the skill's files share, one module per supporting file holds that file's body and is named for
   it (`design.py` for `references/design.md`), importing by name what it uses from `skill.py` and
   from nothing else in the package, and `__init__.py` imports the others and assembles
@@ -555,7 +555,12 @@ The same
   check renders the package as one definition: its sentinel render stands the `clauses` constants
   and functions and the private constants of every module in the package as sentinels, not
   `__init__.py`'s alone, while the body each module holds renders as written, so its prose stays
-  under the check.
+  under the check. That body is the one module-level constant that may name `clauses`: it is walked
+  under the `body=` rule, and stands only as a whole `body=` value, never interpolated or passed. Discovery imports the package
+  and tests `DEFINITIONS` on it; the walk, which imports nothing, tests the assignment in
+  `__init__.py`'s syntax tree. `tests/render/test_structural_rules.py`'s agreement test asserts
+  `definition_sources()` equals the modules `discover()` names, so the two tests cannot part on the
+  tree.
 ```
 
 ### [Subsystem Map](PROJECT_DOCS/ARCHITECTURE/subsystem-map.md)
@@ -604,7 +609,8 @@ is one module-level `*_TERM` constant that every mention
 is one `*_TERM` constant in `development/skill.py` that every mention
   in `SKILL.md` and every supporting file interpolates; a test reads every module of the
   `development/` package and fails where a term's value is written literally in a body or in a
-  module-level string constant other than the term's own, so no two mentions can name a term
+  module-level string constant other than the term's own, and other than `CHECK_ROADMAP_COMMAND`, docdicer's
+  verb name, which holds the roadmap term's value as part of a command, so no two mentions can name a term
   differently.
 ```
 
@@ -620,8 +626,8 @@ The scale is held in the definition sources alone — `devpro/definitions/skills
 **Becomes:**
 
 ```
-The scale is held in the definition sources alone — `devpro/definitions/skills/development/skill.py`,
-`devpro/definitions/skills/development/release.py` and `devpro/definitions/skills/guide.py`;
+The scale is held in the definition sources alone — `devpro/definitions/skills/development/skill.py`
+and `devpro/definitions/skills/guide.py`;
 ```
 
 ## Code delta

@@ -254,10 +254,10 @@ plan the same way.
   activity capture records it, written into the package's row's `Dispatch` cell once the capture
   holds the dispatch's record. A brief dispatched under a package, or attending the whole
   {ACTIVE_DESIGN_TERM} or the whole {ACTIVE_PLAN_TERM}, opens with a header line, and so does a
-  follow-up message that resumes a dispatch to work under a work package, the whole design or the
-  whole plan: `devpro-dispatch: <target>` as the first line of the brief or follow-up message
+  follow-up message that resumes a dispatch to work under a package, the whole {ACTIVE_DESIGN_TERM} or the
+  whole {ACTIVE_PLAN_TERM}: `devpro-dispatch: <target>` as the first line of the brief or follow-up message
   holding a non-whitespace character, where `<target>` is that package's ID, or `design` or `plan`;
-  any other brief carries none. The
+  any other brief or follow-up message carries none. The
   cell is the capture's to write — no session writes it, through the verb or otherwise — and ids
   accumulate there, one per dispatch, and are not removed.
 - The post-plan review is a package whose title opens with `Post-plan review`; the burndown section
@@ -352,7 +352,7 @@ A work package is dispatchable only when:
   writes every row, as *Plan status* directs; no dispatched agent edits the table, not on a
   package's dispatch, a revision or a review, whatever its dispatch does to the tree, and every
   brief says so. The `Dispatch` cell is the one exception, written as the dispatch-note definition
-  in *Plan status* states. A brief opens with a header line only where that definition gives it
+  in *Plan status* states. A brief or follow-up message opens with a header line only where that definition gives it
   one. *Purpose:* the next row the dispatching session writes would silently revert an agent's
   edit, so the board's every cell must be one seat's claim.
 - Every brief carries the verification discipline: verification is proportionate to the edit — the

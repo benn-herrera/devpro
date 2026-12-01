@@ -25,6 +25,7 @@ Contents:
   - [Wiring](harness-profiler/wiring.md)
   - [The install renders and copies](harness-profiler/the-install-renders-and-copies.md)
   - [Serving](harness-profiler/serving.md)
+  - [The agents column](harness-profiler/the-agents-column.md)
   - [The skill](harness-profiler/the-skill.md)
   - [What `init` writes](harness-profiler/what-init-writes.md)
   - [What does not exist](harness-profiler/what-does-not-exist.md)

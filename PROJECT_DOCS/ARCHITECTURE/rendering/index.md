@@ -10,8 +10,7 @@ functions of `devpro/clauses.py` (imported as `from devpro import clauses`, writ
 `{clauses.NAME}`). A module with several definitions has a longer tuple, and one definition may own
 several output paths: a skill's own `SKILL.md`, then one per supporting file. A module is
 registered by existing in the package or one of its subpackages (`definitions.discover` walks both);
-a package whose `__init__.py` defines `DEFINITIONS` is one such module, a **definition package**
-(Structural rules), and the modules inside it are never discovered on their own;
+a definition package (Structural rules) is one such module, and the modules inside it are never discovered on their own;
 an output path produced by two
 modules — a supporting file's included — is refused, naming both, and one definition naming the
 same supporting-file path twice is refused. Where a module goes and what it is called are in

@@ -27,7 +27,7 @@ A module is named from its output path below `agents/`, `commands/` or
 member's output path. The harness agents file, which has no output path, is
 `harness_agents_file.py`.
 
-A skill whose files outgrow one module is a definition package, a subpackage
+A skill may instead be a definition package, a subpackage
 named as its module would be, which discovery takes as that one module.
 `skill.py` holds the `SKILL.md` body and the constants the skill's files share;
 one module per supporting file holds its body and is named for it (`design.py`
