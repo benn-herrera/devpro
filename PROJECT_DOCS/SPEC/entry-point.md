@@ -33,6 +33,7 @@ Contents:
   - [kanban](dicing-and-checks/kanban/index.md)
     - [The project's files](dicing-and-checks/kanban/the-project-s-files.md)
     - [Columns and cards](dicing-and-checks/kanban/columns-and-cards.md)
+    - [The agents column](dicing-and-checks/kanban/the-agents-column.md)
     - [Moves between Roadmap and Design](dicing-and-checks/kanban/moves-between-roadmap-and-design.md)
     - [The plan columns are read-only](dicing-and-checks/kanban/the-plan-columns-are-read-only.md)
     - [Live following](dicing-and-checks/kanban/live-following.md)
