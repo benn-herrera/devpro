@@ -1,2 +1,3 @@
-{"v":5,"harness":"opencode","session":"a-child","event":"discovered","discovery":"post-hoc","at":"2026-02-01T00:00:01.000Z"}
-{"v":5,"harness":"opencode","at":"2026-02-01T00:00:02.000Z","session":"a-child","event":"resume","trigger":null,"source":null,"context_tokens":null,"transcript":null,"background":null,"agent_type":null,"model":null}
+{"v":5,"harness":"opencode","at":"2026-03-01T00:01:17.000Z","session":"a-child","agent_id":null,"agent_type":null,"tool_use_id":null,"tool":"shell","name":"make","duration_ms":1000,"ok":true,"child_agent_id":null,"child_agent_type":null,"background":false,"child_spend":null,"tokens":null,"context_tokens":null,"model":null,"branch":null,"args":"make","result":"ok","plan_target":null,"plan":null,"directives":null}
+{"v":5,"harness":"opencode","session":"a-child","event":"discovered","discovery":"post-hoc","at":"2026-03-01T00:01:19.000Z"}
+{"v":5,"harness":"opencode","at":"2026-03-01T00:01:22.000Z","session":"a-child","event":"resume","trigger":null,"source":null,"context_tokens":null,"transcript":null,"background":null,"agent_type":null,"model":null,"plan":null,"directives":null}

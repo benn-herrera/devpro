@@ -1,306 +1,38 @@
 // The shipped `profiler.ts` driven through a stand-in plugin context: the records its capture writes
 // for host-shape inputs, its resolver's ticks over stores of its own, and its idle reconciliation.
 //
-// The host shapes below are inputs, and no case claims anything about what the host reports: the events
-// are shaped as the releases' results are said to ride, each shape's own home the harness-profiler
-// leaf's account of the capture. The context under them is a stand-in that gets execution to the
-// record's construction and vouches for no host behavior.
-//
-// One scenario runs in this file, in order, before any case reads it: the module's state — the
-// resolver's digests, the debug sink the last `setup` named, the per-session stamps — is one instance
-// for the file, and every phase reads the state the phase before it left. The capture's stores are the
-// record fixture set `tests/fixtures/profiler-records/capture/`, which the Python reader's tests read
-// too: the capture runs under a stepped system clock, so what it writes is the fixture byte for byte.
+// The capture scenario, `capture-scenario.ts`, runs first and in order, before any case reads it, and
+// the resolver's and reconciliation's runs after it: the module's state — the resolver's digests, the
+// debug sink the last `setup` named, the per-session stamps — is one instance for the file, and every
+// phase reads the state the phase before it left. The scenario's stores are the record fixture set
+// `tests/fixtures/profiler-records/`, which the Python reader's tests read too: the capture runs under
+// a stepped system clock, so what it writes is the fixture byte for byte.
 
-import "../opencode_plugin_stub.ts"
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test"
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  utimesSync,
-  writeFileSync,
-} from "node:fs"
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { join } from "node:path"
+import {
+  captureRun,
+  closeSetRun,
+  context,
+  heldList,
+  jsonl,
+  listed,
+  nesting,
+  nestingChild,
+  nestingGrandchild,
+  profiler,
+  readStore,
+  reconciler,
+  type Records,
+  STORE,
+  storesIn,
+  writeText,
+} from "./capture-scenario"
 
-type Callback = (event: unknown) => unknown
-type Records = Record<string, unknown>[]
-
-const source = join(import.meta.dir, "../../devpro/harnesses/resources/opencode/profiler.ts")
 const fixtures = join(import.meta.dir, "../fixtures/profiler-records")
 const scratch = mkdtempSync(join(tmpdir(), "devpro-"))
-const STORE = join(".devpro-temp", ".profiler-opencode")
-
-// writeText writes a file whole, its directories made.
-function writeText(file: string, text: string): void {
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, text)
-}
-
-function jsonl(lines: Records): string {
-  return lines.map((line) => `${JSON.stringify(line)}\n`).join("")
-}
-
-// readStore is a session's store as its records stand, none where it holds no file.
-function readStore(file: string): Records {
-  try {
-    return readFileSync(file, "utf8")
-      .split("\n")
-      .filter((line) => line.trim())
-      .map((line) => JSON.parse(line))
-  } catch {
-    return []
-  }
-}
-
-// storesIn is every store a directory holds, by session id.
-function storesIn(directory: string): Record<string, Records> {
-  return Object.fromEntries(
-    readdirSync(directory)
-      .filter((name) => name.endsWith(".jsonl"))
-      .sort()
-      .map((name) => [name.slice(0, -".jsonl".length), readStore(join(directory, name))]),
-  )
-}
-
-// The moment the capture's clock starts from; each event fired steps it one second, so every record's
-// `at` and every call's `duration_ms` is the same on every run.
-const CLOCK_START = Date.parse("2026-03-01T00:00:00.000Z")
-let clockSteps = 0
-function stepClock(): void {
-  clockSteps += 1
-  setSystemTime(new Date(CLOCK_START + clockSteps * 1000))
-}
-
-// The host's session list, as `session.list` reports it — `{ data: [{ id }] }` of the sessions the host
-// still holds. It is the only session read the plugin makes: the live host's `ctx.session` exposes no
-// `active`, so this stand-in carries none, and the list is every case's input, set before the run that
-// reads it. `undefined` is a list whose read fails.
-let listed: string[] | undefined = []
-const heldList = async () => {
-  if (listed === undefined) throw new Error("the session list's read failed")
-  return { data: listed.map((id) => ({ id })) }
-}
-
-const hooks = new Map<string, Callback[]>()
-const add = (name: string, callback: Callback) => hooks.set(name, [...(hooks.get(name) ?? []), callback])
-const context = (directory: string, list: () => Promise<{ data: { id: string }[] }>) => ({
-  location: { project: { directory } },
-  tool: { hook: async (name: string, callback: Callback) => void add(name, callback) },
-  session: { hook: async (name: string, callback: Callback) => void add(name, callback), list },
-})
-
-let profiler: typeof import("../../devpro/harnesses/resources/opencode/profiler.ts")
-const fire = async (name: string, event: unknown) => {
-  stepClock()
-  for (const callback of hooks.get(name) ?? []) await callback(event)
-  // The idle hook starts its reconciliation and returns; the run settles it before the next event, so a
-  // later read sees the close the idle's array stated.
-  await new Promise((resolve) => setTimeout(resolve, 0))
-}
-
-const session = "ses_capture"
-const call = (id: string, tool: string, callInput: unknown, inSession: string = session) => ({
-  tool,
-  sessionID: inSession,
-  agent: "build",
-  ...(inSession === session ? { messageID: "msg_1" } : {}),
-  id,
-  input: callInput,
-})
-// A subagent dispatch's input: the host's `agent` is the kind, and the description and prompt are the
-// brief the record's `args` carries.
-const dispatch = (agent: string) => ({ agent, description: "port it", prompt: "port hp.py" })
-const finished = (id: string, tool: string, callInput: unknown, result: unknown, inSession: string = session) => ({
-  ...call(id, tool, callInput, inSession),
-  status: "completed",
-  result,
-})
-const completed = async (id: string, tool: string, callInput: unknown, result: unknown, inSession?: string) => {
-  await fire("execute.before", call(id, tool, callInput, inSession))
-  await fire("execute.after", finished(id, tool, callInput, result, inSession))
-}
-const reconciler = "ses_reconciler"
-const nesting = "ses_nesting"
-const nestingChild = "ses_runner"
-const nestingGrandchild = "ses_grandchild"
-
-// captureRun drives the capture over host-shape inputs into its own root: a completed call, a failed one,
-// a skill call, a subagent dispatch whose result names the child's id at its top level, one whose
-// top-level id is not a string, one whose bare result string names the child in its prose, and the
-// session's idle — then a second session's completed call, made with no `model.request` fired for it —
-// then a dispatched child's own idle records, a session whose only request is the host's own title
-// request, and one whose primary request names no agent — then a follow-up to the first dispatch's
-// child — then the dispatch note's targets — then the reconciliation's parents and their children.
-async function captureRun(run: string): Promise<void> {
-  stepClock()
-  await profiler.default.setup(context(run, heldList) as never)
-
-  // The model `ses_capture`'s requests go to, fired before the turn's calls as the host fires it. Its
-  // `variant` is the host's own refinement of the ref and the record ignores it.
-  await fire("model.request", {
-    sessionID: session,
-    agent: "build",
-    kind: "primary",
-    model: { id: "GLM-5.3-Flash", providerID: "wafer.ai", variant: "reasoning" },
-  })
-  await completed("call_1", "shell", { command: "printf 'hi\\n'" }, {
-    output: "hi\n",
-    content: [{ type: "text", text: "hi\n" }],
-    metadata: { exit: 0 },
-  })
-  // A failed call: the host reports its reason as a `Tool.Error` object rather than a string.
-  await fire("execute.before", call("call_2", "shell", { command: "rm -rf /" }))
-  await fire("execute.after", {
-    ...call("call_2", "shell", { command: "rm -rf /" }),
-    status: "error",
-    error: Object.assign(new Error("The user rejected this tool call"), { _tag: "Tool.Error" }),
-  })
-  // A skill call, which the host names by its `id`.
-  await completed("call_3", "skill", { id: "profiler" }, { content: [{ type: "text", text: "loaded" }] })
-  // The one shape the capture's floor reports: the child's id at the result's top level, `output` a
-  // bare string carrying none.
-  await completed("call_4", "subagent", dispatch("devpro-python-coder"), {
-    sessionID: "ses_output",
-    status: "running",
-    output: "The subagent is working...",
-  })
-  // A top-level id the host did not report as a string: the guard refuses it, and no read follows.
-  await completed("call_5", "subagent", dispatch("devpro-typescript-coder"), {
-    sessionID: 5,
-    output: { sessionID: "ses_guard", status: "running" },
-  })
-  // The background launch acknowledgment: a bare result string naming the child in its prose, no field
-  // at all — the shape a live background dispatch returned, and the one the capture dropped.
-  await completed(
-    "call_6",
-    "subagent",
-    dispatch("devpro-go-coder"),
-    "The subagent is working in the background (sessionID: ses_background)",
-  )
-  await fire("experimental.idle", { sessionID: session, background: [] })
-
-  // A second session whose completed call runs with no request fired for it: the record names no model.
-  await completed("call_8", "shell", { command: "uname -s" }, { output: "Darwin\n" }, "ses_modelless")
-
-  // The worker's title request is the host's own and names no call's model or agent, so it is not the
-  // one stamped: the session makes one call after it, and that call and its idle name neither field.
-  await fire("model.request", {
-    sessionID: "ses_worker",
-    agent: "title",
-    kind: "title",
-    model: { id: "haiku", providerID: "anthropic" },
-  })
-  await completed("call_9", "shell", { command: "wc -l plan.md" }, { output: "42\n" }, "ses_worker")
-  await fire("experimental.idle", { sessionID: "ses_worker", background: [] })
-
-  // A primary request the payload names no agent in: the stamp is `null`, never the text `"undefined"`.
-  await fire("model.request", {
-    sessionID: "ses_anonymous",
-    kind: "primary",
-    model: { id: "Qwen3.8-Flash-Next", providerID: "reaper" },
-  })
-  await completed("call_10", "shell", { command: "git status" }, { output: "clean\n" }, "ses_anonymous")
-  await fire("experimental.idle", { sessionID: "ses_anonymous", background: [] })
-
-  // A dispatched child's own signals: its `model.request`, then an idle with a shell still running,
-  // which is no episode's end, and then its idle with no background work listed.
-  await fire("model.request", {
-    sessionID: "ses_child",
-    agent: "devpro-go-coder",
-    kind: "primary",
-    model: { id: "Qwen3.8-Flash-Next", providerID: "reaper" },
-  })
-  await fire("experimental.idle", {
-    sessionID: "ses_child",
-    background: [{ kind: "shell", sessionID: "ses_child", shellID: "sh_1", command: "make test" }],
-  })
-  await fire("experimental.idle", { sessionID: "ses_child", background: [] })
-
-  // A follow-up to the child `call_4` dispatched: its store already names the child — the child made a
-  // call of its own while it ran — so the call's return reopens that dispatch and writes no second
-  // dispatch record. The follow-up's own idle follows, which is the resumed run's end.
-  await completed("call_11", "shell", { command: "make test" }, { output: "ok\n" }, "ses_output")
-  await completed("call_12", "subagent", dispatch("devpro-python-coder"), {
-    sessionID: "ses_output",
-    output: "The subagent is working...",
-  })
-  await fire("experimental.idle", { sessionID: "ses_output", background: [] })
-
-  // The dispatch note's target, in `ses_plans`' five dispatches: the brief's header line is the first
-  // line holding a non-whitespace character, and its word alone is what the record carries. `call_41`'s
-  // brief has no header line at all. `call_42` and `call_43` name `design` and `plan`, the whole-document
-  // targets that live only on the record. `call_44` names a package in a line that is not the brief's
-  // first non-blank one. `call_40`'s note runs the wrapper beside the file, which the source tree does
-  // not hold, so its failure is named on stderr: the note's write is driven over a real install by
-  // `tests/test_opencode_entry.py`.
-  const plans = "ses_plans"
-  const brief = (prompt: string) => ({ agent: "devpro-python-coder", description: "target it", prompt })
-  for (const [id, prompt, child] of [
-    ["call_40", "\n \n devpro-dispatch: P3\n\nPort the package.", "ses_plan_a"],
-    ["call_41", "Port the package, under P3.", "ses_plan_b"],
-    ["call_42", "devpro-dispatch: design\n\nReview the design.", "ses_plan_c"],
-    ["call_43", "devpro-dispatch: plan\n\nReview the plan.", "ses_plan_d"],
-    ["call_44", "Port it.\ndevpro-dispatch: P3\n", "ses_plan_e"],
-  ] as const) {
-    await completed(id, "subagent", brief(prompt), { sessionID: child, status: "running", output: "working" }, plans)
-  }
-  await fire("experimental.idle", { sessionID: plans, background: [] })
-
-  // The reconciliation's cases, over a parent that dispatches children and then idles. The idle's own
-  // `background` array omits `ses_ended`, whose store holds a call: the idle writes its `ended` record.
-  // `ses_unstarted` is omitted and holds no store: no close is written. `ses_running` is named: no close.
-  // `ses_idleonly` is omitted and its store's last record is an idle with no background work listed: the
-  // close-set's last-record rule closes it, and no second close is written. `ses_nameless` holds a call
-  // of its own and no parent acknowledged it, so no parent's idle closes it.
-  const parented = (id: string, agent: string, child: string) =>
-    completed(id, "subagent", dispatch(agent), { sessionID: child, output: "working" }, reconciler)
-  await parented("call_20", "devpro-python-coder", "ses_ended")
-  await parented("call_21", "devpro-c-coder", "ses_unstarted")
-  await parented("call_22", "devpro-go-coder", "ses_running")
-  await completed("call_23", "shell", { command: "make" }, { output: "ok\n" }, "ses_ended")
-  await completed("call_24", "shell", { command: "go build" }, { output: "" }, "ses_running")
-  await parented("call_25", "devpro-rust-coder", "ses_idleonly")
-  await fire("experimental.idle", { sessionID: "ses_idleonly", background: [] })
-  await completed("call_26", "shell", { command: "make" }, { output: "ok\n" }, "ses_nameless")
-  await fire("experimental.idle", {
-    sessionID: reconciler,
-    background: [
-      { kind: "subagent", sessionID: reconciler, childSessionID: "ses_running", agent: "devpro-go-coder", description: "port" },
-    ],
-  })
-  // The parent idles again with an empty array: every acknowledged child it holds is ended, and
-  // `ses_ended`, closed by the first idle, gains no second `ended` record.
-  await fire("experimental.idle", { sessionID: reconciler, background: [] })
-
-  // The nested array: a parent idle whose array carries one `subagent` item — its `sessionID` the child
-  // that runs, its `childSessionID` the grandchild that item's work belongs to. What the declaration says
-  // of such an item — work a descendant owns "is listed for information only" (`session.d.ts:185-189`) —
-  // leaves the array's nested naming unobserved by every other case here. Both stores hold a call when
-  // the parent idles.
-  await completed("call_30", "subagent", dispatch("devpro-go-coder"), { sessionID: nestingChild, output: "working" }, nesting)
-  await completed(
-    "call_31",
-    "subagent",
-    dispatch("devpro-python-coder"),
-    { sessionID: nestingGrandchild, output: "working" },
-    nestingChild,
-  )
-  await completed("call_32", "shell", { command: "make" }, { output: "ok\n" }, nestingChild)
-  await completed("call_33", "shell", { command: "go build" }, { output: "" }, nestingGrandchild)
-  await fire("experimental.idle", {
-    sessionID: nesting,
-    background: [
-      { kind: "subagent", sessionID: nestingChild, childSessionID: nestingGrandchild, agent: "devpro-python-coder", description: "port" },
-    ],
-  })
-}
 
 // The resolver's cases, driven by the shipped export directly — the tick observed, not the timer — over
 // a root of their own. The host's held list is the whole discriminator: a candidate the list omits is a
@@ -403,7 +135,7 @@ async function resolverRun(resolverRoot: string): Promise<ResolverCases> {
   const resolver = { tool: { hook: async () => {} }, session: { hook: async () => {}, list: heldList } }
   // One tick under the held list `held`: the ids it wrote and every store as the tick left it.
   const tick = async (held: string[] | undefined): Promise<Tick> => {
-    listed = held
+    listed.ids = held
     const written = await profiler.resolveDiscovered(resolver as never, resolverRoot)
     const ids = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "s-dispatcher", "s-idle", "u-stale", "u-fresh"]
     return { written, stores: Object.fromEntries(ids.map((id) => [id, readStore(join(resolverStore, `${id}.jsonl`))])) }
@@ -453,10 +185,10 @@ async function resolverRun(resolverRoot: string): Promise<ResolverCases> {
     },
   }
   const rereadTick = () => profiler.resolveDiscovered(counting as never, rereadRoot)
-  listed = ["k"]
+  listed.ids = ["k"]
   const held = await rereadTick()
   settle("d-k", [dispatchRecord("d-k", "q")])
-  listed = []
+  listed.ids = []
   const omitted = await rereadTick()
   const listedBefore = listReads
   const quiet = await rereadTick()
@@ -501,7 +233,7 @@ async function reconcileRun(reconcileRoot: string, sink: string): Promise<Reconc
     tool: { hook: async () => {} },
     session: { hook: async () => {}, list: async () => ({ data: [] }) },
   }
-  listed = []
+  listed.ids = []
   // The array names `ses_running`, so it is spared while `ses_ended` and `ses_idleonly` close.
   await profiler.reconcileIdle(reconcileContext as never, reconcileRoot, {
     sessionID: reconciler,
@@ -544,18 +276,27 @@ const SESSIONS = [
 const fixtureStores = storesIn(captureFixtures)
 const records: Records = SESSIONS.flatMap((id) => fixtureStores[id] ?? [])
 
-let written: Record<string, Records>
+// storeTexts is every store a directory holds, as its file's text, by file name.
+function storeTexts(directory: string): Record<string, string> {
+  return Object.fromEntries(
+    readdirSync(directory)
+      .filter((name) => name.endsWith(".jsonl"))
+      .sort()
+      .map((name) => [name, readFileSync(join(directory, name), "utf8")]),
+  )
+}
+
+let written: Record<string, Record<string, string>>
 let resolverCases: ResolverCases
 let reconcileCases: ReconcileCases
 let closeSetWritten: string[]
 
 beforeAll(async () => {
-  // Imported once the stand-in for `@opencode/plugin` is registered: a static import would resolve the
-  // package before the registration runs.
-  profiler = await import(source)
   const captureRoot = join(scratch, "capture")
   await captureRun(captureRoot)
-  written = storesIn(join(captureRoot, STORE))
+  const closeSetRunRoot = join(scratch, "close-set-run")
+  await closeSetRun(closeSetRunRoot)
+  written = { capture: storeTexts(join(captureRoot, STORE)), "close-set": storeTexts(join(closeSetRunRoot, STORE)) }
   const resolverRoot = join(scratch, "resolver")
   resolverCases = await resolverRun(resolverRoot)
   reconcileCases = await reconcileRun(join(scratch, "reconcile"), join(resolverRoot, ".devpro-temp", "resolver-debug.jsonl"))
@@ -563,7 +304,7 @@ beforeAll(async () => {
   // finds open is a candidate, so the held list's omission writes its discovery.
   const closeSetRoot = join(scratch, "close-set")
   cpSync(join(fixtures, "close-set"), join(closeSetRoot, STORE), { recursive: true })
-  listed = []
+  listed.ids = []
   closeSetWritten = await profiler.resolveDiscovered(
     { tool: { hook: async () => {} }, session: { hook: async () => {}, list: heldList } } as never,
     closeSetRoot,
@@ -580,8 +321,9 @@ describe("the capture", () => {
   test("writes the record fixture set", () => {
     // `clauses.TEST_PRECONDITION`. The defect: the capture's output and the records the Python reader's
     // tests read drift apart, each side's tests passing over its own picture of the format. The capture's
-    // stores are the fixture files whole, every field and every store.
-    expect(written).toEqual(fixtureStores)
+    // stores are the fixture files whole, as file text: every field, its order and spacing, and every
+    // store, the close-set's included.
+    expect(written).toEqual({ capture: storeTexts(captureFixtures), "close-set": storeTexts(join(fixtures, "close-set")) })
   })
 
   test("builds its record over host-shape inputs", () => {

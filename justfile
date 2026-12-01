@@ -213,6 +213,13 @@ test surface="" *pytest_args: _venv _js-deps
 test-durations surface="":
     @PROJECT_ROOT="{{PROJECT_ROOT}}" JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test-durations.sh "$@"
 
+# Rewrites `tests/fixtures/profiler-records/` whole from the scenario in
+# `tests/profiler/capture-scenario.ts`, the one the bun tests hold the shipped capture to: run it after a
+# change to what the capture writes, and review the fixtures' diff.
+[doc("[dev] regenerate the opencode record fixtures from the capture scenario")]
+regenerate-profiler-fixtures: _bun-required
+    @cd "{{PROJECT_ROOT}}" && bun tests/profiler/regenerate-capture-fixtures.ts
+
 FLAKE8_IGNORE := "E122,E201,E202,E203,E225,E226,E228,E261,E265,E302,E303,E501,E704,E731,W291,W293,W391,W503"
 # Formats the generator (devpro), the tests and devtools, or the given path(s) in place of all of
 # them.
