@@ -57,26 +57,19 @@ def test_the_reader_reads_the_fields_the_capture_writes(tmp_path: Path) -> None:
     assert row["duration_ms"] == 23_000
 
 
-def test_the_close_set_reopens_a_dispatch_a_resume_follows_a_discovered_close(tmp_path: Path) -> None:
-    """The close-set's rule as the reader computes it: each close is tested against the resumes of its
-    dispatch, and no close against another. The precedence reading this guards against — a `discovered`
-    close ending the dispatch unconditionally, the synthetic close surviving a resume that follows it —
-    would leave `a-child` ended.
+def test_the_close_set_tests_each_close_against_its_dispatch_s_resumes(tmp_path: Path) -> None:
+    """The close-set's rule as the reader computes it: the closes accumulate, each tested against the
+    resumes of its dispatch, and no close against another.
 
     `a-child`'s store holds the discovery the resolver writes and then a resume the capture writes for
-    the same child, later than the discovery. The reader (`read.py`'s `_ended`) tests the close against
-    the run's resumes, so the resume reopens it and the dispatch runs again."""
-    running = {dispatch.id for dispatch in running_dispatches(_root(tmp_path, "close-set"))}
-    assert "a-child" in running
-
-
-def test_the_close_set_ends_a_dispatch_two_closes_no_resume_leaves(tmp_path: Path) -> None:
-    """The close-set's rule as the reader computes it: the closes accumulate, each tested against the
-    resumes of its dispatch. The precedence reading this guards against — the close-set reading the
-    earliest close, a newer `ended` losing to an earlier discovery — is the reading the replaced sentence
-    stated.
+    the same child, later than the discovery: the reader (`read.py`'s `_ended`) tests the close against
+    the run's resumes, so the resume reopens it and the dispatch runs again. The precedence reading this
+    guards against — a `discovered` close ending the dispatch unconditionally, the synthetic close
+    surviving a resume that follows it — would leave `a-child` ended.
 
     `b-child`'s store holds a discovery then a newer `ended`, and no resume: the closes accumulate and
-    the dispatch ends, the newer `ended` not losing to the earlier discovery."""
+    the dispatch ends. The precedence reading this guards against — the close-set reading the earliest
+    close, a newer `ended` losing to an earlier discovery — would leave `b-child` running."""
     running = {dispatch.id for dispatch in running_dispatches(_root(tmp_path, "close-set"))}
+    assert "a-child" in running
     assert "b-child" not in running
