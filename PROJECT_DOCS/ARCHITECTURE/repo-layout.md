@@ -49,10 +49,12 @@ tests/                  the root test suite, the `devpro` package's tests and th
 The test routing has one home: the justfile's `TEST_SURFACE_MAP` (justfile, `test` and
 `test-changed`). Which surfaces exist and which paths each one runs is one answer the runner prints,
 `devtools/scripts/test.sh --list`; the derivation's rules are stated once, in that script's header,
-and this leaf does not restate them. The map's rows stand most specific first and a broader row
-below a specific one is shadowed — the specific surface runs the change, the broad row catches what
-no specific row names — and `devtools/tests/test_changed_map.py` holds that ordering, the names of
-the rows' surface fields, and that every test file routes to a surface that runs it.
+and this leaf does not restate them — that the targets pytest receives from a surface's rows are
+directories and test-named `.py` files among them, so a row's source module or exact non-test file
+selects the surface and reaches no pytest argument. The map's rows stand most specific first and a
+broader row below a specific one is shadowed — the specific surface runs the change, the broad row
+catches what no specific row names — and `devtools/tests/test_changed_map.py` holds that ordering,
+the names of the rows' surface fields, and that every test file routes to a surface that runs it.
 The full run — no surface, `just test` — runs pytest, then the `bun` surface, `just check-links` and
 `just check-wheel`; the `cold-read` and `slow` surfaces run their markers, and the `docs`, `wheel`
 and `bun` surfaces are the non-pytest cases the script's header names.

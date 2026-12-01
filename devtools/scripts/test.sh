@@ -14,8 +14,12 @@
 #
 # A pytest surface's run paths are derived from the justfile's TEST_SURFACE_MAP, the routing's one
 # home: a row naming the surface contributes its path when it is a directory (its trailing `/`
-# kept, so pytest recurses into it) or a `.py` file — a test file only, so every other exact file
-# a row names (`justfile`, `pyproject.toml`, `package.json`, `bun.lock`) never reaches pytest.
+# kept, so pytest recurses into it) or a test-named `.py` file, a basename matching `test_*.py` or
+# `*_test.py`. pytest collects an explicitly passed `.py` file whatever its name, so anything else
+# a row names is no run path: an exact file (`justfile`, `pyproject.toml`, `package.json`,
+# `bun.lock`) and a source module (`devpro/clauses.py`, `devtools/render_diff.py`,
+# `devtools/clause_join_sites.py`) alike reach pytest in no argument; their rows keep their
+# routing, selecting the surface, and pass it nothing.
 # `devpro`, `profiler`, `kanban`, `render` and `dupe_sweep` are derived this way, so a change to the
 # map moves the surface's run paths with it. A test file pytest runs is mapped to its surface: a
 # directory's tests route through its row, and any other test file the tree holds has a row of its
@@ -124,14 +128,15 @@ case "${surface}" in
             listing+="${name} ${1}"$'\n'
           done
         done <<< "${surface_map}"
-        # An exact file is a run path only when it is a test file; a directory's trailing `/` keeps
-        # it recursing.
+        # An exact file is a run path only when its basename is one pytest's default patterns take;
+        # a directory's trailing `/` keeps it recursing.
         while IFS= read -r name; do
           surface_paths=()
           while IFS= read -r entry; do
             [[ "${entry}" == "${name} "* ]] || continue
             path="${entry#"${name} "}"
-            if [[ "${path}" == */ || "${path}" == *.py ]]; then
+            basename="${path##*/}"
+            if [[ "${path}" == */ || "${basename}" == test_*.py || "${basename}" == *_test.py ]]; then
               surface_paths+=("${path}")
             fi
           done <<< "${listing}"
