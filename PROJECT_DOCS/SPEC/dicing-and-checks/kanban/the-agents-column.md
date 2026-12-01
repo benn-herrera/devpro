@@ -19,7 +19,8 @@ profiler view reads ([Shipped files](../../../../PROJECT_DOCS/SPEC/deployed-surf
 harness: the board starts no observation of its own. A change in the stores surfaces on the open
 page as [live following](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/live-following.md#live-following) follows any watched file.
 
-A dispatch card shows the agent's name, the child's model where the capture's records name it, the
+A dispatch card shows the agent's name without the plugin's namespace
+([Rendering](../../../../PROJECT_DOCS/SPEC/rendering.md#rendering)), the child's model where the capture's records name it, the
 session that dispatched it, and a link to the dispatched work's page: one page per harness — the
 child session's page under opencode, whose records name the child's session id, and the dispatching
 session's page under claude, whose store holds the child's records. A running dispatch's color is a

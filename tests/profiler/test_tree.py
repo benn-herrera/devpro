@@ -415,17 +415,18 @@ def test_a_claude_child_agent_id_groups_no_session(tmp_path: Path, _wrapper: Pat
     "name, shown",
     [
         pytest.param("devpro-coder", "coder (agent)", id="set-prefix"),
+        pytest.param("devpro:coder", "coder (agent)", id="plugin-namespace"),
         pytest.param("reviewer", "reviewer (agent)", id="plain"),
         pytest.param("devpro-", "agent", id="prefix-alone"),
     ],
 )
 def test_a_rendered_call_label_drops_the_set_prefix(name: str, shown: str) -> None:
     """`clauses.TEST_PRECONDITION`: the defect is a tree line rendering the record's name as stored,
-    `devpro-coder (agent)`, repeating the set's prefix on every dispatch a reader already knows is
-    the devpro set's.
+    `devpro-coder (agent)` or claude's `devpro:coder (agent)`, repeating the plugin's namespace on
+    every dispatch a reader already knows is the devpro set's.
 
-    The label drops `devpro-` at the render of an Agent call and keeps every other name as recorded; a
-    name that is the prefix alone renders as no name, which is the call's kind."""
+    The label drops `devpro-` or `devpro:` at the render of an Agent call and keeps every other name as
+    recorded; a name that is the prefix alone renders as no name, which is the call's kind."""
     assert call_label("Agent", name) == shown
 
 

@@ -9,7 +9,6 @@ import pytest
 
 from devpro.components import NAME
 from devpro.profiler.pages import (
-    AGENT_PREFIX,
     AGENT_PREFIX_LINE,
     AGENT_PREFIX_MARK,
     DECO_INLINE,
@@ -20,7 +19,7 @@ from devpro.profiler.pages import (
     contexts_of,
     index_html,
 )
-from devpro.profiler.read import DISPATCH_HUES, dispatch_hues, dispatcher_of, read_sessions
+from devpro.profiler.read import AGENT_PLUGIN, DISPATCH_HUES, dispatch_hues, dispatcher_of, read_sessions
 
 from .conftest import (
     _PACKAGE_ROOT,
@@ -214,10 +213,10 @@ def test_every_script_spelling_of_the_prefix_is_the_services_one(tmp_path: Path)
     prefix the set's agents no longer carry, silently, the rendering's own text still saying it does.
 
     The lane is the engine's reading of both scripts: each reads a name with no prefix line standing
-    and fails to load, then loads beside the `AGENT_PREFIX` line and drops the Agent call's prefix
-    while keeping a Bash call's name whole. The page's own spelling is the install's one name — the
-    line's prefix equals `components.NAME` and `call_label` drops it. A missing `bun` fails rather
-    than skips, as the pages' other engine checks do."""
+    and fails to load, then loads beside the `AGENT_PREFIX` line and drops the Agent call's
+    namespace, `devpro-` or `devpro:`, while keeping a Bash call's name whole. The page's own spelling
+    is the install's one name — the line's plugin equals `components.NAME` and `call_label` drops both
+    its namespaces. A missing `bun` fails rather than skips, as the pages' other engine checks do."""
     import shutil
 
     if shutil.which("bun") is None:
@@ -226,17 +225,20 @@ def test_every_script_spelling_of_the_prefix_is_the_services_one(tmp_path: Path)
     view = (_PACKAGE_ROOT / "devpro" / "profiler" / "view.html").read_text(encoding="utf-8")
     assert AGENT_PREFIX_MARK in view
 
-    # The pages' own spelling is the install's one name, and the label drops exactly it.
-    assert AGENT_PREFIX == f"{NAME}-"
-    assert call_label("Agent", f"{AGENT_PREFIX}coder") == "coder (agent)"
+    # The pages' own spelling is the install's one name, and the label drops exactly its namespaces.
+    assert AGENT_PLUGIN == NAME
+    assert [call_label("Agent", f"{NAME}{separator}coder") for separator in "-:"] == ["coder (agent)"] * 2
 
-    # `shown` is the index's child-row name, over the row's dispatcher; `label` is a session page's
+    # `shown` is the index's child-row names, over the row's dispatcher; `label` is a session page's
     # call label, over the two helpers it reads.
+    shown = re.search(r"^    const shown = .*$", index, re.M).group(0)
     reads = {
-        "index": "const dispatched = { name: 'devpro-coder', tool: 'Agent' };\n"
-        "const AGENT_TOOL = 'Agent';\n"
-        + re.search(r"^    const shown = .*$", index, re.M).group(0)
-        + "\nconsole.log(shown);",
+        "index": "const AGENT_TOOL = 'Agent';\nconst names = [];\n"
+        + "".join(
+            f"{{ const dispatched = {{ name: '{name}', tool: 'Agent' }};\n{shown}\nnames.push(shown); }}\n"
+            for name in ("devpro-coder", "devpro:coder")
+        )
+        + "console.log(names.join(' / '));",
         "view": "\n".join(
             re.search(pattern, view, re.M).group(0)
             for pattern in (
@@ -246,7 +248,8 @@ def test_every_script_spelling_of_the_prefix_is_the_services_one(tmp_path: Path)
                 r"^const label = .*$",
             )
         )
-        + "\nconsole.log(label('Agent', 'devpro-coder') + ' / ' + label('Bash', 'devpro-tool'));",
+        + "\nconsole.log([label('Agent', 'devpro-coder'), label('Agent', 'devpro:coder'), label('Bash', 'devpro-tool')]"
+        + ".join(' / '));",
     }
     bound = AGENT_PREFIX_LINE + "\n"
     for page, read in reads.items():
@@ -264,7 +267,7 @@ def test_every_script_spelling_of_the_prefix_is_the_services_one(tmp_path: Path)
     )
 
     assert run.returncode == 0, run.stderr
-    assert run.stdout.split("\n")[:2] == ["coder", "coder (agent) / devpro-tool (Bash)"]
+    assert run.stdout.split("\n")[:2] == ["coder / coder", "coder (agent) / coder (agent) / devpro-tool (Bash)"]
 
 
 _ROW_STUB = """

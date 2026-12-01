@@ -8,6 +8,7 @@ reading the stores once per request.
 
 import json
 import math
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -441,7 +442,7 @@ class DispatchNote:
     """A running dispatch a row's Dispatch cell names, as its card's dot draws it."""
 
     hue: int  # the dispatch's color, `Dispatch.hue`
-    name: str | None  # the dispatch's agent, `Dispatch.name`
+    name: str | None  # the dispatch's agent, `Dispatch.name` as `rendered_name` renders it
 
 
 def dispatch_notes(notes: list[str], running: list[Dispatch]) -> list[DispatchNote]:
@@ -452,28 +453,35 @@ def dispatch_notes(notes: list[str], running: list[Dispatch]) -> list[DispatchNo
     reader reads them, each compared exactly to a dispatch's identifier, so an identifier inside a
     longer word names nothing."""
     named = {token for note in notes for token in dispatch_ids(note)}
-    return [DispatchNote(dispatch.hue, dispatch.name) for dispatch in running if dispatch.id in named]
+    return [
+        DispatchNote(dispatch.hue, rendered_name(dispatch.name, "Agent"))
+        for dispatch in running
+        if dispatch.id in named
+    ]
 
 
 TOOL_WORDS = {"Skill": "skill", "Agent": "agent"}
 
-# The prefix an agent set's definitions carry their names under, dropped where a page renders one: the
-# stored records and the feed keep the name as recorded. It is the install's one name,
-# `components.NAME`; this module spells it rather than importing a module the capture path may not pay
-# for, and the lane test pins the spelling to `components.NAME`.
-AGENT_PREFIX = "devpro-"
+# The plugin's namespace an agent set's names carry, dropped where a page renders one: the stored
+# records and the feed keep the name as recorded. Both spellings the harnesses' reference prefixes give
+# it — opencode's `devpro-`, claude's `devpro:` — over the install's one name, `components.NAME`; this
+# module spells the name rather than importing a module the capture path may not pay for, and the lane
+# test pins the spelling to `components.NAME`. The pattern is also the pages' scripts' own
+# (`pages.AGENT_PREFIX_LINE`), so it stays one both regex engines read alike.
+AGENT_PLUGIN = "devpro"
+AGENT_PREFIX = re.compile(f"^{AGENT_PLUGIN}[-:]")
 
 
 def rendered_name(name: str | None, tool: str | None) -> str | None:
-    """An Agent call's name as a page renders it: the set's prefix dropped. Every other call's name is
-    as recorded — a Bash command's `devpro-check-plan` is that command, not the set's prefix."""
-    return name.removeprefix(AGENT_PREFIX) if name and tool == "Agent" else name
+    """An Agent call's name as a page renders it: the plugin's namespace dropped. Every other call's
+    name is as recorded — a Bash command's `devpro-check-plan` is that command, not the namespace."""
+    return AGENT_PREFIX.sub("", name, count=1) if name and tool == "Agent" else name
 
 
 def bare_agent_name(record: Json) -> str | None:
     """An opencode agent dispatch's agent by its bare name — the name the detector compares against
-    `REVIEW_SEAT`: the set's prefix dropped, as `rendered_name` drops it at the render. The host may
-    report the name either way; the record's `harness` is the tool here, an opencode agent call's
+    `REVIEW_SEAT`: the plugin's namespace dropped, as `rendered_name` drops it at the render. The host
+    may report the name either way; the record's `harness` is the tool here, an opencode agent call's
     `name` being the agent it loaded (`profiler.ts`'s `callRecord`)."""
     name = record.get("name")
     return rendered_name(str(name), "Agent") if name else None

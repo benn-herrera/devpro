@@ -460,10 +460,33 @@ def test_a_running_dispatch_colors_its_packages_dots(tmp_path: Path, serve) -> N
 
     assert payload["mode"] == "execution"
     assert [(a["id"], a["hue"], a["name"], a["session"], a["page"]) for a in payload["agents"]] == [
-        ("ses_child", 1, "devpro-coder", "s-parent", "ses_child")
+        ("ses_child", 1, "coder", "s-parent", "ses_child")
     ]
-    dot = {"hue": 1, "name": "devpro-coder"}
+    dot = {"hue": 1, "name": "coder"}
     assert [pkg["dispatch_colors"] for pkg in payload["board"]["packages"]] == [[dot], [dot], [], []]
+
+
+def test_a_claude_dispatch_s_card_and_dot_read_its_agent_bare(tmp_path: Path, serve) -> None:
+    """`clauses.TEST_PRECONDITION`: the defect is the board showing a claude dispatch's agent as
+    recorded, `devpro:coder`, on its card and its package dot's title — the plugin's namespace that
+    an opencode dispatch's `devpro-` already loses.
+
+    A running claude dispatch whose child the plan's row names: the card and the dot read `coder`."""
+    plan = "# Plan\n\nRelease: 9.9.9\n\n## Status\n\n| Package | Rating | State | Dispatch |\n|---|---|---|---|\n"
+    root = project(tmp_path / "proj", {"ACTIVE_PLAN.md": plan + "| P1 | expert | in progress | a1 |\n"})
+    store(
+        root,
+        "s-parent",
+        [
+            record("2026-01-01T00:00:05.000Z", tool="Agent", name="devpro:coder", session="s-parent")
+            | {"harness": "claude", "agent_type": "devpro:coder", "child_agent_id": "a1", "background": True}
+        ],
+    )
+
+    payload = json.loads(serve(root).get("api/board")[2])
+
+    assert [(a["id"], a["name"]) for a in payload["agents"]] == [("a1", "coder")]
+    assert [pkg["dispatch_colors"] for pkg in payload["board"]["packages"]] == [[{"hue": 1, "name": "coder"}]]
 
 
 def test_the_payload_carries_each_dispatch_s_plan_target(tmp_path: Path, serve) -> None:
@@ -1490,10 +1513,8 @@ def test_a_rendered_agent_name_drops_the_set_prefix(tmp_path: Path, serve) -> No
 
     The stored name keeps its prefix — the record and the feed are as recorded — and the page drops
     it at the render: the served band names `coder` and the feed carries the name as stored. The
-    index's child-row drop is a form pin — the assertion byte-matches the inline script's ternary,
-    not the rendered row. The served-page fetch checks are the effect witnesses, the browser-eye
-    check the witness for the branches the probes do not exercise: whether the child row shows
-    `coder` is a render-time fact the substring probe does not run."""
+    index's child-row drop is the engine's reading of the index script's strip, the prefix lane in
+    `tests/profiler/test_page_data.py`."""
     root = project(tmp_path / "proj", {})
     store(root, "s-one", [_tool_call("s-one", "2026-01-01T00:00:00.000Z", "ls")])
     store(
@@ -1507,12 +1528,10 @@ def test_a_rendered_agent_name_drops_the_set_prefix(tmp_path: Path, serve) -> No
     )
     served = serve(root)
     page = served.get("page/s-one")[2].decode("utf-8")
-    index = served.get("profiler/")[2].decode("utf-8")
     feed = json.loads(served.get("api/traces")[2])
 
     assert "devpro-coder" not in page
     assert re.search(r'<strong>Dispatched by</strong> <a href="/page/s-parent">s-parent</a> — coder<', page)
-    assert "dispatched.tool === AGENT_TOOL ? dispatched.name.replace(AGENT_PREFIX, '') : dispatched.name" in index
     assert {"session": "s-parent", "name": "devpro-coder", "tool": "Agent"} in [
         entry.get("dispatcher") for entry in feed
     ]

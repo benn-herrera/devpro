@@ -303,8 +303,8 @@ def unique_events(records: list[Json]) -> list[Json]:
 AGENT_PREFIX_MARK = "/*AGENT_PREFIX*/"
 # The one line of JavaScript both pages' scripts get the prefix from, beside the template scripts that
 # read it: a rendering fills their `AGENT_PREFIX` mark with this text, so the four spellings — the
-# prefix constant, the index's row strip and `view.html`'s `shownName` — are one line the lane checks.
-AGENT_PREFIX_LINE = f"const AGENT_PREFIX = '{AGENT_PREFIX}';"
+# prefix pattern, the index's row strip and `view.html`'s `shownName` — are one line the lane checks.
+AGENT_PREFIX_LINE = f"const AGENT_PREFIX = /{AGENT_PREFIX.pattern}/;"
 # The project's name in the page's title, escaped as text, and the nav's opening slot on every page
 # the templates render — the name `pages.project_fill` puts in the span the layer's `.project-name`
 # rule styles. Every fill hands both a name: the serve path the served project's, the standalone

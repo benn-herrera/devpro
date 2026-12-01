@@ -40,7 +40,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from .. import __version__
 from ..dicing.textfile import read_text
 from ..doccheck.planform import Plan
-from ..profiler.read import Dispatch, dispatch_notes, running_dispatches
+from ..profiler.read import Dispatch, dispatch_notes, rendered_name, running_dispatches
 from .board import (
     MoveRefused,
     MoveWriteFailed,
@@ -270,9 +270,10 @@ class KanbanServer:
 
 def _card(dispatch: Dispatch) -> dict[str, Any]:
     """A running dispatch as the agents column draws it: its fields, `plan_target` among them, without
-    the key its store is matched by."""
+    the key its store is matched by, and its agent's name as a page renders it."""
     card = asdict(dispatch)
     card.pop("harness")
+    card["name"] = rendered_name(dispatch.name, "Agent")
     return card
 
 

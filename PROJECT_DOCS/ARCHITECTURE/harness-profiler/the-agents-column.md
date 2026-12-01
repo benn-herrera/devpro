@@ -89,7 +89,9 @@ palette's size: the same color at every read and stable while the dispatch runs,
 concurrently running dispatches up to the palette's size and shared beyond it. The derivation is the
 dispatch color's one home — the board's dots and the pages' dispatch hues read it alike, the
 dispatch's color one hue on every surface it shows. A dispatch card's fields are the records': the agent's
-name, the child's model where the records name one — the child's own calls' under opencode, and none
+name as `read.rendered_name` renders it — the plugin's namespace, `devpro-` or `devpro:`, dropped,
+as on every agent name the board and the profiler pages show, the dots' titles included, while
+the stores and the traces feed keep the name as recorded — the child's model where the records name one — the child's own calls' under opencode, and none
 where no record names it, a claude child's records living in no store — the dispatching session, and
 the dispatch's identifier, which the card links to `/page/<id>` where that identifier is a session id
 — under claude the card links the dispatching session's page, the store holding the child's records.
