@@ -8,14 +8,11 @@ the repository root, and the applier rewrites it relative to the target leaf. Th
 pair, in the ARCHITECTURE delta; its Code delta entries apply nothing. P1 applies the one pair;
 after P1 lands, `just dev-check-design-deltas-applied` reports `landed: 1`.
 
-**Run order.** Linear: P1, P2, P3, then the owner's live pass, then PR1, then the burndown. **No two
-packages run concurrently.** Every package edits the `devpro` package or the tests and scripts
-`just test` builds and runs, so all share one build, and each package's done-line runs the tests
-through the routing P1 lands — the plan's surface figures are the executor's to report once P1 is
-in. P1 goes first because it is the one package every later done-line runs through. P2 is
-independent of P1 but ships, so its gate lands before the drive test reads the resolver's
-behavior. P3 last of the three because its fixture-set claims are the set P2's regeneration clause
-names. Each package closes in one commit carrying its work.
+**Run order.** Landed: P1, P2. Remaining, linear: P4, P3, then the owner's live pass, then PR1,
+then the burndown. **No two packages run concurrently.** Every package edits the `devpro` package
+or the tests and scripts `just test` builds and runs, so all share one build. P4 before P3 because
+the drive tests the board the fix corrects: P3's dispatch waits on P4's landing. Each package
+closes in one commit carrying its work.
 
 **The owner's live pass.** After P3 lands, the owner runs the live half of the drive entry
 ([ACTIVE_DESIGN.md](ACTIVE_DESIGN.md), SPEC delta, The agents column): `just dev-dashboard` in one
@@ -125,7 +122,8 @@ own run among them); `just test profiler`; `just test kanban`; `just test render
 Lifetime: shipped. Rating: expert.
 
 Implements the ARCHITECTURE delta's
-[The agents column](ACTIVE_DESIGN.md#the-agents-column) (the fix entry; it applies no pair). The
+[The agents column — the resolver's suppression](ACTIVE_DESIGN.md#the-agents-column--the-resolvers-suppression)
+(the fix entry; it applies no pair). The
 behavior reaches a consumer: `profiler.ts` is a harness resource the install copies into the
 plugin's directory as it stands
 ([Harness resources are copied verbatim](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/harness-resources-are-copied-verbatim.md#harness-resources-are-copied-verbatim)),
@@ -197,12 +195,85 @@ change's); `just test` (the full run carries the `bun` surface, the resolver's o
 subject); `just lint` (the shipped TypeScript is checked against the host's declarations,
 `_lint-typescript`); `just dev-check-design-deltas-applied` (`landed: 1`, P1's pair, under 1s).
 
+## P4 The agents card belongs to the child the dispatch record names
+
+Lifetime: shipped. Rating: expert.
+
+Implements the Code delta's
+[The agents column — the card's identity](ACTIVE_DESIGN.md#the-agents-column--the-cards-identity)
+(the fix entry; it applies no pair). The behavior reaches a consumer: the resource, the reader and
+the board's assets are installed product.
+
+Scope:
+
+- `devpro/harnesses/resources/opencode/profiler.ts`: `childSessionOf` (:272-284) treats the
+  dispatching session's own id as a miss — the acknowledgment records `child_agent_id: null`, and
+  the miss is named on stderr through the existing `no-id` probe, as an id-less result is today.
+- `devpro/profiler/read.py`: the self-naming refusal at every site that joins identity by child id
+  — `_dispatched` (:294-336) opens no dispatch whose `child_agent_id` names the record's own
+  `session`; `dispatch_child`, the predicate `_child_page` and `depth_children` read (:615-670),
+  renders no self-naming record's child; `dispatcher_of`'s hue read (:706-716) reads no hue for a
+  self-naming key.
+- `devpro/kanban/assets/board.js`: `dispatchCard` (:366-379) presents the child the record names
+  as the card's identity line — the id and the link the dispatch's own — and keeps the dispatching
+  session, named as the dispatching session.
+- `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md`: the stop-join sentence (:50)
+  — "each stop ends the dispatch it names, and two dispatches of one session close at their own
+  stops" — gains the rule the fix states: the id the opening call named is the child's, never the
+  dispatching session's own. The leaf is hand-written source — `git grep -n "close at their own
+  stops"` returns it alone and the leaf carries no generated banner — so the edit lands in the
+  leaf.
+
+Facts:
+
+- The live defect, from the entry: the card whose name and model were the last dispatch's
+  (shell-dsl-coder, DeepSeek) carried the dispatching session's own id (`ses_dd5e5cb0…`) as its
+  identity line, and the store behind that id is the main session's, its records the session's own
+  tool calls.
+- The capture's unchecked child read, quoted: "`childSessionOf` is the session a subagent call
+  dispatched: the result's top-level `sessionID`, read" (`profiler.ts:272`) — no check against the
+  call's own `sessionID`, which the hook's pairing key already carries (`call.sessionID`).
+- The board's identity line, quoted: `e.append(el("div", "meta", dispatch.session));`
+  (`board.js:377`) — the dispatching session's id printed bare under the agent's name.
+- The reader's join, quoted: `_dispatched`'s `id=str(child)` (`read.py:327`) and the docstring's
+  "the hue is read off the dispatcher's records: they are the ones `contexts_of` draws the
+  dispatcher's page from, so the child's record is the context whose id is the child's session id"
+  (`read.py:711-713`) — the key the self-naming record poisons.
+
+Reference search: `git grep -n "dispatch_child" -- devpro tests` returns `read.py`'s own sites
+(:609, :615, :643, :662, :667, :669) and no test; `git grep -n "childSessionOf" -- devpro tests`
+returns `profiler.ts`'s internal sites (:272-284, :326-332, :415, :948) — module-private, no test
+imports it; `git grep -n "dispatchCard" -- devpro tests` returns `board.js` and
+`tests/dashboard/test_board_payload.py:111`, whose
+`test_every_list_the_script_appends_cards_to_is_a_column_it_draws` reads the script's card-appending
+lists — the edit keeps every list appending, so the pin holds.
+
+Tests pinning it: `test_board_payload.py`'s agents assertions (the payload's `agents` fields) and
+the :111 script probe named above; the bun suite's acknowledgment cases. The payload's field set is
+unchanged — the presentation and the derivation change, not the wire.
+
+Tests added:
+
+- A case in `tests/dashboard/test_board_panel.py`: a store whose acknowledgment record carries
+  `child_agent_id` naming its own session; the served payload's `agents` holds no card for it. The
+  defect: the running set renders the dispatching session as an agent card.
+- A case in `tests/profiler/opencode-capture.test.ts`: a subagent call whose result's top-level
+  `sessionID` is the dispatching session's own; the acknowledgment record carries
+  `child_agent_id: null` and the miss is named. The defect: the self-naming acknowledgment is
+  written, and the dispatcher itself becomes a dispatch.
+
+Done-line: `just test kanban` (the board's agents derivation and the new case); `just test` (the
+full run: the `bun` surface — the capture's own suite — and the `profiler` and `devpro` surfaces);
+`just lint` (the shipped TypeScript against the host's declarations, and the Python); `just
+check-links` (under 1s, for the leaf edit). Surface figures unmeasured; the executor reports.
+
 ## P3 The board reads the capture's record fixtures, served and polled
 
 Lifetime: persistent. Rating: expert.
 
-Implements the SPEC delta's [The agents column](ACTIVE_DESIGN.md#the-agents-column) (the fix
-entry; it applies no pair).
+Implements the SPEC delta's
+[The agents column — the record fixtures' drive](ACTIVE_DESIGN.md#the-agents-column--the-record-fixtures-drive)
+(the fix entry; it applies no pair).
 
 Scope:
 

@@ -6,7 +6,9 @@ from it, so a surface's tests and its routing can no longer drift apart. The zom
 in-process decided-marks can no longer withhold a discovery the held list omits: the store's own
 close record is the one suppression, as the documents state it. The dashboard's board is confirmed
 against the records the real capture writes, served and polled, and the owner's live pass confirms
-a card's appearance and its end on this repository's own board.
+a card's appearance and its end on this repository's own board. And the board's agents column
+renders the agent the dispatch record names — a session's own records are not an agent — never the
+session that dispatched it wearing a dispatch's identity.
 
 The preceding is a summary of the detailed design below. Summaries are unavoidably lossy. The summary text is not to be consistency checked. The design is authoritative.
 
@@ -74,7 +76,7 @@ and `test.sh`'s explicit cases instead of parsing the case statement, and its tw
 subject. The leaf stays true: each surface's descriptions in the test tree name the surface its
 subject's tests run as.
 
-### [The agents column](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md)
+### [The agents column — the resolver's suppression](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md)
 
 Fix. The leaf states one suppression: "the scan's candidates omit a discovered child thereafter —
 without the close the resolver would re-discover the same zombie every cycle"; the capture's own
@@ -126,7 +128,7 @@ whole from `capture-scenario.ts`: regenerating before the change and after it wr
 records without the marks), so the diff to review is none of the change's, and the drive entry's
 `close-set/` claims are the regenerated set's to confirm.
 
-### [The agents column](PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md)
+### [The agents column — the record fixtures' drive](PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md)
 
 Fix. The dashboard's tests derive the running set from stores their fixtures write by hand
 (`tests/dashboard/conftest.py`'s `store`), and the record fixture set — the records the shipped
@@ -150,3 +152,38 @@ is a pass over this repository's own dashboard (`just dev-dashboard`), its polls
 the owner's judgment the second: a dispatched agent's card appears while the agent runs, and is gone
 once the card's own record ends it — a killed child's, its store's discovery, within a resolver
 cycle of that discovery. The leaf stays true: the drive confirms it and changes nothing it states.
+
+### [The agents column — the card's identity](PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md)
+
+Fix. The leaf's rule is the card's identity: one card per dispatch of an agent that is working now,
+the card showing the agent's name, the child's model, the session that dispatched it and the link —
+and a session's own records are not an agent: the agent card belongs to the child the dispatch
+record names. During this plan's run the board rendered the dispatching session as a running agent
+card: the card whose name and model were the last dispatch's (shell-dsl-coder, DeepSeek) carried
+the dispatching session's own id (`ses_dd5e5cb0…`) as its identity line, and the store behind that
+id is the main session's, its records the session's own tool calls. The mechanism the record shapes
+permit, both halves of the join: the card renders the dispatching session's id as an identity line
+(`board.js`'s `dispatchCard` prints `dispatch.session` bare, under the name), and the derivation
+opens a dispatch from any record carrying `child_agent_id` (`read.py`'s `_dispatched`, the
+identity joined through `_children` and `child_episodes`), whose child id the opencode capture
+takes from the dispatching call's result's top-level `sessionID` (`childSessionOf`,
+`profiler.ts:272-284`) without checking it differs from the dispatching session's — so a
+self-naming acknowledgment opens a dispatch whose child is the dispatcher itself, running while the
+dispatcher's own run is open: its idles with background work listed end no episode, and the
+resolver never discovers it, the host's list holding the session. The card the board drew was the
+dispatching session wearing its last dispatch's identity.
+
+The fix, on both sides of the join. The card's identity line is the dispatch's own identifier — the
+child the dispatch record names — and the dispatching session, which the leaf keeps on the card, is
+named as the dispatching session, never as the identity line. And the record cannot carry the
+mis-join, at every site that joins identity by child id — the sites are separate reads, so the rule
+is stated at each, not once: the capture's child read treats the dispatching session's own id as a
+miss, recording `child_agent_id: null` and naming the miss on stderr as `childSessionOf`'s no-id
+probe names one today (`profiler.ts:278-284`); `_dispatched` opens no dispatch whose
+`child_agent_id` names the record's own `session` (`read.py:294-336`); the session page's child
+join, `dispatch_child` as `_child_page` and `depth_children` read it (`read.py:615-670`), renders
+no self-naming record's child — the same mis-join the board shows, on the session page
+(`read.py:669`); and `dispatcher_of`'s hue read, keyed by the child's session id off the
+dispatcher's records (`read.py:706-716`), reads no hue for a self-naming key — so the board's card,
+the session page's renderer and the hue join close together, one rule at its sites. The leaf stays
+true: the fix makes the code hold it.

@@ -7,6 +7,38 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Features
 
+### The opencode pre-dispatch gate
+
+While the plan under way exists, the opencode capture refuses a subagent dispatch whose brief
+carries no `devpro-dispatch:` header line, or whose target names no row of the status table and is
+none of `design`, `plan` and `no-doc-or-ticket`; the refusal names what was missing, the accepted
+form and the valid targets, so the dispatcher corrects the brief and reissues, and a resuming
+follow-up without its line is refused the same way. The gate is the capture's `execute.before`
+hook. The semantics, the trigger, the vocabulary and the probes:
+[DISPATCH_GATE_DESIGN.md](ROADMAP_DESIGNS/DISPATCH_GATE_DESIGN.md).
+
+Scope: the `execute.before` gate in `devpro/harnesses/resources/opencode/profiler.ts`; the
+vocabulary's three literal homes — the `development` skill's dispatch-note bullet
+(`devpro/definitions/skills/development/skill.py`), `devpro/profiler/read.py`'s `WHOLE_DOCUMENTS`
+and the resource's `WHOLE_DOCUMENTS` literal, the two held to one text by
+`tests/profiler/test_dispatch_note.py`; the stderr visibility the design states; the probes the
+design names (the before-hook's throw denial and the brief field's visibility at runtime, neither
+established in the tree).
+
+### The claude dispatch gate
+
+The same gate behavior on the claude harness: while the plan under way exists, a subagent dispatch
+without the `devpro-dispatch:` header line, or with a target outside the vocabulary — the status
+table's package IDs, `design`, `plan`, `no-doc-or-ticket` — must not pass silently, and the
+dispatcher must learn of the refusal in a form it can act on. The gate's semantics and trigger are
+[DISPATCH_GATE_DESIGN.md](ROADMAP_DESIGNS/DISPATCH_GATE_DESIGN.md)'s to state.
+
+The facts the mechanism must reckon with, as the review established them: the capture's
+`PreToolUse`/`Agent` entry is synchronous, but its subcommand exits 0 on every path, so nothing is
+denied; the event's handling in `devpro/profiler/capture.py` returns before any append and writes
+no `PreToolUse` record; and a refusal message through the hook as it stands reaches the user's
+permission flow, never the dispatching agent.
+
 ### Antigravity TUI harness support
 
 Add the ability to install as a plugin to Google's antigravity under `.agents/`
