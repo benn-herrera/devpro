@@ -41,10 +41,24 @@ devtools/               repository-maintenance tooling — never installed; impo
     report.py           headers, candidate lists, the file-pair tally
     passes.py           the `python` pass and its defaults
     cli.py              argparse surface and dispatch
-  tests/                the devtools test suite — dupe_sweep (`test_dupe_sweep` and its import-structure test), clause_join_sites, render_diff and screenshot — run as the `dupe_sweep` test surface (`just test dupe_sweep`), its screenshot cases marked `slow`, run as the `slow` surface (`just test slow`)
+  tests/                the devtools test suite — dupe_sweep (`test_dupe_sweep` and its import-structure test), clause_join_sites, render_diff and screenshot — run as the `dupe_sweep` test surface (`just test dupe_sweep`), except that `render_diff`'s and `clause_join_sites`' tests are the `render` surface's too, its screenshot cases marked `slow`, run as the `slow` surface (`just test slow`)
 tests/                  the root test suite, the `devpro` package's tests and the repository-wide checks, run as the `devpro` test surface (`just test devpro`) with the `cold_read` and `slow` markers excluded by default — the cold-read suite's subprocess cases run as the `cold-read` surface (`just test cold-read`) — never installed; the double-delivery check among the repository-wide checks compares sentences
   profiler/*.test.ts    the profiler's TypeScript tests, beside `tests/opencode_plugin_stub.ts`, the host stub they and the pytest-driven runners import, run under `bun test` as the `bun` surface (`just test bun`) and not through pytest; an unscoped `just test` runs it, and `test-changed` selects it for a change to `devpro/harnesses/resources/opencode/` or to these files. The record files under `tests/fixtures/profiler-records/` are the format's one fixture set: these tests assert `profiler.ts` writes them and read them through its readers (the resolver's scan, the close-set and candidate reads), and the Python reader's tests read them too, so no side drifts from the others without a test failing. pytest drives `bun` only where a case crosses the two languages
 ```
+
+The test routing has one home: the justfile's `TEST_SURFACE_MAP` (justfile, `test` and
+`test-changed`). `devtools/scripts/test.sh` derives the pytest surfaces' run paths from the map
+itself: it evaluates the map through `just --evaluate TEST_SURFACE_MAP` and runs pytest over every
+row path naming the surface, pytest collecting nothing from the source paths among them. The empty
+surface's run paths are `tests` and `devtools/tests`, as its full run names them. The case statement
+keeps only the cases that are not path routing: the empty surface's full run, its own `bun`,
+`cold-read`, `slow`, `docs` and `wheel`, and the `bun` surface — pytest collects nothing from a
+source path and runs the same tests, but bun's filter semantics are not that permissive and a
+filter matching no test file changes the run — so its one directory, `tests/profiler/`, stays a
+case of its own beside the same map row that routes a change to it. A test file a pytest surface
+runs is therefore mapped to it: a change to the map moves the surface's run paths with it.
+`devtools/tests/test_changed_map.py` holds the map's rows most specific first and its surface
+fields to the names the map's rows and the explicit cases define.
 
 The suite earns its keep: a test exists only where a defect exists that it dies on while the source
 reads correct to its author, and it asserts behavior, not text — a source literal restated in the

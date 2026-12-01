@@ -197,14 +197,15 @@ check-links:
 render-diff a="reference-claude" b="latest":
     @PYTHONPATH="{{PROJECT_ROOT}}" RENDERED_DIR="{{RENDERED_DIR}}" python3 -m devtools.render_diff "{{a}}" "{{b}}"
 
-# No argument runs the pytest surfaces (devpro and dupe_sweep, the cold_read and slow markers excluded by
-# default — the shipped cold-read suite costs about a fifth of the run and no checkpoint work
-# touches it), then docs (just check-links with its defaults), then wheel (just check-wheel). A
-# surface argument (devpro, dupe_sweep, cold-read, slow, docs, wheel) runs only that one — cold-read and
-# slow each run their own marker as default -m, a caller's own -m wins everywhere. Further arguments, never
-# given to docs or wheel, forward to pytest: a
-# flag (-k, -x, -q, ...) keeps the surface directory, a file or file::test path narrows the run to
-# it, and a path outside the surface's directory is refused.
+# No argument runs the pytest surfaces (the map's surfaces and the five below, the cold_read and slow
+# markers excluded by default — the shipped cold-read suite costs about a fifth of the run and no
+# checkpoint work touches it), then docs (just check-links with its defaults), then wheel (just
+# check-wheel). A surface argument (devpro, profiler, kanban, render, dupe_sweep, cold-read, slow,
+# docs, wheel, bun) runs only that one — the pytest surfaces' run paths derive from TEST_SURFACE_MAP,
+# cold-read and slow each run their own marker as default -m, a caller's own -m wins everywhere.
+# Further arguments, never given to docs or wheel, forward to pytest: a
+# flag (-k, -x, -q, ...) keeps the surface's derived paths, a file or file::test path narrows the run to
+# it, and a path outside those paths is refused.
 [doc("[dev] run the tests, or one surface's")]
 test surface="" *pytest_args: _venv _js-deps
     @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test.sh "$@"
@@ -356,6 +357,8 @@ devtools/render_diff.py render
 devtools/clause_join_sites.py render
 justfile ALL
 devtools/scripts/ ALL
+devtools/tests/test_render_diff.py render
+devtools/tests/test_clause_join_sites.py render
 devtools/ dupe_sweep
 PROJECT_DOCS/ docs
 *.md docs

@@ -7,14 +7,26 @@
 # `surface` is always positional parameter $1 (the justfile sets positional-arguments); the pytest
 # arguments follow it from $2, and are forwarded as the separate words `just` received them as, so
 # `-k "a and b"` stays one argument. A path argument (not starting with `-`, and an existing path
-# or containing `::`) narrows the run: pytest gets the paths and flags but not the surface
-# directory. A flag alone does not narrow: pytest gets the directory plus the flags. A path outside
-# the surface's directory is refused. The word after a flag that takes a separate value (`-k expr`)
+# or containing `::`) narrows the run: pytest gets the paths and flags but not the surface's
+# derived paths. A flag alone does not narrow: pytest gets those plus the flags. A path outside the
+# surface's derived paths is refused. The word after a flag that takes a separate value (`-k expr`)
 # is that value, never a path.
 #
-# The `docs` surface is the markdown link check (`just check-links` with its default roots), the
-# `wheel` surface is `just check-wheel`, and the `bun` surface is the profiler's TypeScript tests
-# under `bun test`; none is pytest, so none takes pytest arguments.
+# A pytest surface's run paths are derived from the justfile's TEST_SURFACE_MAP, the routing's one
+# home: every row naming the surface contributes its path, and pytest runs over them — it collects
+# nothing from a source path and runs the tests under every directory among them. A row naming an
+# exact file contributes it only when it is a test file pytest can run (`.py`); a row naming a
+# directory contributes the directory, its trailing `/` kept so pytest recurses into it. `devpro`,
+# `profiler`, `kanban`, `render` and `dupe_sweep` are derived this way, so a change to the map
+# moves the surface's run paths with it and the two cannot drift apart.
+#
+# The empty surface's full run, `cold-read`, `slow`, `docs`, `wheel` and `bun` are not path
+# routing and stay explicit cases. The `docs` surface is the markdown link check (`just check-links`
+# with its default roots), the `wheel` surface is `just check-wheel`, and the `bun` surface is the
+# profiler's TypeScript tests under `bun test`; none is pytest, so none takes pytest arguments.
+# `bun`'s one directory stays a case rather than a derivation because bun's filter semantics are not
+# pytest's: a filter matching no test file changes the run, so the one directory its rows name is
+# spelled here, beside those rows.
 # The `cold-read` surface is pytest with the `cold_read` marker as its default `-m`, the `slow`
 # surface its `slow` marker; the other pytest surfaces default to `-m "not cold_read and not slow"`
 # when the caller passes no `-m`, because the cold-read suite's subprocess cases cost about a fifth
@@ -39,13 +51,12 @@ surface="${1}"
 # A surface is a name, never a flag: `just` binds a leading flag to the surface parameter, so a
 # caller reaching this check with `-k` meant to pass a flag and needs the explicit empty surface.
 full_run=0
+# The surfaces the case statement below runs that the map's rows need not name: `cold-read`, `slow`,
+# `docs`, `wheel` and `bun`. The unknown-surface arm lists them beside the map's own rows, and
+# `_surfaces()` in devtools/tests/test_changed_map.py reads them there, in this one line's form.
+explicit_surfaces=(cold-read slow docs wheel bun)
 case "${surface}" in
     "") dirs=(tests devtools/tests); full_run=1 ;;
-    devpro) dirs=(tests) ;;
-    profiler) dirs=(tests/profiler tests/dashboard/test_profiler_view.py) ;;
-    kanban) dirs=(tests/dicing/test_board.py tests/dashboard/test_board_panel.py tests/dashboard/test_board_payload.py) ;;
-    render) dirs=(tests/render tests/test_clause_groups.py tests/test_cross_references.py devtools/tests/test_render_diff.py devtools/tests/test_clause_join_sites.py) ;;
-    dupe_sweep) dirs=(devtools/tests) ;;
     cold-read) dirs=(tests) ;;
     slow) dirs=(tests devtools/tests) ;;
     docs)
@@ -70,11 +81,46 @@ case "${surface}" in
         cd "${PROJECT_ROOT}"
         exec bun test tests/profiler
         ;;
-    *)
-        printf '%s\n' "error: unknown test surface '${surface}' — valid values: devpro, profiler, kanban, render, dupe_sweep, cold-read, slow, docs, wheel, bun; a leading flag binds here instead — pass it with an explicit empty surface: just test \"\" ${surface}" >&2
-        exit 1
-        ;;
 esac
+# Sets `dirs` to the surface's derived run paths, which a path argument narrows.
+function derived_dirs() {
+  local wanted="${1}"
+  local prefix names name
+  dirs=()
+  while read -r prefix names; do
+    [[ -n "${prefix}" ]] || continue
+    for name in ${names}; do
+      [[ "${name}" == "${wanted}" ]] || continue
+      if [[ "${prefix}" == */ || -d "${prefix}" || "${prefix}" == *.py ]]; then
+        dirs+=("${prefix}")
+      fi
+      break
+    done
+  done <<< "${surface_map}"
+}
+if [[ "${full_run}" -eq 0 ]]; then
+  surface_map="$("${JUST}" --justfile "${JUSTFILE}" --evaluate TEST_SURFACE_MAP)"
+  derived_dirs "${surface}"
+  # A surface the explicit cases above do not name and whose rows name no path pytest can run is
+  # unknown: the message lists every surface either defines. A surface whose rows all name exact
+  # files pytest cannot run keeps its run — it is known, its arguments are empty.
+  if [[ "${#dirs[@]}" -eq 0 ]] && [[ ! " ${explicit_surfaces[*]} " == *" ${surface} "* ]]; then
+    known=("${explicit_surfaces[@]}")
+    while read -r prefix names; do
+      [[ -n "${prefix}" ]] || continue
+      for name in ${names}; do
+        [[ "${name}" == ALL ]] && continue
+        known+=("${name}")
+      done
+    done <<< "${surface_map}"
+    known_list=""
+    while read -r name; do
+      known_list+="${known_list:+, }${name}"
+    done < <(printf '%s\n' "${known[@]}" | sort -u)
+    printf '%s\n' "error: unknown test surface '${surface}' — valid values: ${known_list}; a leading flag binds here instead — pass it with an explicit empty surface: just test \"\" ${surface}" >&2
+    exit 1
+  fi
+fi
 root="${PROJECT_ROOT}"
 has_path=0
 skip_next=0
@@ -96,13 +142,15 @@ for arg in "${@:2}"; do
     rel="${rel%%::*}"
     under=0
     for dir in "${dirs[@]}"; do
-        if [[ "${rel}" == "${dir}" || "${rel}" == "${dir}/"* ]]; then
+        # A directory row keeps the map's trailing `/`, which is the separator itself: trimming it
+        # before the prefix test keeps `${dir}/` from becoming `//`, a separator it never matches.
+        if [[ "${rel}" == "${dir}" || "${rel}" == "${dir%/}/"* ]]; then
             under=1
         fi
     done
     if [[ "${under}" -eq 0 ]]; then
-        printf "error: test path '%s' is outside surface '%s' (directory: %s)\n" \
-            "${arg}" "${surface}" "${dirs[*]}" >&2
+        printf "error: test path '%s' is outside surface '%s' (paths: %s)\n" \
+            "${arg}" "${surface}" "${dirs[*]-}" >&2
         exit 1
     fi
 done
