@@ -33,6 +33,7 @@ def test_the_standalone_render_carries_the_shared_layer_and_the_legend_once(tmp_
     or carries the legend twice, is the reskin the shared layer forbids."""
     project = tmp_path / "project"
     project.mkdir()
+    (project / ".git").mkdir()
     _write_store(project, ".profiler-claude", "s-claude", "2026-01-01T00:00:00.000Z", harness="claude")
 
     printed = _run(_wrapper, "tree", "s-claude", "--format", "html", cwd=project)
@@ -53,6 +54,7 @@ def test_the_standalone_render_carries_the_decoration_its_pages_script_reads(tmp
     reads the global from it."""
     project = tmp_path / "project"
     project.mkdir()
+    (project / ".git").mkdir()
     _write_store(project, ".profiler-claude", "s-claude", "2026-01-01T00:00:00.000Z", harness="claude")
 
     printed = _run(_wrapper, "tree", "s-claude", "--format", "html", cwd=project)

@@ -52,6 +52,7 @@ def test_the_strict_fill_refuses_unknown_and_unfilled_marks_and_leaves_none_stan
     # (b) nothing the fill was handed is left standing, standalone or served.
     project = tmp_path / "project"
     project.mkdir()
+    (project / ".git").mkdir()
     _write_store(project, ".profiler-claude", "s-claude", "2026-01-01T00:00:00.000Z", harness="claude", records=2)
     printed = _run(_wrapper, "tree", "s-claude", "--format", "html", cwd=project)
     assert printed.returncode == 0, printed.stderr

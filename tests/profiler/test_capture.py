@@ -289,6 +289,7 @@ def test_the_capture_keeps_its_childs_output_off_the_hooks_stdout(tmp_path: Path
     reached Claude Code as its hook result."""
     project = tmp_path / "project"
     project.mkdir()
+    (project / ".git").mkdir()
 
     done = _run(_wrapper, "capture", "claude", cwd=project, stdin=_PAYLOAD)
 
@@ -359,6 +360,7 @@ def test_the_wrapper_the_install_writes_captures_with_no_devpro_on_path(tmp_path
     assert (_wrapper.parent / "devpro").is_dir(), "the install writes its copy of devpro in tools/"
     project = tmp_path / "project"
     project.mkdir()
+    (project / ".git").mkdir()
     done = _run(_wrapper, "capture", "claude", cwd=project, stdin=_PAYLOAD, path="/usr/bin:/bin")
     assert done.returncode == 0, done.stderr
     trace = project / ".devpro-temp" / ".profiler-claude" / "s-profiler.jsonl"

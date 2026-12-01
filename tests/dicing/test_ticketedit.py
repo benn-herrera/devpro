@@ -222,11 +222,10 @@ def test_a_dispatch_is_a_child_the_stores_records_name_and_not_a_session(tmp_pat
     assert (status, err) == (1, "no such dispatch: ses_parent\n")
 
 
-def test_no_project_root_exits_2(tmp_path, monkeypatch, capsys):
-    """No `.git` at or above the directory: the verb refuses rather than guess a root."""
-    somewhere = tmp_path / "outside"
-    somewhere.mkdir()
-    monkeypatch.chdir(somewhere)
+def test_no_project_root_exits_2(monkeypatch, capsys):
+    """No `.git` at or above the directory: the verb refuses rather than guess a root. The filesystem
+    root has nothing above it, and the verb only reads it before refusing."""
+    monkeypatch.chdir("/")
     ns = build_parser().parse_args(["edit-plan-ticket", "P2", "--set-state=landed"])
     status = ticketedit.run(ns, parser=build_parser())
     assert (status, capsys.readouterr().err) == (2, "no project root: run devpro edit-plan-ticket inside a project\n")

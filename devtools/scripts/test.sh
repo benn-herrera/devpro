@@ -32,6 +32,10 @@ full_run_limit_seconds=63
 : "${VENV_PYTHON:?VENV_PYTHON is empty or unset — run this script through its justfile recipe}"
 : "${JUST:?JUST is empty or unset — run this script through its justfile recipe}"
 : "${JUSTFILE:?JUSTFILE is empty or unset — run this script through its justfile recipe}"
+# Every surface's temporary directories — pytest's `tmp_path` root, `tempfile`'s, bun's `tmpdir()` —
+# go under the project's scratch, never the system's.
+export TMPDIR="${PROJECT_ROOT}/.devpro-temp/tmp"
+mkdir -p "${TMPDIR}"
 
 surface="${1}"
 # A surface is a name, never a flag: `just` binds a leading flag to the surface parameter, so a

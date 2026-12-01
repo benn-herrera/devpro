@@ -38,6 +38,7 @@ def test_the_served_index_lists_every_recorded_session(tmp_path: Path) -> None:
     from this feed."""
     project = tmp_path / "project"
     project.mkdir()
+    (project / ".git").mkdir()
     (project / ".devpro-temp").mkdir()
     _write_store(
         project,
@@ -154,6 +155,7 @@ def test_a_session_naming_itself_as_a_child_is_drawn_once_in_its_own_place(tmp_p
     naming a row for a session that dispatched nothing."""
     project = tmp_path / "project"
     project.mkdir()
+    (project / ".git").mkdir()
     (project / ".devpro-temp").mkdir()
     _write_store(
         project,
@@ -178,10 +180,12 @@ def test_the_served_index_lists_its_own_project_under_a_foreign_project_dir(tmp_
     other project's stores, which for a terminal-launched server is the wrong repository."""
     project = tmp_path / "project"
     project.mkdir()
+    (project / ".git").mkdir()
     (project / ".devpro-temp").mkdir()
     _write_store(project, ".profiler-claude", "s-here", "2026-01-01T00:00:00.000Z", harness="claude")
     foreign = tmp_path / "foreign"
     foreign.mkdir()
+    (foreign / ".git").mkdir()
     _write_store(foreign, ".profiler-claude", "s-elsewhere", "2026-01-01T00:00:00.000Z", harness="claude")
 
     with _serve(cwd=project, env={"CLAUDE_PROJECT_DIR": str(foreign)}) as url:
@@ -196,6 +200,7 @@ def test_the_served_page_is_the_html_the_file_flow_writes(tmp_path: Path, _wrapp
     the shared layer's one file where the render inlines its text — the two carriers' one difference."""
     project = tmp_path / "project"
     project.mkdir()
+    (project / ".git").mkdir()
     _write_store(project, ".profiler-claude", "s-claude", "2026-01-01T00:00:00.000Z", harness="claude", records=2)
     with _serve(cwd=project) as url:
         served = _fetch(f"{url}page/s-claude")
@@ -221,6 +226,7 @@ def test_an_unrecorded_session_id_is_a_404_and_no_traceback(tmp_path: Path, _wra
     404, as the recorded session's page is a 200."""
     project = tmp_path / "project"
     project.mkdir()
+    (project / ".git").mkdir()
     _write_store(project, ".profiler-claude", "s-claude", "2026-01-01T00:00:00.000Z", harness="claude")
 
     with _serve(cwd=project) as url:

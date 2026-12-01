@@ -345,6 +345,7 @@ def test_a_claude_child_agent_id_groups_no_session(tmp_path: Path) -> None:
     behind."""
     project = tmp_path / "project"
     project.mkdir()
+    (project / ".git").mkdir()
     (project / ".devpro-temp").mkdir()
     _write_store(
         project,
