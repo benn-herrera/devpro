@@ -42,8 +42,8 @@ draws `dispatcher` in no column at all, as the
 child row under its dispatcher's row.
 The agents cell reads the count with the postscript `agents` — `1 agent`, `3 agents`. The index's row
 links and the session page's return link carry the query, so the controls' state and the sort in
-force survive the page's own navigation. An agent name a page renders drops the plugin's namespace, `devpro-` or `devpro:`: the
-reader knows the set's provenance already. A feed that reads every store it names and finds no
+force survive the page's own navigation. An agent name a page or the board renders drops the plugin's namespace, `devpro-` or
+`devpro:`, while the stores and the traces feed keep the name as recorded: the reader knows the set's provenance already. A feed that reads every store it names and finds no
 session in them is one `stores` entry naming how many stores the exact names read. A store an exact
 name finds but cannot read fails the feed: the handler answers a `500` whose error body names the
 raised exception's text — the dashboard is a `127.0.0.1` surface, so the text is the operator's. The

@@ -71,7 +71,7 @@ A plan states:
 - A brief dispatched under a work package, or attending the whole design or the whole plan under
   way, opens with a **header line**, and so does a follow-up message that resumes a dispatch to
   work under a work package, the whole design or the whole plan: `devpro-dispatch: <target>` as
-  the first line of the brief or follow-up message holding a non-whitespace character, `<target>` the package's ID, `design` or `plan`. Any other brief
+  the first line of the brief or follow-up message holding a non-whitespace character, `<target>` the package's ID, `design` or `plan`. Any other brief or follow-up message
   carries no header line.
 - A dispatch note is written once the capture holds the dispatch's record, by the activity
   capture, into the row of the package the dispatched brief's header line names, or a resuming follow-up's

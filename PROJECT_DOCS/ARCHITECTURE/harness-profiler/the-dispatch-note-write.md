@@ -17,14 +17,13 @@ two files, the one whose file name sorts later; the stores' read order is a dire
 and settles nothing. So a resume whose message opens with a header line moves the dispatch to the
 target it names, and a resume whose message carries none leaves the earlier target standing.
 Under opencode the follow-up's
-acknowledgment already carries its brief's target and writes its note
+acknowledgment already carries the target its message's header line names and writes its note
 ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)),
 so the latest-target read completes the rule there. Under claude the `SendMessage` record carries
 it ([the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
 
 Under either harness the note is written as the child starts, so the dispatch's dot is live for its
-run. That holds for a claude resume as well: the resume's note is written at the `SendMessage`
-call's `PostToolUse`, which comes back once the message is delivered, as the resumed run begins. Under claude the record that writes it first is the child's `SubagentStart`, which carries the
+run. Under claude the record that writes it first is the child's `SubagentStart`, which carries the
 child's id and the target the dispatching call's synchronous `PreToolUse` record holds
 ([the agents column](the-agents-column.md#the-agents-column)), whether the dispatching `Agent` call
 waits on the child or returns at the launch; the call's own `PostToolUse` writes it again, the
@@ -32,6 +31,6 @@ verb's idempotence making that no second note. A first `SubagentStart` record th
 the child's metadata file or the `PreToolUse` record not found, the reason named on stderr — writes
 no note, and the note falls to the `Agent` call's `PostToolUse`: at the launch for a call that
 returns there, at the child's end for one that waits on it. A resumed start carries no target and
-writes no note; the resume's note falls to the `SendMessage` call's `PostToolUse`. The `PreToolUse` record writes no note:
+writes no note; the resume's note falls to the `SendMessage` call's `PostToolUse`, which comes back once the message is delivered, as the resumed run begins. The `PreToolUse` record writes no note:
 it names no child. Under opencode the note is written at the launch
 acknowledgment ([the opencode capture](the-opencode-capture.md#the-opencode-capture)).

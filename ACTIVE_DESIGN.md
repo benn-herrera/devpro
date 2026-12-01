@@ -353,9 +353,8 @@ name, the child's model where the records name one
 
 ```
 A dispatch card's fields are the records': the agent's
-name as `read.rendered_name` renders it — the plugin's namespace, `devpro-` or `devpro:`, dropped,
-as on every agent name the board and the profiler pages show, the dots' titles included, while
-the stores and the traces feed keep the name as recorded — the child's model where the records name one
+name as `read.rendered_name` renders it, on the card and the dots' titles
+alike ([serving](PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md#serving) states the rule) — the child's model where the records name one
 ```
 
 **As it stands:**
@@ -402,8 +401,8 @@ write no second note.
 `SubagentStart` record as it follows the `Agent` record, the verb's idempotence making the second
 write no second note. A `SendMessage` call that resumes a child carries, in its `PostToolUse`
 record beside `resumes`, the `plan_target` its `message`'s header line names, read by the rule an
-`Agent` call's brief is read by. Where that target is a package, the record writes the dispatch
-note for the child `resumes` names, as the `Agent` record does.
+`Agent` call's brief is read by. The resumed child's dispatch note is written as
+[the dispatch note write](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-dispatch-note-write.md#the-dispatch-note-write) states.
 ```
 
 ### [The dispatch note write](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-dispatch-note-write.md)
@@ -426,7 +425,7 @@ two files, the one whose file name sorts later; the stores' read order is a dire
 and settles nothing. So a resume whose message opens with a header line moves the dispatch to the
 target it names, and a resume whose message carries none leaves the earlier target standing.
 Under opencode the follow-up's
-acknowledgment already carries its brief's target and writes its note
+acknowledgment already carries the target its message's header line names and writes its note
 ([the opencode capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)),
 so the latest-target read completes the rule there. Under claude the `SendMessage` record carries
 it ([the agents column](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
@@ -443,8 +442,7 @@ run.
 
 ```
 Under either harness the note is written as the child starts, so the dispatch's dot is live for its
-run. That holds for a claude resume as well: the resume's note is written at the `SendMessage`
-call's `PostToolUse`, which comes back once the message is delivered, as the resumed run begins.
+run.
 ```
 
 **As it stands:**
@@ -463,7 +461,7 @@ A first `SubagentStart` record that carries no target —
 the child's metadata file or the `PreToolUse` record not found, the reason named on stderr — writes
 no note, and the note falls to the `Agent` call's `PostToolUse`: at the launch for a call that
 returns there, at the child's end for one that waits on it. A resumed start carries no target and
-writes no note; the resume's note falls to the `SendMessage` call's `PostToolUse`.
+writes no note; the resume's note falls to the `SendMessage` call's `PostToolUse`, which comes back once the message is delivered, as the resumed run begins.
 ```
 
 ### [Placeholders](PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md)
