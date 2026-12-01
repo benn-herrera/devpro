@@ -488,10 +488,10 @@ not added (the owner rejected a backstop test for the routing); the done-line's 
 `dirs[@]: unbound variable` (exit 1) — so the fix's observation is that the same two commands then
 narrow and refuse as stated.
 
-Done-line: `just test` (the full run), then `just test cold-read tests/test_stamp.py` (narrows —
-and at HEAD fails `unbound variable` before the fix, the observation above; the executor reports
-its cost); `just test cold-read devtools` (refused, exit 1); `just lint`; `just check-links`
-(under 1s).
+Done-line: `just test` (the full run), then `just test cold-read tests/test_cold_read_tools.py`
+(narrows — and at HEAD fails `unbound variable` before the fix, the observation above; the
+executor reports its cost); `just test cold-read devtools` (refused, exit 1); `just lint`; `just
+check-links` (under 1s).
 
 ## BD3 The pytest targets take only directories and test files
 

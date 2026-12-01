@@ -11,8 +11,8 @@
 | PB1 | landed | expert | persistent | ses_dccb0df14ffeDeQqOHprMrtP1U | drafted from the review document |
 | P4 | landed | expert | shipped |  |  |
 | BD1 | landed | expert | persistent | ses_dcc4805c4ffeBy4uIbTUWI34Cx |  |
-| BD2 | dispatchable | mechanical | persistent |  |  |
-| BD3 | in progress | expert | persistent | ses_dcc37c1c4ffdjih9ebnobiwo5X |  |
+| BD2 | in progress | mechanical | persistent | ses_dcc3571beffefHuud3EMIMn0Nc |  |
+| BD3 | landed | expert | persistent | ses_dcc37c1c4ffdjih9ebnobiwo5X |  |
 | BD4 | dispatchable | mechanical | shipped |  |  |
 | BD5 | dispatchable | expert | shipped |  |  |
 | BD6 | dispatchable | mechanical | persistent |  |  |

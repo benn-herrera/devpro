@@ -56,8 +56,9 @@ broader row below a specific one is shadowed — the specific surface runs the c
 catches what no specific row names — and `devtools/tests/test_changed_map.py` holds that ordering,
 the names of the rows' surface fields, and that every test file routes to a surface that runs it.
 The full run — no surface, `just test` — runs pytest, then the `bun` surface, `just check-links` and
-`just check-wheel`; the `cold-read` and `slow` surfaces run their markers, and the `docs`, `wheel`
-and `bun` surfaces are the non-pytest cases the script's header names.
+`just check-wheel`. The derivation runs only where the surface's case arm set no paths: `cold-read`
+and `slow` keep the directories their arms set — a path argument narrows them — and run their
+markers; the `docs`, `wheel` and `bun` surfaces are the non-pytest cases the script's header names.
 
 The suite earns its keep: a test exists only where a defect exists that it dies on while the source
 reads correct to its author, and it asserts behavior, not text — a source literal restated in the

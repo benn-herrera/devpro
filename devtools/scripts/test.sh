@@ -31,8 +31,9 @@
 # map's rows and this file's explicit cases name, ALL included, a surface with no path on a line of
 # its own.
 #
-# The empty surface's full run, `cold-read`, `slow`, `docs`, `wheel` and `bun` are not path
-# routing and stay explicit cases. The `docs` surface is the markdown link check (`just check-links`
+# The derivation above runs only where the surface's case arm set no `dirs`: `cold-read` and `slow`
+# keep the directories their arms set — a path argument narrows them — and the empty surface's full
+# run, `docs`, `wheel` and `bun` stay explicit cases. The `docs` surface is the markdown link check (`just check-links`
 # with its default roots), the `wheel` surface is `just check-wheel`, and the `bun` surface is the
 # profiler's TypeScript tests under `bun test`; none is pytest, so none takes pytest arguments.
 # `bun`'s one directory stays a case rather than a derivation because bun's filter semantics are not
@@ -67,6 +68,10 @@ surface="${1}"
 # A surface is a name, never a flag: `just` binds a leading flag to the surface parameter, so a
 # caller reaching this check with `-k` meant to pass a flag and needs the explicit empty surface.
 full_run=0
+# Set by the case arms that give `dirs` its run paths — the empty surface's full run, `cold-read`
+# and `slow` — so the derivation below runs only where a case arm set no `dirs`: those arms'
+# directories are the contract for the cases that name them, and a path argument narrows them.
+dirs_set=0
 # The surfaces the case statement below runs that the map's rows need not name: `cold-read`, `slow`,
 # `docs`, `wheel` and `bun`. The listing names them beside the map's own rows, and the unknown-surface
 # arm lists them.
@@ -146,9 +151,9 @@ case "${surface}" in
         done < <(listed_surfaces)
         exit 0
         ;;
-    "") dirs=(tests devtools/tests); full_run=1 ;;
-    cold-read) dirs=(tests) ;;
-    slow) dirs=(tests devtools/tests) ;;
+    "") dirs=(tests devtools/tests); full_run=1; dirs_set=1 ;;
+    cold-read) dirs=(tests); dirs_set=1 ;;
+    slow) dirs=(tests devtools/tests); dirs_set=1 ;;
     docs)
         if [[ "$#" -gt 1 ]]; then
             printf '%s\n' "error: test surface 'docs' is the link check and takes no pytest arguments" >&2
@@ -172,7 +177,7 @@ case "${surface}" in
         exec bun test tests/profiler
         ;;
 esac
-if [[ "${full_run}" -eq 0 ]]; then
+if [[ "${full_run}" -eq 0 && "${dirs_set}" -eq 0 ]]; then
   surface_map="$("${JUST}" --justfile "${JUSTFILE}" --evaluate TEST_SURFACE_MAP)"
   listing="$(./"${BASH_SOURCE[0]}" --list)"
   derived_dirs
