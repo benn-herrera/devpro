@@ -45,9 +45,8 @@ table carries its identifier in the row's `Dispatch` cell, written there once th
 dispatch's record; while it runs, that package's card carries a dot in its color, one dot for each
 running dispatch joined to the package. A dispatch whose target is `design` joins no row, and while
 it runs the Design column's header carries its dot; one whose target is `plan`, the Drafted
-column's header. Header dots sit right-justified in the header cell, one per such dispatch, each in
-its dispatch's color, and no card carries the dot of a dispatch whose target is a whole document. A
-dispatch neither joined nor targeting a whole document shows unjoined and colors no dot; an
+column's header. A header dot is in its dispatch's color, and no card carries the dot of a dispatch
+whose target is a whole document. A dispatch neither joined nor targeting a whole document shows unjoined and colors no dot; an
 identifier whose dispatch runs no longer colors no dot.
 ```
 
