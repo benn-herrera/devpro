@@ -16,7 +16,9 @@ import {
   captureRun,
   clearIntervals,
   closeSetRun,
+  completed,
   context,
+  dispatch,
   heldList,
   hooks,
   jsonl,
@@ -35,6 +37,7 @@ import {
   standInList,
   STORE,
   storesIn,
+  stepClock,
   type Unhooked,
   unhooked,
   writeText,
@@ -402,6 +405,33 @@ describe("the capture", () => {
     // Every call's record carries the field, the empty rendering included: a reader never meets a key
     // missing from a record the capture wrote.
     for (const record of records.filter((record) => record.event === undefined)) expect(record).toHaveProperty("plan_target")
+  })
+
+  test("writes no child id for a result naming the dispatching session", async () => {
+    // `clauses.TEST_PRECONDITION`. The defect: a subagent call whose result's top-level `sessionID` is
+    // the dispatching session's own wrote an acknowledgment naming the dispatcher as its child, and the
+    // dispatcher itself became a running dispatch — the board's agents card wearing the last dispatch's
+    // name over the dispatching session's id. The call goes through the hooks `setup` registered, into a
+    // root of its own: the record carries `child_agent_id: null`, and the sink names the miss.
+    const missRoot = join(scratch, "self-naming")
+    const sink = join(missRoot, ".devpro-temp", "resolver-debug.jsonl")
+    const caller = "ses_self_naming"
+    hooks.clear()
+    stepClock()
+    writeText(sink, "")
+    const registration = context(missRoot, async () => ({ data: [] })) as SetupContext
+    await profiler.default.setup(registration)
+    await completed(
+      "call_70",
+      "subagent",
+      dispatch("devpro-python-coder"),
+      { sessionID: caller, output: "working" },
+      caller,
+    )
+    const [record] = readStore(join(missRoot, STORE, `${caller}.jsonl`))
+    expect([record.tool, record.child_agent_id, record.session]).toEqual(["Agent", null, caller])
+    const line = readStore(sink).find((entry) => entry.probe === "childSessionOf" && entry.why === "self-naming")
+    expect(line?.shape).toBe("object")
   })
 
   test("writes a follow-up to a dispatched child as the resume record", () => {

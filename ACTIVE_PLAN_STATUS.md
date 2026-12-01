@@ -9,4 +9,4 @@
 | P3 | dispatchable | expert | persistent |  |  |
 | PR1 | dispatchable | expert | persistent |  | dispatchable once P2 lands |
 | PB1 | dispatchable | expert | persistent |  | drafted from the review document |
-| P4 | dispatchable | expert | shipped |  |  |
+| P4 | in progress | expert | shipped |  |  |

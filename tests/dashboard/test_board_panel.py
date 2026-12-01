@@ -690,6 +690,26 @@ def test_a_claude_card_names_no_model_where_no_record_does(tmp_path, serve):
     assert [(a["id"], a["model"]) for a in client.board()["agents"]] == [("a-child", None)]
 
 
+def test_a_store_naming_itself_fills_no_card_of_the_agents_column(tmp_path, serve):
+    """`clauses.TEST_PRECONDITION`: the defect is an acknowledgment whose `child_agent_id` names its
+    own session — the mis-join — opening a dispatch whose child is the dispatching session, so the
+    running set renders the dispatching session as an agent card.
+
+    `s-self` dispatches `s-child`; `s-child` runs a call and idles, closing its dispatch. An
+    acknowledgment on `s-self` then names `s-self`, and no record closes the dispatch that
+    would open: the agents column holds no card for `s-self` and none for `s-child`, whose dispatch the
+    idle ended."""
+    root = _project(tmp_path / "proj", {})
+    store = Path(root) / ".devpro-temp" / ".profiler-opencode"
+    _append(store / "s-self.jsonl", _dispatch("2026-01-01T00:00:05.000Z", "s-child"))
+    _append(store / "s-child.jsonl", _call("2026-01-01T00:00:06.000Z", "s-child", "wafer.ai/child-model"))
+    _append(store / "s-child.jsonl", _idle("2026-01-01T00:00:07.000Z", "s-child"))
+    _append(store / "s-self.jsonl", _self_dispatch("2026-01-01T00:00:09.000Z", "s-self"))
+    client = serve(root)
+
+    assert client.board()["agents"] == []
+
+
 def test_an_unreadable_store_keeps_the_last_good_board_and_is_named(tmp_path):
     """`clauses.TEST_PRECONDITION`: the defect is a store that cannot be read blanking the running set
     and the agents column with it, and the store left unnamed on stderr — the operator reading a board
@@ -731,6 +751,18 @@ def _dispatch(at: str, child: str) -> str:
     row = record(at, tool="Agent", name="devpro-python-coder", session="s-parent") | {
         "harness": "opencode",
         "child_agent_id": child,
+        "child_agent_type": "devpro-python-coder",
+        "background": True,
+    }
+    return json.dumps(row) + "\n"
+
+
+def _self_dispatch(at: str, session: str) -> str:
+    """One opencode acknowledgment line a session wrote of itself: its `child_agent_id` its own session,
+    the mis-join a capture before the self-naming refusal writes."""
+    row = record(at, tool="Agent", name="devpro-python-coder", session=session) | {
+        "harness": "opencode",
+        "child_agent_id": session,
         "child_agent_type": "devpro-python-coder",
         "background": True,
     }

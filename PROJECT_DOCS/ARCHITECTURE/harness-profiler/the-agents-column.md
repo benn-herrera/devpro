@@ -46,7 +46,8 @@ the store's last record, the child that idled with work listed and never woke
 the capture's `ended` record for the child
 ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture));
 under claude the `SubagentStop` event record, its `agent_id` the child's id
-the opening call named — the key the session page's stop join reads: each stop ends the dispatch it
+the opening call named — the key the session page's stop join reads: the id the opening call named is
+the child's, never the dispatching session's own, so each stop ends the dispatch it
 names, and two dispatches of one session close at their own stops; and under claude the dispatching
 session's `Stop` event record whose `background_agents` omits a child that session opened before
 it — the run that ended with no `SubagentStop` of its own, as a run an API error ends does. Where the records close nothing under opencode —

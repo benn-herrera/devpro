@@ -306,9 +306,15 @@ def _dispatched(
     child's. A child no record names carries no model for the same reason.
 
     Under claude two records open a dispatch: the `Agent` call's, and the child's `SubagentStart`,
-    whose `agent_type` is the child's and names the dispatch."""
+    whose `agent_type` is the child's and names the dispatch.
+
+    A session's own records are not an agent: an opencode record whose `child_agent_id` names its own
+    `session` opens nothing, the id a mis-joined acknowledgment carries like the session page's
+    `dispatch_child` refuses."""
     child = record.get("child_agent_id")
     if not child or not isinstance(record.get("at"), str):
+        return None
+    if record.get("harness") == "opencode" and str(child) == record.get("session"):
         return None
     name = record.get("name")
     if record.get("harness") == "opencode":
@@ -716,9 +722,10 @@ def dispatcher_of(
     is the caller's, so `pages` — which renders the dispatcher's page — passes it and the read stays
     below the render. `hues` is `dispatch_hues` over `sessions`, built once by the caller and passed
     beside the root's, so the context the dispatching call opened wears the dispatch's color here as
-    on every other surface."""
+    on every other surface. A self-naming key — the child's id the dispatcher's own — reads no hue: the
+    context that carries it is the dispatcher's root, never a call's."""
     found = dispatches([x for x in sessions if x["id"] != session]).get(session)
-    if not found:
+    if not found or found[0] == session:
         return None
     parent, name, tool = found
     root_hue, upstream, visited = 0, parent, {session}

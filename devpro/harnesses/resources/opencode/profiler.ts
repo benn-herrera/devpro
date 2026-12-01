@@ -273,20 +273,23 @@ const BACKGROUND_CHILD = /\(sessionID:\s*(ses_[A-Za-z0-9]+)\)/
 // under the host's own string guard, so a non-string there is no child — or, where the host reports no
 // such field, the id a background result's prose carries. Each opencode session owns its own trace
 // file, so this id names the child's page and its row in the index, never a context in the parent's
-// file. A result carrying neither — a result with none, and an output string naming no id — is a valid
-// no-child state, and the record keeps `null`.
-function childSessionOf(result: unknown): string | undefined {
-  if (isRecord(result) && typeof result.sessionID === "string") return result.sessionID
+// file. The dispatching session never dispatched itself: an id the call's own `sessionID` equals is no
+// child, read past to the prose's, and dropped where the prose names none. A result carrying neither —
+// a result with none, an output string naming no id, and a self-naming result — is a valid no-child
+// state, and the record keeps `null`.
+function childSessionOf(result: unknown, dispatcher: string): string | undefined {
+  const named = isRecord(result) ? result.sessionID : undefined
+  if (typeof named === "string" && named !== dispatcher) return named
   const child = BACKGROUND_CHILD.exec(resultText(result))?.[1]
-  if (child === undefined)
-    debug({
-      probe: "childSessionOf",
-      why: "no-id",
-      shape: typeof result,
-      keys: isRecord(result) ? Object.keys(result).slice(0, 20) : null,
-      head: resultText(result).slice(0, 140),
-    })
-  return child
+  if (child !== undefined && child !== dispatcher) return child
+  debug({
+    probe: "childSessionOf",
+    why: named === dispatcher || child === dispatcher ? "self-naming" : "no-id",
+    shape: typeof result,
+    keys: isRecord(result) ? Object.keys(result).slice(0, 20) : null,
+    head: resultText(result).slice(0, 140),
+  })
+  return undefined
 }
 
 // sessionsHeld is the sessions the host's own list still holds: the `session.list` read the resolver
@@ -412,7 +415,7 @@ function callRecord(call: Finished, start: number, end: number, sessionStamp: St
     ok: call.status === "completed",
     // A subagent call starts its child's context, and the host names that child's session at the
     // result's top level: the id goes in the slot the render groups children by.
-    child_agent_id: subagent ? (childSessionOf(result) ?? null) : null,
+    child_agent_id: subagent ? (childSessionOf(result, call.sessionID) ?? null) : null,
     child_agent_type: subagent ? (childAgentTypeOf(raw, input, result) ?? DEFAULT_AGENT) : null,
     // A subagent call starts its child and returns at once — so from the floor it is a background run,
     // and the render's join reads that field against the child's own signals. Any other call is its
@@ -943,9 +946,9 @@ function completedResult(call: Finished): unknown {
 // records are never read. A child's store is written from its first call on, so a child holding one has
 // run and a return naming it is a follow-up's, not a new dispatch; a child with no store file is a first
 // dispatch, which the stores cannot hold yet.
-function resumed(root: string, tool: string, result: unknown): string | undefined {
+function resumed(root: string, tool: string, dispatcher: string, result: unknown): string | undefined {
   if (!(tool in SUBAGENT_TOOLS)) return undefined
-  const child = childSessionOf(result)
+  const child = childSessionOf(result, dispatcher)
   return child !== undefined && existsSync(sessionFile(root, child)) ? child : undefined
 }
 
@@ -1068,7 +1071,7 @@ function recordFinished(root: string, call: Finished): Note | undefined {
   // A follow-up to a dispatched child reopens that dispatch rather than opening another: the
   // return writes the child's next run's opening, into the store the child's id names, and no
   // dispatch record beside the first.
-  const child = resumed(root, call.tool, completedResult(call))
+  const child = resumed(root, call.tool, call.sessionID, completedResult(call))
   if (child !== undefined) {
     append(
       root,

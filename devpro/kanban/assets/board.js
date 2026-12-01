@@ -361,8 +361,9 @@ function packageCard(pkg) {
   return e;
 }
 
-// A running dispatch's card: a dot in its color, the agent's name, the model the records name, and the session
-// that dispatched it; the name links the page the capture recorded a session id for.
+// A running dispatch's card: a dot in its color, the agent's name, the model the records name, and the
+// session that dispatched it, named as the dispatching session; the name links the child's page, the
+// one the dispatch record's id names.
 function dispatchCard(dispatch) {
   const e = el("div", "card dispatch");
   const dot = el("span", "dot");
@@ -373,7 +374,7 @@ function dispatchCard(dispatch) {
   const head = el("div", "title");
   head.append(a);
   e.append(head);
-  e.append(el("div", "meta", dispatch.session));
+  e.append(el("div", "meta", `dispatched by ${dispatch.session}`));
   if (dispatch.model) e.append(el("div", "meta", dispatch.model));
   return e;
 }
