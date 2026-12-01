@@ -21,7 +21,9 @@ finding).
 - **Doc corrections:** a correction to a SPEC or ARCHITECTURE leaf is made in the leaf directly, by
   the sentence the package names. The design's pairs have all landed, and these are corrections,
   not deltas.
-- **After a leaf edit:** `just check-links` runs, and the search for the replaced wording applies
+- **After a leaf edit:** `just check-links` and `just dev-check-design-deltas-applied` run, an
+  `ACTIVE_DESIGN.md` pair the edit drifts or turns pending is amended in the same change to quote
+  the leaf as it stands, and the search for the replaced wording applies
   ([A delta application ends by searching the doc set](../PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-by-searching-the-doc-set.md#a-delta-application-ends-by-searching-the-doc-set)).
 - **Costs:**
   - `just test` costs about 65s.
