@@ -16,7 +16,7 @@
 | T3 | landed | expert | persistent | ab6b32fc70e31147f |  |
 | T4 | landed | expert | persistent | a7260e2d96ac49eb3 |  |
 | T5 | landed | expert | persistent | a2e3dd2cf9d17a7c5 |  |
-| PR1 | dispatchable | expert | persistent |  |  |
+| PR1 | landed | expert | persistent | a39a09bd4bb3f7a76 a819aa7c8506d48f3 ad723fed4292b1b17 aaa5f08a259c157d0 |  |
 | PB1 | drafted | expert | persistent |  | its items are drafted from the review document PR1 writes, which does not exist yet |
 | P5 | landed | expert | shipped | a76cce67e72f3de9a |  |
 | T0 | landed | expert | persistent | add4c6f98f38215ca |  |
