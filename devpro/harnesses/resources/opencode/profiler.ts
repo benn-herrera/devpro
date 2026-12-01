@@ -14,10 +14,12 @@
 // published declarations are narrower than what its runtime reports, a gap in the opencode doc.
 //
 // `execute.before` carries no result, so it is where a call's start is taken; `execute.after` is where
-// the record is written. A capture that fails raises nothing out of a hook and says nothing, save the
-// store's own repair: an append onto a line a killed process left torn cuts that line off the file —
-// truncating to the newline before it — and renames the whole file aside where it holds no newline.
+// the record is written, and after it the dispatch note. A capture that fails raises nothing out of a
+// hook and says nothing, save the store's own repair — an append onto a line a killed process left torn
+// cuts that line off the file, truncating to the newline before it, and renames the whole file aside
+// where it holds no newline — and the note's write, whose failure is named on stderr.
 import { Plugin } from "@opencode/plugin"
+import { execFile } from "node:child_process"
 import {
   appendFileSync,
   closeSync,
@@ -36,9 +38,19 @@ import {
 import { createHash } from "node:crypto"
 import { basename, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const registryPath = join(here, "registry.json")
+// The wrapper the install writes into this file's own directory, which runs the installed devpro.
+const WRAPPER = join(here, "tools", "devpro.sh")
+// The note's run is awaited inside a hook, and a wrapper that never settles must not hold it.
+const NOTE_TIMEOUT_MS = 10_000
+const execFileAsync = promisify(execFile)
+
+function log(message: string): void {
+  console.error(`devpro: plugin ${basename(here)}: ${message}`)
+}
 
 // The plugin context is the host's own, as `index.ts` takes its own, and each hook's event is the
 // callback's parameter at that hook's name in the host's declarations: a field the host renames
@@ -340,8 +352,10 @@ function childAgentTypeOf(tool: string, input: Record<string, unknown>, result: 
 type Reported = { model: string | null; agent: string | null }
 const models = new Map<string, Reported>()
 
-// The record's fields are `devpro/profiler/capture.py`'s `build_record` / `build_event_record` in their schema order, every
-// one present so a reader never meets a missing key. A field a hook supplies no value for takes the
+// A call record carries `devpro/profiler/capture.py`'s `build_record` fields, every one present so a
+// reader never meets a missing key, save `resumes`: claude marks a follow-up on its `SendMessage`
+// record, and opencode's follow-up writes a record of its own instead, `RESUME` below. A field a hook
+// supplies no value for takes the
 // field's empty rendering: `null` where the devpro profiler leaves the key out, `false` where the tree reads
 // truthiness, zero for a duration the tree formats as a number.
 //
@@ -679,11 +693,15 @@ function storeStamp(root: string, session: string): Stamp | null {
 // matches the idle's.
 const RESUME = "resume"
 
-// The header line a dispatched brief opens with, `devpro-dispatch: <target>` on the brief's first line
-// holding a non-whitespace character, as [the development skill's Plan status
-// section](../../../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form) states it and as
-// `index.ts` reads it. The capture owns what a target is; this module only records the line's target.
+// The header line a dispatched brief opens with: the brief's first line holding a non-whitespace
+// character, trimmed, reading `devpro-dispatch:`, optional whitespace, and the target as one word with
+// nothing after it. `devpro/profiler/capture.py` carries the same pattern.
 const DISPATCH_HEADER = /^devpro-dispatch:\s*(\S+)$/
+// The word a first line opens with where it was meant as a header line, matched or not.
+const HEADER_WORD = "devpro-dispatch"
+// The targets naming a whole document rather than a package, `devpro/profiler/read.py`'s: no row
+// answers to them, so no note is written for them.
+const WHOLE_DOCUMENTS = ["design", "plan"]
 
 // planTarget is the target a dispatched brief's header line names — a package id, or `design` or
 // `plan` for a dispatch attending a whole document — and `null` where the brief's first non-blank
@@ -693,6 +711,32 @@ const DISPATCH_HEADER = /^devpro-dispatch:\s*(\S+)$/
 function planTarget(input: Record<string, unknown>): string | null {
   const line = firstLine(textFrom(input.prompt))
   return (line === "" ? undefined : DISPATCH_HEADER.exec(line)?.[1]) ?? null
+}
+
+// What a dispatch's note is written from: the target and the child the record write read off the call,
+// and the brief's first non-blank line, kept to name a header line that did not parse.
+type Note = { target: string | null; child: string; line: string }
+
+// writeNote adds the dispatched child's id to the row of the package the brief's header line names,
+// through the `edit-plan-ticket` verb, run in the project root as an awaited child process. A refusal or
+// a failed run is named on stderr with its reason and raises nothing, the note left absent; a first line
+// opening with the header's word that is no header line is named too, the dispatch left unjoined.
+async function writeNote(root: string, note: Note): Promise<void> {
+  const { target, child, line } = note
+  if (target === null) {
+    if (line.startsWith(HEADER_WORD)) log(`no header line, so no note for ${child}: ${line}`)
+    return
+  }
+  if (WHOLE_DOCUMENTS.includes(target)) return
+  try {
+    await execFileAsync("bash", [WRAPPER, "edit-plan-ticket", target, `--add-agent-id=${child}`], {
+      cwd: root,
+      timeout: NOTE_TIMEOUT_MS,
+    })
+  } catch (err) {
+    const reason = isRecord(err) && typeof err.stderr === "string" ? err.stderr.trim() : ""
+    log(`cannot write the note for ${target} ${child}: ${reason || String(err)}`)
+  }
 }
 
 // The record the capture writes where the idle's own session has a child acknowledged, its store holds
@@ -1009,6 +1053,45 @@ function append(root: string, session: unknown, record: Record<string, unknown>)
   appendFileSync(file, serialize(record) + "\n", "utf8")
 }
 
+// recordFinished appends a finished call's record and answers the note a dispatch's record calls for:
+// none for a call that dispatched no child, or one the capture does not record.
+function recordFinished(root: string, call: Finished): Note | undefined {
+  if (REMARKS.has(call.tool)) return undefined
+  const key = keyOf(call)
+  const end = Date.now()
+  // A call with no start recorded — one already running when the plugin loaded — is timed as its
+  // end alone rather than left out.
+  const start = started.get(key) ?? end
+  started.delete(key)
+  const input = isRecord(call.input) ? call.input : {}
+  const line = firstLine(textFrom(input.prompt))
+  // A follow-up to a dispatched child reopens that dispatch rather than opening another: the
+  // return writes the child's next run's opening, into the store the child's id names, and no
+  // dispatch record beside the first.
+  const child = resumed(root, call.tool, completedResult(call))
+  if (child !== undefined) {
+    append(
+      root,
+      child,
+      eventRecord(
+        child,
+        RESUME,
+        end,
+        {
+          background: null,
+          agent_type: models.get(child)?.agent ?? null,
+          model: models.get(child)?.model ?? null,
+        },
+        sessionStamp(root, child),
+      ),
+    )
+    return { target: planTarget(input), child, line }
+  }
+  const record = callRecord(call, start, end, sessionStamp(root, String(call.sessionID)))
+  append(root, call.sessionID, record)
+  return record.child_agent_id === null ? undefined : { target: record.plan_target, child: record.child_agent_id, line }
+}
+
 // silently runs a capture step: a capture that fails raises nothing out of the hook it runs in.
 function silently(step: () => void): void {
   try {
@@ -1053,39 +1136,14 @@ export default Plugin.define({
         boundStarted()
       })
     })
-    await ctx.tool.hook("execute.after", (call) => {
-      silently(() => {
-        if (REMARKS.has(call.tool)) return
-        const key = keyOf(call)
-        const end = Date.now()
-        // A call with no start recorded — one already running when the plugin loaded — is timed as its
-        // end alone rather than left out.
-        const start = started.get(key) ?? end
-        started.delete(key)
-        // A follow-up to a dispatched child reopens that dispatch rather than opening another: the
-        // return writes the child's next run's opening, into the store the child's id names, and no
-        // dispatch record beside the first.
-        const child = resumed(root, call.tool, completedResult(call))
-        if (child !== undefined) {
-          append(
-            root,
-            child,
-            eventRecord(
-              child,
-              RESUME,
-              end,
-              {
-                background: null,
-                agent_type: models.get(child)?.agent ?? null,
-                model: models.get(child)?.model ?? null,
-              },
-              sessionStamp(root, child),
-            ),
-          )
-          return
-        }
-        append(root, call.sessionID, callRecord(call, start, end, sessionStamp(root, String(call.sessionID))))
-      })
+    // The record is appended before the note's run starts: the verb validates the child by it. The run
+    // is awaited outside the record's step, so the host's thread is not held while it runs.
+    await ctx.tool.hook("execute.after", async (call) => {
+      let note: Note | undefined
+      try {
+        note = recordFinished(root, call)
+      } catch {}
+      if (note !== undefined) await writeNote(root, note)
     })
     // The model a request goes to, as the ref's `providerID/id`, and the agent it runs as: the last
     // one a session reports before the calls that turn makes. The hook is not on any surface the

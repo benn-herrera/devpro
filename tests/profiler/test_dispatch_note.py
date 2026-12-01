@@ -1,10 +1,11 @@
-"""The dispatch note's header line, from the capture's two sides: what `profiler.ts` records as the
-dispatch's target and what `index.ts` reads to write the note, over the literals the two carry."""
+"""The dispatch note's header line under opencode: what `profiler.ts` records as the dispatch's target,
+and the whole-document targets it writes no note for, held to the board's own."""
 
 import json
 import re
 from pathlib import Path
 
+from devpro.profiler.read import WHOLE_DOCUMENTS
 from tests.profiler.conftest import _run_ts
 
 _HERE = Path(__file__).parent
@@ -36,19 +37,16 @@ def test_a_dispatched_briefs_header_line_is_the_records_plan_target(tmp_path: Pa
     assert all("plan_target" in record for record in out["records"] if record.get("event") is None)
 
 
-def test_the_header_line_is_one_text_the_two_resources_carry() -> None:
-    """`clauses.TEST_PRECONDITION`. The defect: `index.ts` reads the header line to write the note and
-    `profiler.ts` reads it to record the target, and each carried its own regex, so a change to one
-    left the other reading a line the other no longer wrote — a target recorded and never joined, or
-    joined and never recorded.
+def test_the_whole_document_targets_are_one_text_profiler_ts_and_read_carry() -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: `profiler.ts` decides which header targets run no
+    verb by its own list of whole-document words, and `devpro/profiler/read.py`'s `WHOLE_DOCUMENTS`
+    decides which ones the board reads from the record; a word added to one alone leaves a dispatch
+    the board reads as a whole document refused by the verb, or a package's note never written.
 
-    The one text: each resource's `DISPATCH_HEADER` literal, read from its own source and held to
-    agree, so an edit to one alone breaks the test."""
-    patterns = []
-    for name in ("index.ts", "profiler.ts"):
-        source = (_RESOURCES / name).read_text(encoding="utf-8")
-        literal = re.search(r"^const DISPATCH_HEADER = (/.*/)$", source, re.MULTILINE)
-        assert literal is not None, f"{name} carries no `const DISPATCH_HEADER = /…/` literal"
-        patterns.append(literal.group(1))
+    The one text: `WHOLE_DOCUMENTS` and the resource's `const WHOLE_DOCUMENTS = […]` literal, each read
+    from its own source and held to agree, so an edit to one alone breaks the test."""
+    source = (_RESOURCES / "profiler.ts").read_text(encoding="utf-8")
+    literal = re.search(r"^const WHOLE_DOCUMENTS = (\[.*\])$", source, re.MULTILINE)
+    assert literal is not None, "profiler.ts carries no `const WHOLE_DOCUMENTS = […]` literal"
 
-    assert patterns[0] == patterns[1]
+    assert json.loads(literal.group(1)) == list(WHOLE_DOCUMENTS)

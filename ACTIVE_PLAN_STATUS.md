@@ -25,7 +25,7 @@
 | BD10 | landed | expert | shipped | aa6aeb4b883137448 a906a172219c64115 a70d89f9f7cefe6a1 ac24135e55f361783 a8c92e6e85c8d715b aa59a52f196812013 a5a005f0f589d51d1 | |
 | BD2 | landed | expert | shipped | a0e1b1e0b42d7eb4f | |
 | BD3 | landed | expert | shipped | a388c2eda660281c4 | |
-| BD4 | dispatchable | expert | shipped | | |
+| BD4 | landed | expert | shipped | aae43ab18bb095b9e | |
 | BD5 | dispatchable | expert | shipped | | |
 | BD6 | dispatchable | expert | shipped | | |
 | BD7 | dispatchable | expert | shipped | | |

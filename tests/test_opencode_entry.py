@@ -125,9 +125,8 @@ def _run_entry(
     compaction, on the primary session, carrying no skill of its own unless `prompts` names them,
     then each remaining prompt of `prompts` in the order given. Beyond the compactions, the runner
     fires a compaction of a session whose context holds only the project's Agents file, each of
-    `skill_loads`' bodies appended to it as plain text. The `notes` are the completed `subagent` calls
-    the runner fires last, each driven through the same `execute.after` registrations, and the output's
-    `notes` are the launches the entry made while each fired."""
+    `skill_loads`' bodies appended to it as plain text. The `notes` are the completed dispatching calls
+    the runner fires last, each driven through the same `execute.after` registrations."""
     if compactions is None:
         compactions = (_activation(_SKILL), _activation(_SKILL))
     done = subprocess.run(
@@ -553,11 +552,10 @@ _STATUS = "## Status\n\n| Package | State | Rating | Dispatch |\n|---|---|---|--
 
 
 def _note_project(project: Path) -> tuple[Path, Path, str]:
-    """A note-writing project at `project`: an opencode install under it, the wrapper `devpro install`
-    writes at the project's own wrapper path — the wrapper's installed copy runs the verb the entry
-    launches — a plan whose status table carries the rows the dispatches target, and the probe command
-    the runner executes. The plugin directory, the command body's path and the banner the install's
-    files carry."""
+    """A note-writing project at `project`: an opencode install under it — the wrapper it writes beside
+    the capture runs the verb the capture launches — a plan whose status table carries the rows the
+    dispatches target, and the probe command the runner executes. The plugin directory, the command
+    body's path and the banner the install's files carry."""
     plugin, registry = _installed(project, harness_dir=project / OPENCODE.project_harness_dir)
     banner = _banner((plugin / registry["agents"][0]["file"]).read_text(encoding="utf-8"))
     command_path = _add_probe_command(plugin, registry, banner=banner)
@@ -569,21 +567,51 @@ def _note_project(project: Path) -> tuple[Path, Path, str]:
     return plugin, command_path, banner
 
 
-def _wrapper(project: Path) -> Path:
-    """The wrapper an opencode project install writes into `project`, as the harness's own
-    `project_wrapper` places it."""
-    return project / OPENCODE.bound(NAME).project_wrapper
-
-
-def _dispatch(prompt: str, child: str) -> dict:
-    """A completed subagent call as the host makes one: its input the brief the header line opens, and
-    its result the child's session id at the top level, as `subagent` returns at once to name it."""
+def _dispatch(prompt: str, child: str, *, tool: str = "subagent", result: dict | None = None) -> dict:
+    """A completed dispatching call as the host makes one: its input the brief the header line opens,
+    and its result the child's session id at the top level, as `subagent` returns at once to name it,
+    unless `result` states another."""
     return {
-        "tool": "subagent",
+        "tool": tool,
         "sessionID": "ses_parent",
         "input": {"agent": "devpro-python-coder", "description": "port it", "prompt": prompt},
-        "result": {"sessionID": child, "status": "running", "output": "The subagent is working..."},
+        "result": result or {"sessionID": child, "status": "running", "output": "The subagent is working..."},
     }
+
+
+def _note_run(tmp_path: Path, notes: list[dict]) -> tuple[Path, dict]:
+    """The project a note-writing run drives and the runner's output, for `notes` fired at its end."""
+    project = tmp_path / "project"
+    project.mkdir()
+    # `edit-plan-ticket` reads the project root from the nearest `.git` above the directory it runs
+    # in, never from git itself; a directory holding none is no project to it.
+    (project / ".git").mkdir()
+    plugin, command_path, banner = _note_project(project)
+    out = _run_entry(
+        plugin,
+        directory=project,
+        project=project,
+        writes=[],
+        command={"name": "kbase-probe", "path": str(command_path), "text": f"{banner}New command.\n", "user": "go"},
+        notes=notes,
+    )
+    return project, out
+
+
+def _rows(project: Path) -> list[str]:
+    """The status table's two package rows, P1's and P2's."""
+    return (project / "ACTIVE_PLAN.md").read_text(encoding="utf-8").splitlines()[6:8]
+
+
+def _dispatched(project: Path) -> list[str | None]:
+    """The child each of the parent's `Agent` records names, in the order the capture wrote them."""
+    store = project / ".devpro-temp" / ".profiler-opencode" / "ses_parent.jsonl"
+    records = [json.loads(line) for line in store.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [record.get("child_agent_id") for record in records if record.get("tool") == "Agent"]
+
+
+def _note_reports(out: dict) -> list[str]:
+    return [line for line in out["log"] if "cannot write the note" in line]
 
 
 def test_a_dispatch_whose_brief_names_a_package_writes_the_note(tmp_path: Path) -> None:
@@ -592,61 +620,65 @@ def test_a_dispatch_whose_brief_names_a_package_writes_the_note(tmp_path: Path) 
     unjoined whatever its brief declares.
 
     A brief opening with `devpro-dispatch: P1` past a blank line — the header line is the first line
-    holding a non-whitespace character, not the first line — runs the installed wrapper's
-    `edit-plan-ticket P1 --add-agent-id=<child>` in the project root, once for the launch and once for
-    the child's resume; the row's Dispatch cell then carries the id once, the verb's idempotence
-    leaving the second run's cell unchanged. A brief naming `design` launches nothing: its target is
-    the whole design, no row answers to it, and the board reads it from the record instead. Both
-    records stand, the note written only when the record does."""
-    project = tmp_path / "project"
-    project.mkdir()
-    # `edit-plan-ticket` reads the project root from the nearest `.git` above the directory it runs
-    # in, never from git itself; a directory holding none is no project to it.
-    (project / ".git").mkdir()
-    plugin, command_path, banner = _note_project(project)
-
-    out = _run_entry(
-        plugin,
-        directory=project,
-        project=project,
-        writes=[],
-        command={"name": "kbase-probe", "path": str(command_path), "text": f"{banner}New command.\n", "user": "go"},
-        notes=[
+    holding a non-whitespace character, not the first line — writes the child's id into P1's row, and
+    the child's second dispatch leaves the cell carrying it once, the verb's idempotence. A brief
+    naming `design` runs no verb — one would be refused, no row answering to it, and the refusal
+    reported: its target is the whole design, which the board reads from the record instead. Every
+    record stands, the note written only when the record does."""
+    project, out = _note_run(
+        tmp_path,
+        [
             _dispatch("\n\ndevpro-dispatch: P1\n\nPort the module.", "ses_child_a"),
             _dispatch("devpro-dispatch: P1\n\nResume the port.", "ses_child_a"),
             _dispatch("devpro-dispatch: design\n\nReview the design.", "ses_child_b"),
         ],
     )
 
-    wrapper = _wrapper(project)
-    assert [note["launches"] for note in out["notes"]] == [
-        [
-            {
-                "cwd": str(project),
-                "argv": ["bash", str(wrapper), "edit-plan-ticket", "P1", "--add-agent-id=ses_child_a"],
-                "exitCode": 0,
-            }
-        ],
-        [
-            {
-                "cwd": str(project),
-                "argv": ["bash", str(wrapper), "edit-plan-ticket", "P1", "--add-agent-id=ses_child_a"],
-                "exitCode": 0,
-            }
-        ],
-        [],
-    ]
-    rows = (project / "ACTIVE_PLAN.md").read_text(encoding="utf-8").splitlines()
-    assert rows[6] == "| P1 | in progress | expert | ses_child_a |"
-    assert rows[7] == "| P2 | landed | expert | |"
-    # The record the verb validated the child by stands in the capture's store before the note is
-    # asked for: the dispatch's acknowledgment carries the child, on the first run and on the resume's.
-    store = project / ".devpro-temp" / ".profiler-opencode" / "ses_parent.jsonl"
-    records = [json.loads(line) for line in store.read_text(encoding="utf-8").splitlines() if line.strip()]
-    assert [record.get("child_agent_id") for record in records if record.get("tool") == "Agent"] == [
-        None,
-        None,
-        "ses_child_a",
-        "ses_child_a",
-        "ses_child_b",
-    ]
+    assert _note_reports(out) == []
+    assert _rows(project) == ["| P1 | in progress | expert | ses_child_a |", "| P2 | landed | expert | |"]
+    assert _dispatched(project) == [None, None, "ses_child_a", "ses_child_a", "ses_child_b"]
+
+
+def test_a_child_named_only_in_the_results_prose_gets_its_note(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the note's child id read from the result's `sessionID`
+    field alone, while the record reads the `(sessionID: ses_…)` a background result's prose carries
+    too — the record names the child and the row never does."""
+    prose = {"output": "The subagent is working in the background (sessionID: ses_prose1)"}
+    project, out = _note_run(tmp_path, [_dispatch("devpro-dispatch: P1\n\nPort it.", "", result=prose)])
+
+    assert _note_reports(out) == []
+    assert _rows(project)[0] == "| P1 | in progress | expert | ses_prose1 |"
+
+
+def test_a_task_dispatch_gets_its_note(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the note written for a `subagent` call alone, while the
+    capture records a `task` call — the host's earlier name for the dispatch — as a dispatch too: the
+    record names the child and the row never does."""
+    project, out = _note_run(tmp_path, [_dispatch("devpro-dispatch: P1\n\nPort it.", "ses_task1", tool="task")])
+
+    assert _note_reports(out) == []
+    assert _rows(project)[0] == "| P1 | in progress | expert | ses_task1 |"
+
+
+def test_a_refused_note_is_reported_and_leaves_the_record_and_the_table(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a write path that swallows the verb's refusal — the
+    note silently absent, nothing saying why — or one whose failure takes the record with it. A brief
+    naming a package the table has no row for is refused by the verb; the refusal's reason is named on
+    stderr, the dispatch's record stands, and the status table is as it was."""
+    project, out = _note_run(tmp_path, [_dispatch("devpro-dispatch: P9\n\nPort it.", "ses_absent")])
+
+    (report,) = _note_reports(out)
+    assert "no such package: P9" in report
+    assert _dispatched(project)[-1] == "ses_absent"
+    assert _rows(project) == ["| P1 | in progress | expert | |", "| P2 | landed | expert | |"]
+
+
+def test_a_malformed_header_line_is_named(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a brief whose first non-blank line opens with
+    `devpro-dispatch` but is no header line — a second word after the target — leaves the dispatch
+    unjoined with nothing saying why. The line is named on stderr, and no note is written."""
+    line = "devpro-dispatch: P1 and P2"
+    project, out = _note_run(tmp_path, [_dispatch(f"{line}\n\nPort both.", "ses_malformed")])
+
+    assert [report for report in out["log"] if line in report] != []
+    assert _rows(project) == ["| P1 | in progress | expert | |", "| P2 | landed | expert | |"]

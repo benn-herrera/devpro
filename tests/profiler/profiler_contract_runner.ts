@@ -235,7 +235,9 @@ await fire("experimental.idle", { sessionID: "ses_output", background: [] })
 // the dispatch the form leaves unjoined. `call_42` and `call_43` name `design` and `plan`: no row
 // answers to them and no verb runs, so the record carries the word — the whole-document targets live
 // only on the record. `call_44` names a package in a line that is not the brief's first non-blank one
-// — the header line is that first line alone.
+// — the header line is that first line alone. `call_40`'s note runs the wrapper beside the file, which
+// the source tree does not hold, so its failure is named on stderr: the note's write is driven over a
+// real install by `tests/test_opencode_entry.py`.
 const plans = "ses_plans"
 const brief = (prompt: string) => ({ agent: "devpro-python-coder", description: "target it", prompt })
 const planned = (id: string, prompt: string, child: string) => [call(id, "subagent", brief(prompt), plans), {
