@@ -501,6 +501,28 @@ def test_the_payload_carries_each_dispatch_s_plan_target(tmp_path: Path, serve) 
     }
 
 
+def test_a_resume_with_no_header_line_leaves_the_launch_s_target(tmp_path: Path, serve) -> None:
+    """`clauses.TEST_PRECONDITION`: the defect is a dispatch's target taken from the latest of its
+    records, so a follow-up whose brief carries no header line — its acknowledgment naming the same
+    child with no target — takes the launch's `design` off the dispatch, and the Design column's header
+    dot with it."""
+    root = project(tmp_path / "proj", {"ACTIVE_DESIGN.md": "# Design\n\nText.\n"})
+    store(
+        root,
+        "s-parent",
+        [
+            record(at, tool="Agent", name="devpro-coder", session="s-parent")
+            | {"harness": "opencode", "child_agent_id": "ses_a", "background": True, "plan_target": target}
+            for at, target in (("2026-01-01T00:00:05.000Z", "design"), ("2026-01-01T00:00:09.000Z", None))
+        ],
+        directory=".profiler-opencode",
+    )
+
+    payload = json.loads(serve(root).get("api/board")[2])
+
+    assert {a["id"]: a["plan_target"] for a in payload["agents"]} == {"ses_a": "design"}
+
+
 def test_a_whole_document_dispatch_colors_no_card_s_dot(tmp_path: Path, serve) -> None:
     """`clauses.TEST_PRECONDITION`: the defect is a card carrying a whole-document dispatch's dot —
     the derivation reading the entries' `plan_target` into `dispatch_colors` where the Dispatch

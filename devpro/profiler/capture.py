@@ -319,14 +319,21 @@ def _args_text(args: object) -> str:
 # The header line a dispatched brief opens with, `devpro-dispatch: <target>` on its first non-blank
 # line; the opencode capture's `profiler.ts` carries the same pattern.
 DISPATCH_HEADER = re.compile(r"^devpro-dispatch:\s*(\S+)$")
+# The word a first line opens with where it was meant as a header line, matched or not; `profiler.ts`
+# carries the same word.
+HEADER_WORD = "devpro-dispatch"
 
 
 def header_target(payload: Json) -> str | None:
-    """The plan target an `Agent` call's brief names on its header line, None where it names none."""
+    """The plan target an `Agent` call's brief names on its header line, None where it names none. A
+    first line opening with `HEADER_WORD` that is no header line is named on stderr."""
     if payload.get("tool_name") != "Agent":
         return None
     prompt = (payload.get("tool_input") or {}).get("prompt")
-    found = DISPATCH_HEADER.match(first_line(prompt if isinstance(prompt, str) else ""))
+    line = first_line(prompt if isinstance(prompt, str) else "")
+    found = DISPATCH_HEADER.match(line)
+    if found is None and line.startswith(HEADER_WORD):
+        print(f"no header line, so no note for the call {payload.get('tool_use_id')}: {line}", file=sys.stderr)
     return plan_target(found.group(1)) if found else None
 
 

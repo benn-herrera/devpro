@@ -1,9 +1,18 @@
 # The dispatch note write
 
-The Dispatch cell is written by the activity capture alone, on the composing session's declaration
-([Plan Status Form](../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)); a verb failure
-degrades to the unjoined dispatch — no note, no dot, the reason on stderr — never to a wrong note: a
-note the capture cannot write is absent, never guessed.
+Each capture writes the Dispatch cell the same way, after it appends the record of a dispatching
+call: where the brief's header line
+([Plan Status Form](../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)) names a package, it
+adds the child's id to that package's row through `edit-plan-ticket`, once per record write — the
+opencode capture running the verb, the claude capture calling the verb's own edit in-process; where
+the line names `design` or `plan`, the record carries the target in its `plan_target` and nothing is
+written to the table. The verb judges the target: a target no row holds is its refusal. A failure —
+a refusal or a failed run — leaves the record standing and the note unwritten, names the reason on
+stderr, and raises nothing out of the hook; a note the capture cannot write is absent, never
+guessed. A brief whose first non-blank line opens with `devpro-dispatch` but does not parse as a
+header line is named on stderr as well, and its dispatch shows unjoined. The board takes a
+dispatch's target from the first of its records that names one, so a resume whose brief carries no
+header line leaves the launch's target standing.
 
 Under either harness the note is written as the child starts, so the dispatch's dot is live for its
 run. Under claude the record that writes it first is the child's `SubagentStart`, which carries the

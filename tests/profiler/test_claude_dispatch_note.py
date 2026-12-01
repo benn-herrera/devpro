@@ -97,6 +97,37 @@ def test_a_verb_refusal_is_named_on_stderr_and_the_record_stands(tmp_path: Path,
     assert record["child_agent_id"] == _CHILD
 
 
+def test_a_target_of_any_unspaced_text_reaches_the_verb(tmp_path: Path, _wrapper: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the capture judging a header line's target by its own
+    narrower shape than a package ID's — a letter to open with — so `1` is dropped silently, never
+    reaching the verb, whose refusal is the one judgment of a target no row holds."""
+    project = _project(tmp_path)
+    brief = _FIXTURE["tool_input"]["prompt"].replace("devpro-dispatch: P7", "devpro-dispatch: 1")
+
+    done = _run(_wrapper, "capture", "claude", cwd=project, stdin=_launch(brief))
+
+    assert done.returncode == 0
+    assert "no such package: 1" in done.stderr
+    [record] = _records(project)
+    assert record["plan_target"] == "1"
+
+
+@pytest.mark.parametrize("header", ["devpro-dispatch P7", "devpro-dispatch: P7 now"])
+def test_a_header_line_that_does_not_parse_is_named_on_stderr(tmp_path: Path, _wrapper: Path, header: str) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a brief whose first non-blank line opens with
+    `devpro-dispatch` but is no header line leaves its dispatch unjoined with nothing saying why."""
+    project = _project(tmp_path)
+    brief = _FIXTURE["tool_input"]["prompt"].replace("devpro-dispatch: P7", header)
+
+    done = _run(_wrapper, "capture", "claude", cwd=project, stdin=_launch(brief))
+
+    assert done.returncode == 0
+    assert header in done.stderr
+    assert (project / "ACTIVE_PLAN_STATUS.md").read_text(encoding="utf-8") == _PLAN
+    [record] = _records(project)
+    assert "plan_target" not in record
+
+
 def test_the_note_is_written_as_the_child_starts(tmp_path: Path, _wrapper: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: the note is written only at the `Agent` call's
     `PostToolUse`, which a foreground call reaches once its child has returned, so the dispatch's dot
@@ -150,14 +181,20 @@ def test_a_whole_document_target_is_recorded_and_runs_no_verb(tmp_path: Path, _w
 def test_the_header_line_is_one_text_capture_and_profiler_ts_carry() -> None:
     """`clauses.TEST_PRECONDITION`. The defect: the claude capture and the opencode capture each
     carry the header line's pattern, so an edit to one alone leaves the two harnesses joining
-    different briefs. Each side's literal is read from its own source and held to agree."""
+    different briefs, or naming different malformed lines. Each side's literals — the pattern and the
+    word a malformed line opens with — are read from its own source and held to agree."""
     capture = (_PACKAGE_ROOT / "devpro" / "profiler" / "capture.py").read_text(encoding="utf-8")
     profiler_ts = (_PACKAGE_ROOT / "devpro" / "harnesses" / "resources" / "opencode" / "profiler.ts").read_text(
         encoding="utf-8"
     )
     python = re.search(r'^DISPATCH_HEADER = re\.compile\(r"(.*)"\)$', capture, re.MULTILINE)
     typescript = re.search(r"^const DISPATCH_HEADER = /(.*)/$", profiler_ts, re.MULTILINE)
+    python_word = re.search(r'^HEADER_WORD = "(.*)"$', capture, re.MULTILINE)
+    typescript_word = re.search(r'^const HEADER_WORD = "(.*)"$', profiler_ts, re.MULTILINE)
     assert python is not None, 'capture.py carries no `DISPATCH_HEADER = re.compile(r"…")` literal'
     assert typescript is not None, "profiler.ts carries no `const DISPATCH_HEADER = /…/` literal"
+    assert python_word is not None, 'capture.py carries no `HEADER_WORD = "…"` literal'
+    assert typescript_word is not None, 'profiler.ts carries no `const HEADER_WORD = "…"` literal'
 
     assert python.group(1) == typescript.group(1)
+    assert python_word.group(1) == typescript_word.group(1)

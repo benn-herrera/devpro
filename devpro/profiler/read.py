@@ -8,7 +8,6 @@ reading the stores once per request.
 
 import json
 import math
-import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -152,18 +151,14 @@ class Dispatch:
 
 
 def plan_target(target: object) -> str | None:
-    """The plan target a record carries where the dispatched brief's header line named one: a status
-    table's package ID or `design` or `plan`, and None for anything else. `edit-plan-ticket` uses the
-    word for a row's Dispatch cell; the same word is the verb's subcommand, so it is spelled out here.
-    The capture that recognizes the header line and writes the field is each harness's hook's."""
-    if not isinstance(target, str) or not target:
+    """The plan target a record carries where the dispatched brief's header line named one: any
+    non-empty text without spaces — `design`, `plan` or a package ID, which `edit-plan-ticket` judges,
+    refusing a target no row holds — and None for anything else. `edit-plan-ticket` uses the word for
+    a row's Dispatch cell. The capture that recognizes the header line and writes the field is each
+    harness's hook's."""
+    if not isinstance(target, str) or not target or any(character.isspace() for character in target):
         return None
-    return target if target in WHOLE_DOCUMENTS or _PACKAGE_ID.fullmatch(target) else None
-
-
-# A package ID of the status table's shape: no spaces, and a letter to open with, which neither
-# `design` nor `plan` can be mistaken for.
-_PACKAGE_ID = re.compile(r"[A-Za-z][A-Za-z0-9._-]*")
+    return target
 
 
 def running_dispatches(directory: Path | str) -> list[Dispatch]:
@@ -335,20 +330,17 @@ def _dispatched(
 
 def _plan_targets(sessions: list[Json]) -> dict[tuple[str | None, str], str | None]:
     """Each dispatch's plan target, keyed on the store's harness with its id as `child_episodes` keys
-    its map: the target the record that opens it carries where the dispatched brief's header line named
-    one. A resume under opencode carries no target, so a child with no target in any record names
-    none; where acknowledgments of one child disagree, the latest one read stands. A claude
-    `SubagentStart` record carrying no target — its lookup missed, a resume's included — is passed
-    over, so it leaves the target the dispatch's other records name."""
+    its map: the first target its records carry, in the read's order. A record carrying no target — an
+    opencode follow-up's acknowledgment whose brief has no header line, a claude `SubagentStart` whose
+    lookup missed — is passed over, so it leaves the target an earlier record named, and a child with
+    no target in any record names none."""
     targets: dict[tuple[str | None, str], str | None] = {}
     for session in sessions:
         for record in session["records"]:
             child = record.get("child_agent_id")
-            if not child or not isinstance(record.get("at"), str):
-                continue
-            if record.get("event") == SUBAGENT_START and not record.get("plan_target"):
-                continue
-            targets[(record.get("harness"), str(child))] = plan_target(record.get("plan_target"))
+            target = plan_target(record.get("plan_target"))
+            if child and isinstance(record.get("at"), str) and target is not None:
+                targets.setdefault((record.get("harness"), str(child)), target)
     return targets
 
 
