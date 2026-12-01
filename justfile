@@ -331,9 +331,10 @@ tests/render/ render
 tests/test_clause_groups.py render
 tests/test_cross_references.py render
 tests/profiler/ profiler
+tests/dashboard/test_profiler_view.py profiler
 tests/dicing/test_board.py kanban
 tests/dashboard/test_board_panel.py kanban
-tests/dashboard/test_server.py kanban
+tests/dashboard/test_board_payload.py kanban
 tests/ devpro
 devtools/render_diff.py render
 devtools/clause_join_sites.py render

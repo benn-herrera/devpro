@@ -10,7 +10,7 @@
 | P4 | landed | mechanical | shipped | a57864cef0be90317 |  |
 | S1 | landed | expert | shipped | abe6d97658284ae35 |  |
 | S2 | landed | expert | shipped | a735a6479d62cca93 |  |
-| S3 | dispatchable | expert | persistent |  |  |
+| S3 | landed | expert | persistent | af4a172b2b411fede |  |
 | T1 | dispatchable | expert | persistent |  |  |
 | T2 | dispatchable | expert | persistent |  |  |
 | T3 | dispatchable | expert | persistent |  |  |

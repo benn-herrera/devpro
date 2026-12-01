@@ -16,15 +16,20 @@ import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
 from email.message import Message
+from importlib.resources import files
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
 
-from devpro.dashboard.server import DashboardServer
+from devpro.dashboard.server import BOARD_PATH, DashboardServer
 
 TIMEOUT = 10
 PLAN = "# Plan\n\nRelease: 9.9.9\n\n## Status\n\n| Package | Rating | State |\n|---|---|---|\n| P1 | expert | |\n"
+ASSETS = Path(str(files("devpro.kanban") / "assets"))
+# The serve path's carrier of the shared layer: the board panel's own file, named by the pages the
+# dashboard serves in place of the inline text `SHARED_CSS` holds.
+LAYER_LINK = f'<link rel="stylesheet" href="{BOARD_PATH}board.css">'
 
 
 def project(root: Path, files: dict[str, str]) -> Path:
@@ -55,6 +60,11 @@ def record(at: str, *, tool: str = "Bash", name: str = "ls", session: str = "s-o
         "duration_ms": 0,
         "ok": True,
     }
+
+
+def tool_call(session: str, at: str, name: str) -> dict:
+    """One schema-2 Bash call record of session's, named name."""
+    return record(at, tool="Bash", name=name, session=session)
 
 
 def store(root: Path, session: str, records: list[dict], *, directory: str = ".profiler-claude") -> Path:

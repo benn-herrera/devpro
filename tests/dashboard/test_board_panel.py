@@ -4,7 +4,7 @@ model, live following of the watched files, and the moves between Roadmap and De
 The panel is `KanbanServer` over a `DashboardServer`, served at `/board/` and the root paths its
 page calls; the tests drive the dashboard, since that is the one server the project serves. The
 tests the two panels share — the board's payload over the same file, a card's move there and back —
-are the dashboard suite's (`tests/dashboard/test_server.py`), and are not repeated here; the served
+are the board-payload suite's (`tests/dashboard/test_board_payload.py`), and are not repeated here; the served
 file's tests carry a root escape no other suite does, a request for `..%2F` reaching the project
 root refused with a 404.
 
