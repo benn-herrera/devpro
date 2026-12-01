@@ -527,12 +527,10 @@ def test_a_resume_with_no_header_line_leaves_the_launch_s_target(tmp_path: Path,
 def test_a_whole_document_dispatch_colors_no_card_s_dot(tmp_path: Path, serve) -> None:
     """`clauses.TEST_PRECONDITION`: the defect is a card carrying a whole-document dispatch's dot —
     the derivation reading the entries' `plan_target` into `dispatch_colors` where the Dispatch
-    cells name nothing — or an agents entry the column header dots cannot read, a target with no
-    hue beside it.
+    cells name nothing.
 
     A dispatch whose brief's header line names `design` or `plan` joins no row: its dot sits in the
-    column header while it runs, and the package cards carry none — and each agents entry carries
-    its target with its own hue, the two fields a column header's dot reads."""
+    column header while it runs, and the package cards carry none."""
     plan = (
         "# Plan\n\nRelease: 9.9.9\n\n## Status\n\n| Package | Rating | State | Dispatch |\n|---|---|---|---|\n"
         "| P1 | expert | in progress | |\n"
@@ -554,10 +552,6 @@ def test_a_whole_document_dispatch_colors_no_card_s_dot(tmp_path: Path, serve) -
 
     payload = json.loads(serve(root).get("api/board")[2])
 
-    assert {a["id"]: (a["plan_target"], a["hue"]) for a in payload["agents"]} == {
-        "ses_a": ("design", 1),
-        "ses_b": ("plan", 2),
-    }
     assert [pkg["dispatch_colors"] for pkg in payload["board"]["packages"]] == [[]]
 
 

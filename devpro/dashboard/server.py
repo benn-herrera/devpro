@@ -182,16 +182,17 @@ class DashboardServer(ThreadingHTTPServer):
             return None
         sessions = read_sessions(self.root)
         dispatched = dispatches(sessions)
+        hues = dispatch_hues(sessions)
         return profiler_page(
             joined_session(session_record, sessions),
             project=os.path.basename(self.root),
             return_to=PROFILER_PATH,
-            dispatcher=dispatcher_of(session, sessions, pages.contexts_of),
+            dispatcher=dispatcher_of(session, sessions, contexts_of=pages.contexts_of, hues=hues),
             depth=Depth(
                 sessions=sessions,
                 dispatched=dispatched,
                 verdicts=review_fanouts(sessions, dispatched),
-                dispatch_hues=dispatch_hues(sessions),
+                dispatch_hues=hues,
             ),
         )
 

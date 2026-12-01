@@ -18,7 +18,7 @@
 //   skillLoads — {name, path} entries whose body the runner appends — banner stripped, a `# Skill:
 //     <name>` heading in its place — to the Agents file's text in the false-positive session's
 //     context
-// Stdout: JSON {id, hooks, sessionHooks, states, prompts, synthetics, attachments, log, notes}, each
+// Stdout: JSON {id, hooks, sessionHooks, states, prompts, synthetics, attachments, log}, each
 // key in this order:
 //   id — the plugin id
 //   hooks — the tool hooks the entry registered
@@ -30,11 +30,10 @@
 //     the session it went to
 //   attachments — the skills each admitted prompt carried, in the order it carried them
 //   log — the reports the entry wrote as it ran
-//   notes — for each of the input's `notes`, the launches the entry made while its call fired: each
-//     run's cwd, argv and exit status, as the runtime's spawn recorded it
 // The input's `notes` fire after the reminder paths: each a completed `subagent` call whose input
 // carries a brief and whose result names the child, driven through the same `execute.after`
-// registrations the reminder's calls went through, the capture's record and the entry's note alike.// Every callback registered for an event fires, so a hook name the entry registers twice reaches
+// registrations the reminder's calls went through.
+// Every callback registered for an event fires, so a hook name the entry registers twice reaches
 // both registrations. The runner fails where an execute's prompt drops the invocation's session id
 // or delivery, or where a reminder or reload hook the entry must register is missing. It exits once
 // the plugin's cleanup has run; a watcher the cleanup left open keeps it running.
@@ -54,9 +53,7 @@ import type { Tool } from "@opencode/schema/tool"
 import type { SessionCompaction, SessionIdle, SessionPrompt } from "@opencode/plugin/promise/session"
 
 // The `Bun` global, for the stub the runner registers and the stdin it reads: `@types/bun` is not
-// among the `package.json`'s dependencies, and the runtime the runner executes under is bun's. The
-// launch is the plugin's own: the entry writes a dispatch note by spawning the project's wrapper, and
-// the runner watches every run it makes.
+// among the `package.json`'s dependencies, and the runtime the runner executes under is bun's.
 declare global {
   // eslint-disable-next-line no-var -- a global declaration
   var Bun: {
@@ -64,10 +61,6 @@ declare global {
     plugin(config: {
       setup(build: { module(name: string, loader: () => { loader: string; exports: unknown }): void }): void
     }): void
-    spawnSync(
-      command: string[],
-      options: { cwd: string; stdin: "ignore"; stdout: "ignore"; stderr: "pipe"; timeout: number },
-    ): { exitCode: number; stderr: Uint8Array }
   }
 }
 
@@ -82,8 +75,8 @@ type Input = {
   skillLoads?: { name: string; path: string }[]
   notes: Launch[]
 }
-// A call the host is about to make, built here and handed to the plugin's own `execute.after` by the
-// meter below: the input a dispatch's brief rides in, and the result that names the child session.
+// A call the host is about to make, built here and handed to the plugin's own `execute.after`: the
+// input a dispatch's brief rides in, and the result that names the child session.
 type Launch = { tool: string; sessionID: string; input: unknown; result: Tool.Result }
 type Command = { name: string; description?: string; execute(input: unknown): Promise<void> }
 // A skill as the plugin's own transform leaves it in the domain, and as its editor lists it back.
@@ -97,9 +90,9 @@ const PRIMARY = "ses_primary"
 // case. It is named after the defect so a record on it reads as one.
 const SKILL_QUESTIONED = "ses_the_agents_file_names_the_skill"
 // A tool call as the capture's own declarations give one: the host's `Tool.Result` on a completed
-// call, and its `Tool.Error` on a failed one. The subagent dispatch carries its input and its result
-// because the metered launch below hands them over: the dispatch record the capture writes from them
-// is the record the note's verb validates the child by.
+// call, and its `Tool.Error` on a failed one. A subagent dispatch carries its input and its result:
+// the dispatch record the capture writes from them is the record the note's verb validates the child
+// by.
 type Call = {
   tool: string
   sessionID: string
@@ -207,16 +200,6 @@ function state() {
 }
 
 const input: Input = JSON.parse(await Bun.stdin.text())
-// The measure stands in the runtime's way, not the plugin's: the entry writes a dispatch note by
-// spawning the project's wrapper, and every run through that door is recorded — its cwd, argv and
-// outcome — so what the hook launched is what the test reads, and the wrapper itself runs as shipped.
-const launched: { cwd: string; argv: string[]; exitCode: number }[] = []
-const spawnSync = Bun.spawnSync
-Bun.spawnSync = (command, options) => {
-  const done = spawnSync(command, options)
-  launched.push({ cwd: options.cwd, argv: command, exitCode: done.exitCode })
-  return done
-}
 // The entry's reports: the stderr it writes as it runs, read back so a test can weigh a report
 // against what the run did rather than read the test's own command line for it.
 const log: string[] = []
@@ -403,16 +386,9 @@ await fireIdle({
 })
 await fireIdle({ sessionID: brand(PARENT), background: [] })
 
-// The metered dispatches, in the input's order: each is a call the host makes, and the plugin's own
-// `execute.after` registrations fire on it in the order they were registered — the capture's record
-// first, then the entry's note. Each call's launches are the runs the meter recorded while it fired,
-// in the order they ran: the run's answer.
-const metered: { launches: { cwd: string; argv: string[]; exitCode: number }[] }[] = []
-for (const call of input.notes) {
-  const before = launched.length
-  await fireTool(done(call, call.result))
-  metered.push({ launches: launched.slice(before) })
-}
+// The input's dispatches, in its order: each is a call the host makes, and the plugin's own
+// `execute.after` registrations fire on it in the order they were registered.
+for (const call of input.notes) await fireTool(done(call, call.result))
 
 // The compaction surface, driven from the input so a test states what each session's context held,
 // and the prompts admitted after it. Each input entry is one compaction of the primary session's
@@ -455,4 +431,4 @@ for (const extra of input.prompts.slice(compactions.length)) {
 }
 
 await cleanup()
-console.log(JSON.stringify({ id: plugin.id, hooks, sessionHooks, states, prompts, synthetics, attachments, log, notes: metered }))
+console.log(JSON.stringify({ id: plugin.id, hooks, sessionHooks, states, prompts, synthetics, attachments, log }))

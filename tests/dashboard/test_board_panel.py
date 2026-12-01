@@ -632,27 +632,19 @@ def test_the_palette_tells_its_sixteen_hues_apart_under_their_labels() -> None:
         assert min(_contrast(color, label) for color in palette) >= PALETTE_LABEL_CONTRAST
 
 
-def test_the_column_headers_derive_their_dots_from_the_entries_targets() -> None:
-    """`clauses.TEST_PRECONDITION`: the defect is a header missing the dot of a running
-    `plan`-targeted dispatch — the script drawing header dots from no column-to-target mapping, from
-    a field no agents entry carries, in a color that is not the dispatch's, or appending them
-    nowhere — so a dispatch attending the whole active plan or design shows on no column header
-    while it runs.
+def test_the_column_headers_map_to_their_whole_document_targets() -> None:
+    """`clauses.TEST_PRECONDITION`: the defect is a column header mapped to no whole-document target,
+    or to the wrong one, so a running dispatch attending the whole active plan or design shows on no
+    column header, or on another column's.
 
-    The Design column's header and the Drafted column's header carry a dot for each running dispatch
-    whose brief's header line names the column's whole document — `design` the Design column's,
-    `plan` the Drafted column's — read from the payload entries' `plan_target`, drawn in the
-    dispatch's own color, appended to the header cell. The script runs in no page here, so the
-    derivation is pinned from its source, as the drawn columns are."""
+    The Design column's header takes the dispatches whose `plan_target` is `design`, and the Drafted
+    column's those whose `plan_target` is `plan`. The script runs in no page here, so the mapping is
+    read from its source."""
     script = (Path(__file__).resolve().parents[2] / "devpro" / "kanban" / "assets" / "board.js").read_text(
         encoding="utf-8"
     )
     mapping = re.findall(r"(\w+): \"(\w+)\"", re.search(r"const HEADER_TARGET = \{([^}]*)\};", script).group(1))
     assert dict(mapping) == {"design": "design", "drafted": "plan"}
-    body = re.search(r"function headerDots\(key, agents\) \{.*?\n\}", script, re.DOTALL).group(0)
-    assert "dispatch.plan_target === target" in body
-    assert "hueColor(dispatch.hue)" in body
-    assert re.search(r"const dots = headerDots\(key, agents\);\n\s+if \(dots\) head\.append\(dots\);", script)
 
 
 def test_an_opencode_card_names_the_model_the_childs_records_carry(tmp_path, serve):

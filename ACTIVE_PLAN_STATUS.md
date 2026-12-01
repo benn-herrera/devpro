@@ -29,5 +29,5 @@
 | BD5 | landed | expert | shipped | a184b3d18c006a86f | |
 | BD6 | landed | expert | shipped | af938f85c0fe7cb77 | |
 | BD7 | landed | expert | shipped | a9f552192d29cbf18 | |
-| BD8 | dispatchable | expert | shipped | | |
-| BD9 | dispatchable | mechanical | persistent | | |
+| BD8 | landed | expert | shipped | a6d8a81e7f2e3cc88 | |
+| BD9 | dispatchable | mechanical | persistent | a5eae436a6178e2a2 a3aa2fa2cda103619 | |

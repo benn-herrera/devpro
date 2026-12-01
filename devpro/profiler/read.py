@@ -104,7 +104,7 @@ def joined_session(session: Json, sessions: list[Json]) -> Json:
     carries `running: True`, under either harness — the derivation the agents column reads, so the
     page marks running exactly the dispatches the board shows. No other rule marks a page's row."""
     episodes = child_episodes(sessions)
-    running = {(dispatch.harness, dispatch.id) for dispatch in _running(sessions)}
+    running = {(dispatch.harness, dispatch.id) for dispatch in _running(sessions, _history(sessions))}
     records = []
     for record in session["records"]:
         child = record.get("child_agent_id")
@@ -186,14 +186,15 @@ def running_dispatches(directory: Path | str) -> list[Dispatch]:
     nothing is pruned. A store that cannot be read raises out of this, as it does from
     `read_sessions`."""
     sessions = read_sessions(directory)
-    hues = dispatch_hues(sessions)
-    return [replace(dispatch, hue=hues[dispatch.id]) for dispatch in _running(sessions)]
-
-
-def _running(sessions: list[Json]) -> list[Dispatch]:
-    """The dispatches the sessions' records open and no close ends, in open order, uncolored: the
-    running set `running_dispatches` colors and `joined_session` marks a page's rows by."""
     history = _history(sessions)
+    hues = _hues(history)
+    return [replace(dispatch, hue=hues[dispatch.id]) for dispatch in _running(sessions, history)]
+
+
+def _running(sessions: list[Json], history: list[Dispatch]) -> list[Dispatch]:
+    """The dispatches of `history`, the sessions' `_history`, that no close ends, in open order,
+    uncolored: the running set `running_dispatches` colors and `joined_session` marks a page's rows
+    by."""
     ended = _ended(sessions, history)
     return [dispatch for dispatch in history if (dispatch.harness, dispatch.id) not in ended]
 
@@ -214,7 +215,12 @@ def dispatch_hues(sessions: list[Json]) -> dict[str, int]:
     `running_dispatches`, and the pages' contexts a dispatching call opens read it through `Depth`,
     the dispatch's color one hue on every surface it shows. A store that cannot be read raises out of
     this, as it does from `read_sessions`."""
-    return {dispatch.id: rank % DISPATCH_HUES + 1 for rank, dispatch in enumerate(_history(sessions))}
+    return _hues(_history(sessions))
+
+
+def _hues(history: list[Dispatch]) -> dict[str, int]:
+    """`dispatch_hues` over a `_history` already built."""
+    return {dispatch.id: rank % DISPATCH_HUES + 1 for rank, dispatch in enumerate(history)}
 
 
 # The events a store's record carries where it is a close — the capture's `ENDED` record and the
@@ -503,13 +509,12 @@ class Depth(NamedTuple):
     Threading them as one value keeps the render signatures to the session and its dispatcher, and
     the reads stay the caller's — the chain rebuilds no store path and parses no store the read did
     not, nothing being rebuilt per render. `dispatch_hues` is the dispatch color derivation's map,
-    `dispatch_hues`'s, the hues the page's contexts a dispatching call opens wear; a page built
-    without it carries the sequence hues alone."""
+    `dispatch_hues`'s, the hues the page's contexts a dispatching call opens wear."""
 
     sessions: list[Json]
     dispatched: dict[str, tuple[str, str, str | None]]
     verdicts: dict[str, bool]
-    dispatch_hues: dict[str, int] | None = None
+    dispatch_hues: dict[str, int]
 
 
 def session_of(path: Path) -> Json:
@@ -673,7 +678,11 @@ def depth_children(depth: Depth, session: Json, page_prefix: str) -> list[Json]:
 
 
 def dispatcher_of(
-    session: str, sessions: list[Json], contexts_of: Callable[..., tuple[list[Json], list[Json]]]
+    session: str,
+    sessions: list[Json],
+    *,
+    contexts_of: Callable[..., tuple[list[Json], list[Json]]],
+    hues: dict[str, int],
 ) -> Dispatcher | None:
     """The session that dispatched `session`, the call that did, the tool it ran as and the hue that
     call opened its context in — named by the stores' other sessions. The band's per-page fact and
@@ -689,9 +698,9 @@ def dispatcher_of(
 
     `contexts_of` is the page's derivation of that page's contexts, which the read does not build: it
     is the caller's, so `pages` — which renders the dispatcher's page — passes it and the read stays
-    below the render. The dispatch hues are the read's own derivation, `dispatch_hues`, passed beside
-    the root's, so the context the dispatching call opened wears the dispatch's color here as on every
-    other surface."""
+    below the render. `hues` is `dispatch_hues` over `sessions`, built once by the caller and passed
+    beside the root's, so the context the dispatching call opened wears the dispatch's color here as
+    on every other surface."""
     found = dispatches([x for x in sessions if x["id"] != session]).get(session)
     if not found:
         return None
@@ -699,13 +708,13 @@ def dispatcher_of(
     root_hue, upstream, visited = 0, parent, {session}
     while upstream not in visited:
         visited.add(upstream)
-        up = dispatcher_of(upstream, sessions, contexts_of)
+        up = dispatcher_of(upstream, sessions, contexts_of=contexts_of, hues=hues)
         if up is None:
             break
         root_hue, upstream = up.hue, up.session
     contexts, _ = contexts_of(
         next(x["records"] for x in sessions if x["id"] == parent),
         root_hue=root_hue,
-        dispatch_hues=dispatch_hues(sessions),
+        hues_by_dispatch=hues,
     )
     return Dispatcher(parent, name, tool, next(context["hue"] for context in contexts if context["id"] == session))

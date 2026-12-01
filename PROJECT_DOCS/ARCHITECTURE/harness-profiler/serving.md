@@ -101,10 +101,13 @@ A session's page
 carries its dispatcher in the frame band, linked to that session's page, where one dispatched it, and
 then names its own root context — its id still `main` — for the dispatching call's agent, the
 prefix dropped, in the hue the context that call opened wears on the dispatcher's page:
-`pages.dispatcher_of` reads from the dispatcher's records at render both the dispatching call's
+`read.dispatcher_of` reads from the dispatcher's records at render both the dispatching call's
 agent and the hue, the dispatcher's own root hue from its own dispatcher's, up the chain, the
-child's own records naming no parent, and the page's other contexts take hues from 1 up, skipping
-the root's hue. A page nothing dispatched names
+child's own records naming no parent; the dispatch hue map it colors with is its caller's, built
+once per read. On a page, a context a dispatching call opens wears that dispatch's hue, a copy keeps
+its parent's, and the page's other contexts take the sequence hues from 1 up, skipping the root's
+hue and, while the palette has any other, every hue a dispatch context on the page wears
+(`pages.contexts_of`). A page nothing dispatched names
 its root `main`, in hue 0. A call row whose tool is `Agent` links to the child session's page where the record names one: a
 child's page the dashboard does not serve answers the 404 any unrecorded session's page answers.
 

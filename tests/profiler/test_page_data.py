@@ -171,14 +171,14 @@ def test_a_dispatching_calls_context_wears_the_dispatchs_color(tmp_path: Path) -
     sessions = read_sessions(project)
     hues = dispatch_hues(sessions)
     parent = next(session for session in sessions if session["id"] == "s-parent")
-    contexts, _ = contexts_of(parent["records"], dispatch_hues=hues)
+    contexts, _ = contexts_of(parent["records"], hues_by_dispatch=hues)
 
     # The closed dispatch still holds rank 0, so `c-open`'s rank gives hue 2 — the sequence's first
     # fresh hue, 1, is the defect. The ghost, no dispatch's context, takes that sequence hue.
     assert hues == {"c-closed": 1, "c-open": 2}
     assert {context["id"]: context["hue"] for context in contexts} == {"main": 0, "c-open": 2, "a-ghost": 1}
 
-    dispatcher = dispatcher_of("c-open", sessions, contexts_of)
+    dispatcher = dispatcher_of("c-open", sessions, contexts_of=contexts_of, hues=hues)
     assert dispatcher is not None and dispatcher.hue == 2
 
 
@@ -193,7 +193,7 @@ def test_a_pages_remaining_context_skips_the_hues_its_dispatch_contexts_wear() -
         {"at": "2026-01-01T00:00:06.000Z", "tool": "shell", "name": "ls", "agent_id": "a-ghost"},
     ]
 
-    contexts, _ = contexts_of(records, dispatch_hues={"c-open": 1})
+    contexts, _ = contexts_of(records, hues_by_dispatch={"c-open": 1})
 
     assert {context["id"]: context["hue"] for context in contexts} == {"main": 0, "c-open": 1, "a-ghost": 2}
 

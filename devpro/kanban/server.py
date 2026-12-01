@@ -269,12 +269,10 @@ class KanbanServer:
 
 
 def _card(dispatch: Dispatch) -> dict[str, Any]:
-    """A running dispatch as the agents column draws it: the card's fields with its plan target — the
-    one the card's own fields do not define, the dataclass's being where the board derives the column
-    header dots from — without the key its store is matched by."""
+    """A running dispatch as the agents column draws it: its fields, `plan_target` among them, without
+    the key its store is matched by."""
     card = asdict(dispatch)
     card.pop("harness")
-    card["plan_target"] = dispatch.plan_target
     return card
 
 

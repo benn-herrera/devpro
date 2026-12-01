@@ -347,7 +347,7 @@ def contexts_of(
     *,
     root_label: str = MAIN,
     root_hue: int = 0,
-    dispatch_hues: dict[str, int] | None = None,
+    hues_by_dispatch: dict[str, int],
 ) -> tuple[list[Json], list[Json]]:
     """The trace's contexts and markers.
 
@@ -356,7 +356,7 @@ def contexts_of(
     parent's history; every other subagent starts with its prompt only. The root keeps the id `main`,
     and takes the label and hue a child's page names it by — the call that dispatched the session,
     in the color that call's own context wears on its dispatcher's page. A context a dispatching call
-    opens wears that dispatch's color, `dispatch_hues`'s hue for it — the derivation's, so the color
+    opens wears that dispatch's color, `hues_by_dispatch`'s hue for it — `dispatch_hues`', so the color
     is one on every surface the dispatch shows — and where the map names it nothing, the sequence's.
     An opencode dispatch's child end is already joined into its record at the read boundary."""
     calls = unique_calls(records)
@@ -405,7 +405,7 @@ def contexts_of(
     # never the root's, which a page's root holds whether or not a remaining context counted past it,
     # nor, while the palette has any other, one a dispatch context on the page wears.
     hues: dict[str, int] = {}
-    worn = dispatch_hues or {}
+    worn = hues_by_dispatch
     avoided = {root_hue} | {worn[context["id"]] for context in contexts[1:] if worn.get(context["id"]) is not None}
     if all(hue in avoided for hue in range(1, DISPATCH_HUES + 1)):
         avoided = {root_hue}
@@ -673,7 +673,7 @@ def _context_spend(records: list[Json]) -> dict[str, Json]:
 def render_tree(records: list[Json], *, verbose: bool = False, color: bool = False) -> str:
     """The trace as the text tree. An opencode dispatch's join to its child's end is already in its
     record by the time it reaches here, drawn where the session has one."""
-    contexts, markers = contexts_of(records)
+    contexts, markers = contexts_of(records, hues_by_dispatch={})
     options: TreeOptions = {
         "verbose": verbose,
         "kinds": {context["id"]: context["kind"] for context in contexts},
@@ -725,7 +725,7 @@ def session_data(
         session["records"],
         root_label=(rendered_name(dispatcher.name, dispatcher.tool) or MAIN) if dispatcher else MAIN,
         root_hue=dispatcher.hue if dispatcher else 0,
-        dispatch_hues=depth.dispatch_hues if depth else None,
+        hues_by_dispatch=depth.dispatch_hues if depth else {},
     )
     spend = _context_spend(session["records"])
     stamp = earliest_stamp(session["records"])
@@ -887,15 +887,16 @@ def tree(argv: list[str], directory: Path | str, *, color: bool = False) -> str:
             listing = "\n".join(f"  {session['id'][:SESSION_WIDTH]}  {stamp(session['first'])}" for session in chosen)
             raise UsageError(f"The html page shows one session. Pick one by id prefix:\n{listing}")
         dispatched = dispatches(sessions)
+        hues = dispatch_hues(sessions)
         return render_html(
             joined_session(chosen[0], sessions),
             project=os.path.basename(directory),
-            dispatcher=dispatcher_of(chosen[0]["id"], sessions, contexts_of),
+            dispatcher=dispatcher_of(chosen[0]["id"], sessions, contexts_of=contexts_of, hues=hues),
             depth=Depth(
                 sessions=sessions,
                 dispatched=dispatched,
                 verdicts=review_fanouts(sessions, dispatched),
-                dispatch_hues=dispatch_hues(sessions),
+                dispatch_hues=hues,
             ),
         )
     if not branch:
