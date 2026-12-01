@@ -31,7 +31,10 @@ dispatch takes it. The color is the same at every read and stable while the disp
 among the concurrently running dispatches up to the palette's size, and shared where more than the
 palette's size run at once.
 
-A dispatched brief's header line names its target: a package of the plan's status table, `design`
+A dispatch's target is the one its latest header line names: the dispatched brief's, or that of
+a follow-up that resumes the dispatch with a message opening with a header line. A follow-up
+whose message opens with none leaves the earlier target standing, under either harness.
+A header line names a target: a package of the plan's status table, `design`
 for the whole active design, or `plan` for the whole active plan
 ([Plan Status Form](../../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)). A dispatch is **joined** where a row of the plan's status
 table carries its identifier in the row's `Dispatch` cell, written there once the capture holds the

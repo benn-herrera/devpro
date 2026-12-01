@@ -526,10 +526,9 @@ def test_the_payload_carries_each_dispatch_s_plan_target(tmp_path: Path, serve) 
 
 
 def test_a_resume_with_no_header_line_leaves_the_launch_s_target(tmp_path: Path, serve) -> None:
-    """`clauses.TEST_PRECONDITION`: the defect is a dispatch's target taken from the latest of its
-    records, so a follow-up whose brief carries no header line — its acknowledgment naming the same
-    child with no target — takes the launch's `design` off the dispatch, and the Design column's header
-    dot with it."""
+    """`clauses.TEST_PRECONDITION`: the defect is a follow-up whose brief carries no header line — its
+    acknowledgment naming the same child with no target — clearing the dispatch's target, taking the
+    launch's `design` off the dispatch, and the Design column's header dot with it."""
     root = project(tmp_path / "proj", {"ACTIVE_DESIGN.md": "# Design\n\nText.\n"})
     store(
         root,
@@ -545,6 +544,69 @@ def test_a_resume_with_no_header_line_leaves_the_launch_s_target(tmp_path: Path,
     payload = json.loads(serve(root).get("api/board")[2])
 
     assert {a["id"]: a["plan_target"] for a in payload["agents"]} == {"ses_a": "design"}
+
+
+@pytest.mark.parametrize(
+    ("harness", "follow_up", "directory"),
+    [
+        pytest.param("claude", {"tool": "SendMessage", "resumes": "a1"}, ".profiler-claude", id="claude"),
+        pytest.param(
+            "opencode",
+            {"tool": "Agent", "child_agent_id": "a1", "background": True},
+            ".profiler-opencode",
+            id="opencode",
+        ),
+    ],
+)
+def test_a_resume_with_a_header_line_moves_the_dispatch_to_its_target(
+    tmp_path: Path, serve, harness: str, follow_up: dict, directory: str
+) -> None:
+    """`clauses.TEST_PRECONDITION`: the defect is the board keeping a dispatch's first target, so a
+    follow-up whose message opens with a header line leaves the dispatch where the launch put it.
+
+    A launch of `a1` under `design`, then a later follow-up resuming it under `plan` — a claude
+    `SendMessage` record naming it in `resumes`, an opencode acknowledgment naming it in
+    `child_agent_id`: the payload's target for `a1` is `plan`."""
+    root = project(tmp_path / "proj", {"ACTIVE_DESIGN.md": "# Design\n\nText.\n"})
+    launch = record("2026-01-01T00:00:05.000Z", tool="Agent", name="devpro-coder", session="s-parent") | {
+        "harness": harness,
+        "child_agent_id": "a1",
+        "background": True,
+        "plan_target": "design",
+    }
+    resume = record("2026-01-01T00:00:09.000Z", name="devpro-coder", session="s-parent") | {
+        "harness": harness,
+        "plan_target": "plan",
+        **follow_up,
+    }
+    store(root, "s-parent", [launch, resume], directory=directory)
+
+    payload = json.loads(serve(root).get("api/board")[2])
+
+    assert {a["id"]: a["plan_target"] for a in payload["agents"]} == {"a1": "plan"}
+
+
+def test_records_sharing_an_at_take_the_later_line_s_target(tmp_path: Path, serve) -> None:
+    """`clauses.TEST_PRECONDITION`: the defect is a tie between two of a dispatch's records at one
+    `at` settled by the read's order rather than the store file's.
+
+    Two records for one child in one store file, `design` then `plan`, at an equal `at`: the target
+    is `plan`, the later line."""
+    root = project(tmp_path / "proj", {"ACTIVE_DESIGN.md": "# Design\n\nText.\n"})
+    store(
+        root,
+        "s-parent",
+        [
+            record("2026-01-01T00:00:05.000Z", tool="Agent", name="devpro-coder", session="s-parent")
+            | {"harness": "opencode", "child_agent_id": "ses_a", "background": True, "plan_target": target}
+            for target in ("design", "plan")
+        ],
+        directory=".profiler-opencode",
+    )
+
+    payload = json.loads(serve(root).get("api/board")[2])
+
+    assert {a["id"]: a["plan_target"] for a in payload["agents"]} == {"ses_a": "plan"}
 
 
 def test_a_whole_document_dispatch_colors_no_card_s_dot(tmp_path: Path, serve) -> None:

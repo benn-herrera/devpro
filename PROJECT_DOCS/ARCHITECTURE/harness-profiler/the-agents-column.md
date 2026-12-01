@@ -4,8 +4,9 @@ The board panel's payload carries `agents`, the running dispatches the agents co
 (SPEC.md, Dicing and Checks, Kanban, the agents column), derived from the activity capture's
 stores, `.devpro-temp/.profiler-claude/` and `.devpro-temp/.profiler-opencode/`, the directories
 [the stores' rename](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-stores-and-their-rename.md#the-stores-and-their-rename) fixed. The derivation reads records only; it runs no subprocess and watches no clock.
-Each entry carries the dispatch's `plan_target` where the dispatched brief's header line named
-one; the board derives the column header dots from the entries' targets.
+Each entry carries the dispatch's `plan_target`: the target its latest record carrying one names,
+by the rule [the dispatch note write](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-dispatch-note-write.md#the-dispatch-note-write)
+states; the board derives the column header dots from the entries' targets.
 
 A **dispatch** is identified by the id the capture records for the dispatched child: the child
 session's id under opencode, the child agent's id — `child_agent_id` — under claude. Under opencode
@@ -23,11 +24,16 @@ brief's header line names one, its `plan_target` — a record that opens nothing
 and no `child_agent_id`. At `SubagentStart` the capture reads `toolUseId` from the child's metadata
 file, `<session>/subagents/agent-<id>.meta.json`, finds the `PreToolUse` record of the session's
 store whose `tool_use_id` it is, and copies that record's `plan_target` onto the `SubagentStart`
-record. Where the metadata file, its `toolUseId` or the matching record is missing, the
+record, on the child's first start only. A resumed start, a `SubagentStart` for a child whose
+`SubagentStart` the store already holds, carries no target. Its metadata file still names the
+launching call, whose target the resume may have replaced. Where the metadata file, its `toolUseId` or the matching record is missing, the
 `SubagentStart` record carries no target, the capture names on stderr which it met, and the record
 leaves the target the dispatch's other records name standing. The dispatch note follows the
 `SubagentStart` record as it follows the `Agent` record, the verb's idempotence making the second
-write no second note. A resume reopens the dispatch it names, and the run it opens ends
+write no second note. A `SendMessage` call that resumes a child carries, in its `PostToolUse`
+record beside `resumes`, the `plan_target` its `message`'s header line names, read by the rule an
+`Agent` call's brief is read by. Where that target is a package, the record writes the dispatch
+note for the child `resumes` names, as the `Agent` record does. A resume reopens the dispatch it names, and the run it opens ends
 as the first run did: under opencode the resume record — a follow-up's opening of the child's next run, written to
 the store the child's id names; under claude either of two records, each reopening on its own: a
 `SubagentStart` record for a child a close already ended — the host's report that the resumed child

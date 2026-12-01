@@ -152,7 +152,8 @@ class Dispatch:
 
 
 def plan_target(target: object) -> str | None:
-    """The plan target a record carries where the dispatched brief's header line named one: any
+    """The plan target a record carries where the header line of a dispatched brief or a resuming
+    follow-up named one: any
     non-empty text without spaces — `design`, `plan` or a package ID, which `edit-plan-ticket` judges,
     refusing a target no row holds — and None for anything else. `edit-plan-ticket` uses the word for
     a row's Dispatch cell. The capture that recognizes the header line and writes the field is each
@@ -337,18 +338,23 @@ def _dispatched(
 
 def _plan_targets(sessions: list[Json]) -> dict[tuple[str | None, str], str | None]:
     """Each dispatch's plan target, keyed on the store's harness with its id as `child_episodes` keys
-    its map: the first target its records carry, in the read's order. A record carrying no target — an
-    opencode follow-up's acknowledgment whose brief has no header line, a claude `SubagentStart` whose
-    lookup missed — is passed over, so it leaves the target an earlier record named, and a child with
-    no target in any record names none."""
-    targets: dict[tuple[str | None, str], str | None] = {}
+    its map: the target its latest record carrying one names, by the record's `at`, an equal `at`
+    settled by the later line of a store file and then by the file whose name sorts later — the
+    stores' listing order settles nothing. Under claude a `SendMessage` record whose `resumes` names
+    the child is one of its records. A record carrying no target — a follow-up whose message has no
+    header line, a claude `SubagentStart` whose lookup missed or that resumed the child — is passed
+    over, so it leaves the target an earlier record named, and a child with no target in any record
+    names none."""
+    found: list[tuple[tuple[int, str, int], tuple[str | None, str], str]] = []
     for session in sessions:
-        for record in session["records"]:
-            child = record.get("child_agent_id")
+        for line, record in enumerate(session["records"]):
+            harness = record.get("harness")
+            child = record.get("child_agent_id") or (record.get("resumes") if harness == "claude" else None)
             target = plan_target(record.get("plan_target"))
             if child and isinstance(record.get("at"), str) and target is not None:
-                targets.setdefault((record.get("harness"), str(child)), target)
-    return targets
+                order = (_epoch_ms(record["at"]) or 0, session["path"].name, line)
+                found.append((order, (harness, str(child)), target))
+    return {key: target for _, key, target in sorted(found, key=lambda item: item[0])}
 
 
 def _ended(sessions: list[Json], history: list[Dispatch]) -> set[tuple[str | None, str]]:

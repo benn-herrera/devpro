@@ -69,12 +69,14 @@ A plan states:
   design choice and no debugging; `expert`, anything else.
 - A notes cell holds the row's note: any text, or none.
 - A brief dispatched under a work package, or attending the whole design or the whole plan under
-  way, opens with a **header line**: `devpro-dispatch: <target>` as the brief's first line holding
-  a non-whitespace character, `<target>` the package's ID, `design` or `plan`. Any other brief
+  way, opens with a **header line**, and so does a follow-up message that resumes a dispatch to
+  work under a work package, the whole design or the whole plan: `devpro-dispatch: <target>` as
+  the first line of the brief or follow-up message holding a non-whitespace character, `<target>` the package's ID, `design` or `plan`. Any other brief
   carries no header line.
 - A dispatch note is written once the capture holds the dispatch's record, by the activity
-  capture, into the row of the package the dispatched brief's header line names, and nothing is read
-  from the brief beyond that line's declaration. The Dispatch cell is the capture's to write, and no
+  capture, into the row of the package the dispatched brief's header line names, or a resuming follow-up's
+  header line names, and nothing is read from the brief or the follow-up beyond that line's
+  declaration. The Dispatch cell is the capture's to write, and no
   session edits it by hand.
 - The post-plan review is a work package whose title opens with `Post-plan review`. The burndown
   section is a `## Post-plan burndown` section holding its drafting ticket, a work package whose

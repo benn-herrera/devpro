@@ -18,6 +18,6 @@
 | T5 | dispatchable | expert | persistent |  |  |
 | PR1 | dispatchable | expert | persistent |  |  |
 | PB1 | drafted | expert | persistent |  | its items are drafted from the review document PR1 writes, which does not exist yet |
-| P5 | dispatchable | expert | shipped |  |  |
+| P5 | landed | expert | shipped | a76cce67e72f3de9a |  |
 | T0 | dispatchable | expert | persistent |  |  |
 | P3a | landed | expert | shipped | a5b5a8843576a6fa5 |  |
