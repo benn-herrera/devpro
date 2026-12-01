@@ -5,10 +5,6 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Bugs
 
-### Agents column does not populate for claude code sessions
-
-Claude code plugin needs to match opencode for driving the dashboard's agent list.
-
 ## Features
 
 ### Antigravity TUI harness support
@@ -41,11 +37,6 @@ after a compaction.
 
 ideally: we could tell which of development and/or kbase skills were active at the time the compaction
 started and then automatically reload it/them.
-
-### Dashboard doc state indicator
-
-When roadmap, design, or plan are not kanban compliant an indication should show on the kanban
-board or in the nav area - maybe an 'errors' top level nav
 
 ### An introduction to the process
 
@@ -100,10 +91,6 @@ instrument. Byte-level instruments exist today — `just render-diff` between tw
 the render-property assertions in `tests/test_devpro.py` (ARCHITECTURE.md, Why There Is No
 Verification Verb); behavioral ones do not yet.
 
-### Agents list cards: remove 'devpro-' prefix
-
-Doesn't add any info and just takes up space.
-
 ### Git Flow light: publish the rework history
 
 Move development from squash-style landing to Git Flow light — work branches with granular
@@ -135,111 +122,7 @@ where opencode's background service has never run a session, models a provider p
 there; the run fails or falls back to opencode's free models. Whether the composed agent file's
 `"*": deny` blocks every tool is therefore unconfirmed by a live run.
 
-### Split the profiler page renderer
-
-`devpro/profiler/pages.py` (1458 lines) carries three concerns with independent change-drivers —
-the index page, the session page, and the shared presentation/hue logic. Split it along those seams
-into a small pages package. The same pass considers `devpro/definitions/skills/development.py`
-(982 lines), the repository's highest-churn file, whose own `##`-section structure is the seam —
-with the constraint that the skill stays one text in one voice, and no clause gains a second home.
-Take up only after the agent-tracking plan lands: its packages touch both files.
-
-### Split the dashboard server test file
-
-`tests/dashboard/test_server.py` (1757 lines) mixes board-payload, profiler-feed and
-server-mechanics tests in one file: any change runs unrelated assertions under the test surface
-map, and co-dispatched packages collide in it. Split it along the feature seams of the server it
-tests, and at the split delete the form-pins and duplicate coverage large test files accrete. Take
-up only after the agent-tracking plan lands: its packages touch this file and
-`tests/dashboard/test_board_panel.py`.
-
-### The renderer drops a whole table for one unfilled optional reference in any cell
-
-`devpro/render.py`'s paragraph-drop scan treats a markdown table as one paragraph: an
-`optional_ref` that fills to `""` in any single cell — for an install whose components omit the
-referenced definition — drops the entire table, so the development skill's Terms table (carrying
-the check verbs' row the `(*Terms*)` pointers rely on) silently vanishes from such an install.
-The fix is a table-row granule for the drop scan: a row with an unfilled reference drops alone.
-Found by B4's landing (`5af111e4`), where the plan's second reference in the cell was rejected
-for exactly this interaction.
-
-### The deltas-applied check reports one aggregate, never the unlanded pairs
-
-`devpro/doccheck/plancheck.py`'s deltas-applied summary prints `pairs/landed/pending/drifted/
-conflicting/problems` with no per-pair naming, so a done-line that must attribute an unlanded pair
-to its package cannot be written against the run's output — the parked tracking plan's P6 had to
-name bare counts. The fix: when `pending` or `drifted` is nonzero, list each such pair's target
-and state on the report's detail lines (the machinery already computes them).
-
-### The development skill's body spells a roadmap term outside its constant
-
-`devpro/definitions/skills/development.py:145` spells `roadmap's` as a literal inside a `body=`
-string; the terms rule requires each term spelled through its constant, and
-`test_development_bodies_spell_each_term_through_its_constant` misses it because the offending
-line sits in a form the test does not scan. Fix the spelling and widen the test to the forms the
-rule covers. Found by P1's report (`76a88e9d`).
-
-### The capture reaches into ticketedit's private exceptions
-
-`devpro/profiler/capture.py`'s `write_dispatch_note` imports `_Refused` and `_Unreadable` from
-`devpro/doccheck/ticketedit.py` to name a refused or unreadable edit's reason on stderr. A caller
-outside `ticketedit` needs a public error type for those failures — one `ticketedit` exposes, with
-the reason as its message — so the capture catches that rather than the module's internals.
-
-### A claude dispatch whose session ends mid-run stays on the board
-
-A claude dispatch's run is closed only by events its parent session fires. A parent session that
-exits or is killed while the dispatch runs fires none of them, so the dispatch reads as running
-indefinitely. The capture needs a signal that the parent session has ended, or the board a rule for
-a dispatch whose parent session has ended.
-
-### The claude hook event list has three homes
-
-The profiler's claude hook events are listed in `devpro/harnesses/claude.py` (`_PROFILER_EVENTS`),
-`devpro/profiler/values.py`, and `tests/install/conftest.py`. One list, read by the other two
-sites, keeps a hook event added at one site from going unregistered or unread at another.
-
 ## Testing
-
-### The test suite's runtime is profiled and budgeted
-
-The suite doubled in two days — roughly 50 seconds to 112 — on modest test growth, so the cost is
-per-test, not count: the prime suspect is process-spawn-per-case (the resolver and capture cases
-each spawn the contract runner through bun), beside fixture-heavy setup and render-per-test
-patterns. The work: a repeatable per-file and per-test duration report through a just target
-(`pytest --durations` or the surface's equivalent), the slow spots named and fixed where the fix
-is structural, and a runtime budget the surfaces enforce so the next doubling is caught when it
-happens rather than when someone notices. Rides with the format-boundary decoupling ticket — its
-bun-native, fixture-based tests reclaim part of the spawn overhead, and both reshuffle what runs
-when.
-
-### The test surfaces decouple at the format boundary, and the TypeScript tests run under bun
-
-The TypeScript side of the profiler (the resources under `devpro/harnesses/resources/opencode/`,
-the contract runner) is driven through Python: pytest shells out to bun
-(`tests/profiler/conftest.py:202`), so the TS format-writer is only ever verified inside a Python
-test run, and a Python-only change re-executes the TS-driven tests. Both languages have native test
-runners available at dev time — bun is already a dev dependency — and there is no reason for the
-TS tests to ride pytest. The decoupling follows the format boundary the two sides already honor:
-the TS side writes a record format and also reads it (the resolver's scan, the close-set and
-candidate reads), and the Python side reads the same format. All three consumers share the same
-fixture — one fixture set the TS writer's tests assert what it writes, the TS reader's tests
-assert what it reads, and the Python reader's tests assert what they read — the same files under
-every reader, so no side can drift from the others without a test failing. The contract-runner
-integration shrinks to the explicit interaction points.
-`devpro/harnesses/` joins `TEST_SURFACE_MAP` (it matches no row today, so `test-changed` on a
-TS-resource change selects nothing), and the profiler's done-lines stop reaching for surfaces that
-re-run the other language's tests.
-
-### Find separate tests that can be joined
-
-Frequently there are groups of test that can be consolidated from multiple runs of identical or near
-identical calls to one test with multiple checks in it that provides identical coverage for reduced
-overhead
-
-### Find tests duplicating expensive setup
-
-This is what pytest group fixtures are for
 
 ### The opencode capture's host-shape read is verified by live dispatch alone
 
