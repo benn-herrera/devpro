@@ -175,7 +175,9 @@ devpro dashboard
 
 It serves the project the command runs in, up to the nearest directory holding a `.git` entry;
 `<project-dir>` names another directory inside the project to serve from anywhere. The port is
-loopback only, `127.0.0.1`, and the system picks a free one unless `--port` names one. The URL opens
+loopback only, `127.0.0.1`, and is the one `--port` names; else the one the project's earlier
+dashboard held, where it comes free within a short wait after that dashboard is asked to stop; else
+a free one the system picks. The URL opens
 on the board — its root answers a redirect to `/board/` — and the profiler view is the second view,
 at `/profiler/`. Its index lists the session records the activity profiler captured, one row per
 session, each linking to that session's page; the index shows or hides the sessions a session
