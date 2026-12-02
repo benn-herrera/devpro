@@ -33,6 +33,8 @@ ASYNC_EVENTS = (*TOOL_EVENTS, *SESSION_EVENTS)
 DISPATCH_START_EVENT = "PreToolUse"
 LAUNCHED = "async_launched"
 CAPTURED_EVENTS = (*ASYNC_EVENTS, DISPATCH_START_EVENT)
+# The events the claude bridge reports the session's running set on, each a turn's end.
+REPORT_EVENTS = ("Stop", "SubagentStop")
 COPY_AGENT_TYPE = "fork"
 MAIN = "main"
 PROFILER_SKILL = Path("skills") / "profiler"

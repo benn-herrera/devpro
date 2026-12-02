@@ -1,6 +1,7 @@
 """The kanban server: the board of one project, kept live by polling the files it reads, with the moves
-between Roadmap and Design. It keeps no UI state, and it binds no socket: the dashboard serves it as
-its board panel, and answers the routes below onto the dashboard's connection.
+between Roadmap and Design, and the agents column read from the sessions' snapshots of their running
+dispatches, held in memory alone. It keeps no UI state, and it binds no socket: the dashboard serves it
+as its board panel, and answers the routes below onto the dashboard's connection.
 
 Endpoints, each answering JSON but the page's files and the served documents:
 
@@ -24,14 +25,19 @@ Endpoints, each answering JSON but the page's files and the served documents:
   the order written; 409 with `{"error": ...}` where refused, writing nothing; 500 with `{"error":
   "cannot write: <file>", "written": [...]}` where a write fails, and with `{"error": "cannot read:
   <file>"}` where a file the move reads cannot be read.
+- `POST /api/snapshot` `{"project", "source": {"harness", "session", "pid"}, "taken_at", "agents":
+  [{"id", "name", "model", "parent", "target"}]}`: one session's running dispatches, as a harness
+  bridge reports them; answers `{}` where held or dropped as older than the one held, 400 with
+  `{"error": ...}` naming the field where the body is not of that shape, and 409 where its `project`
+  is not the board's.
 """
 
-import hashlib
 import json
 import os
 import threading
 from collections.abc import Callable
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler
 from importlib.resources import files
 from typing import Any, ClassVar, TextIO
@@ -40,8 +46,9 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from .. import __version__
 from ..dicing.textfile import read_text
 from ..doccheck.planform import Plan
-from ..profiler.read import Dispatch, DispatchNote, dispatch_notes, rendered_name, running_dispatches
+from ..profiler.read import DISPATCH_HUES
 from .board import (
+    DispatchDot,
     MoveRefused,
     MoveWriteFailed,
     board_mode,
@@ -56,50 +63,84 @@ from .board import (
 )
 
 HOST = "127.0.0.1"
+STOP_PATH = "/api/stop"
 POLL_SECONDS = 0.25
 LONG_POLL_SECONDS = 25.0
 _CONTENT_TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
 _UNREADABLE = "unreadable"
 
 
-def _snapshot(root: str) -> dict[str, str | None]:
+def _file_digests(root: str) -> dict[str, str | None]:
     """Each watched file's content digest; None where it is not a file, `_UNREADABLE` where it is
-    one that cannot be read. A watched directory — an activity capture's store — is digested from its
-    entry listing's stat data alone, each `.jsonl` entry's name, modification time and size, never a
-    record's bytes: an append changes a size, a new session adds an entry, and the poll pays one
-    listing per store, whatever the sessions' count. None where the store is not a directory,
-    `_UNREADABLE` where it is one that cannot be listed."""
-    snapshot: dict[str, str | None] = {}
+    one that cannot be read."""
+    digests: dict[str, str | None] = {}
     for path in watched_files(root):
-        if os.path.isdir(path):
-            try:
-                snapshot[path] = _store_digest(path)
-            except OSError:
-                snapshot[path] = _UNREADABLE
-        elif not os.path.isfile(path):
-            snapshot[path] = None
-        else:
-            try:
-                snapshot[path] = sha256(read_text(path))
-            except OSError:
-                snapshot[path] = _UNREADABLE
-    return snapshot
-
-
-def _store_digest(store: str) -> str:
-    """A store directory's digest of its entries' stat data, its `.jsonl` files alone: each one's name,
-    modification time and size, joined and hashed. Raises OSError where the store cannot be listed."""
-    entries: list[str] = []
-    for entry in os.scandir(store):
-        if not entry.name.endswith(".jsonl") or not entry.is_file():
+        if not os.path.isfile(path):
+            digests[path] = None
             continue
-        stat = entry.stat()
-        entries.append(f"{entry.name}\0{stat.st_mtime_ns}\0{stat.st_size}")
-    return hashlib.sha256("\n".join(sorted(entries)).encode("utf-8", "surrogateescape")).hexdigest()
+        try:
+            digests[path] = sha256(read_text(path))
+        except OSError:
+            digests[path] = _UNREADABLE
+    return digests
 
 
 class BadRequest(Exception):
     """A request the server cannot act on; the message says why."""
+
+
+class SnapshotRefused(Exception):
+    """A snapshot of the right shape the board does not hold: another project's."""
+
+
+@dataclass
+class _Report:
+    """One session's snapshot as the board holds it."""
+
+    pid: int  # the harness process the session runs in; the snapshot is dropped once it is gone
+    taken_at: datetime  # when the bridge read the harness's account; a later one held drops this
+    agents: list[dict[str, str]]  # each running dispatch's reported fields, `id` always among them
+
+
+# A snapshot agent's fields: `id` required, each other one text where present.
+_AGENT_FIELDS = ("id", "name", "model", "parent", "target")
+
+
+def _report_of(body: dict[str, Any]) -> tuple[str, str, str, _Report]:
+    """The project, harness and session a snapshot body names, and the report it holds. Raises
+    BadRequest naming the field where the body is not of the snapshot's shape."""
+    project = _text(body, "project", "project")
+    source = _field(body, "source", dict)
+    harness = _text(source, "harness", "source.harness")
+    session = _text(source, "session", "source.session")
+    pid = source.get("pid")
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        raise BadRequest("source.pid must be a positive integer")
+    try:
+        taken_at = datetime.fromisoformat(_text(body, "taken_at", "taken_at"))
+    except ValueError:
+        taken_at = None
+    if taken_at is None or taken_at.tzinfo is None:
+        raise BadRequest("taken_at must be an ISO 8601 moment with its offset")
+    agents = _field(body, "agents", list)
+    for agent in agents:
+        if not isinstance(agent, dict):
+            raise BadRequest("agents must hold objects")
+        for name in _AGENT_FIELDS:
+            if name == "id" or name in agent:
+                _text(agent, name, f"agents[].{name}")
+    return project, harness, session, _Report(pid, taken_at, agents)
+
+
+def _alive(pid: int) -> bool:
+    """Whether pid names a live process: one signal 0 finds, whoever's it is."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
 def _unreadable(e: OSError, reading: str) -> str:
@@ -110,7 +151,8 @@ def _unreadable(e: OSError, reading: str) -> str:
 class KanbanServer:
     """The board of the project at root, as the dashboard's board panel. Reads the board on
     construction, raising OSError where a file it reads cannot be read; `start` begins polling the
-    files every POLL_SECONDS, until server_close.
+    files, and sweeping out the held snapshots of sessions whose process has ended, every
+    POLL_SECONDS, until server_close.
 
     The panel binds no socket of its own: its answers are written onto the dashboard's. The dashboard
     takes a handler over the request it has read, `panel_handler`, and answers with the panel's routes
@@ -126,15 +168,15 @@ class KanbanServer:
         self._stop = threading.Event()
         self._poller = threading.Thread(target=self._poll, name="kanban-poll", daemon=True)
         self._reported: str | None = None  # the unreadable file last named on stderr
-        self._snapshot = _snapshot(root)
+        self._digests = _file_digests(root)
         self._version = 1
-        self._agents: list[Dispatch] = []
+        # The sessions' snapshots, by harness and session, in the order each session first reported.
+        self._held: dict[tuple[str, str], _Report] = {}
+        # Each running agent's hue, by harness and agent id, in the order each first appeared.
+        self._hues: dict[tuple[str, str], int] = {}
+        self._appeared = 0  # the agents that have appeared since the board started
+        self._agents: list[dict[str, Any]] = []  # the agents column's cards, in `_hues`' order
         self._read_board()
-        with self._lock:
-            try:
-                self._read_stores()
-            except OSError as e:
-                self._report(_unreadable(e, self.root))
         self.dashboard = after
         _Handler._local_host = type(after).handler._local_host
         _Handler._send = type(after).handler._send
@@ -186,11 +228,25 @@ class KanbanServer:
         with self._lock:
             return self._moved(lambda: move_to_roadmap(self.root, card, target=target, read=self._board.sha256))
 
+    def snapshot(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Hold body, one session's snapshot, in the place of the one held for its harness and
+        session, unless that one was taken later, when body is dropped. Raises BadRequest where body is
+        not of the snapshot's shape, SnapshotRefused where its project, resolved, is not the board's
+        root resolved; neither changes anything held."""
+        project, harness, session, report = _report_of(body)
+        if os.path.realpath(project) != os.path.realpath(self.root):
+            raise SnapshotRefused(f"the snapshot is of {project}, not of the project this board serves")
+        with self._lock:
+            held = self._held.get((harness, session))
+            if held is None or held.taken_at <= report.taken_at:
+                self._held[(harness, session)] = report
+                self._held_changed()
+        return {}
+
     def _moved(self, move: Callable[[], list[str]]) -> dict[str, Any]:
         """Make move, then read the board again; the payload with the files written. A write that
         fails still reads the board again, as the files written have changed. A board read that fails
-        in either case is named on stderr and leaves the move's result as it is; the stores' read
-        failing never fails the move."""
+        in either case is named on stderr and leaves the move's result as it is."""
         try:
             written = move()
         except MoveWriteFailed:
@@ -203,7 +259,7 @@ class KanbanServer:
         mode = board_mode(self._plan)
         columns = plan_columns(mode)
         packages = [
-            replace(pkg, dispatch_colors=_dots(pkg.id, pkg.dispatch, self._agents) if pkg.state in columns else [])
+            replace(pkg, dispatch_colors=_dots(pkg.id, self._agents) if pkg.state in columns else [])
             for pkg in self._board.packages
         ]
         board = asdict(self._board)
@@ -214,8 +270,7 @@ class KanbanServer:
             "board": board,
             "plan_columns": list(columns),
             "mode": mode,
-            # The key `harness` carries is the derivation's: the payload's fields are the card's.
-            "agents": [_card(dispatch) for dispatch in self._agents],
+            "agents": self._agents,
             "project": os.path.basename(self.root),
             "devpro_version": __version__,
         }
@@ -224,6 +279,36 @@ class KanbanServer:
         while not self._stop.wait(POLL_SECONDS):
             with self._lock:
                 self._refresh_or_report()
+                self._sweep()
+
+    def _sweep(self) -> None:
+        """Drop every held snapshot whose session's process is gone."""
+        gone = [key for key, report in self._held.items() if not _alive(report.pid)]
+        for key in gone:
+            del self._held[key]
+        if gone:
+            self._held_changed()
+
+    def _held_changed(self) -> None:
+        """Read the agents column again from what is held, and wake the open pages. An agent new to the
+        column takes the lowest hue no agent in it wears, else, every hue worn, the hue its count of
+        earlier appearances gives; it keeps that hue while it stays, and an agent that leaves frees
+        its hue and is forgotten."""
+        running: dict[tuple[str, str], dict[str, Any]] = {}
+        for (harness, session), report in self._held.items():
+            for agent in report.agents:
+                running.setdefault((harness, agent["id"]), _card(agent, session=session))
+        for key in [key for key in self._hues if key not in running]:
+            del self._hues[key]
+        for key in running:
+            if key not in self._hues:
+                worn = set(self._hues.values())
+                free = next((hue for hue in range(1, DISPATCH_HUES + 1) if hue not in worn), None)
+                self._hues[key] = free if free is not None else self._appeared % DISPATCH_HUES + 1
+                self._appeared += 1
+        self._agents = [{**running[key], "hue": hue} for key, hue in self._hues.items()]
+        self._version += 1
+        self._lock.notify_all()
 
     def _refresh_or_report(self) -> None:
         try:
@@ -232,20 +317,13 @@ class KanbanServer:
             self._report(_unreadable(e, self.root))
 
     def _refresh(self) -> None:
-        """Read the board and the stores again where a watched file changed. Raises OSError where a file
-        cannot be read, keeping the last good board and the last snapshot, so the next refresh reads
-        again. The store digest is a watched entry's: a record appended or a session file created
-        changes it, so the watch list is what notices a dispatch and the stores are read as often as
-        the files are."""
-        snapshot = _snapshot(self.root)
-        if snapshot == self._snapshot:
+        """Read the board again where a watched file changed. Raises OSError where a file cannot be
+        read, keeping the last good board and the last digests, so the next refresh reads again."""
+        digests = _file_digests(self.root)
+        if digests == self._digests:
             return
         self._read_board()
-        try:
-            self._read_stores()
-        except OSError as e:
-            self._report(_unreadable(e, self.root))
-        self._snapshot = snapshot
+        self._digests = digests
         self._reported = None
         self._version += 1
         self._lock.notify_all()
@@ -256,37 +334,42 @@ class KanbanServer:
         self._board = read_board(self.root)
         self._plan: Plan | None = self._board.plan
 
-    def _read_stores(self) -> None:
-        """Read the activity capture's stores for the running dispatches. Raises OSError where a store
-        cannot be read, leaving the running set as it was, so the board keeps its last good state and
-        the next poll reads the stores again."""
-        self._agents = running_dispatches(self.root)
-
     def _report(self, path: str) -> None:
         if path != self._reported:
             print(f"cannot read: {path}", file=self._stderr, flush=True)
             self._reported = path
 
 
-def _card(dispatch: Dispatch) -> dict[str, Any]:
-    """A running dispatch as the agents column draws it: its fields, `plan_target` among them, without
-    the key its store is matched by, and its agent's name as a page renders it."""
-    card = asdict(dispatch)
-    card.pop("harness")
-    card["name"] = rendered_name(dispatch.name, "Agent")
-    return card
+def _card(agent: dict[str, str], *, session: str) -> dict[str, Any]:
+    """A snapshot's agent as the agents column draws it, hue apart: its id, name, model and target as
+    reported, None where not, and the session that reported it, whose page the card links."""
+    return {
+        "id": agent["id"],
+        "name": agent.get("name"),
+        "model": agent.get("model"),
+        "session": session,
+        "page": session,
+        "plan_target": agent.get("target"),
+    }
 
 
-def _dots(package: str, cell: str, running: list[Dispatch]) -> list[DispatchNote]:
-    """A package card's dots: the running dispatches joined to its row, each agent's name rendered as
-    `_card` renders it."""
-    return [replace(note, name=rendered_name(note.name, "Agent")) for note in dispatch_notes(package, [cell], running)]
+def _dots(package: str, agents: list[dict[str, Any]]) -> list[DispatchDot]:
+    """A package card's dots: the running agents whose target is the package, in the column's order."""
+    return [DispatchDot(agent["hue"], agent["name"]) for agent in agents if agent["plan_target"] == package]
 
 
 def _field(body: dict[str, Any], name: str, kind: type) -> Any:
     value = body.get(name)
     if not isinstance(value, kind):
         raise BadRequest(f"{name} must be a {kind.__name__}")
+    return value
+
+
+def _text(body: dict[str, Any], name: str, label: str) -> str:
+    """body's field name, where it is non-empty text; raises BadRequest naming it as label otherwise."""
+    value = body.get(name)
+    if not isinstance(value, str) or not value:
+        raise BadRequest(f"{label} must be non-empty text")
     return value
 
 
@@ -341,8 +424,9 @@ class _Handler(BaseHTTPRequestHandler):
     _ACTIONS = {
         "/api/to-design": KanbanServer.to_design,
         "/api/to-roadmap": KanbanServer.to_roadmap,
+        "/api/snapshot": KanbanServer.snapshot,
     }
-    _STOP = "/api/stop"
+    _STOP = STOP_PATH
 
     def log_message(self, format: str, *args: Any) -> None:
         """Nothing is written per request."""
@@ -388,7 +472,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_json(200, action(self.server, body))
         except (ValueError, BadRequest) as e:
             self._send_json(400, {"error": str(e)})
-        except MoveRefused as e:
+        except (MoveRefused, SnapshotRefused) as e:
             self._send_json(409, {"error": str(e)})
         except MoveWriteFailed as e:
             self._send_json(500, {"error": str(e), "written": e.written})

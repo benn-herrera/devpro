@@ -105,8 +105,8 @@ def test_init_writes_the_agent_calls_pre_tool_use_entry_synchronous(tmp_path: Pa
     starts — an `async` `PreToolUse` capture can land after the child's `SubagentStart` reads for it.
 
     After `init claude`, `.claude/settings.json`'s `PreToolUse` holds one entry, `matcher "Agent"`,
-    whose command hook has no `async` key; each other captured event's entry is `matcher "*"` and
-    `async`."""
+    whose command hook has no `async` key; each other captured event's entries are `matcher "*"` and
+    `async`: the capture's, and on `Stop` and `SubagentStop` the claude bridge's after it."""
     project = tmp_path / "project"
     project.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=project, check=True)
@@ -120,11 +120,12 @@ def test_init_writes_the_agent_calls_pre_tool_use_entry_synchronous(tmp_path: Pa
     assert (pre_tool_use["matcher"], "async" in hook) == ("Agent", False)
     others = {event: entries for event, entries in hooks.items() if event != "PreToolUse"}
     assert set(others) == set(CAPTURED_EVENTS) - {"PreToolUse"}
-    assert all(
-        [(entry["matcher"], [command.get("async") for command in entry["hooks"]]) for entry in entries]
-        == [("*", [True])]
-        for entries in others.values()
-    )
+    for event, entries in others.items():
+        verbs = ["capture", *(["report"] if event in ("Stop", "SubagentStop") else [])]
+        assert [
+            (entry["matcher"], [(hook["command"].split()[2], hook.get("async")) for hook in entry["hooks"]])
+            for entry in entries
+        ] == [("*", [(verb, True)]) for verb in verbs], event
 
 
 def test_an_install_renames_an_old_pattern_store_and_a_second_install_touches_nothing(tmp_path: Path) -> None:

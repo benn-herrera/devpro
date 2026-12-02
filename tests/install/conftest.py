@@ -223,6 +223,7 @@ _CLAUDE_PLUGIN_RELPATH = f".claude/{CLAUDE.bound(NAME).plugin_dir}"
 _DEVPRO_SET_LINE = f"import? '{_CLAUDE_PLUGIN_RELPATH}/tools/runner-snippets/devpro.just'"
 _PROFILER = "profiler"
 _PROFILER_COMMAND = '"${CLAUDE_PLUGIN_ROOT}/tools/devpro.sh" profiler capture claude'
+_REPORT_COMMAND = '"${CLAUDE_PLUGIN_ROOT}/tools/devpro.sh" profiler report claude --pid "$PPID"'
 _PROFILER_SKILL = "skills/profiler/SKILL.md"
 
 

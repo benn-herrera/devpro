@@ -1,0 +1,106 @@
+"""The claude bridge: one hook payload in, one snapshot of the session's running dispatches posted to
+the dashboard's board panel.
+
+The claude hook runs this on `Stop` and `SubagentStop` through the installation's wrapper
+(`<wrapper> profiler report claude --pid "$PPID"`). The running set is claude's own account, the
+payload's `background_tasks`, read as it stands: no transcript, registry file or socket is read, and
+nothing is written. A report that cannot be made or does not reach the dashboard is named on stderr
+and dropped, never retried or queued; `cli`'s report path keeps stdout silent and exits 0 on every
+path.
+"""
+
+import json
+import os
+import re
+from datetime import datetime, timezone
+from typing import TextIO
+
+from .address import address_file, loopback, post_json
+from .read import rendered_name
+from .values import Json, project_dir
+
+HARNESS = "claude"
+SNAPSHOT_PATH = "api/snapshot"
+SUBAGENT_STOP = "SubagentStop"
+# A description's opening bracket, the target the dispatch declared: `[P2] fix the parser` holds `P2`.
+_TARGET = re.compile(r"\[([^\]]+)\]")
+
+
+def report(argv: list[str], text: str, *, stderr: TextIO) -> None:
+    """Post the snapshot `text`, a claude hook payload, reports, where argv is `claude --pid <pid>`
+    and the payload carries a `background_tasks` list; name on stderr why nothing was posted where
+    something stands in the way."""
+    pid = _pid(argv)
+    if pid is None:
+        print(f"report: expected `{HARNESS} --pid <pid>`, got {argv!r}: nothing reported", file=stderr)
+        return
+    payload = json.loads(text)
+    if not isinstance(payload, dict):
+        print("report: the payload is not a JSON object: nothing reported", file=stderr)
+        return
+    body = snapshot(payload, pid=pid)
+    if body is None:
+        return
+    file = address_file(body["project"])
+    try:
+        url = file.read_text(encoding="utf-8").strip()
+    except OSError as error:
+        print(f"report: no dashboard address at {file}: {error.strerror or error}", file=stderr)
+        return
+    if not loopback(url):
+        print(f"report: {file} names {url!r}, not a dashboard's loopback URL: nothing reported", file=stderr)
+        return
+    try:
+        post_json(url + SNAPSHOT_PATH, body)
+    except OSError as error:
+        print(f"report: the dashboard at {url} took no snapshot: {error}", file=stderr)
+
+
+def snapshot(payload: Json, *, pid: int) -> Json | None:
+    """The snapshot a claude hook payload reports for the claude process pid; None where the payload
+    carries no `background_tasks` list or names no session. Each agent is a `subagent` entry of the
+    list — less, on `SubagentStop`, the stopping agent's own — with its id, its `agent_type` without
+    the plugin's namespace as `name`, and the target its description's opening bracket holds; claude's
+    account names no model and no parent, so none is reported."""
+    tasks = payload.get("background_tasks")
+    session = payload.get("session_id")
+    if not isinstance(tasks, list) or not isinstance(session, str) or not session:
+        return None
+    stopping = payload.get("agent_id") if payload.get("hook_event_name") == SUBAGENT_STOP else None
+    agents = [
+        _agent(task)
+        for task in tasks
+        if isinstance(task, dict)
+        and task.get("type") == "subagent"
+        and isinstance(task.get("id"), str)
+        and task["id"]
+        and task["id"] != stopping
+    ]
+    return {
+        "project": str(project_dir(payload.get("cwd") or os.getcwd())),
+        "source": {"harness": HARNESS, "session": session, "pid": pid},
+        "taken_at": datetime.now(timezone.utc).isoformat(),
+        "agents": agents,
+    }
+
+
+def _agent(task: Json) -> Json:
+    """One `subagent` entry of `background_tasks` as the snapshot's agent: a field the entry does not
+    name is absent."""
+    agent: Json = {"id": task["id"]}
+    agent_type = task.get("agent_type")
+    if isinstance(agent_type, str) and agent_type:
+        agent["name"] = rendered_name(agent_type, "Agent")
+    description = task.get("description")
+    target = _TARGET.match(description) if isinstance(description, str) else None
+    if target:
+        agent["target"] = target.group(1)
+    return agent
+
+
+def _pid(argv: list[str]) -> int | None:
+    """The pid `claude --pid <pid>` names; None for any other argv, or a value that is not a pid."""
+    if len(argv) != 3 or argv[0] != HARNESS or argv[1] != "--pid" or not argv[2].isdecimal():
+        return None
+    pid = int(argv[2])
+    return pid if pid > 0 else None
