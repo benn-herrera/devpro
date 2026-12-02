@@ -13,8 +13,8 @@
 | P3b | landed | expert | shipped | a65ffa802a8d29efb |  |
 | B1 | landed | expert | shipped | ac40a3e8198bb63c2 |  |
 | B2 | landed | mechanical | shipped | a78cadcc73702e1de |  |
-| B3 | in progress | expert | shipped |  |  |
-| B4 | dispatchable | expert | shipped |  |  |
+| B3 | landed | expert | shipped | ad0a8109b985549bf |  |
+| B4 | in progress | expert | shipped |  |  |
 | B5 | landed | expert | shipped | aedd16e8551618c5d |  |
 | B6 | dispatchable | expert | shipped |  |  |
 | B7 | dispatchable | mechanical | persistent |  |  |
