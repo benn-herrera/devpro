@@ -10,4 +10,4 @@
 | P6 | dispatchable | expert | persistent |  |  |
 | PR1 | dispatchable | expert | persistent |  |  |
 | PB1 | drafted | expert | persistent |  | its items are drafted from ACTIVE_PLAN_REVIEW.md, which does not exist |
-| P3b | in progress | expert | shipped |  |  |
+| P3b | landed | expert | shipped | a65ffa802a8d29efb |  |
