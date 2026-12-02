@@ -43,6 +43,8 @@ _AGENTS_PATH_RULE = (
     "`~/.claude/skills/devpro/agents/` when the set is installed for the user."
 )
 
+_DISPATCH_FORM_RULE = ""
+
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
     """A `command`/`args` entry."""
@@ -178,6 +180,7 @@ HARNESS = Harness(
     tools_reload_rule=_TOOLS_RELOAD_RULE,
     agents_path=_AGENTS_PATH_RULE,
     cold_read_rule=COLD_READ_SCRIPT_RULE,
+    dispatch_form_rule=_DISPATCH_FORM_RULE,
     recipe_rule=FOREGROUND_RECIPE_RULE,
     kbase_project_rule="",
     tools={

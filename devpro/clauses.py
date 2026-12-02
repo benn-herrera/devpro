@@ -39,6 +39,7 @@ SIDE_BY_SIDE_RULE = "@!hrn-side-by-side-rule!@"
 AGENTS_PATH = "@!hrn-agents-path!@"
 COLD_READ_RULE = "@!hrn-cold-read-rule!@"
 READ_BEFORE_EDIT_RULE = "@!hrn-read-before-edit-rule!@"
+DISPATCH_FORM_RULE = "@!hrn-dispatch-form-rule!@"
 STEP_DOWN_MODEL = "@!tun-step-down-model!@"
 
 PLAN_SIZE_LIMIT_DEFAULT = "800 lines"

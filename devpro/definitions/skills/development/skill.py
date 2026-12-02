@@ -261,6 +261,7 @@ plan the same way.
   any other brief or follow-up message carries none. The
   cell is the capture's to write — no session writes it, through the verb or otherwise — and ids
   accumulate there, one per dispatch, and are not removed.
+{clauses.DISPATCH_FORM_RULE}
 - The post-plan review is a package whose title opens with `Post-plan review`; the burndown section
   is a `## Post-plan burndown` section holding its drafting ticket, whose title opens with
   `Post-plan burndown`. That section heading is not a package title: a package titled only with its

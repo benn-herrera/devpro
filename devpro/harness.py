@@ -206,6 +206,9 @@ class Harness:
     agents_path: str = ""  # the development skill's sentence naming the plugin's agents directory; "" for none
     cold_read_rule: str = ""  # the development skill's bullet on how a cold reader is run; "" for none
     read_before_edit_rule: str = ""  # the Parallel Execution paragraph on reading a file before editing it; "" for none
+    dispatch_form_rule: str = (
+        ""  # the development skill's bullet on a claude dispatch's form and a follow-up's header line; "" for none
+    )
 
     def __post_init__(self) -> None:
         """Refuse a non-IDENTIFIER name, an empty HarnessText field or

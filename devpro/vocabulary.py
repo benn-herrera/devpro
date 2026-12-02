@@ -102,6 +102,7 @@ class OptionalHarnessText(Enum):
     AGENTS_PATH = "agents_path"
     COLD_READ_RULE = "cold_read_rule"
     READ_BEFORE_EDIT_RULE = "read_before_edit_rule"
+    DISPATCH_FORM_RULE = "dispatch_form_rule"
 
 
 class AgentsFileText(Enum):

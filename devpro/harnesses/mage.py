@@ -18,6 +18,8 @@ from devpro.vocabulary import Tool
 _KBASE_PROJECT_RULE = """This session's kbase server serves many projects, so run the probes above with `.` read as the
 project path you have established for kbase's tool calls, not as the directory you are standing in."""
 
+_DISPATCH_FORM_RULE = ""
+
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
     """A `command`/`args` entry. An application harness starts the server outside any one project, so
@@ -44,6 +46,7 @@ HARNESS = Harness(
     recipe_rule=FOREGROUND_RECIPE_RULE,
     kbase_project_rule=_KBASE_PROJECT_RULE,
     read_before_edit_rule=READ_BEFORE_EDIT_PARAGRAPH,
+    dispatch_form_rule=_DISPATCH_FORM_RULE,
     # mage's copy of cold-read.sh refuses to run, so the reader is started by hand
     cold_read_rule=(
         "- Write a brief holding the question and the documents, pasted in full, and run each reader by "

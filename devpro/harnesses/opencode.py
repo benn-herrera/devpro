@@ -24,6 +24,7 @@ from devpro.vocabulary import Kind, Tool
 _AGENTS_FILE = "AGENTS.md"
 _PROJECT_HARNESS_DIR = ".opencode"
 _USER_HARNESS_DIR = "~/.config/opencode"
+_DISPATCH_FORM_RULE = ""
 
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
@@ -104,6 +105,7 @@ HARNESS = Harness(
     recipe_rule="",
     kbase_project_rule="",
     read_before_edit_rule=READ_BEFORE_EDIT_PARAGRAPH,
+    dispatch_form_rule=_DISPATCH_FORM_RULE,
     cold_read_rule=(
         f"{COLD_READ_SCRIPT_RULE} Under opencode the script is not yet reliable: a provider plugin's models are "
         "unavailable in its fresh run directory."
