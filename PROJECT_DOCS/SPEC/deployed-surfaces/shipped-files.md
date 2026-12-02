@@ -169,13 +169,18 @@ stay local: reachable only from the
 machine that runs the server. Every presentation of a recorded moment — the pages, the index and the
 text tree — reads in the reader's local time, and none shows UTC, a
 hover title included. UTC stays in what the records store and in markup no reader is shown, such
-as a `<time>` element's `datetime`. Nine hook entries, one per
-event (`PreToolUse` for the `Agent` tool alone, `PostToolUse`, `PostToolUseFailure`, `PreCompact`,
-`PostCompact`, `SessionStart`, `Stop`, `SubagentStart`, `SubagentStop`), are written into
-`hooks/hooks.json` on every claude project install; each runs the
-install directory's `tools/devpro.sh profiler capture claude`, appends one line to the project's
+as a `<time>` element's `datetime`. Eleven hook entries are written into `hooks/hooks.json` on every claude project install. Eight,
+one per event (`PostToolUse`, `PostToolUseFailure`, `PreCompact`, `PostCompact`, `SessionStart`,
+`Stop`, `SubagentStart`, `SubagentStop`), each run the install directory's
+`tools/devpro.sh profiler capture claude`, append one line to the project's
 `.devpro-temp/.profiler-claude/<session-id>.jsonl`, and a capture that fails exits 0 with nothing on
-the hook's stdout, the failure named on stderr. A claude session on the web loads no plugin's hooks
+the hook's stdout, the failure named on stderr. One, on `PreToolUse` for the `Agent` tool alone,
+runs the dispatch gate ([Plan Status Form](../plan-status-form.md#plan-status-form)),
+which refuses through the hook a dispatch out of form and any call its own failure leaves
+unjudged, and lets every other call through. Two, on
+`Stop` and `SubagentStop`, report the session's running work to the project's dashboard
+([the agents column](../dicing-and-checks/kanban/the-agents-column.md#the-agents-column))
+and exit 0 on every path, with nothing on the hook's stdout. A claude session on the web loads no plugin's hooks
 and records nothing there; the skill names the tool's `init` for committing the hook where a session
 needs one. A user-level install renders the profiler skill like any other definition; the activity
 capture is a project install's alone: it copies no claude resource, so no profiler hook and no

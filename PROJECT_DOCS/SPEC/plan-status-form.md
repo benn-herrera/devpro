@@ -69,17 +69,22 @@ A plan states:
   design choice and no debugging; `expert`, anything else.
 - A notes cell holds the row's note: any text, or none.
 - A brief dispatched under a work package, or attending the whole design or the whole plan under
-  way, opens with a **header line**, and so does a follow-up message that resumes a dispatch to
-  work under a work package, the whole design or the whole plan: `devpro-dispatch: <target>` as
-  the first line of the brief or follow-up message holding a non-whitespace character, `<target>` the package's ID, `design`, `plan` or `no-doc-or-ticket`. Any other brief or follow-up message
-  carries no header line.
+  way, opens with a **header line**: `devpro-dispatch: <target>` as the first line of the brief
+  holding a non-whitespace character, `<target>` the package's ID, `design`, `plan` or
+  `no-doc-or-ticket`. Under opencode a follow-up message that resumes a dispatch to work under a
+  work package, the whole design or the whole plan opens with a header line in the same form, and
+  any other brief or follow-up message carries none. Under claude every dispatched brief opens
+  with a header line — `no-doc-or-ticket` where it attends none of these — the dispatch's
+  description opens with the same target in brackets and a space, `[P2] fix the parser`, and a
+  follow-up message carries no header line.
 - A dispatch note is written once the capture holds the dispatch's record, by the activity
-  capture, into the row of the package the dispatched brief's header line names, or a resuming follow-up's
-  header line names, and nothing is read from the brief or the follow-up beyond that line's
-  declaration. The Dispatch cell is the capture's to write, and no
-  session edits it by hand.
-- While the plan under way exists at the project root, the capture enforces the header line at the
-  dispatch itself: a subagent dispatch whose brief carries no header line, or whose target names no
+  capture, into the row of the package the dispatched brief's header line names, once per
+  dispatch, at its launch, and nothing is read from the brief beyond that line's declaration.
+  Under opencode a resuming follow-up's header line writes the resumed dispatch's note into the row
+  it names as well; under claude a follow-up writes none. The Dispatch cell is the capture's to
+  write, and no session edits it by hand; it records the dispatches that worked the package.
+- Under opencode, while the plan under way exists at the project root, the capture enforces the
+  header line at the dispatch itself: a subagent dispatch whose brief carries no header line, or whose target names no
   row of the status table and is none of `design`, `plan` and `no-doc-or-ticket`, is refused at the
   dispatching call, the refusal naming what was missing, the accepted form and the valid targets,
   and the dispatcher corrects the brief and reissues; a resuming follow-up without its line is
@@ -90,6 +95,18 @@ A plan states:
   recorded, and no note is written, the Dispatch cell left empty. What remains visible beside the
   gate is what stderr already carries: a first line opening with the header word and not parsing as
   the form is named there, as it is today.
+- Under claude the **dispatch gate**, a hook entry beside the capture's, enforces the dispatch's
+  form at every dispatching call, at every depth, whether or not the plan under way exists: a
+  dispatch is refused unless its brief opens with a header line whose target is a row of the
+  status table or one of `design`, `plan` and `no-doc-or-ticket`, it runs in the background, and
+  its description opens with that target in brackets and a space. The refusal names what was
+  missing — for a description whose bracketed target differs from the header line's, both values —
+  the accepted form and the valid targets; it reaches the dispatching agent, no child starts, and
+  the dispatcher corrects the call and reissues. A failure of the gate's own refuses the call the
+  same way, naming the gate's failure. The one call that passes unjudged is one whose gate runs
+  past its hook's timeout, which the harness lets through. A follow-up is not judged: under claude
+  a dispatch keeps the target it launched with for its life, and work needing another target is a
+  new dispatch.
 - The post-plan review is a work package whose title opens with `Post-plan review`. The burndown
   section is a `## Post-plan burndown` section holding its drafting ticket, a work package whose
   title opens with `Post-plan burndown` — a heading opening with its ID and then that title; the

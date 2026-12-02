@@ -30,7 +30,7 @@ def add_verbs(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]")
     profiler.add_argument(
         "arguments",
         nargs=argparse.REMAINDER,
-        help="tree | init <harness> | capture <harness> | report <harness> --pid <pid>",
+        help="tree | init <harness> | capture <harness> | gate <harness> | report <harness> --pid <pid>",
     )
 
 
@@ -87,6 +87,21 @@ def run(args: argparse.Namespace) -> int:
         except Exception as error:
             print(f"report: {error!r}: nothing reported", file=sys.stderr)
         return 0
+    # The dispatch gate holds the opposite contract: it runs in band, nothing reaches stdout, and a call
+    # it cannot judge is refused like one out of form — claude lets through only a call whose hook
+    # exits 0, or one whose hook runs past its timeout.
+    if command == "gate":
+        try:
+            from .gate import dispatch_refusal
+
+            refusal = dispatch_refusal(read_stdin())
+        except Exception as error:
+            print(f"refused: the dispatch gate failed, not the brief: {error!r}", file=sys.stderr)
+            return 2
+        if refusal is None:
+            return 0
+        print(refusal, file=sys.stderr)
+        return 2
     try:
         if command == "tree":
             color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")

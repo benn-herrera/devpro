@@ -27,14 +27,14 @@ TRACE_DIR = Path(".devpro-temp") / f"{NEW_STORE_PREFIX}claude"
 TRACE_STORES = tuple(f"{NEW_STORE_PREFIX}{harness}" for harness in TRACE_HARNESSES)
 TOOL_EVENTS = ("PostToolUse", "PostToolUseFailure")
 SESSION_EVENTS = ("PreCompact", "PostCompact", "SessionStart", "Stop", "SubagentStart", "SubagentStop")
-ASYNC_EVENTS = (*TOOL_EVENTS, *SESSION_EVENTS)
-# The synchronous capture's event, on the `Agent` tool alone: it records the dispatching call's brief
-# before the child starts, and is never a tool record.
-DISPATCH_START_EVENT = "PreToolUse"
+CAPTURED_EVENTS = (*TOOL_EVENTS, *SESSION_EVENTS)
 LAUNCHED = "async_launched"
-CAPTURED_EVENTS = (*ASYNC_EVENTS, DISPATCH_START_EVENT)
 # The events the claude bridge reports the session's running set on, each a turn's end.
 REPORT_EVENTS = ("Stop", "SubagentStop")
+# The claude dispatch gate's event, on the `Agent` tool alone and in band, and its hook's timeout: well
+# above the gate's run time, since claude lets a call whose gate times out through unjudged.
+GATE_EVENT = "PreToolUse"
+GATE_TIMEOUT_S = 30
 COPY_AGENT_TYPE = "fork"
 MAIN = "main"
 PROFILER_SKILL = Path("skills") / "profiler"

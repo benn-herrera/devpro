@@ -18,7 +18,7 @@ from devpro.harness import (
     scratch_rule,
 )
 from devpro.install.install_base import WRAPPER
-from devpro.profiler.values import ASYNC_EVENTS, REPORT_EVENTS
+from devpro.profiler.values import CAPTURED_EVENTS, GATE_EVENT, GATE_TIMEOUT_S, REPORT_EVENTS
 from devpro.vocabulary import Tool
 
 # Claude Code registers a freshly written plugin's components only after a restart or `/reload-plugins`.
@@ -80,10 +80,12 @@ _PLUGIN_REMINDER_COMMAND = _hook_command(interpreter="bash", script=_REMINDER_SC
 # The activity profiler's capture: one hook payload on stdin, one record appended to the project's
 # `.devpro-temp/.profiler-claude/` — claude's own capture, beside the opencode plugin's store. Its
 # command names the installed wrapper, resolved from the plugin's root: no launcher stands between the
-# hook and it. The capture runs out of band and short on every event but one: its `PreToolUse` entry on
-# `Agent` runs in band, and the call waits on it up to its timeout. Its subcommand exits 0 on every path,
-# so neither a failed capture nor a missing wrapper blocks the call that fired it.
+# hook and it. The capture runs out of band and short on every event it records. Its subcommand exits 0
+# on every path, so neither a failed capture nor a missing wrapper blocks the call that fired it.
 _PROFILER_COMMAND = f'"${{CLAUDE_PLUGIN_ROOT}}/{WRAPPER}" profiler capture claude'
+# The dispatch gate, on the `Agent` call's start and in band: the call waits on it, and its exit 2 refuses
+# the dispatch, its stderr reaching the dispatching agent.
+_GATE_COMMAND = f'"${{CLAUDE_PLUGIN_ROOT}}/{WRAPPER}" profiler gate claude'
 # The claude bridge, on each turn's end: it posts the session's running set to the dashboard. `$PPID` is
 # expanded by the shell Claude Code spawns for the command, whose parent is the claude process, and the
 # bridge takes the session's pid from that argument alone. It exits 0 on every path, as the capture does.
@@ -96,8 +98,8 @@ _REGISTRATION_MARKER = "no readable script at"
 _GUARDRAIL_MATCHER = "Bash|Read|Write|Edit|NotebookEdit|Grep|Glob"
 # A subagent is dispatched by the `Agent` tool, named that since v2.1.63. Its call has two parent-side
 # moments: its return, where Claude Code names a `PostToolUse` hook on `Agent` as the way to inject
-# context into the parent session after a subagent returns, and its start, where the capture's
-# synchronous `PreToolUse` entry reads the brief before the child begins.
+# context into the parent session after a subagent returns, and its start, where the dispatch gate's
+# synchronous `PreToolUse` entry judges the call before the child begins.
 _AGENT_MATCHER = "Agent"
 
 
@@ -118,8 +120,9 @@ def _registration_hooks(*, with_guardrail: bool) -> dict[str, list[dict[str, obj
     """The registration's `hooks` object: the guardrail's entry on every Bash and file-tool call
     where `with_guardrail` says the install-time probe leaves it, one plan-state reminder entry
     on every install, at the `Agent` call's return, the profiler's entry on each event it
-    captures, the claude bridge's entry after it on each event it reports on, and the profiler's synchronous `PreToolUse` entry on `Agent`, run at the call's start,
-    a matcher group of its own after the guardrail's.
+    captures, the claude bridge's entry after it on each event it reports on, and the dispatch
+    gate's synchronous `PreToolUse` entry on `Agent`, run at the call's start, a matcher group of its
+    own after the guardrail's.
 
     That return is when the reminder is read: a foreground `Agent` call blocks its parent and Claude
     Code hands a hook's context to the parent's next request, so the sentence arrives at the
@@ -129,14 +132,14 @@ def _registration_hooks(*, with_guardrail: bool) -> dict[str, list[dict[str, obj
     hooks: dict[str, list[dict[str, object]]] = {}
     if with_guardrail:
         hooks["PreToolUse"] = [_hook_entry(matcher=_GUARDRAIL_MATCHER, command=_PLUGIN_GUARDRAIL_COMMAND)]
-    hooks.setdefault("PreToolUse", []).append(
+    hooks.setdefault(GATE_EVENT, []).append(
         {
             "matcher": _AGENT_MATCHER,
-            "hooks": [{"type": "command", "command": _PROFILER_COMMAND, "timeout": _PROFILER_TIMEOUT}],
+            "hooks": [{"type": "command", "command": _GATE_COMMAND, "timeout": GATE_TIMEOUT_S}],
         }
     )
     hooks["PostToolUse"] = [_hook_entry(matcher=_AGENT_MATCHER, command=_PLUGIN_REMINDER_COMMAND)]
-    for event in ASYNC_EVENTS:
+    for event in CAPTURED_EVENTS:
         hooks.setdefault(event, []).append(_profiler_entry(command=_PROFILER_COMMAND))
     for event in REPORT_EVENTS:
         hooks[event].append(_profiler_entry(command=_REPORT_COMMAND))

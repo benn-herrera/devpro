@@ -17,12 +17,11 @@ from typing import TypedDict, cast
 from devpro.doccheck.ticketedit import Edit, EditError, apply_edit
 
 from .directives import read_stamp, write_manifest
-from .read import SUBAGENT_START, WHOLE_DOCUMENTS, plan_target, read_trace
+from .read import WHOLE_DOCUMENTS, plan_target
 from .values import (
     ARGS_LIMIT,
     CAPTURED_EVENTS,
     DEFAULT_AGENT,
-    DISPATCH_START_EVENT,
     HANDBACK,
     LAUNCHED,
     LINE_LIMIT,
@@ -49,7 +48,6 @@ from .values import (
     mask,
     one_line,
     project_dir,
-    read_json,
     read_text,
 )
 
@@ -156,13 +154,6 @@ def usage_by_tool_use(message: Json) -> dict[str, int | float]:
 def subagent_transcript(main: Path | str, agent_id: str) -> Path:
     """A subagent's transcript, beside its session's: `<session>/subagents/agent-<id>.jsonl`."""
     return _without_jsonl(main) / "subagents" / f"agent-{agent_id}.jsonl"
-
-
-def subagent_metadata(main: Path | str, agent_id: str) -> Path:
-    """A subagent's metadata file, beside its transcript: `<session>/subagents/agent-<id>.meta.json`,
-    which Claude Code writes before the child's transcript and which names the dispatching call's
-    `toolUseId`."""
-    return subagent_transcript(main, agent_id).with_name(f"agent-{agent_id}.meta.json")
 
 
 def tool_use_facts(payload: Json) -> Json:
@@ -322,20 +313,19 @@ DISPATCH_HEADER = re.compile(r"^devpro-dispatch:\s*(\S+)$")
 # The word a first line opens with where it was meant as a header line, matched or not; `profiler.ts`
 # carries the same word.
 HEADER_WORD = "devpro-dispatch"
-# The tool input field each dispatching tool carries its text in: an `Agent` call's brief, a
-# `SendMessage` follow-up's message.
-DISPATCH_TEXT_FIELDS = {"Agent": "prompt", "SendMessage": "message"}
+
+
+def brief_of(payload: Json) -> str:
+    """An `Agent` call's brief, its `tool_input.prompt`; empty where the payload carries none."""
+    tool_input = payload.get("tool_input")
+    prompt = tool_input.get("prompt") if isinstance(tool_input, dict) else None
+    return prompt if isinstance(prompt, str) else ""
 
 
 def header_target(payload: Json) -> str | None:
-    """The plan target an `Agent` call's brief or a `SendMessage` call's message names on its header
-    line, None where it names none. A first line opening with `HEADER_WORD` that is no header line is
-    named on stderr."""
-    field = DISPATCH_TEXT_FIELDS.get(payload.get("tool_name") or "")
-    if field is None:
-        return None
-    text = (payload.get("tool_input") or {}).get(field)
-    line = first_line(text if isinstance(text, str) else "")
+    """The plan target an `Agent` call's brief names on its header line, None where it names none. A
+    first line opening with `HEADER_WORD` that is no header line is named on stderr."""
+    line = first_line(brief_of(payload))
     found = DISPATCH_HEADER.match(line)
     if found is None and line.startswith(HEADER_WORD):
         print(f"no header line, so no note for the call {payload.get('tool_use_id')}: {line}", file=sys.stderr)
@@ -368,16 +358,6 @@ def _child_agent_type(payload: Json, response: Json, child_id: str | None) -> st
     return subagent_type if payload.get("tool_name") == "Agent" and isinstance(subagent_type, str) else None
 
 
-def _resumed_child(payload: Json) -> str | None:
-    """The child a `SendMessage` call resumes: its `to`, at the call's `PostToolUse` alone — a failed
-    call resumes nothing."""
-    if payload.get("tool_name") != "SendMessage" or payload.get("hook_event_name") != "PostToolUse":
-        return None
-    tool_input = payload.get("tool_input")
-    to = tool_input.get("to") if isinstance(tool_input, dict) else None
-    return to if isinstance(to, str) and to else None
-
-
 def build_record(payload: Json, harness: str) -> Json:
     """One tool call's record, in schema order; absent values are left out."""
     response = payload.get("tool_response") or {}
@@ -388,7 +368,6 @@ def build_record(payload: Json, harness: str) -> Json:
     args = args_of(payload)
     result = result_of(payload)
     child_id = response.get("agentId") if is_parent else None
-    resumed = _resumed_child(payload)
     # A background subagent is still at work: its end, result and spend come with its SubagentStop.
     background = is_background(response)
     spent = None if background else spent_by_child(payload, child_id)
@@ -406,9 +385,7 @@ def build_record(payload: Json, harness: str) -> Json:
         "ok": payload.get("hook_event_name") != "PostToolUseFailure",
         "child_agent_id": child_id,
         "child_agent_type": _child_agent_type(payload, response, child_id),
-        "resumes": resumed,
         "background": background or None,
-        "plan_target": header_target(payload) if child_id or resumed else None,
         "child_spend": spent,
         "tokens": response.get("totalTokens") if _is_number(response.get("totalTokens")) else None,
         **tool_use_facts(payload),
@@ -437,67 +414,13 @@ def serialize(record: Json) -> str:
     return line
 
 
-def build_dispatch_start_record(payload: Json, harness: str) -> Json:
-    """An `Agent` call's `PreToolUse` record: the call's `tool_use_id` and the target its brief's
-    header line names, written before the child starts so the child's `SubagentStart` can read the
-    target. It opens nothing: it carries no `tool`, no `agent_id` and no `child_agent_id`."""
-    record = {
-        "v": SCHEMA_VERSION,
-        "harness": harness,
-        "at": _iso(datetime.now(timezone.utc)),
-        "session": payload.get("session_id"),
-        "event": payload.get("hook_event_name"),
-        "tool_use_id": payload.get("tool_use_id"),
-        "plan_target": header_target(payload),
-    }
-    return {key: value for key, value in record.items() if value is not None}
-
-
-def started_target(payload: Json, store: Path) -> str | None:
-    """The plan target of the child a `SubagentStart` payload names: the child's metadata file names
-    the dispatching call's `toolUseId`, and `store`'s `PreToolUse` record carrying that id holds the
-    target. A missing or unreadable metadata file, one with no `toolUseId`, or no such record is named
-    on stderr, and the child carries no target; the child's transcript is not read.
-
-    A resumed start — a child whose `SubagentStart` `store` already holds — carries no target and
-    names nothing: its metadata file still names the launching call, whose target a resume may have
-    replaced."""
-    child = str(payload.get("agent_id"))
-    if any(
-        record.get("event") == SUBAGENT_START and record.get("child_agent_id") == child for record in read_trace(store)
-    ):
-        return None
-    transcript = payload.get("transcript_path")
-    metadata = read_json(subagent_metadata(transcript, child)) if isinstance(transcript, str) else None
-    if not isinstance(metadata, dict):
-        miss = "no readable metadata file"
-    elif not isinstance(metadata.get("toolUseId"), str):
-        miss = "no toolUseId in its metadata file"
-    else:
-        call = metadata["toolUseId"]
-        opening = next(
-            (
-                record
-                for record in read_trace(store)
-                if record.get("event") == DISPATCH_START_EVENT and record.get("tool_use_id") == call
-            ),
-            None,
-        )
-        if opening is not None:
-            return plan_target(opening.get("plan_target"))
-        miss = f"no PreToolUse record for {call}"
-    print(f"cannot read the dispatch target for {child}: {miss}", file=sys.stderr)
-    return None
-
-
-def build_event_record(payload: Json, harness: str, *, store: Path) -> Json:
+def build_event_record(payload: Json, harness: str) -> Json:
     """A compaction, session start, turn end or subagent start or stop's record: a marker, not a
     call, so it carries no `tool`.
 
     A `Stop` record carries `background_agents`, the ids of the `subagent` entries of the payload's
     `background_tasks` — the session's in-flight tasks — and no field where the payload carries no
-    such list. A `SubagentStart` record names the child it opens in `child_agent_id` and its target,
-    read through `started_target` from `store`, the session's store."""
+    such list. A `SubagentStart` record names the child it opens in `child_agent_id`."""
     event = payload.get("hook_event_name")
     record = {
         "v": SCHEMA_VERSION,
@@ -523,7 +446,6 @@ def build_event_record(payload: Json, harness: str, *, store: Path) -> Json:
             {
                 "agent_type": payload.get("agent_type") or None,
                 "child_agent_id": payload.get("agent_id"),
-                "plan_target": started_target(payload, store),
             }
         )
     if event == "SubagentStop":
@@ -615,26 +537,31 @@ def capture(harness: str, text: str) -> Path | None:
         return None
     if is_tool and not payload.get("tool_name"):
         return None
-    if event == DISPATCH_START_EVENT and payload.get("tool_name") != "Agent":
-        return None
     directory = project_dir(payload.get("cwd") or os.getcwd())
     store = directory / TRACE_DIR
     store.mkdir(parents=True, exist_ok=True)
     file = session_file(directory, payload["session_id"])
     stamp = session_stamp(file, directory)
-    if is_tool:
-        record = build_record(payload, harness)
-    elif event == DISPATCH_START_EVENT:
-        record = build_dispatch_start_record(payload, harness)
-    else:
-        record = build_event_record(payload, harness, store=file)
+    record = build_record(payload, harness) if is_tool else build_event_record(payload, harness)
     # One small append per record keeps concurrent hooks from interleaving.
     with file.open("a", encoding="utf-8", errors="replace") as handle:
         handle.write(serialize({**record, **stamp}) + "\n")
-    # The verb refuses a child no store records, so the note follows the record's append; a record
-    # naming no child — the `PreToolUse` one — writes none.
-    target = record.get("plan_target")
-    child = record.get("child_agent_id") or record.get("resumes")
-    if target and target not in WHOLE_DOCUMENTS and child:
+    # The verb refuses a child no store records, so the note follows the record's append.
+    child = launched_child(payload)
+    target = header_target(payload) if child else None
+    if child and target and target not in WHOLE_DOCUMENTS:
         write_dispatch_note(directory, package=target, agent_id=child)
     return file
+
+
+def launched_child(payload: Json) -> str | None:
+    """The child an `Agent` call's `PostToolUse` launched in the background, its response's `agentId`;
+    None for any other payload, a call that waited on its child included. The note is written at the
+    launch alone, once per dispatch."""
+    if payload.get("tool_name") != "Agent" or payload.get("hook_event_name") != "PostToolUse":
+        return None
+    response = payload.get("tool_response")
+    if not isinstance(response, dict) or response.get("status") != LAUNCHED:
+        return None
+    child = response.get("agentId")
+    return child if isinstance(child, str) and child else None

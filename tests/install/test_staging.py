@@ -16,7 +16,7 @@ from devpro.errors import InputError
 from devpro.install.install import HARNESS_RESOURCES_SOURCE, ShippedPackage, harness_resource_copies, package_copies
 from devpro.install.install_base import PACKAGE_ROOT
 from devpro.loading import load
-from devpro.profiler.values import ASYNC_EVENTS
+from devpro.profiler.values import CAPTURED_EVENTS
 from devpro.render import render_all
 from devpro.vocabulary import Kind
 from tests.conftest import PLAIN, WITH_KBASE
@@ -26,6 +26,7 @@ from .conftest import (
     _CLAUDE_RENDER,
     _DEVELOPMENT_SCRIPTS,
     _DEVPRO_PACKAGE,
+    _GATE_COMMAND,
     _GUARDRAIL,
     _GUARDRAIL_MATCHER,
     _KBASE_PACKAGE,
@@ -97,19 +98,19 @@ def test_the_claude_registration_carries_the_profiler_on_every_event_it_captures
     tmp_path: Path,
 ) -> None:
     """A hooks file missing an entry ships a claude install that records no activity of that kind: each
-    of the profiler's nine events carries one matcher group of its own: eight on every call, running the
-    capture out of band and short, and the `PreToolUse` one on the `Agent` call alone, running it in
-    band so its record stands before the child starts — beside the guardrail's and the reminder's
-    entries; and `Stop` and `SubagentStop` carry the claude bridge's after the capture's, out of band
-    and short, passing the claude process's pid. Defect: the profiler hook command, resolved against
-    the plugin root, named a wrapper path the install does not write, so the async hook failed
-    silently and no capture was recorded."""
+    of the profiler's eight captured events carries one matcher group of its own on every call, running
+    the capture out of band and short, beside the guardrail's and the reminder's entries; `Stop` and
+    `SubagentStop` carry the claude bridge's after the capture's, out of band and short, passing the
+    claude process's pid; and `PreToolUse` carries the dispatch gate on the `Agent` call alone, in
+    band and bounded at 30 seconds. Defect: the profiler hook command, resolved against the plugin
+    root, named a wrapper path the install does not write, so the async hook failed silently and no
+    capture was recorded."""
     root = tmp_path / ".claude"
     root.mkdir()
     _definition_install(root, project_root=tmp_path)
     plugin = _claude_plugin(root)
     hooks = json.loads((plugin / _REGISTRATION).read_text(encoding="utf-8"))["hooks"]
-    for event in ASYNC_EVENTS:
+    for event in CAPTURED_EVENTS:
         commands = [_REPORT_COMMAND] if event in ("Stop", "SubagentStop") else []
         groups = [entry for entry in hooks[event] if entry["matcher"] == "*"]
         assert [group["hooks"] for group in groups] == [
@@ -120,8 +121,8 @@ def test_the_claude_registration_carries_the_profiler_on_every_event_it_captures
         program = Path(shlex.split(command)[0])
         assert program.is_file() and os.access(program, os.X_OK), (event, program)
     assert [entry["matcher"] for entry in hooks["PreToolUse"]] == [_GUARDRAIL_MATCHER, "Agent"]
-    [capture] = [entry for entry in hooks["PreToolUse"] if entry["matcher"] == "Agent"]
-    assert capture["hooks"] == [{"type": "command", "command": _PROFILER_COMMAND, "timeout": 5}]
+    [gate] = [entry for entry in hooks["PreToolUse"] if entry["matcher"] == "Agent"]
+    assert gate["hooks"] == [{"type": "command", "command": _GATE_COMMAND, "timeout": 30}]
 
 
 def test_the_profile_skill_renders_under_every_harness() -> None:

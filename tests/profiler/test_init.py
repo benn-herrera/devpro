@@ -99,14 +99,14 @@ def test_init_renames_the_repositorys_old_pattern_stores(tmp_path: Path, _wrappe
     assert sorted(path.name for path in (stores / ".profiler-opencode").iterdir()) == ["s-opencode.jsonl"]
 
 
-def test_init_writes_the_agent_calls_pre_tool_use_entry_synchronous(tmp_path: Path, _wrapper: Path) -> None:
+def test_init_writes_the_dispatch_gate_synchronous_on_the_agent_call(tmp_path: Path, _wrapper: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: `init` writes one shape, `matcher "*"` and `async`, on
-    every captured event, so a committed-hook session records no `Agent` call's brief before its child
-    starts — an `async` `PreToolUse` capture can land after the child's `SubagentStart` reads for it.
+    every event, so a committed-hook session's dispatch gate runs out of band and refuses nothing.
 
     After `init claude`, `.claude/settings.json`'s `PreToolUse` holds one entry, `matcher "Agent"`,
-    whose command hook has no `async` key; each other captured event's entries are `matcher "*"` and
-    `async`: the capture's, and on `Stop` and `SubagentStop` the claude bridge's after it."""
+    running the gate with no `async` key and its 30-second timeout; each captured event's entries are
+    `matcher "*"` and `async`: the capture's, and on `Stop` and `SubagentStop` the claude bridge's
+    after it."""
     project = tmp_path / "project"
     project.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=project, check=True)
@@ -117,9 +117,14 @@ def test_init_writes_the_agent_calls_pre_tool_use_entry_synchronous(tmp_path: Pa
     hooks = json.loads((project / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]
     [pre_tool_use] = hooks["PreToolUse"]
     [hook] = pre_tool_use["hooks"]
-    assert (pre_tool_use["matcher"], "async" in hook) == ("Agent", False)
+    assert (pre_tool_use["matcher"], hook["command"].split()[2], "async" in hook, hook["timeout"]) == (
+        "Agent",
+        "gate",
+        False,
+        30,
+    )
     others = {event: entries for event, entries in hooks.items() if event != "PreToolUse"}
-    assert set(others) == set(CAPTURED_EVENTS) - {"PreToolUse"}
+    assert set(others) == set(CAPTURED_EVENTS)
     for event, entries in others.items():
         verbs = ["capture", *(["report"] if event in ("Stop", "SubagentStop") else [])]
         assert [

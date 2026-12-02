@@ -1,10 +1,9 @@
 # What `init` writes
 
 `init claude` writes the repository's rendered skill and its
-`.claude/settings.json`, merging the nine entries through `hooks.merge_hooks` — the `PreToolUse`
-one `matcher "Agent"` with no `async`, as the plugin's is, the other eight `matcher "*"` and
-`async: true`: each command runs
-`profiler capture claude` on the committed wrapper, `hooks.HOOK_COMMAND`. An entry an `init` wrote
+`.claude/settings.json`, merging the eleven entries through `hooks.merge_hooks`, each as the
+plugin registers it ([wiring](wiring.md#wiring)) and
+each command run on the committed wrapper — `hooks.HOOK_COMMAND` for the eight captures. An entry an `init` wrote
 earlier is replaced in place, so a re-run picks up new hook options.
 
 The verb is claude's alone, the harness stated as the argument `capture` takes. `init` registers
