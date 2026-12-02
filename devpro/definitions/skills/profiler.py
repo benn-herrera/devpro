@@ -33,8 +33,13 @@ that file does not stand — always, under mage, whose install ships no profiler
 installed here: say so and stop.
 
 Under claude, where the hook is not installed and the session cannot install it, `bash PROFILER init claude`
-writes it into this repository's `.claude/` and prints the `git add` line to commit; run it only when
-the user asks for profiling there. `init claude` is claude's alone: opencode's plugin records
+writes it into this repository's `.claude/`, also registers the dispatch gate in the committed
+settings, `.claude/settings.json`, and prints the `git add` line to commit; run it only when the
+user asks for profiling there. The gate is a hook that judges every `Agent` call in the repository,
+at every depth, for every collaborator whose session loads the committed settings. It refuses a
+dispatch whose brief does not open with `devpro-dispatch: <target>`, that does not run in the
+background, or whose description does not open with `[<target>] `, and its refusal names the form
+and the valid targets. `init claude` is claude's alone: opencode's plugin records
 every call itself, so an opencode session does not need it, and an `init claude` over a repository
 whose install is opencode's — or whose settings already name a hook command it did not write —
 refuses and names what it found.
@@ -72,8 +77,9 @@ Do not paste the tree.
 Where the plain tree prints the column header alone, nothing was recorded: say so and stop. Where
 `tree` instead exits 1 with `No traces in …` on stderr, no store `tree` reads holds a record. Under
 claude, run `bash PROFILER init claude`: it registers the hook in the repository, which a session
-loading no plugin's hooks picks up, renames a store an older name left behind, and writes the
-committed settings and the skill copy the repository carries — the git-visible writes `init`
+loading no plugin's hooks picks up, and the dispatch gate above in the committed settings,
+`.claude/settings.json`; it renames a store an older name left behind, and writes those committed
+settings and the skill copy the repository carries — the git-visible writes `init`
 reports. Under opencode the hook is the plugin's and already runs, so a store under the older name
 is what stands in the way, and the next install renames it.""",
     ),
