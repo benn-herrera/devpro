@@ -253,13 +253,10 @@ plan the same way.
 - **dispatch note** — the identifier of the dispatched agent run a package is under, as the
   activity capture records it, written into the package's row's `Dispatch` cell once the capture
   holds the dispatch's record. A brief dispatched under a package, or attending the whole
-  {ACTIVE_DESIGN_TERM} or the whole {ACTIVE_PLAN_TERM}, opens with a header line, and so does a
-  follow-up message that resumes a dispatch to work under a package, the whole {ACTIVE_DESIGN_TERM} or the
-  whole {ACTIVE_PLAN_TERM}: `devpro-dispatch: <target>` as the first line of the brief or follow-up message
-  holding a non-whitespace character, where `<target>` is that package's ID, or `design`, `plan` or
-   `no-doc-or-ticket`;
-  any other brief or follow-up message carries none. The
-  cell is the capture's to write — no session writes it, through the verb or otherwise — and ids
+  {ACTIVE_DESIGN_TERM} or the whole {ACTIVE_PLAN_TERM}, opens with a header line:
+  `devpro-dispatch: <target>` as the first line of the brief holding a non-whitespace character,
+  where `<target>` is that package's ID, or `design`, `plan` or `no-doc-or-ticket`. The cell is
+  the capture's to write — no session writes it, through the verb or otherwise — and ids
   accumulate there, one per dispatch, and are not removed.
 {clauses.DISPATCH_FORM_RULE}
 - The post-plan review is a package whose title opens with `Post-plan review`; the burndown section

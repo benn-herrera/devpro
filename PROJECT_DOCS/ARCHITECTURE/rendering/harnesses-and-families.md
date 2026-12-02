@@ -6,7 +6,7 @@ them, `mcp__plugin_{plugin}_kbase__` under claude, `mcp_kbase_` under mage and `
 opencode, a server tool's offered name being that prefix plus the tool's own, `display_name`, the
 harness's name in prose, lowercase (`claude code`, `opencode`, `mage`) and refused otherwise, and
 `scratch_rule` and `memory_file`, the agents file's rule for where scratch goes and its name for the
-operator's own instructions file (Placeholders); the eight
+operator's own instructions file (Placeholders); the nine
 harness-specific paragraphs, typed `OptionalHarnessText` — `recipe_rule`, `kbase_project_rule`
 (supplied under mage alone, whose server is started `--project-dir-required`), `reload_rule`
 (supplied under claude alone: the sentence a claude install prints and the `guide` skill's
@@ -19,10 +19,15 @@ under a project install and `~/.claude/skills/devpro/agents/` for a user-level o
 `cold_read_rule` (supplied under every harness: claude and opencode share
 `harness.COLD_READ_SCRIPT_RULE`, which runs `cold-read.sh`, opencode adding that the script is not yet
 reliable there, and mage, whose copy of the script refuses to run, says to start the reader by
-hand) and `read_before_edit_rule` (supplied under opencode and mage, which share
+hand), `read_before_edit_rule` (supplied under opencode and mage, which share
 `harness.READ_BEFORE_EDIT_PARAGRAPH`, the *Parallel Execution* paragraph before the section's list
 that a file is read before it is edited; claude, whose edit tools refuse to edit a file the session
-has not read, supplies none);
+has not read, supplies none) and `dispatch_form_rule` (supplied under every harness, each module's
+own `_DISPATCH_FORM_RULE`: claude's states the claude dispatch form — a header line on every
+dispatched brief, `run_in_background: true`, a description opening with the target in brackets,
+and no header line on a follow-up — and opencode's and mage's that a follow-up resuming a dispatch
+to work under a package, the whole active design or the whole active plan opens with the header
+line);
 the tool spellings, the model shape it accepts, the text `inherit` renders as
 (`inherit_text`), whether a bare
 category spec is the whole map (`bare_category_spec_is_all`), and `definition_form`, where a

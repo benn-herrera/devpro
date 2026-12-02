@@ -18,7 +18,9 @@ from devpro.vocabulary import Tool
 _KBASE_PROJECT_RULE = """This session's kbase server serves many projects, so run the probes above with `.` read as the
 project path you have established for kbase's tool calls, not as the directory you are standing in."""
 
-_DISPATCH_FORM_RULE = ""
+_DISPATCH_FORM_RULE = """- A follow-up message that resumes a dispatch to work under a package, the whole active design or
+  the whole active plan opens with the header line too; any other brief or follow-up message
+  carries none."""
 
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:

@@ -43,7 +43,12 @@ _AGENTS_PATH_RULE = (
     "`~/.claude/skills/devpro/agents/` when the set is installed for the user."
 )
 
-_DISPATCH_FORM_RULE = ""
+_DISPATCH_FORM_RULE = """- Under claude every dispatched brief opens with the header line, its target `no-doc-or-ticket`
+  where the brief works under no package and attends neither the whole active design nor the whole
+  active plan. The dispatching call sets `run_in_background: true`, and its description opens with
+  the same target in brackets and a space: `[P2] fix the parser`. A follow-up message carries no
+  header line: a dispatch keeps the target it launched with for its life, and work under another
+  target is a new dispatch."""
 
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
