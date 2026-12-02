@@ -12,6 +12,9 @@ from typing import Any
 # The address file, under the project root the dashboard serves.
 ADDRESS_FILE = Path(".devpro-temp") / ".dashboard.url"
 POST_TIMEOUT_S = 1.0
+# The board panel's routes a bridge or a takeover posts to, each matched against a request's path.
+SNAPSHOT_PATH = "/api/snapshot"
+STOP_PATH = "/api/stop"
 
 
 def address_file(root: Path | str) -> Path:

@@ -46,6 +46,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from .. import __version__
 from ..dicing.textfile import read_text
 from ..doccheck.planform import Plan
+from ..profiler.address import SNAPSHOT_PATH, STOP_PATH
 from ..profiler.read import DISPATCH_HUES
 from .board import (
     DispatchDot,
@@ -63,7 +64,6 @@ from .board import (
 )
 
 HOST = "127.0.0.1"
-STOP_PATH = "/api/stop"
 POLL_SECONDS = 0.25
 LONG_POLL_SECONDS = 25.0
 _CONTENT_TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
@@ -424,7 +424,7 @@ class _Handler(BaseHTTPRequestHandler):
     _ACTIONS = {
         "/api/to-design": KanbanServer.to_design,
         "/api/to-roadmap": KanbanServer.to_roadmap,
-        "/api/snapshot": KanbanServer.snapshot,
+        SNAPSHOT_PATH: KanbanServer.snapshot,
     }
     _STOP = STOP_PATH
 

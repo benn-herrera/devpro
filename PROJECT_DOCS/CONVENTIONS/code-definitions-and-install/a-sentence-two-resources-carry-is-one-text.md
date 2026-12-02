@@ -21,10 +21,10 @@ plan opens one and not the other.
 
 A token constant both sides carry is one text the same way, though it is a token, not a behavior:
 the opencode plugin's `profiler.ts` names the dispatch header targets that write no note in its
-`const WHOLE_DOCUMENTS = […]` literal, and `devpro/profiler/read.py` names the same targets in
+`const WHOLE_DOCUMENTS = […]` literal, and `devpro/profiler/values.py` names the same targets in
 `WHOLE_DOCUMENTS`, which claude's capture and gate read. The two lists are one text, held by
 `tests/profiler/test_dispatch_note.py`'s
-`test_the_whole_document_targets_are_one_text_profiler_ts_and_read_carry`, a test that reads each
+`test_the_whole_document_targets_are_one_text_profiler_ts_and_values_carry`, a test that reads each
 side's source and fails where they differ — a change to one side alone breaks it, and without it the
 two harnesses' captures and gates part on which targets write no note, so one harness runs the
 note-writing verb for a target the other treats as a whole document.

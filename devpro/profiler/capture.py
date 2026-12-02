@@ -17,7 +17,6 @@ from typing import TypedDict, cast
 from devpro.doccheck.ticketedit import Edit, EditError, apply_edit
 
 from .directives import read_stamp, write_manifest
-from .read import WHOLE_DOCUMENTS
 from .values import (
     ARGS_LIMIT,
     CAPTURED_EVENTS,
@@ -35,6 +34,7 @@ from .values import (
     TOOL_EVENTS,
     TRACE_DIR,
     TRANSCRIPT_TAIL_BYTES,
+    WHOLE_DOCUMENTS,
     Json,
     _is_number,
     _iso,
@@ -313,6 +313,9 @@ DISPATCH_HEADER = re.compile(r"^devpro-dispatch:\s*(\S+)$")
 # The word a first line opens with where it was meant as a header line, matched or not; `profiler.ts`
 # carries the same word.
 HEADER_WORD = "devpro-dispatch"
+# A dispatch's description opening, `[<target>] `: the bracketed target, a token as a header line's,
+# then a space. `[P2] fix the parser` holds `P2`.
+DESCRIPTION_TARGET = re.compile(r"\[([^\]\s]+)\] ")
 
 
 def brief_of(payload: Json) -> str:
@@ -322,14 +325,20 @@ def brief_of(payload: Json) -> str:
     return prompt if isinstance(prompt, str) else ""
 
 
+def header_line_target(line: str) -> str | None:
+    """The target a brief's first line names as a header line, None where it is no header line."""
+    found = DISPATCH_HEADER.match(line)
+    return found.group(1) if found else None
+
+
 def header_target(payload: Json) -> str | None:
     """The plan target an `Agent` call's brief names on its header line, None where it names none. A
     first line opening with `HEADER_WORD` that is no header line is named on stderr."""
     line = first_line(brief_of(payload))
-    found = DISPATCH_HEADER.match(line)
-    if found is None and line.startswith(HEADER_WORD):
+    target = header_line_target(line)
+    if target is None and line.startswith(HEADER_WORD):
         print(f"no header line, so no note for the call {payload.get('tool_use_id')}: {line}", file=sys.stderr)
-    return found.group(1) if found else None
+    return target
 
 
 def write_dispatch_note(root: Path, *, package: str, agent_id: str) -> None:

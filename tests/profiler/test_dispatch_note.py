@@ -6,15 +6,15 @@ import json
 import re
 from pathlib import Path
 
-from devpro.profiler.read import WHOLE_DOCUMENTS
+from devpro.profiler.values import WHOLE_DOCUMENTS
 
 _PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 _RESOURCES = _PACKAGE_ROOT / "devpro" / "harnesses" / "resources" / "opencode"
 
 
-def test_the_whole_document_targets_are_one_text_profiler_ts_and_read_carry() -> None:
+def test_the_whole_document_targets_are_one_text_profiler_ts_and_values_carry() -> None:
     """`clauses.TEST_PRECONDITION`. The defect: `profiler.ts` decides which header targets run no
-    verb by its own list of whole-document words, and `devpro/profiler/read.py`'s `WHOLE_DOCUMENTS`
+    verb by its own list of whole-document words, and `devpro/profiler/values.py`'s `WHOLE_DOCUMENTS`
     decides the same for the claude capture's note write and the claude dispatch gate; a word added
     to one alone leaves the harnesses disagreeing on a target, a note written under one harness and
     never under the other.

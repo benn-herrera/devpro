@@ -60,18 +60,18 @@ USAGE = """Usage:
   devpro profiler report claude --pid <pid>  (run by the hook, not by hand)"""
 
 
-def _hook_command(wrapper: str) -> str:
+def capture_command(wrapper: str) -> str:
     """The command a hook runs: `wrapper`, then the capture's one shape."""
     return f"{wrapper} profiler capture claude"
 
 
-def _report_command(wrapper: str) -> str:
+def report_command(wrapper: str) -> str:
     """The claude bridge's command: `wrapper`, then the report's one shape, the claude process's pid
     being the hook shell's parent."""
     return f'{wrapper} profiler report claude --pid "$PPID"'
 
 
-def _gate_command(wrapper: str) -> str:
+def gate_command(wrapper: str) -> str:
     """The dispatch gate's command: `wrapper`, then the gate's one shape."""
     return f"{wrapper} profiler gate claude"
 
@@ -83,7 +83,7 @@ def _wrapper(harness: str) -> str:
 
 # The committed hook's command: the project's committed wrapper, which `init` renders the skill beside,
 # named from the project root the hook is run from.
-HOOK_COMMAND = _hook_command(f'"$CLAUDE_PROJECT_DIR/{INSTALL_WRAPPER}"')
+HOOK_COMMAND = capture_command(f'"$CLAUDE_PROJECT_DIR/{INSTALL_WRAPPER}"')
 
 
 # The one harness `init` writes settings for: claude's hook is the only one `init` registers, and each
@@ -93,7 +93,7 @@ INIT_HARNESS = "claude"
 
 def hook_entry(harness: str) -> Json:
     """One committed capture entry: the capture for `harness`, run out of band and bounded."""
-    command = _hook_command(_wrapper(harness))
+    command = capture_command(_wrapper(harness))
     return {
         "matcher": "*",
         "hooks": [{"type": "command", "command": command, "timeout": HOOK_TIMEOUT_S, "async": True}],
@@ -103,14 +103,14 @@ def hook_entry(harness: str) -> Json:
 def gate_entry(harness: str) -> Json:
     """The committed dispatch gate's entry on `GATE_EVENT`: on the `Agent` tool alone and in band, so
     every dispatch waits on its judgment."""
-    command = _gate_command(_wrapper(harness))
+    command = gate_command(_wrapper(harness))
     return {"matcher": "Agent", "hooks": [{"type": "command", "command": command, "timeout": GATE_TIMEOUT_S}]}
 
 
 def report_entry(harness: str) -> Json:
     """The committed bridge entry each of `REPORT_EVENTS` carries after the capture's, run out of band
     and bounded as the capture is."""
-    command = _report_command(_wrapper(harness))
+    command = report_command(_wrapper(harness))
     return {
         "matcher": "*",
         "hooks": [{"type": "command", "command": command, "timeout": HOOK_TIMEOUT_S, "async": True}],
@@ -121,7 +121,7 @@ def is_recognized_command(command: str | None, *, harness: str) -> bool:
     """Whether `command` is a capture, a gate or a report this tool wrote for `harness`, under the
     committed wrapper."""
     wrapper = _wrapper(harness)
-    return command in (_hook_command(wrapper), _gate_command(wrapper), _report_command(wrapper))
+    return command in (capture_command(wrapper), gate_command(wrapper), report_command(wrapper))
 
 
 def is_our_command(command: str | None) -> bool:

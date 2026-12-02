@@ -119,10 +119,6 @@ def _last_calls(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
 DISPATCH_HUES = 16
 
 
-# The dispatch header line's targets that name no package, so no note is written for them.
-WHOLE_DOCUMENTS = ("design", "plan", "no-doc-or-ticket")
-
-
 @dataclass
 class Dispatch:
     """A dispatch as `dispatch_hues` ranks it: its identifier, its launch record's `at` and its store's

@@ -18,6 +18,7 @@ from devpro.harness import (
     scratch_rule,
 )
 from devpro.install.install_base import WRAPPER
+from devpro.profiler.hooks import capture_command, gate_command, report_command
 from devpro.profiler.values import CAPTURED_EVENTS, GATE_EVENT, GATE_TIMEOUT_S, REPORT_EVENTS
 from devpro.vocabulary import Tool
 
@@ -34,9 +35,8 @@ _TOOLS_RELOAD_RULE = (
 )
 
 # The development skill's dispatches read the plugin's agent files from this directory, and the claude
-# session seat has no other statement of where they live, so the skill's body names it there. A literal:
-# the profiler's hook wiring, `devpro/profiler/hooks.py`, stays off the install's import path, so this
-# path is not read from it. A user-level install is named by its
+# session seat has no other statement of where they live, so the skill's body names it there. A user-level
+# install is named by its
 # absolute path, not one relative to a location the session is never told.
 _AGENTS_PATH_RULE = (
     "The plugin's agents files sit in `.claude/skills/devpro/agents/` in a project install, or "
@@ -89,14 +89,15 @@ _PLUGIN_REMINDER_COMMAND = _hook_command(interpreter="bash", script=_REMINDER_SC
 # command names the installed wrapper, resolved from the plugin's root: no launcher stands between the
 # hook and it. The capture runs out of band and short on every event it records. Its subcommand exits 0
 # on every path, so neither a failed capture nor a missing wrapper blocks the call that fired it.
-_PROFILER_COMMAND = f'"${{CLAUDE_PLUGIN_ROOT}}/{WRAPPER}" profiler capture claude'
+_PLUGIN_WRAPPER = f'"${{CLAUDE_PLUGIN_ROOT}}/{WRAPPER}"'
+_PROFILER_COMMAND = capture_command(_PLUGIN_WRAPPER)
 # The dispatch gate, on the `Agent` call's start and in band: the call waits on it, and its exit 2 refuses
 # the dispatch, its stderr reaching the dispatching agent.
-_GATE_COMMAND = f'"${{CLAUDE_PLUGIN_ROOT}}/{WRAPPER}" profiler gate claude'
+_GATE_COMMAND = gate_command(_PLUGIN_WRAPPER)
 # The claude bridge, on each turn's end: it posts the session's running set to the dashboard. `$PPID` is
 # expanded by the shell Claude Code spawns for the command, whose parent is the claude process, and the
 # bridge takes the session's pid from that argument alone. It exits 0 on every path, as the capture does.
-_REPORT_COMMAND = f'"${{CLAUDE_PLUGIN_ROOT}}/{WRAPPER}" profiler report claude --pid "$PPID"'
+_REPORT_COMMAND = report_command(_PLUGIN_WRAPPER)
 _PROFILER_TIMEOUT = 5
 # The registration's marker: the phrase both commands' reports write for a script they cannot open.
 # The reminder entry outlives a failed probe, so the file is written without the guardrail's report

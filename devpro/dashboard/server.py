@@ -42,10 +42,10 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from typing import Any, TextIO
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 from devpro import __version__
-from devpro.profiler.address import address_file, loopback, post_json
+from devpro.profiler.address import STOP_PATH, address_file, loopback, post_json
 from devpro.profiler.pages.index import index_html, traces_feed
 from devpro.profiler.pages.presentation import PAGE_PREFIX, PROFILER_PATH, served_page
 from devpro.profiler.pages.session import contexts_of, page_for, session_for
@@ -62,7 +62,7 @@ from devpro.profiler.read import (
 from devpro.profiler.values import Json, git_root
 
 from ..errors import InputError
-from ..kanban.server import HOST, STOP_PATH, KanbanServer
+from ..kanban.server import HOST, KanbanServer
 
 BOARD_PATH = "/board/"
 # How long a takeover waits for the stopped dashboard's port to come free, and how often it tries.
@@ -116,7 +116,7 @@ def _take_over(root: str) -> int | None:
     if not loopback(url):
         return None
     try:
-        post_json(url + STOP_PATH[1:], {})
+        post_json(urljoin(url, STOP_PATH), {})
     except OSError:
         pass  # the outcome is ignored: a server that did not stop serves on, and the file leaves it
     return urlsplit(url).port

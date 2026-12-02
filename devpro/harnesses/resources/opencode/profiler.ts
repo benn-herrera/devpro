@@ -688,7 +688,7 @@ const DISPATCH_HEADER = /^devpro-dispatch:\s*(\S+)$/
 // The word a first line opens with where it was meant as a header line, matched or not.
 const HEADER_WORD = "devpro-dispatch"
 // The dispatch header line's targets that name no package, so no note is written for them,
-// `devpro/profiler/read.py`'s WHOLE_DOCUMENTS mirrored here. The gate passes them as they stand.
+// `devpro/profiler/values.py`'s WHOLE_DOCUMENTS mirrored here. The gate passes them as they stand.
 const WHOLE_DOCUMENTS = ["design", "plan", "no-doc-or-ticket"]
 
 // planTarget is the target a dispatched brief's header line names — a package id, or `design`, `plan`

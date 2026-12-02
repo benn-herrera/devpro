@@ -35,6 +35,8 @@ REPORT_EVENTS = ("Stop", "SubagentStop")
 # above the gate's run time, since claude lets a call whose gate times out through unjudged.
 GATE_EVENT = "PreToolUse"
 GATE_TIMEOUT_S = 30
+# The dispatch header line's targets that name no package, so no note is written for them.
+WHOLE_DOCUMENTS = ("design", "plan", "no-doc-or-ticket")
 COPY_AGENT_TYPE = "fork"
 MAIN = "main"
 PROFILER_SKILL = Path("skills") / "profiler"

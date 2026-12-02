@@ -11,19 +11,17 @@ path.
 
 import json
 import os
-import re
 from datetime import datetime, timezone
 from typing import TextIO
+from urllib.parse import urljoin
 
-from .address import address_file, loopback, post_json
+from .address import SNAPSHOT_PATH, address_file, loopback, post_json
+from .capture import DESCRIPTION_TARGET
 from .read import rendered_name
 from .values import Json, project_dir
 
 HARNESS = "claude"
-SNAPSHOT_PATH = "api/snapshot"
 SUBAGENT_STOP = "SubagentStop"
-# A description's opening bracket, the target the dispatch declared: `[P2] fix the parser` holds `P2`.
-_TARGET = re.compile(r"\[([^\]]+)\]")
 
 
 def report(argv: list[str], text: str, *, stderr: TextIO) -> None:
@@ -51,7 +49,7 @@ def report(argv: list[str], text: str, *, stderr: TextIO) -> None:
         print(f"report: {file} names {url!r}, not a dashboard's loopback URL: nothing reported", file=stderr)
         return
     try:
-        post_json(url + SNAPSHOT_PATH, body)
+        post_json(urljoin(url, SNAPSHOT_PATH), body)
     except OSError as error:
         print(f"report: the dashboard at {url} took no snapshot: {error}", file=stderr)
 
@@ -92,7 +90,7 @@ def _agent(task: Json) -> Json:
     if isinstance(agent_type, str) and agent_type:
         agent["name"] = rendered_name(agent_type, "Agent")
     description = task.get("description")
-    target = _TARGET.match(description) if isinstance(description, str) else None
+    target = DESCRIPTION_TARGET.match(description) if isinstance(description, str) else None
     if target:
         agent["target"] = target.group(1)
     return agent

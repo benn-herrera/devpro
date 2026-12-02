@@ -3,22 +3,17 @@
 The hook runs this through the installation's wrapper (`<wrapper> profiler gate claude`), in band, on
 every `Agent` call at every depth: `cli` exits 2 with the refusal on stderr, which claude hands the
 dispatching agent as text, and no child starts. The header line is read by the capture's own
-`header_target`, and the rows by `doccheck.planform`'s reader of the plan under way.
+`header_line_target`, and the rows by `doccheck.planform`'s reader of the plan under way.
 """
 
 import json
 import os
-import re
 from pathlib import Path
 
 from devpro.doccheck.planform import ACTIVE_PLAN, active_document, active_plan_status, document_locations, read_plan
 
-from .capture import HEADER_WORD, brief_of, header_target
-from .read import WHOLE_DOCUMENTS
-from .values import ARGS_LIMIT, Json, clip, first_line, project_dir
-
-# A description's bracketed opening, `[P2] fix the parser`: group 1 the target it names.
-DESCRIPTION_BRACKET = re.compile(r"\[([^\]]*)\] ")
+from .capture import DESCRIPTION_TARGET, HEADER_WORD, brief_of, header_line_target
+from .values import ARGS_LIMIT, WHOLE_DOCUMENTS, Json, clip, first_line, project_dir
 
 
 def _package_ids(root: Path) -> tuple[list[str] | None, str | None]:
@@ -43,10 +38,11 @@ def dispatch_refusal(text: str) -> str | None:
     payload: Json = json.loads(text)
     tool_input = payload.get("tool_input") or {}
     ids, unreadable = _package_ids(project_dir(payload.get("cwd") or os.getcwd()))
-    target = header_target(payload)
+    first = first_line(brief_of(payload))
+    target = header_line_target(first)
     missing = []
     if target is None:
-        line = clip(first_line(brief_of(payload)), ARGS_LIMIT)
+        line = clip(first, ARGS_LIMIT)
         missing.append(
             f"the brief's first non-blank line opens with the header word but is no header line: {line}"
             if line.startswith(HEADER_WORD)
@@ -59,7 +55,7 @@ def dispatch_refusal(text: str) -> str | None:
         missing.append(f"the dispatch does not run in the background: `run_in_background` is {json.dumps(background)}")
     if target is not None:
         description = str(tool_input.get("description") or "")
-        bracket = DESCRIPTION_BRACKET.match(description)
+        bracket = DESCRIPTION_TARGET.match(description)
         if bracket is None:
             missing.append(f"the description does not open with `[{target}] `: it is {clip(description, ARGS_LIMIT)}")
         elif bracket.group(1) != target:

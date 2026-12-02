@@ -76,6 +76,16 @@ def test_a_brief_with_no_header_line_is_refused(tmp_path: Path, gate: Gate) -> N
     assert "the brief carries no header line" in err and "accepted form" in err
 
 
+def test_a_header_word_that_does_not_parse_leaves_the_refusal_alone_on_stderr(tmp_path: Path, gate: Gate) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the capture's "no note" line reaches the dispatching
+    agent beside the refusal, for a first line opening with the header word that is no header line."""
+    status, _, err = gate(_project(tmp_path), prompt="devpro-dispatch: P7 extra\nWork the package.")
+
+    assert status == 2
+    assert [line for line in err.splitlines() if line] == [err.strip()]
+    assert err.startswith("refused: ") and "opens with the header word but is no header line" in err
+
+
 def test_a_target_no_row_names_is_refused(tmp_path: Path, gate: Gate) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a malformed claude dispatch launches — here a header
     line naming a package the plan's status table holds no row for."""
