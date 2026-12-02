@@ -382,6 +382,27 @@ describe("the dispatch gate", () => {
     expect(message).toContain("Port the package, under P2.")
   })
 
+  test("a refusal tells an agent inside dispatched work which target its own dispatches take", () => {
+    // `clauses.TEST_PRECONDITION`. The defect: an agent refused inside dispatched work is not told which
+    // target its own dispatches take. Both refusals — no header line, and a target no row names — carry
+    // the sentence between the missing part and the accepted form.
+    const root = gateRoot("nested-target")
+    plan(root)
+    status(root, ["| P2 | in progress | expert | shipped |  |  |"])
+    const sentence = "A dispatched agent's own dispatches take the target its own brief's header line names."
+    for (const brief of ["Port the package.", "devpro-dispatch: P9"]) {
+      let message = ""
+      try {
+        profiler.dispatchCheck(root, brief)
+      } catch (error) {
+        message = error instanceof Error ? error.message : ""
+      }
+      const at = message.indexOf(sentence)
+      expect(at).toBeGreaterThan(message.indexOf("refused: "))
+      expect(message.indexOf("accepted form")).toBeGreaterThan(at)
+    }
+  })
+
   test("refuses a header line no target parses from", () => {
     // `clauses.TEST_PRECONDITION`. The defect: the gate lets a malformed dispatch pass. A first non-blank
     // line opening with the header word and naming no one target — the word alone, or a target with

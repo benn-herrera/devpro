@@ -690,6 +690,7 @@ const HEADER_WORD = "devpro-dispatch"
 // The dispatch header line's targets that name no package, so no note is written for them,
 // `devpro/profiler/values.py`'s WHOLE_DOCUMENTS mirrored here. The gate passes them as they stand.
 const WHOLE_DOCUMENTS = ["design", "plan", "no-doc-or-ticket"]
+const NESTED_TARGET = "A dispatched agent's own dispatches take the target its own brief's header line names."
 
 // planTarget is the target a dispatched brief's header line names — a package id, or `design`, `plan`
 // or `no-doc-or-ticket` for a dispatch attending no row — and `null` where the brief's first non-blank
@@ -753,7 +754,7 @@ export function dispatchCheck(root: string, brief: unknown): string {
     const missing = line.startsWith(HEADER_WORD)
       ? `the brief's first non-blank line opens with the header word but is no header line: ${clip(line, ARGS_LIMIT)}`
       : `the brief carries no header line: its first non-blank line is ${clip(line, ARGS_LIMIT)}`
-    throw new DispatchRefusal(`refused: ${missing}. ${accepted}.`)
+    throw new DispatchRefusal(`refused: ${missing}. ${NESTED_TARGET} ${accepted}.`)
   }
   if (WHOLE_DOCUMENTS.includes(target) || ids?.includes(target)) return target
   const missing =
@@ -762,7 +763,7 @@ export function dispatchCheck(root: string, brief: unknown): string {
       : ids.length === 0 && !existsSync(status)
         ? `the status document ${status} does not exist`
         : `no row of ${STATUS_DOCUMENT} names the target ${target}`
-  throw new DispatchRefusal(`refused: ${missing}. ${accepted}.`)
+  throw new DispatchRefusal(`refused: ${missing}. ${NESTED_TARGET} ${accepted}.`)
 }
 
 // What a dispatch's note is written from: the target and the child the record write read off the call,
