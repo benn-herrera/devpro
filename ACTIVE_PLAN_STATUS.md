@@ -12,10 +12,10 @@
 | PB1 | in progress | expert | persistent | adb0d89c580c71211 af2cfa08c503bddcc |  |
 | P3b | landed | expert | shipped | a65ffa802a8d29efb |  |
 | B1 | landed | expert | shipped | ac40a3e8198bb63c2 |  |
-| B2 | in progress | mechanical | shipped |  |  |
+| B2 | landed | mechanical | shipped | a78cadcc73702e1de |  |
 | B3 | drafted | expert | shipped |  | its text, changed for R3, has had no review of its changed text |
 | B4 | drafted | expert | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |
-| B5 | dispatchable | expert | shipped |  |  |
+| B5 | in progress | expert | shipped |  |  |
 | B6 | dispatchable | expert | shipped |  |  |
 | B7 | dispatchable | mechanical | persistent |  |  |
 | B8 | dispatchable | mechanical | shipped |  |  |
