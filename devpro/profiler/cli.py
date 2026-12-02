@@ -78,12 +78,15 @@ def run(args: argparse.Namespace) -> int:
             pass
         return 0
     if command == "report":
+        from datetime import datetime, timezone
+
+        taken_at = datetime.now(timezone.utc).isoformat()
         silent_stdout()
         try:
             # Imported here alone: the bridge's HTTP client is no cost the capture, run on every call, pays.
             from .report import report
 
-            report(rest, read_stdin(), stderr=sys.stderr)
+            report(rest, read_stdin(), stderr=sys.stderr, taken_at=taken_at)
         except Exception as error:
             print(f"report: {error!r}: nothing reported", file=sys.stderr)
         return 0

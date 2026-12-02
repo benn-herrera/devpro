@@ -4,18 +4,23 @@ the snapshot it posts to the address the project's `.devpro-temp/.dashboard.url`
 The receiving end is a stand-in recording each body posted to it, so a test reads the snapshot as
 posted; the board's own reading of one is the dashboard suite's."""
 
+import argparse
+import io
 import json
 import os
 import subprocess
 import sys
 import threading
 from collections.abc import Iterator
+from datetime import datetime, timedelta, timezone, tzinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import TextIO
 
 import pytest
 
 import devpro
+from devpro.profiler import cli
 from devpro.profiler.address import address_file
 
 _PACKAGE_ROOT = Path(devpro.__file__).resolve().parents[1]
@@ -165,3 +170,37 @@ def test_a_bad_pid_reports_nothing(project: tuple[Path, _Recorder], pid: str) ->
     assert (done.returncode, done.stdout) == (0, "")
     assert "--pid" in done.stderr
     assert recorder.posted == []
+
+
+def test_the_stamp_is_taken_before_the_payload_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the stamp is taken after the import and the payload
+    read, so a slow read reorders two turn ends' reports.
+
+    `cli.run`'s `report` branch with a fake clock the stubbed payload read advances: the `taken_at`
+    handed to `report` is the moment before the read returned."""
+    clock = [datetime(2026, 1, 1, tzinfo=timezone.utc)]
+
+    class _Clock(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> "_Clock":
+            return cls.fromtimestamp(clock[0].timestamp(), tz)
+
+    def slow_read() -> str:
+        clock[0] += timedelta(seconds=5)
+        return "{}"
+
+    handed: list[str] = []
+
+    def recorder(argv: list[str], text: str, *, stderr: TextIO, taken_at: str) -> None:
+        handed.append(taken_at)
+
+    monkeypatch.setattr("datetime.datetime", _Clock)
+    monkeypatch.setattr("devpro.profiler.cli.read_stdin", slow_read)
+    monkeypatch.setattr("devpro.profiler.cli.silent_stdout", lambda: None)
+    monkeypatch.setattr("devpro.profiler.report.report", recorder)
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(io.BytesIO()))
+
+    status = cli.run(argparse.Namespace(arguments=["report", "claude", "--pid", "1"]))
+
+    assert status == 0
+    assert handed == ["2026-01-01T00:00:00+00:00"]

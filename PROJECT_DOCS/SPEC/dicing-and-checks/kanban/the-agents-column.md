@@ -41,3 +41,7 @@ target is `design` colors the Design column's header with its dot; one whose tar
 Drafted column's header. A header dot is in its dispatch's color, and no card carries the dot of a
 dispatch whose target is a whole document. A dispatch whose target is `no-doc-or-ticket`, names no
 package of the status table, or is not declared colors no dot.
+
+A known limit: the accounts of two of a session's turn ends close together may be read in the
+reverse of their order, and then the column shows the earlier account until the session's next turn
+end.
