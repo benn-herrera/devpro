@@ -13,7 +13,7 @@
 | P3b | landed | expert | shipped | a65ffa802a8d29efb |  |
 | B1 | landed | expert | shipped | ac40a3e8198bb63c2 |  |
 | B2 | landed | mechanical | shipped | a78cadcc73702e1de |  |
-| B3 | dispatchable | expert | shipped |  |  |
+| B3 | in progress | expert | shipped |  |  |
 | B4 | dispatchable | expert | shipped |  |  |
 | B5 | landed | expert | shipped | aedd16e8551618c5d |  |
 | B6 | dispatchable | expert | shipped |  |  |
@@ -25,4 +25,4 @@
 | B12 | dispatchable | mechanical | shipped |  |  |
 | B13 | dispatchable | expert | shipped |  |  |
 | B14 | dispatchable | expert | shipped |  |  |
-| B3a | in progress | mechanical | shipped |  |  |
+| B3a | landed | mechanical | shipped | ab57e324e961e438c |  |
