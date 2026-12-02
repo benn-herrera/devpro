@@ -12,6 +12,9 @@ from pathlib import Path
 import pytest
 
 from devpro.cli import main
+from devpro.profiler.gate import NESTED_TARGET
+
+from .conftest import _HERE, _run_ts
 
 _PLAN = "# Plan\n\n## Status\n\n| Package | State | Dispatch |\n|---|---|---|\n| P7 | in progress | |\n"
 
@@ -74,6 +77,34 @@ def test_a_brief_with_no_header_line_is_refused(tmp_path: Path, gate: Gate) -> N
 
     assert (status, out) == (2, "")
     assert "the brief carries no header line" in err and "accepted form" in err
+
+
+def test_a_refusal_tells_an_agent_inside_dispatched_work_which_target_its_own_dispatches_take(
+    tmp_path: Path, gate: Gate
+) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: an agent refused inside dispatched work is not told
+    which target its own dispatches take. The sentence stands between the missing part and the
+    accepted form."""
+    _, _, err = gate(_project(tmp_path), prompt="Work the package.")
+
+    at = err.index(NESTED_TARGET)
+    assert err.index("the brief carries no header line") < at < err.index("accepted form")
+
+
+def test_the_two_gates_refusals_are_one_text(tmp_path: Path, gate: Gate) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a wording change to one gate's refusal leaves the
+    other's unchanged, and the two harnesses teach different forms. Over one root and one brief, the
+    opencode gate's refusal, its final `.` removed, opens claude's, which adds its background and
+    description clauses after it."""
+    project = _project(tmp_path)
+    _, _, claude = gate(project, prompt="Say hello.")
+    opencode = _run_ts(
+        _HERE / "profiler_gate_runner.ts",
+        directory=tmp_path,
+        stdin=json.dumps({"root": str(project), "brief": "Say hello."}),
+    ).stdout.strip()
+
+    assert claude.startswith(opencode.removesuffix("."))
 
 
 def test_a_header_word_that_does_not_parse_leaves_the_refusal_alone_on_stderr(tmp_path: Path, gate: Gate) -> None:
@@ -150,8 +181,9 @@ def test_a_bracket_differing_from_the_header_line_is_refused_naming_both(tmp_pat
 def test_a_failure_of_the_gates_own_refuses_the_call(
     tmp_path: Path, gate: Gate, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect: a failing gate lets the call through. The plan's read
-    raises: the call exits 2, its stderr naming the gate's failure, not the brief."""
+    """`clauses.TEST_PRECONDITION`. The defects: a failing gate lets the call through, and the
+    dispatcher retries a refusal that cannot pass. The plan's read raises: the call exits 2, its stderr
+    naming the gate's failure, not the brief, and telling the dispatcher to report it, not retry."""
 
     def broken(*args: object, **kwargs: object) -> None:
         raise RuntimeError("the reader broke")
@@ -162,6 +194,7 @@ def test_a_failure_of_the_gates_own_refuses_the_call(
 
     assert (status, out) == (2, "")
     assert "the dispatch gate failed, not the brief" in err and "the reader broke" in err
+    assert "report the failure rather than retry" in err
 
 
 def test_a_well_formed_dispatch_passes(tmp_path: Path, gate: Gate) -> None:

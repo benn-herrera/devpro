@@ -15,6 +15,9 @@ from devpro.doccheck.planform import ACTIVE_PLAN, active_document, active_plan_s
 from .capture import DESCRIPTION_TARGET, HEADER_WORD, brief_of, header_line_target
 from .values import ARGS_LIMIT, WHOLE_DOCUMENTS, Json, clip, first_line, project_dir
 
+# The opencode gate's `profiler.ts` carries the same sentence; the two refusals are one text through it.
+NESTED_TARGET = "A dispatched agent's own dispatches take the target its own brief's header line names."
+
 
 def _package_ids(root: Path) -> tuple[list[str] | None, str | None]:
     """The package IDs the status table of the plan under way at root holds, and why a package target
@@ -67,4 +70,4 @@ def dispatch_refusal(text: str) -> str | None:
         f"accepted form: `{HEADER_WORD}: <target>` as the brief's first non-blank line, `<target>` one of"
         f" {valid}; `run_in_background: true`; a description opening `[<target>] `"
     )
-    return f"refused: {'; '.join(missing)}. {accepted}."
+    return f"refused: {'; '.join(missing)}. {NESTED_TARGET} {accepted}."

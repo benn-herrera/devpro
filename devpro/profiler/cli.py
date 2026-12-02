@@ -96,7 +96,11 @@ def run(args: argparse.Namespace) -> int:
 
             refusal = dispatch_refusal(read_stdin())
         except Exception as error:
-            print(f"refused: the dispatch gate failed, not the brief: {error!r}", file=sys.stderr)
+            print(
+                f"refused: the dispatch gate failed, not the brief: {error!r}. A reissued call is refused the"
+                " same way until the gate is fixed: report the failure rather than retry.",
+                file=sys.stderr,
+            )
             return 2
         if refusal is None:
             return 0

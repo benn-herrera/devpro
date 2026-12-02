@@ -11,7 +11,10 @@ profiler's capture is the case: it runs in two places — the opencode plugin's 
 `profiler.ts`, and devpro's own `devpro/profiler/capture.py` — and one of them is no harness resource,
 so the one-text test reads one resource and one module: what `profiler.ts` redacts and what
 `capture.py`'s `mask` redacts is one text, held by `tests/profiler/test_stamp.py`'s
-`test_the_two_masks_redact_alike` over one sample list. The mechanism is unchanged — a test that reads
+`test_the_two_masks_redact_alike` over one sample list. The dispatch gate is the other case: the
+refusal `profiler.ts`'s `dispatchCheck` gives is the opening of the one `devpro/profiler/gate.py`
+gives, held by `tests/profiler/test_gate.py`'s `test_the_two_gates_refusals_are_one_text` over one
+root and one brief. The mechanism is unchanged — a test that reads
 both and fails where they differ — and the one text is the edit that changes both.
 
 A predicate two of them carry is held the same way, though not as one text: the gate
