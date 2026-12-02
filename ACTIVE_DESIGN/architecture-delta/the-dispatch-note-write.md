@@ -92,7 +92,10 @@ document, no rows where no plan exists, and a package target refused where the s
 cannot be read — nor `design`, `plan` or `no-doc-or-ticket`; whose `run_in_background` is not
 `true`; or whose `description` does not open with `[<target>] `, the header line's target in
 brackets and a space, a differing bracket refused naming both values. The header line is read by
-the capture's own pattern, and the refusal's accepted-form text is the opencode gate's. A refusal is
+the capture's own pattern. The two gates' refusals are one text through the accepted form: the
+`refused: ` lead, the missing part, the sentence naming the target a dispatched agent's own dispatches
+take, and the accepted form's header line and valid targets, after which claude's adds its background
+and description clauses. A refusal is
 the hook's exit 2 with its message on stderr, which claude hands the dispatching agent as text, and
 no child starts. A call the gate passes exits 0 with nothing on stdout. Any failure of the gate's
 own refuses the call as a refusal does, exit 2, its stderr naming the failure and that the gate,
