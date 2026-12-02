@@ -9,11 +9,11 @@
 | P5 | landed | mechanical | shipped | a9bbf763ad92bed82 |  |
 | P6 | landed | expert | persistent | a31cf0bc0222ef953 |  |
 | PR1 | landed | expert | persistent | a5f29be44281d6dc2 aa275a736399cd897 a9ae7745fdb33249a ae196db56ed969429 |  |
-| PB1 | in progress | expert | persistent | adb0d89c580c71211 |  |
+| PB1 | in progress | expert | persistent | adb0d89c580c71211 af2cfa08c503bddcc |  |
 | P3b | landed | expert | shipped | a65ffa802a8d29efb |  |
-| B1 | in progress | expert | shipped |  |  |
-| B2 | dispatchable | mechanical | shipped |  |  |
-| B3 | drafted | expert | shipped |  | its scope lacks the nested-dispatch target sentence in both gates' refusals |
+| B1 | landed | expert | shipped | ac40a3e8198bb63c2 |  |
+| B2 | in progress | mechanical | shipped |  |  |
+| B3 | drafted | expert | shipped |  | its text, changed for R3, has had no review of its changed text |
 | B4 | drafted | expert | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |
 | B5 | dispatchable | expert | shipped |  |  |
 | B6 | dispatchable | expert | shipped |  |  |
@@ -25,3 +25,4 @@
 | B12 | drafted | mechanical | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |
 | B13 | drafted | expert | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |
 | B14 | drafted | expert | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |
+| B3a | drafted | mechanical | shipped |  | its text has had no review of its changed text |

@@ -16,6 +16,8 @@ The rules for running these items:
 - **Order.** The items run in the order below, never two at once, because they share one build and
   several share files:
   - B1 runs first, since B3, B7, B9 and B12 edit what B1 moves.
+  - B3a runs after B1 and B2, which edit `profiler.ts`, and before B3, whose one-text test
+    spans its sentence.
   - B4 runs after B3, since R7 moved from B4 to B3 and both touch the gate's tests.
   - B10 runs after B1, B3 and B4, since they edit the same leaves.
   - B12, B13 and B14 run last, in that order. B13 runs after B4, since both edit the header-line
@@ -34,6 +36,7 @@ Contents:
 - [PB1 Post-plan burndown: draft the items](pb1-post-plan-burndown-draft-the-items.md)
 - [B1 One home for each rule the profiler states twice](b1-one-home-for-each-rule-the-profiler-states-twice.md)
 - [B2 The opencode capture parses the header line once](b2-the-opencode-capture-parses-the-header-line-once.md)
+- [B3a The opencode gate's refusal names a nested dispatch's target](b3a-the-opencode-gate-s-refusal-names-a-nested-dispatch-s-target.md)
 - [B3 The two gates' refusals are held to one text, and a gate failure says what to do](b3-the-two-gates-refusals-are-held-to-one-text.md)
 - [B4 The dispatch-form text agrees with the gates](b4-the-dispatch-form-text-agrees-with-the-gates.md)
 - [B5 The page and the board panel behave as stated](b5-the-page-and-the-board-panel-behave-as-stated.md)

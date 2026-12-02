@@ -85,6 +85,7 @@ Contents:
   - [PB1 Post-plan burndown: draft the items](post-plan-burndown/pb1-post-plan-burndown-draft-the-items.md)
   - [B1 One home for each rule the profiler states twice](post-plan-burndown/b1-one-home-for-each-rule-the-profiler-states-twice.md)
   - [B2 The opencode capture parses the header line once](post-plan-burndown/b2-the-opencode-capture-parses-the-header-line-once.md)
+  - [B3a The opencode gate's refusal names a nested dispatch's target](post-plan-burndown/b3a-the-opencode-gate-s-refusal-names-a-nested-dispatch-s-target.md)
   - [B3 The two gates' refusals are held to one text, and a gate failure says what to do](post-plan-burndown/b3-the-two-gates-refusals-are-held-to-one-text.md)
   - [B4 The dispatch-form text agrees with the gates](post-plan-burndown/b4-the-dispatch-form-text-agrees-with-the-gates.md)
   - [B5 The page and the board panel behave as stated](post-plan-burndown/b5-the-page-and-the-board-panel-behave-as-stated.md)
