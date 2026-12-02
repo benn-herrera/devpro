@@ -693,9 +693,8 @@ const WHOLE_DOCUMENTS = ["design", "plan", "no-doc-or-ticket"]
 
 // planTarget is the target a dispatched brief's header line names — a package id, or `design`, `plan`
 // or `no-doc-or-ticket` for a dispatch attending no row — and `null` where the brief's first non-blank
-// line is no such line. The brief is read to that line and no further.
-function planTarget(input: Record<string, unknown>): string | null {
-  const line = firstLine(textFrom(input.prompt))
+// line, the one taken, is no such line.
+function planTarget(line: string): string | null {
   return (line === "" ? undefined : DISPATCH_HEADER.exec(line)?.[1]) ?? null
 }
 
@@ -740,7 +739,7 @@ export class DispatchRefusal extends Error {}
 // tests, which stage a project root and call it directly; the hook is otherwise its only caller.
 export function dispatchCheck(root: string, brief: unknown): string {
   const line = firstLine(textFrom(brief))
-  const target = line === "" ? undefined : DISPATCH_HEADER.exec(line)?.[1]
+  const target = planTarget(line)
   const status = join(root, STATUS_DOCUMENT)
   let ids: string[] | null = null
   try {
@@ -750,7 +749,7 @@ export function dispatchCheck(root: string, brief: unknown): string {
   }
   const valid = [...WHOLE_DOCUMENTS, ...(ids ?? [])].join(", ")
   const accepted = `accepted form: \`${HEADER_WORD}: <target>\` as the brief's first non-blank line, \`<target>\` one of ${valid}`
-  if (target === undefined) {
+  if (target === null) {
     const missing = line.startsWith(HEADER_WORD)
       ? `the brief's first non-blank line opens with the header word but is no header line: ${clip(line, ARGS_LIMIT)}`
       : `the brief carries no header line: its first non-blank line is ${clip(line, ARGS_LIMIT)}`
@@ -919,7 +918,7 @@ function recordFinished(root: string, call: Finished): Note | undefined {
   const line = firstLine(textFrom(input.prompt))
   const record = callRecord(call, start, end, sessionStamp(root, String(call.sessionID)))
   append(root, call.sessionID, record)
-  return record.child_agent_id === null ? undefined : { target: planTarget(input), child: record.child_agent_id, line }
+  return record.child_agent_id === null ? undefined : { target: planTarget(line), child: record.child_agent_id, line }
 }
 
 // silently runs a capture step: a capture that fails raises nothing out of the hook it runs in.
