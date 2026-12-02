@@ -22,8 +22,8 @@ def test_the_reader_reads_the_fields_the_capture_writes(tmp_path: Path) -> None:
     own tests pass, each over its own picture of the record.
 
     Read through `read.py`, the capture's stores give the child's idles stamped with the agent and
-    model its request named, and a dispatch row joined to its child's end: `ses_output`'s resumed run
-    closed by its own empty-background idle. Every record carries the reader's schema version."""
+    model its request named, and a dispatch row joined to its child's end: `ses_output`'s two
+    acknowledgments, each closed by its own empty-background idle. Every record carries the reader's schema version."""
     root = _root(tmp_path, "capture")
     sessions = read_sessions(root)
 
@@ -32,6 +32,7 @@ def test_the_reader_reads_the_fields_the_capture_writes(tmp_path: Path) -> None:
     assert (episode["agent_type"], episode["model"]) == ("devpro-go-coder", "reaper/Qwen3.8-Flash-Next")
     dispatcher = next(session for session in sessions if session["id"] == "ses_capture")
     rows = joined_session(dispatcher, sessions)["records"]
-    [row] = [record for record in rows if record.get("child_agent_id") == "ses_output"]
-    # The row's span is the child's: from the acknowledgment to the resumed run's idle.
-    assert row["duration_ms"] == 23_000
+    spans = [record["duration_ms"] for record in rows if record.get("child_agent_id") == "ses_output"]
+    # Each acknowledgment's span is the child's: from it to the child's last idle, the follow-up's a call
+    # of its own.
+    assert spans == [23_000, 1_000]

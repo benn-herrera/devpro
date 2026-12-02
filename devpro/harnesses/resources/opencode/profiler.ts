@@ -36,7 +36,6 @@ import {
   writeFileSync,
 } from "node:fs"
 import { createHash } from "node:crypto"
-import { homedir } from "node:os"
 import { basename, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
@@ -351,7 +350,7 @@ const models = new Map<string, Reported>()
 
 // A call record carries `devpro/profiler/capture.py`'s `build_record` fields, every one present so a
 // reader never meets a missing key, save `resumes`: claude marks a follow-up on its `SendMessage`
-// record, and opencode's follow-up writes a record of its own instead, `RESUME` below. A field a hook
+// record, and opencode's follow-up is recorded as its call. A field a hook
 // supplies no value for takes the
 // field's empty rendering: `null` where the devpro profiler leaves the key out, `false` where the tree reads
 // truthiness, zero for a duration the tree formats as a number.
@@ -381,7 +380,6 @@ type CallRecord = {
   branch: null
   args: string | null
   result: string | null
-  plan_target: string | null
   plan: string | null
   directives: string | null
 }
@@ -428,9 +426,6 @@ function callRecord(call: Finished, start: number, end: number, sessionStamp: St
     branch: null,
     args: argsOf(raw, input) ?? null,
     result: resultOf(call) ?? null,
-    // The target a dispatched brief's header line names, `null` on every other call: the dispatch's
-    // `input` is the one place it is read from, and the brief's prose is read no further.
-    plan_target: subagent ? planTarget(input) : null,
     plan: sessionStamp.plan,
     directives: sessionStamp.directives,
   }
@@ -686,11 +681,6 @@ function storeStamp(root: string, session: string): Stamp | null {
   }
 }
 
-// The record a follow-up's return writes: the child's next run's opening, an event and no tool, its
-// `session` the child's id, as the idle record is. `devpro/profiler/read.py` matches the name as it
-// matches the idle's.
-const RESUME = "resume"
-
 // The header line a dispatched brief opens with: the brief's first line holding a non-whitespace
 // character, trimmed, reading `devpro-dispatch:`, optional whitespace, and the target as one word with
 // nothing after it. `devpro/profiler/capture.py` carries the same pattern.
@@ -703,9 +693,7 @@ const WHOLE_DOCUMENTS = ["design", "plan", "no-doc-or-ticket"]
 
 // planTarget is the target a dispatched brief's header line names — a package id, or `design`, `plan`
 // or `no-doc-or-ticket` for a dispatch attending no row — and `null` where the brief's first non-blank
-// line is no such line. Every target the line names is recorded, the whole-document ones included:
-// no verb runs for those, so the record is their only carrier, and the board derives the Design and
-// Drafted column headers' dots from it. The brief is read to that line and no further.
+// line is no such line. The brief is read to that line and no further.
 function planTarget(input: Record<string, unknown>): string | null {
   const line = firstLine(textFrom(input.prompt))
   return (line === "" ? undefined : DISPATCH_HEADER.exec(line)?.[1]) ?? null
@@ -811,17 +799,6 @@ const IDLE = "experimental.idle"
 // failed — a failed call carries the error instead.
 function completedResult(call: Finished): unknown {
   return call.status === "completed" ? call.result : undefined
-}
-
-// resumed is the child a call resumed: a subagent call's child whose id already names records in the
-// stores. Those records are a store of the child's own, and the check is that file's being there — the
-// records are never read. A child's store is written from its first call on, so a child holding one has
-// run and a return naming it is a follow-up's, not a new dispatch; a child with no store file is a first
-// dispatch, which the stores cannot hold yet.
-function resumed(root: string, tool: string, dispatcher: string, result: unknown): string | undefined {
-  if (!(tool in SUBAGENT_TOOLS)) return undefined
-  const child = childSessionOf(result, dispatcher)
-  return child !== undefined && existsSync(sessionFile(root, child)) ? child : undefined
 }
 
 // writeManifest is the Python's `write_manifest`: the digest's manifest, holding its per-file digests,
@@ -940,31 +917,9 @@ function recordFinished(root: string, call: Finished): Note | undefined {
   started.delete(key)
   const input = isRecord(call.input) ? call.input : {}
   const line = firstLine(textFrom(input.prompt))
-  // A follow-up to a dispatched child reopens that dispatch rather than opening another: the
-  // return writes the child's next run's opening, into the store the child's id names, and no
-  // dispatch record beside the first.
-  const child = resumed(root, call.tool, call.sessionID, completedResult(call))
-  if (child !== undefined) {
-    append(
-      root,
-      child,
-      eventRecord(
-        child,
-        RESUME,
-        end,
-        {
-          background: null,
-          agent_type: models.get(child)?.agent ?? null,
-          model: models.get(child)?.model ?? null,
-        },
-        sessionStamp(root, child),
-      ),
-    )
-    return { target: planTarget(input), child, line }
-  }
   const record = callRecord(call, start, end, sessionStamp(root, String(call.sessionID)))
   append(root, call.sessionID, record)
-  return record.child_agent_id === null ? undefined : { target: record.plan_target, child: record.child_agent_id, line }
+  return record.child_agent_id === null ? undefined : { target: planTarget(input), child: record.child_agent_id, line }
 }
 
 // silently runs a capture step: a capture that fails raises nothing out of the hook it runs in.
@@ -972,74 +927,6 @@ function silently(step: () => void): void {
   try {
     step()
   } catch {}
-}
-
-// The host's server address, as the panel's poll reads it: the URL the host's background service
-// listens on, the HTTP basic password it authenticates a client with, and the pid `server.info` answers
-// with, so a stale file is found before its address is taken. None of these is on the plugin's context:
-// the domains carry no server, no client and no `info` reader, and the environment carries no URL. The
-// file the host's own client probes for the service is where all three stand, at the path that client
-// resolves — `XDG_STATE_HOME`'s, else `~/.local/state` — under `opencode/service.json`. The paths are
-// taken at this call, not at the module's load: the host names them before the module is read, and a
-// reader that moves them — a test's environment, a user's run — is read as it stands.
-type ServerAddress = { url: string; pid: number | null; auth: string | null }
-function serverStateFile(): string {
-  const state = process.env.XDG_STATE_HOME || join(homedir(), ".local", "state")
-  return join(state, "opencode", "service.json")
-}
-const SERVER_FILE = "server.json"
-const SERVER_INFO_TIMEOUT_MS = 5_000
-
-// basicAuth is the header value the host's client authenticates with: the username `opencode` and the
-// service's password where it wrote one.
-function basicAuth(password: unknown): string | null {
-  return typeof password === "string" && password !== "" ? `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}` : null
-}
-
-// serverAddress is the host's service as its state file states it, or null where the file cannot be
-// read or names no URL.
-function serverAddress(): ServerAddress | null {
-  let state: unknown
-  try {
-    state = JSON.parse(readFileSync(serverStateFile(), "utf8"))
-  } catch {
-    return null
-  }
-  if (!isRecord(state) || typeof state.url !== "string" || !/^https?:\/\//.test(state.url)) return null
-  return { url: state.url, pid: typeof state.pid === "number" ? state.pid : null, auth: basicAuth(state.password) }
-}
-
-// writeAddress records the service's address beside the stores, in the file the panel polls for. The
-// server answers `server.info` with its own pid: an address it does not answer, or answers with another
-// process's, is the state file's staleness and is not recorded — the stores stay without an address,
-// which the panel reads as an address it does not have rather than one that is wrong.
-async function writeAddress(root: string, server: ServerAddress): Promise<void> {
-  let reply: unknown
-  try {
-    const response = await fetch(new URL("/api/info", server.url), {
-      headers: server.auth === null ? {} : { authorization: server.auth },
-      signal: AbortSignal.timeout(SERVER_INFO_TIMEOUT_MS),
-    })
-    reply = response.ok ? await response.json() : null
-  } catch (error) {
-    debug({ probe: "serverAddress", result: "unanswered", url: server.url, error: String(error) })
-    return
-  }
-  if (!isRecord(reply)) {
-    debug({ probe: "serverAddress", result: "unanswered", url: server.url })
-    return
-  }
-  if (server.pid !== null && reply.pid !== server.pid) {
-    debug({ probe: "serverAddress", result: "stale", url: server.url, named: server.pid, answered: reply.pid })
-    return
-  }
-  const file = join(root, TRACE_DIR, SERVER_FILE)
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(
-    file,
-    compact({ url: server.url, pid: typeof reply.pid === "number" ? reply.pid : server.pid, auth: server.auth, at: new Date().toISOString() }) + "\n",
-    "utf8",
-  )
 }
 
 export default Plugin.define({
@@ -1061,13 +948,6 @@ export default Plugin.define({
           ? Object.keys((data as Record<string, unknown>).session as object)
           : null,
     })
-    // The host's server, recorded beside the stores: its URL and the credentials the client
-    // authenticates with, from the state file its own client resolves paths to. A read that finds no
-    // file, a file naming no URL, or a file that does not parse is named in the sink and records
-    // nothing — a wrong address would point the panel at another host's sessions.
-    const server = serverAddress()
-    if (server === null) debug({ probe: "serverAddress", result: "unread" })
-    else silently(() => writeAddress(root, server))
     // The gate's judgment runs bare, outside `silently`'s step: a throw inside that step is swallowed,
     // so a gate left in it would never refuse. A refused call throws before its start is stamped — the
     // call never runs, so no start stands to be paired. The trigger is the plan under way's existence,
@@ -1171,7 +1051,3 @@ async function reconcile(ctx: Context, root: string, idle: Idle): Promise<void> 
     ),
   )
 }
-
-// isClose is the record that closes the run its store holds, as `devpro/profiler/read.py`'s close-set
-// reads one: an idle with no background work listed, and a store's last record when it is an idle,
-// which ends the run whatever that idle listed.

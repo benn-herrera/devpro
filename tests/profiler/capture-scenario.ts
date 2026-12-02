@@ -14,7 +14,7 @@
 
 import "../opencode_plugin_stub.ts"
 import { setSystemTime } from "bun:test"
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
 type Callback = (event: never) => Promise<void> | void
@@ -234,9 +234,8 @@ export async function captureRun(run: string): Promise<void> {
   })
   await fire("experimental.idle", { sessionID: "ses_child", background: [] })
 
-  // A follow-up to the child `call_4` dispatched: its store already names the child — the child made a
-  // call of its own while it ran — so the call's return reopens that dispatch and writes no second
-  // dispatch record. The follow-up's own idle follows, which is the resumed run's end.
+  // A follow-up to the child `call_4` dispatched: the child made a call of its own while it ran, and the
+  // follow-up's return is recorded as the call it is. The follow-up's own idle follows.
   await completed("call_11", "shell", { command: "make test" }, { output: "ok\n" }, "ses_output")
   await completed("call_12", "subagent", dispatch("devpro-python-coder"), {
     sessionID: "ses_output",
@@ -311,14 +310,9 @@ export async function captureRun(run: string): Promise<void> {
   })
 }
 
-// closeSetRun builds the close-set stores into their own root: the closes and resumes both close-set
-// readers decide on. No capture writes a close any more, so the closes are staged as the stores a
-// retired capture left — the reconciliation's `ended` record in `b-child`'s store and the resolver's
-// `discovered` one in `a-child`'s, each shaped as that writer wrote them — and every record after them
-// is the shipped capture's: `a-parent`'s follow-up writes the resume that reopens `a-child`, and
-// `b-parent`'s idle writes an idle record newer than `b-child`'s close and into no child's store.
-// `a-child` is a discovery and then a later resume; `b-child` a discovery and then a newer `ended`,
-// with no resume.
+// closeSetRun builds the close-set stores into their own root, every record the shipped capture's:
+// `a-parent`'s follow-up is recorded as the call it is, and `b-parent`'s idle writes an idle record into
+// no child's store.
 export async function closeSetRun(run: string): Promise<void> {
   hooks.clear()
   stepClock()
@@ -327,13 +321,6 @@ export async function closeSetRun(run: string): Promise<void> {
   await completed("call_61", "subagent", dispatch("devpro-go-coder"), { sessionID: "b-child", output: "working" }, "b-parent")
   await completed("call_62", "shell", { command: "make" }, { output: "ok\n" }, "a-child")
   await completed("call_63", "shell", { command: "go build" }, { output: "" }, "b-child")
-  const store = join(run, STORE)
-  const staged = (child: string, event: string, at: string, extra: Record<string, unknown> = {}) => {
-    appendFileSync(join(store, `${child}.jsonl`), `${JSON.stringify({ v: 5, harness: "opencode", session: child, event, at, ...extra })}\n`)
-  }
-  staged("a-child", "discovered", "2026-03-01T00:00:07.000Z", { discovery: "post-hoc" })
-  staged("b-child", "ended", "2026-03-01T00:00:07.000Z")
-  staged("b-child", "discovered", "2026-03-01T00:00:08.000Z", { discovery: "post-hoc" })
   await fire("experimental.idle", { sessionID: "b-parent", background: [] })
   await completed("call_64", "subagent", dispatch("devpro-python-coder"), { sessionID: "a-child", output: "working" }, "a-parent")
 }

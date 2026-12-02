@@ -1,6 +1,5 @@
 // The shipped `profiler.ts` driven through a stand-in plugin context: the records its capture writes
-// for host-shape inputs, the server address its setup records, its idle reconciliation, and the
-// dispatch gate.
+// for host-shape inputs, its idle reconciliation, and the dispatch gate.
 //
 // The capture scenario, `capture-scenario.ts`, runs first and in order, before any case reads it, and
 // the reconciliation's run after it: the module's state — the debug sink the last `setup` named, the
@@ -12,9 +11,8 @@
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test"
 import { execFileSync } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
-import { createServer } from "node:http"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { join } from "node:path"
 import {
   call,
   captureRun,
@@ -43,41 +41,6 @@ import {
 
 const fixtures = join(import.meta.dir, "../fixtures/profiler-records")
 const scratch = mkdtempSync(join(tmpdir(), "devpro-"))
-
-// The server the host ran in the environment the address probe established: `service.json` at
-// `XDG_STATE_HOME`'s `opencode/`, carrying the URL and the basic password the host's client
-// authenticated with. An absent file is the environment with no host.
-const hostState = join(scratch, "state", "opencode", "service.json")
-function hostStateFile(text: string | null): void {
-  if (text !== null) writeText(hostState, text)
-}
-// The state root the runs' `setup` reads the host's file from, set for the file's duration: the setup
-// takes the path at each call, so the run's own file is the one read.
-const stateRoot = process.env.XDG_STATE_HOME
-
-// A stand-in for the host's server, its `/api/info` answering the pid it stands for: the address
-// check the setup's record makes. Its URL is the stand-in's own and its password the probe's finding.
-async function standInHost(pid: number, password: string): Promise<{ url: string; deployed: () => Promise<void> }> {
-  const auth = `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`
-  const server = createServer((request, response) => {
-    if (request.url !== "/api/info" || request.headers.authorization !== auth) {
-      response.writeHead(401).end()
-      return
-    }
-    response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ version: "2.4.3", pid, urls: [] }))
-  })
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
-  const address = server.address()
-  if (address === null || typeof address === "string") throw new Error("the stand-in host bound no port")
-  return {
-    url: `http://127.0.0.1:${address.port}`,
-    deployed: () => new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve()))),
-  }
-}
-
-// The address file the setup records, beside the stores, and the board's watched store directory the
-// stores and the file stand in.
-const addressFile = (root: string) => join(root, STORE, "server.json")
 
 // The reconciliation, driven through the shipped export over its own stores and session ids, the records
 // carrying `at`s of their own: the module's per-session stamps are keyed by id alone, so an id the
@@ -168,25 +131,16 @@ let written: Record<string, Record<string, string>>
 let reconcileCases: ReconcileCases
 
 beforeAll(async () => {
-  // The environment the address probe established: the host's service file at the state root, naming a
-  // server that answers `/api/info` with its pid.
-  process.env.XDG_STATE_HOME = join(scratch, "state")
-  const host = await standInHost(4242, "secret")
-  hostStateFile(JSON.stringify({ id: "svc", version: "2.4.3", url: host.url, pid: 4242, password: "secret" }))
   const captureRoot = join(scratch, "capture")
   await captureRun(captureRoot)
   const closeSetRunRoot = join(scratch, "close-set-run")
   await closeSetRun(closeSetRunRoot)
   written = { capture: storeTexts(join(captureRoot, STORE)), "close-set": storeTexts(join(closeSetRunRoot, STORE)) }
-  await host.deployed()
-  rmSync(join(scratch, "state"), { recursive: true, force: true })
   reconcileCases = await reconcileRun()
   setSystemTime()
 })
 
 afterAll(() => {
-  if (stateRoot === undefined) delete process.env.XDG_STATE_HOME
-  else process.env.XDG_STATE_HOME = stateRoot
   setSystemTime()
   rmSync(scratch, { recursive: true, force: true })
 })
@@ -213,6 +167,7 @@ describe("the capture", () => {
       ["Agent", "devpro-python-coder"],
       ["Agent", "devpro-typescript-coder"],
       ["Agent", "devpro-go-coder"],
+      ["Agent", "devpro-python-coder"],
     ])
     // The completed and failed texts, the failure's being the host's error object's message.
     expect(calls[0].result).toBe("hi")
@@ -225,18 +180,18 @@ describe("the capture", () => {
       ["ses_output", "devpro-python-coder"],
       [null, "devpro-typescript-coder"],
       ["ses_background", "devpro-go-coder"],
+      ["ses_output", "devpro-python-coder"],
     ])
     // A dispatch returns at once and its child runs in the background; any other call runs in its own
     // session's foreground. The dispatch rows carry no joined field: the join is the render's, at read.
-    expect(calls.map((record) => record.background)).toEqual([false, false, false, true, true, true])
-    // The events are the host's own: its idles and a follow-up's resume. No close is written into a
-    // child's store — an idle whose array omits a child infers nothing about that child's end.
-    expect(new Set(records.filter((record) => record.event).map((record) => record.event))).toEqual(
-      new Set(["experimental.idle", "resume"]),
-    )
+    expect(calls.map((record) => record.background)).toEqual([false, false, false, true, true, true, true])
+    // The events are the host's own idles. No close is written into a child's store — an idle whose array
+    // omits a child infers nothing about that child's end.
+    expect(new Set(records.filter((record) => record.event).map((record) => record.event))).toEqual(new Set(["experimental.idle"]))
     // The model: the one request `ses_capture` fired, `providerID/id`, on every call the session made
-    // after it; `null` on a call in a session that fired none.
-    expect(calls.map((record) => record.model)).toEqual(Array(6).fill("wafer.ai/GLM-5.3-Flash"))
+    // after it; `null` on a call in a session that fired none, and on the follow-up that comes after the
+    // session's idle with no background work, which drops the session's model.
+    expect(calls.map((record) => record.model)).toEqual([...Array(6).fill("wafer.ai/GLM-5.3-Flash"), null])
     const modelless = records.filter((record) => record.session === "ses_modelless")
     expect(modelless.map((record) => record.model)).toEqual([null])
     // The child's own idles: the agent and the model its request named are stamped on each, and each
@@ -268,20 +223,6 @@ describe("the capture", () => {
     // A primary request naming no agent: the model stands, the agent is `null` and never `"undefined"`.
     const anonymous = events.filter((record) => record.session === "ses_anonymous")
     expect(anonymous.map((record) => [record.agent_type, record.model])).toEqual([[null, "reaper/Qwen3.8-Flash-Next"]])
-  })
-
-  test("records a dispatched brief's header line as the record's plan target", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the opencode capture never reads a dispatched brief's
-    // header line, so no record carries the target a dispatch attends, and the board's Plan columns have
-    // no record to derive a header dot from. The header line is the first line holding a non-whitespace
-    // character, and its word is the record's `plan_target`; a brief opening with no header line records
-    // no target, and one whose line is not the first non-blank line is no header line either. The
-    // whole-document targets are recorded as their word: the record is their only carrier.
-    const calls = records.filter((record) => record.session === "ses_plans" && record.event === undefined)
-    expect(calls.map((record) => record.plan_target)).toEqual(["P3", null, "design", "plan", null])
-    // Every call's record carries the field, the empty rendering included: a reader never meets a key
-    // missing from a record the capture wrote.
-    for (const record of records.filter((record) => record.event === undefined)) expect(record).toHaveProperty("plan_target")
   })
 
   test("writes no child id for a result naming the dispatching session", async () => {
@@ -365,8 +306,7 @@ describe("the capture", () => {
     )
     const [record] = readStore(join(rescueRoot, STORE, `${caller}.jsonl`))
     expect([record.tool, record.child_agent_id, record.session]).toEqual(["Agent", child, caller])
-    // The read runs twice, in the record's `child_agent_id` and in the resumed path's question, and each
-    // pass writes the line: the lines are all one read's, and each names the prose and the child's head.
+    // Each read writes the line: the lines are all one read's, and each names the prose and the child's head.
     const lines = readStore(sink).filter((entry) => entry.probe === "childSessionOf")
     expect(lines.length).toBeGreaterThan(0)
     expect(lines.map((entry) => entry.why)).toEqual(Array(lines.length).fill("prose-rescue"))
@@ -399,52 +339,6 @@ describe("the capture", () => {
     expect(readStore(sink).filter((entry) => entry.probe === "childSessionOf")).toEqual([])
   })
 
-  test("writes a follow-up to a dispatched child as the resume record", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: a follow-up to a dispatched child writes a second dispatch
-    // record, so the stores hold two dispatches of one child — one card's dispatch counted twice, and the
-    // board's agents column read as two runs where one reopened. The return writes the child's next run's
-    // opening into the child's store — the resume event, an event and no tool key, its `session` the
-    // child's id — and one dispatch record for the child stands, the first call's.
-    const dispatches = records.filter((record) => record.child_agent_id === "ses_output")
-    expect(dispatches.map((record) => record.tool)).toEqual(["Agent"])
-    const resumes = records.filter((record) => record.event === "resume")
-    expect(resumes.map((record) => [record.session, "tool" in record])).toEqual([["ses_output", false]])
-  })
-
-  test("writes no resume for a follow-up naming the dispatching session", async () => {
-    // `clauses.TEST_PRECONDITION`. The defect: a follow-up whose `to` names the dispatching session must
-    // write no resume, and no test carries that. The case before this one catches a regression only by
-    // omission: it reads the fixture run, where no follow-up names its caller, so a resumed path that
-    // took the caller for the child passes it. The call goes through the hooks `setup` registered, into
-    // a root of its own, and the child's store stands so either answer reaches the resumed path: the
-    // caller's store holds its own call and no resume, and neither store holds a dispatch record.
-    const resumeRoot = join(scratch, "self-naming-resume")
-    const caller = "ses_self_resume"
-    hooks.clear()
-    stepClock()
-    await profiler.default.setup(context(resumeRoot) as SetupContext)
-    writeText(
-      join(resumeRoot, STORE, `${caller}.jsonl`),
-      jsonl([{ v: 5, harness: "opencode", at: "2026-03-01T00:09:59.000Z", session: caller, tool: "shell", ok: true }]),
-    )
-    // The child the home names has a store, so whichever id the read answers, `resumed` finds one and the
-    // call's return is the resumed path's: the resume lands where the read pointed, or, a self-naming
-    // read's `undefined`, nowhere.
-    const child = "ses_self_resume_own"
-    writeText(
-      join(resumeRoot, STORE, `${child}.jsonl`),
-      jsonl([{ v: 5, harness: "opencode", at: "2026-03-01T00:09:58.000Z", session: child, tool: "shell", ok: true }]),
-    )
-    await completed(
-      "call_73",
-      "subagent",
-      dispatch("devpro-python-coder"),
-      { sessionID: child, output: `The subagent is working in the background (sessionID: ${caller})` },
-      caller,
-    )
-    expect(readStore(join(resumeRoot, STORE, `${caller}.jsonl`)).map((record) => record.tool)).toEqual(["shell"])
-    expect(readStore(join(resumeRoot, STORE, `${child}.jsonl`)).map((record) => record.tool)).toEqual(["shell"])
-  })
 })
 
 // The gate's judgment, called directly over a staged root: the shipped export is the hook's own body.
@@ -643,7 +537,7 @@ describe("the dispatch gate", () => {
     )
     expect(readStore(join(gateHookRoot, STORE, `${caller}.jsonl`))).toEqual([])
     await completed("call_81", "subagent", { ...dispatch("devpro-python-coder"), prompt: "devpro-dispatch: P2\n\nPort it." }, { sessionID: "ses_gate_child", output: "working" }, caller)
-    expect(readStore(join(gateHookRoot, STORE, `${caller}.jsonl`)).map((record) => record.plan_target)).toEqual(["P2"])
+    expect(readStore(join(gateHookRoot, STORE, `${caller}.jsonl`)).map((record) => record.tool)).toEqual(["Agent"])
   })
 })
 
@@ -670,53 +564,4 @@ describe("the reconciliation", () => {
     expect(records.filter((record) => record.event === "ended" || record.event === "discovered")).toEqual([])
   })
 
-})
-
-describe("the address file", () => {
-  const read = (root: string) => JSON.parse(readFileSync(addressFile(root), "utf8")) as Record<string, unknown>
-  // The address's write is a step `silently` starts and does not await — the host's startup waits on
-  // the capture only — so the run waits one macrotask for it to settle.
-  const hostRun = async (name: string, state: string | null): Promise<string> => {
-    const root = join(scratch, "address", name)
-    hostStateFile(state)
-    hooks.clear()
-    stepClock()
-    await profiler.default.setup(context(root) as SetupContext)
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    return root
-  }
-
-  test("records the host's server beside the stores at setup", async () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the panel's poll has no address to read — the setup
-    // recorded none, and the panel kept a record-derived set in its place. Given a setup run in the
-    // environment the probe established — the host's service at `service.json`, its URL and the basic
-    // password its client authenticates with — the file lands in the store directory the panel watches,
-    // holding the address the host answered at, with the credential the panel's poll sends and the pid
-    // `server.info` confirmed.
-    const host = await standInHost(7373, "secret")
-    const root = await hostRun("answered", JSON.stringify({ id: "svc", version: "2.4.3", url: host.url, pid: 7373, password: "secret" }))
-    await host.deployed()
-    expect(read(root)).toMatchObject({ url: host.url, pid: 7373, auth: `Basic ${Buffer.from("opencode:secret").toString("base64")}` })
-    expect(dirname(addressFile(root))).toBe(join(root, STORE))
-  })
-
-  test("records no address a stale state file names", async () => {
-    // `clauses.TEST_PRECONDITION`. The defect: a `service.json` a dead host wrote names the URL and pid
-    // of a process that has gone, and the panel polls another server's sessions — or an address nothing
-    // answers. The host answering at the URL states another pid: no file is written, and the stores
-    // stand without an address rather than with a wrong one.
-    const host = await standInHost(7373, "secret")
-    const root = await hostRun("stale", JSON.stringify({ id: "svc", version: "2.4.3", url: host.url, pid: 1111, password: "secret" }))
-    await host.deployed()
-    expect(existsSync(addressFile(root))).toBe(false)
-  })
-
-  test("records no address in an environment with no host", async () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the setup throws, or writes a file naming nothing, where
-    // the host's state file is absent — a plugin loaded by a run with no service to read. The file is
-    // absent and the capture still takes its hooks.
-    const root = await hostRun("hostless", null)
-    expect(existsSync(addressFile(root))).toBe(false)
-    expect([...hooks.keys()].sort()).toContain("execute.after")
-  })
 })
