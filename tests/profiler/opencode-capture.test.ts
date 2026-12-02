@@ -16,7 +16,6 @@ import { join } from "node:path"
 import {
   call,
   captureRun,
-  closeSetRun,
   completed,
   context,
   dispatch,
@@ -133,9 +132,7 @@ let reconcileCases: ReconcileCases
 beforeAll(async () => {
   const captureRoot = join(scratch, "capture")
   await captureRun(captureRoot)
-  const closeSetRunRoot = join(scratch, "close-set-run")
-  await closeSetRun(closeSetRunRoot)
-  written = { capture: storeTexts(join(captureRoot, STORE)), "close-set": storeTexts(join(closeSetRunRoot, STORE)) }
+  written = { capture: storeTexts(join(captureRoot, STORE)) }
   reconcileCases = await reconcileRun()
   setSystemTime()
 })
@@ -150,8 +147,8 @@ describe("the capture", () => {
     // `clauses.TEST_PRECONDITION`. The defect: the capture's output and the records the Python reader's
     // tests read drift apart, each side's tests passing over its own picture of the format. The capture's
     // stores are the fixture files whole, as file text: every field, its order and spacing, and every
-    // store, the close-set's included.
-    expect(written).toEqual({ capture: storeTexts(captureFixtures), "close-set": storeTexts(join(fixtures, "close-set")) })
+    // store.
+    expect(written).toEqual({ capture: storeTexts(captureFixtures) })
   })
 
   test("builds its record over host-shape inputs", () => {
@@ -232,7 +229,7 @@ describe("the capture", () => {
     // name over the dispatching session's id. The call goes through the hooks `setup` registered, into a
     // root of its own: the record carries `child_agent_id: null`, and the sink names the miss.
     const missRoot = join(scratch, "self-naming")
-    const sink = join(missRoot, ".devpro-temp", "resolver-debug.jsonl")
+    const sink = join(missRoot, ".devpro-temp", "capture-debug.jsonl")
     const caller = "ses_self_naming"
     hooks.clear()
     stepClock()
@@ -260,7 +257,7 @@ describe("the capture", () => {
     // root of its own: the record is the dispatcher's, `child_agent_id` the child's id, and no sink line
     // names the miss.
     const missRoot = join(scratch, "metadata-child")
-    const sink = join(missRoot, ".devpro-temp", "resolver-debug.jsonl")
+    const sink = join(missRoot, ".devpro-temp", "capture-debug.jsonl")
     const caller = "ses_metadata_caller"
     const child = "ses_metadata_child"
     hooks.clear()
@@ -286,7 +283,7 @@ describe("the capture", () => {
     // unobservable. The record still carries the child; the sink line says the prose is where it was
     // found, beside the result's keys and head.
     const rescueRoot = join(scratch, "prose-rescue")
-    const sink = join(rescueRoot, ".devpro-temp", "resolver-debug.jsonl")
+    const sink = join(rescueRoot, ".devpro-temp", "capture-debug.jsonl")
     const caller = "ses_rescue_caller"
     const child = "ses_rescuekid"
     hooks.clear()
@@ -320,7 +317,7 @@ describe("the capture", () => {
     // an object, not the background acknowledgment's prose, so the read names the child or none. The
     // record is the dispatcher's, `child_agent_id` the child's id, and no sink line names the miss.
     const missRoot = join(scratch, "output-child")
-    const sink = join(missRoot, ".devpro-temp", "resolver-debug.jsonl")
+    const sink = join(missRoot, ".devpro-temp", "capture-debug.jsonl")
     const caller = "ses_output_caller"
     const child = "ses_output_child"
     hooks.clear()
@@ -498,12 +495,12 @@ describe("the dispatch gate", () => {
   // The same judgment over the resource as the pinned base commit ships it: `git show 01adad00:` writes
   // that file into a root of its own, beside the header-line constants it names, and the module is
   // imported inert. It carries no `dispatchCheck` — the base lets a malformed dispatch pass, its
-  // `plan_target` read taking any first line — so the case is the export's absence, which is the defect
+  // capture judging no brief — so the case is the export's absence, which is the defect
   // stated.
   test("the base commit's resource carries no judgment", async () => {
     // `clauses.TEST_PRECONDITION`. The defect: the gate lets a malformed dispatch pass. The resource
     // as `01adad00` ships it — the plan's base, before the gate — has no gate at all, so every brief
-    // reaches `execute.after` and records its `plan_target` as `null` or its word; the pin is that the
+    // reaches `execute.after` unjudged; the pin is that the
     // export this package adds is absent there and present here. Reading `HEAD` would mean nothing: a
     // landing moves it, and the gate's own commit as HEAD hands back the gated resource.
     const base = join(scratch, "gate", "base")

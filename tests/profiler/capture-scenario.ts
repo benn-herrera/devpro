@@ -243,26 +243,6 @@ export async function captureRun(run: string): Promise<void> {
   })
   await fire("experimental.idle", { sessionID: "ses_output", background: [] })
 
-  // The dispatch note's target, in `ses_plans`' five dispatches: the brief's header line is the first
-  // line holding a non-whitespace character, and its word alone is what the record carries. `call_41`'s
-  // brief has no header line at all. `call_42` and `call_43` name `design` and `plan`, the whole-document
-  // targets that live only on the record. `call_44` names a package in a line that is not the brief's
-  // first non-blank one. `call_40`'s note runs the wrapper beside the file, which the source tree does
-  // not hold, so its failure is named on stderr: the note's write is driven over a real install by
-  // `tests/test_opencode_entry.py`.
-  const plans = "ses_plans"
-  const brief = (prompt: string) => ({ agent: "devpro-python-coder", description: "target it", prompt })
-  for (const [id, prompt, child] of [
-    ["call_40", "\n \n devpro-dispatch: P3\n\nPort the package.", "ses_plan_a"],
-    ["call_41", "Port the package, under P3.", "ses_plan_b"],
-    ["call_42", "devpro-dispatch: design\n\nReview the design.", "ses_plan_c"],
-    ["call_43", "devpro-dispatch: plan\n\nReview the plan.", "ses_plan_d"],
-    ["call_44", "Port it.\ndevpro-dispatch: P3\n", "ses_plan_e"],
-  ] as const) {
-    await completed(id, "subagent", brief(prompt), { sessionID: child, status: "running", output: "working" }, plans)
-  }
-  await fire("experimental.idle", { sessionID: plans, background: [] })
-
   // The reconciliation's cases, over a parent that dispatches children and then idles: the idle writes
   // the idle record alone. Its `background` array names `ses_running`, and omits `ses_ended`, whose
   // store holds a call, and `ses_unstarted`, which holds none: no child's store takes a record, the
@@ -308,19 +288,4 @@ export async function captureRun(run: string): Promise<void> {
       { kind: "subagent", sessionID: nestingChild, childSessionID: nestingGrandchild, agent: "devpro-python-coder", description: "port" },
     ],
   })
-}
-
-// closeSetRun builds the close-set stores into their own root, every record the shipped capture's:
-// `a-parent`'s follow-up is recorded as the call it is, and `b-parent`'s idle writes an idle record into
-// no child's store.
-export async function closeSetRun(run: string): Promise<void> {
-  hooks.clear()
-  stepClock()
-  await profiler.default.setup(context(run) as SetupContext)
-  await completed("call_60", "subagent", dispatch("devpro-python-coder"), { sessionID: "a-child", output: "working" }, "a-parent")
-  await completed("call_61", "subagent", dispatch("devpro-go-coder"), { sessionID: "b-child", output: "working" }, "b-parent")
-  await completed("call_62", "shell", { command: "make" }, { output: "ok\n" }, "a-child")
-  await completed("call_63", "shell", { command: "go build" }, { output: "" }, "b-child")
-  await fire("experimental.idle", { sessionID: "b-parent", background: [] })
-  await completed("call_64", "subagent", dispatch("devpro-python-coder"), { sessionID: "a-child", output: "working" }, "a-parent")
 }

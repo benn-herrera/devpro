@@ -80,12 +80,11 @@ function pluginId(): string {
 // `devpro/profiler/capture.py`'s limits and spellings, so a record from either harness renders the same way.
 const SCHEMA_VERSION = 5
 const TRACE_DIR = join(".devpro-temp", ".profiler-opencode")
-const DEBUG_FILE = join(".devpro-temp", "resolver-debug.jsonl")
+const DEBUG_FILE = join(".devpro-temp", "capture-debug.jsonl")
 
 // debugSink is where the capture's diagnostics append, set at setup and never cleared: a step whose
 // failure the capture swallows is silent by design, and a silence nobody can read is indistinguishable
-// from a pass that never ran. It writes per observation: the setup's domain log, the server address's
-// failure, the child-id extraction's miss — `no-id`, `self-naming` or `prose-rescue`, with the result's
+// from a pass that never ran. It writes per observation: the setup's domain log, the child-id extraction's miss — `no-id`, `self-naming` or `prose-rescue`, with the result's
 // keys and head — and the idle reconciliation's catch. Outside the scanned store directory, so the
 // readers never take it for a store.
 let debugSink: string | null = null
@@ -349,8 +348,7 @@ type Reported = { model: string | null; agent: string | null }
 const models = new Map<string, Reported>()
 
 // A call record carries `devpro/profiler/capture.py`'s `build_record` fields, every one present so a
-// reader never meets a missing key, save `resumes`: claude marks a follow-up on its `SendMessage`
-// record, and opencode's follow-up is recorded as its call. A field a hook
+// reader never meets a missing key. A field a hook
 // supplies no value for takes the
 // field's empty rendering: `null` where the devpro profiler leaves the key out, `false` where the tree reads
 // truthiness, zero for a duration the tree formats as a number.
@@ -792,7 +790,7 @@ async function writeNote(root: string, note: Note): Promise<void> {
   }
 }
 
-// The lifecycle record the idle hook writes, and the one the close-set reads as an episode's end.
+// The lifecycle record the idle hook writes, which the page's join reads as an episode's end.
 const IDLE = "experimental.idle"
 
 // completedResult is the value a call carries: its result where it completed, and nothing where it

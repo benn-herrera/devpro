@@ -1,11 +1,10 @@
 // Writes the record fixture set `tests/fixtures/profiler-records/` from the capture scenario: the stores
-// `captureRun` leaves become `capture/`, and those `closeSetRun` leaves become `close-set/`, each set
-// replaced whole. `just regenerate-profiler-fixtures` runs it under bun.
+// `captureRun` leaves become `capture/`, the set replaced whole. `just regenerate-profiler-fixtures` runs it under bun.
 
 import { setSystemTime } from "bun:test"
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs"
 import { join } from "node:path"
-import { captureRun, closeSetRun, STORE } from "./capture-scenario"
+import { captureRun, STORE } from "./capture-scenario"
 
 const repository = join(import.meta.dir, "../..")
 const fixtures = join(repository, "tests/fixtures/profiler-records")
@@ -24,11 +23,8 @@ function replaceSet(run: string, set: string): void {
 try {
   const capture = join(scratch, "capture")
   await captureRun(capture)
-  const closeSet = join(scratch, "close-set")
-  await closeSetRun(closeSet)
   setSystemTime()
   replaceSet(capture, "capture")
-  replaceSet(closeSet, "close-set")
 } finally {
   rmSync(scratch, { recursive: true, force: true })
 }
