@@ -9,16 +9,19 @@
 // a stepped system clock, so what it writes is the fixture byte for byte.
 
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test"
-import { chmodSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync } from "node:fs"
+import { execFileSync } from "node:child_process"
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import {
+  call,
   captureRun,
   clearIntervals,
   closeSetRun,
   completed,
   context,
   dispatch,
+  fire,
   heldList,
   hooks,
   jsonl,
@@ -568,6 +571,195 @@ describe("the capture", () => {
     )
     expect(readStore(join(resumeRoot, STORE, `${caller}.jsonl`)).map((record) => record.tool)).toEqual(["shell"])
     expect(readStore(join(resumeRoot, STORE, `${child}.jsonl`)).map((record) => record.tool)).toEqual(["shell"])
+  })
+})
+
+// The gate's judgment, called directly over a staged root: the shipped export is the hook's own body.
+// Each root carries one plan form and, where the case needs one, a status document — the plan is the
+// trigger (`ACTIVE_PLAN.md`, else `ACTIVE_PLAN/entry-point.md`) and the status table the valid targets.
+describe("the dispatch gate", () => {
+  const gateRoot = (name: string) => join(scratch, "gate", name)
+  const plan = (root: string, at = "ACTIVE_PLAN.md") => writeText(join(root, at), "# Plan\n\nThe gate's case.\n")
+  const status = (root: string, rows: string[]) =>
+    writeText(
+      join(root, "ACTIVE_PLAN_STATUS.md"),
+      ["# Status", "", "## Status", "", "| Package | State | Rating | Lifetime | Dispatch | Notes |", "| --- | --- | --- | --- | --- | --- |", ...rows, ""].join(
+        "\n",
+      ),
+    )
+
+  test("refuses a dispatch whose brief carries no header line", () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the gate lets a malformed dispatch pass. While the plan
+    // under way exists, a dispatch whose brief has no line opening with the header word is refused —
+    // the refusal carries it, names the missing line, the accepted form and the valid targets.
+    const root = gateRoot("no-line")
+    plan(root)
+    status(root, ["| P2 | in progress | expert | shipped |  |  |"])
+    let refusal: unknown
+    try {
+      profiler.dispatchCheck(root, "Port the package, under P2.")
+    } catch (error) {
+      refusal = error
+    }
+    expect(refusal).toBeInstanceOf(profiler.DispatchRefusal)
+    const message = refusal instanceof Error ? refusal.message : ""
+    expect(message).toContain("no header line")
+    expect(message).toContain("devpro-dispatch: <target>")
+    expect(message).toContain("design, plan, no-doc-or-ticket, P2")
+    expect(message).toContain("Port the package, under P2.")
+  })
+
+  test("refuses a header line no target parses from", () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the gate lets a malformed dispatch pass. A first non-blank
+    // line opening with the header word and naming no one target — the word alone, or a target with
+    // spaces after it — is refused, and the refusal says the line is no header line, not that its target
+    // is no row's.
+    const root = gateRoot("malformed")
+    plan(root)
+    status(root, ["| P2 | in progress | expert | shipped |  |  |"])
+    for (const brief of ["devpro-dispatch:", "devpro-dispatch: P2 also\n\nPort it.", "  devpro-dispatch:  \nPort it."]) {
+      expect(() => profiler.dispatchCheck(root, brief)).toThrow(/opens with the header word but is no header line/)
+    }
+  })
+
+  test("records the whole documents the header line's vocabulary passes", () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the gate refuses a valid dispatch. `design`, `plan` and
+    // `no-doc-or-ticket` name no row of the status table and are the header line's targets all the same;
+    // a `no-doc-or-ticket` dispatch is the dispatcher's declaration, and the gate passes it unaltered.
+    const root = gateRoot("whole-documents")
+    plan(root)
+    status(root, ["| P2 | in progress | expert | shipped |  |  |"])
+    for (const target of ["design", "plan", "no-doc-or-ticket"]) {
+      expect(profiler.dispatchCheck(root, `\n \ndevpro-dispatch: ${target}\n\nAttend the whole document.`)).toBe(target)
+    }
+    // The status document absent as well: the literals are the vocabulary's, never a table's.
+    const unstatused = gateRoot("whole-documents-no-status")
+    plan(unstatused)
+    for (const target of ["design", "plan", "no-doc-or-ticket"]) {
+      expect(profiler.dispatchCheck(unstatused, `devpro-dispatch: ${target}`)).toBe(target)
+    }
+  })
+
+  test("records a package ID the staged status document names", () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the gate refuses a valid dispatch. The target is read from
+    // the brief's first non-whitespace line and matched against the table's first cell alone, a row's
+    // other cells carrying anything — a blank Dispatch cell, prose in Notes — and prose and headings
+    // around the table are none of its rows. The plan's diced form is the same trigger as its monolith.
+    const root = gateRoot("package")
+    plan(root, join("ACTIVE_PLAN", "entry-point.md"))
+    status(root, [
+      "| P2 | in progress | expert | shipped | ses_abc | the row's note |",
+      "| PR1 | drafted | expert | persistent |  |  |",
+      "| PB1 | drafted | expert | persistent |  |  |",
+    ])
+    for (const target of ["P2", "PR1", "PB1"]) {
+      expect(profiler.dispatchCheck(root, `devpro-dispatch: ${target}\n\nDo the work.`)).toBe(target)
+    }
+    // The first cell alone is the match: a target a later cell names is no row's.
+    expect(() => profiler.dispatchCheck(root, "devpro-dispatch: ses_abc")).toThrow(profiler.DispatchRefusal)
+    expect(() => profiler.dispatchCheck(root, "devpro-dispatch: the row's note")).toThrow(profiler.DispatchRefusal)
+  })
+
+  test("refuses an unknown package ID", () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the gate lets a dispatch under a package the plan does not
+    // hold pass. A target that is no whole document and matches no row is refused, the refusal naming
+    // the target, the status document, and the targets that would have passed.
+    const root = gateRoot("unknown")
+    plan(root)
+    status(root, ["| P2 | in progress | expert | shipped |  |  |"])
+    let refusal: unknown
+    try {
+      profiler.dispatchCheck(root, "devpro-dispatch: P9\n\nDo the work.")
+    } catch (error) {
+      refusal = error
+    }
+    const message = refusal instanceof Error ? refusal.message : ""
+    expect(refusal).toBeInstanceOf(profiler.DispatchRefusal)
+    expect(message).toContain("no row of ACTIVE_PLAN_STATUS.md names the target P9")
+    expect(message).toContain("design, plan, no-doc-or-ticket, P2")
+  })
+
+  test("refuses a package ID while the status document is absent", () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the gate refuses a valid dispatch, or passes an invalid one,
+    // where the plan exists and its status document does not — the package ID is refused, the refusal
+    // naming the document it could not read rather than a row it did not find.
+    const root = gateRoot("no-status")
+    plan(root)
+    let refusal: unknown
+    try {
+      profiler.dispatchCheck(root, "devpro-dispatch: P2\n\nDo the work.")
+    } catch (error) {
+      refusal = error
+    }
+    const message = refusal instanceof Error ? refusal.message : ""
+    expect(refusal).toBeInstanceOf(profiler.DispatchRefusal)
+    expect(message).toContain(`the status document ${join(root, "ACTIVE_PLAN_STATUS.md")} does not exist`)
+    // A status document at no path the gate reads — a directory of the name — is unreadable, and the
+    // refusal says so rather than naming a row it never found.
+    mkdirSync(join(root, "ACTIVE_PLAN_STATUS.md"))
+    expect(() => profiler.dispatchCheck(root, "devpro-dispatch: P2")).toThrow(/cannot be read/)
+    expect(profiler.dispatchCheck(root, "devpro-dispatch: no-doc-or-ticket")).toBe("no-doc-or-ticket")
+  })
+
+  // The same judgment over the resource as the base commit shipped it: `git show HEAD:` writes that
+  // file into a root of its own, beside the header-line constants it names, and the module is imported
+  // inert. It carries no `dispatchCheck` — the base lets a malformed dispatch pass, its `plan_target`
+  // read taking any first line — so the case is the export's absence, which is the defect stated.
+  test("the base commit's resource carries no judgment", async () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the gate lets a malformed dispatch pass. HEAD's resource
+    // has no gate at all, so every brief reaches `execute.after` and records its `plan_target` as `null`
+    // or its word; the pin is that the export this package adds is absent there and present here.
+    const base = join(scratch, "gate", "base")
+    const prior = join(base, "profiler-base.ts")
+    writeText(prior, execFileSync("git", ["show", "HEAD:devpro/harnesses/resources/opencode/profiler.ts"], { cwd: join(import.meta.dir, "../.."), encoding: "utf8" }))
+    const shippedBase: Record<string, unknown> = await import(prior)
+    expect(shippedBase.dispatchCheck).toBeUndefined()
+    expect(typeof profiler.dispatchCheck).toBe("function")
+    expect(readFileSync(prior, "utf8")).not.toContain("dispatchCheck")
+  })
+
+  test("judges nothing where the plan under way does not exist", () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the gate taxes a dispatch made with no plan to attribute it
+    // to — the first draft's dispatch among them. No `ACTIVE_PLAN.md` and no tree: the trigger is absent,
+    // and the hook's own test of it refuses nothing, whatever the brief. An `ACTIVE_PLAN` directory with
+    // no entry point is no plan either; an entry point under a directory of another name is none.
+    const root = gateRoot("no-plan")
+    status(root, ["| P2 | in progress | expert | shipped |  |  |"])
+    const decided = (at: string) => existsSync(join(at, "ACTIVE_PLAN.md")) || existsSync(join(at, "ACTIVE_PLAN", "entry-point.md"))
+    expect(decided(root)).toBe(false)
+    mkdirSync(join(root, "ACTIVE_PLAN"))
+    expect(decided(root)).toBe(false)
+    writeText(join(root, "PLAN", "entry-point.md"), "# Plan\n")
+    expect(decided(root)).toBe(false)
+    plan(root)
+    expect(decided(root)).toBe(true)
+  })
+
+  test("refuses a dispatch at the hook, before its start is stamped", async () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the gate's judgment sits inside `silently`'s step, whose
+    // catch swallows the refusal, so the call runs and a start is stamped for it. Fired through the hooks
+    // `setup` registered: the plan exists under the root, and the `execute.before` hook throws for a
+    // brief with no header line, so `execute.after` never fires and the store holds no call — and a
+    // header line the gate passes reaches `execute.after` and is recorded. The base's hook, registered
+    // beside it, passes the same call: the gate's absence is what the refusal is measured against.
+    const gateHookRoot = gateRoot("hook")
+    plan(gateHookRoot)
+    status(gateHookRoot, ["| P2 | in progress | expert | shipped |  |  |"])
+    const caller = "ses_gate"
+    hooks.clear()
+    const prior = join(scratch, "gate", "base", "profiler-hook.ts")
+    writeText(prior, execFileSync("git", ["show", "HEAD:devpro/harnesses/resources/opencode/profiler.ts"], { cwd: join(import.meta.dir, "../.."), encoding: "utf8" }))
+    await (await import(prior)).default.setup(context(gateHookRoot, async () => ({ data: [] })) as SetupContext)
+    await expect(fire("execute.before", call("call_82", "subagent", dispatch("devpro-python-coder"), caller))).resolves.toBeUndefined()
+    hooks.clear()
+    stepClock()
+    await profiler.default.setup(context(gateHookRoot, async () => ({ data: [] })) as SetupContext)
+    await expect(fire("execute.before", call("call_80", "subagent", dispatch("devpro-python-coder"), caller))).rejects.toThrow(
+      profiler.DispatchRefusal,
+    )
+    expect(readStore(join(gateHookRoot, STORE, `${caller}.jsonl`))).toEqual([])
+    await completed("call_81", "subagent", { ...dispatch("devpro-python-coder"), prompt: "devpro-dispatch: P2\n\nPort it." }, { sessionID: "ses_gate_child", output: "working" }, caller)
+    expect(readStore(join(gateHookRoot, STORE, `${caller}.jsonl`)).map((record) => record.plan_target)).toEqual(["P2"])
   })
 })
 

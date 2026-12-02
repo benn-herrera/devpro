@@ -730,17 +730,84 @@ const DISPATCH_HEADER = /^devpro-dispatch:\s*(\S+)$/
 // The word a first line opens with where it was meant as a header line, matched or not.
 const HEADER_WORD = "devpro-dispatch"
 // The dispatch header line's targets that name no package, so no note is written for them,
-// `devpro/profiler/read.py`'s WHOLE_DOCUMENTS mirrored here.
+// `devpro/profiler/read.py`'s WHOLE_DOCUMENTS mirrored here. The gate passes them as they stand.
 const WHOLE_DOCUMENTS = ["design", "plan", "no-doc-or-ticket"]
 
-// planTarget is the target a dispatched brief's header line names — a package id, or `design` or
-// `plan` for a dispatch attending a whole document — and `null` where the brief's first non-blank
+// planTarget is the target a dispatched brief's header line names — a package id, or `design`, `plan`
+// or `no-doc-or-ticket` for a dispatch attending no row — and `null` where the brief's first non-blank
 // line is no such line. Every target the line names is recorded, the whole-document ones included:
 // no verb runs for those, so the record is their only carrier, and the board derives the Design and
 // Drafted column headers' dots from it. The brief is read to that line and no further.
 function planTarget(input: Record<string, unknown>): string | null {
   const line = firstLine(textFrom(input.prompt))
   return (line === "" ? undefined : DISPATCH_HEADER.exec(line)?.[1]) ?? null
+}
+
+// The gate's trigger is the plan under way, which stands at `PLAN_FILE` or `DICED_PLAN_FILE` — the pair
+// the stamp's title already reads, and the same two `devpro/profiler/directives.py`'s PLAN_FILES and
+// `devpro/doccheck/planform.py`'s `active_document` name. (The state-table reminder's file-or-directory
+// test beside them is looser: it asks whether the plan stands at all, never which file to read.)
+// The status document the active plan is read by, `planform.py`'s `plan_status`: `ACTIVE_PLAN_STATUS.md`
+// at the root, whether the plan is named or found. It is a file and never a tree.
+const STATUS_DOCUMENT = "ACTIVE_PLAN_STATUS.md"
+
+// The cells of a markdown table row, trimmed. A line that is no table row answers none: the status
+// document holds prose and headings beside its table.
+function cells(line: string): string[] | null {
+  const text = line.trim()
+  if (!text.startsWith("|") || !text.endsWith("|") || text.length < 2) return null
+  return text.slice(1, -1).split("|").map((cell) => cell.trim())
+}
+
+// The targets the status document's table names in its first cell, the cell the board reads a package
+// by: every row but its header and the dashes under it. A targeted scan, not a table parser — a row's
+// remaining cells may be anything, and a line outside the table is none.
+function packageIds(status: string): string[] {
+  const ids: string[] = []
+  for (const line of status.split(/\r?\n/)) {
+    const row = cells(line)
+    const target = row?.[0]
+    // The header row's word and the dashes under it are no package's ID; the table's later rows are.
+    if (row === null || target === undefined || target === "" || target === "Package" || /^[-: ]+$/.test(target)) continue
+    ids.push(target)
+  }
+  return ids
+}
+
+// The dispatch the gate refused, as the call's own error: what was missing, the accepted form and the
+// valid targets — the draft, error check and revise loop the dispatcher works.
+export class DispatchRefusal extends Error {}
+
+// dispatchCheck is the gate's judgment of a dispatched brief while the plan under way exists: the first
+// non-blank line's target where it names one the plan's table holds or one of the whole documents, and
+// the refusal otherwise. It reads the brief to that line and no further. Exported for the capture's bun
+// tests, which stage a project root and call it directly; the hook is otherwise its only caller.
+export function dispatchCheck(root: string, brief: unknown): string {
+  const line = firstLine(textFrom(brief))
+  const target = line === "" ? undefined : DISPATCH_HEADER.exec(line)?.[1]
+  const status = join(root, STATUS_DOCUMENT)
+  let ids: string[] | null = null
+  try {
+    ids = packageIds(readFileSync(status, "utf8"))
+  } catch {
+    ids = existsSync(status) ? null : []
+  }
+  const valid = [...WHOLE_DOCUMENTS, ...(ids ?? [])].join(", ")
+  const accepted = `accepted form: \`${HEADER_WORD}: <target>\` as the brief's first non-blank line, \`<target>\` one of ${valid}`
+  if (target === undefined) {
+    const missing = line.startsWith(HEADER_WORD)
+      ? `the brief's first non-blank line opens with the header word but is no header line: ${clip(line, ARGS_LIMIT)}`
+      : `the brief carries no header line: its first non-blank line is ${clip(line, ARGS_LIMIT)}`
+    throw new DispatchRefusal(`refused: ${missing}. ${accepted}.`)
+  }
+  if (WHOLE_DOCUMENTS.includes(target) || ids?.includes(target)) return target
+  const missing =
+    ids === null
+      ? `the status document ${status} cannot be read`
+      : ids.length === 0 && !existsSync(status)
+        ? `the status document ${status} does not exist`
+        : `no row of ${STATUS_DOCUMENT} names the target ${target}`
+  throw new DispatchRefusal(`refused: ${missing}. ${accepted}.`)
 }
 
 // What a dispatch's note is written from: the target and the child the record write read off the call,
@@ -1162,7 +1229,16 @@ export default Plugin.define({
     setInterval(() => {
       void resolveDiscovered(ctx, root).catch((error) => debug({ probe: "tick", error: String(error) }))
     }, RESOLVE_MS).unref()
+    // The gate's judgment runs bare, outside `silently`'s step: a throw inside that step is swallowed,
+    // so a gate left in it would never refuse. A refused call throws before its start is stamped — the
+    // call never runs, so no start stands to be paired. The trigger is the plan under way's existence,
+    // read here as `directives.py` reads it; where it does not exist, nothing is judged. A pass, or a call
+    // that is no dispatch, is then stamped as before, its own step still swallowing its failures.
     await ctx.tool.hook("execute.before", (call) => {
+      // A brief the host sent as no object carries no header line, which the gate refuses as any other.
+      if (call.tool in SUBAGENT_TOOLS && (existsSync(join(root, PLAN_FILE)) || existsSync(join(root, DICED_PLAN_FILE)))) {
+        dispatchCheck(root, isRecord(call.input) ? call.input.prompt : undefined)
+      }
       silently(() => {
         if (REMARKS.has(call.tool)) return
         started.set(keyOf(call), Date.now())
