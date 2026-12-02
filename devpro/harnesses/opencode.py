@@ -26,7 +26,9 @@ _PROJECT_HARNESS_DIR = ".opencode"
 _USER_HARNESS_DIR = "~/.config/opencode"
 _DISPATCH_FORM_RULE = """- A follow-up message that resumes a dispatch to work under a package, the whole active design or
   the whole active plan opens with the header line too; any other brief or follow-up message opens
-  with `devpro-dispatch: no-doc-or-ticket`, whether or not an active plan exists."""
+  with `devpro-dispatch: no-doc-or-ticket`, whether or not an active plan exists. A dispatch an
+  agent makes from inside its own dispatched work takes the target its own brief's header line
+  names."""
 
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:

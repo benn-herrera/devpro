@@ -77,7 +77,8 @@ A plan states:
   every dispatched brief opens
   with a header line — `no-doc-or-ticket` where it attends none of these — the dispatch's
   description opens with the same target in brackets and a space, `[P2] fix the parser`, and a
-  follow-up message carries no header line.
+  follow-up message carries no header line. Under either harness, a dispatch an agent makes from
+  inside its own dispatched work takes the target its own brief's header line names.
 - A dispatch note is written once the capture holds the dispatch's record, by the activity
   capture, into the row of the package the dispatched brief's header line names, once per
   dispatch, at its launch, and nothing is read from the brief beyond that line's declaration.

@@ -48,7 +48,8 @@ _DISPATCH_FORM_RULE = """- Every dispatched brief opens with the header line, it
   active plan. The dispatching call sets `run_in_background: true`, and its description opens with
   the same target in brackets and a space: `[P2] fix the parser`. A follow-up message carries no
   header line: a dispatch keeps the target it launched with for its life, and work under another
-  target is a new dispatch."""
+  target is a new dispatch. A dispatch an agent makes from inside its own dispatched work takes the
+  target its own brief's header line names."""
 
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
