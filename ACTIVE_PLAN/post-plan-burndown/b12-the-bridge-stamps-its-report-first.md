@@ -1,7 +1,7 @@
 # B12 The bridge stamps its report first, and the column names its one known limit
 
 Lifetime: shipped. Rating: mechanical. Seat: `devpro:python-coder`. Covers R1, by the owner's
-decision.
+decision, and one comment correction in `devpro/harness.py`.
 
 Implements the R1 pair of
 [The agents column (SPEC)](../../ACTIVE_DESIGN/spec-delta/the-agents-column.md). It appends the known
@@ -22,9 +22,10 @@ Scope:
 - **The leaf** `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md`, by the pair.
 - **`devpro/harness.py`'s `dispatch_form_rule` field comment (:210).** It reads "the development
   skill's bullet on a claude dispatch's form and a follow-up's header line; "" for none", though all
-  three harnesses fill the field. Its replacement, matching the rendering leaf's wording:
+  three harnesses fill the field. Its replacement, agreeing with the rendering leaf's wording:
   `# the development skill's bullet on the form a dispatched brief and a follow-up take under this harness; "" for none`.
-  The field keeps its parenthesized form (:209-211) if the line passes 120 characters.
+  The field keeps its parenthesized form (:209-211). Once replaced,
+  `git grep -n "claude dispatch's form" -- devpro` answers nothing.
 
 Facts:
 
