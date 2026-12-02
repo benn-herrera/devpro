@@ -6,8 +6,8 @@
 | P2 | landed | expert | shipped | a61bf9a261da7985b |  |
 | P3 | landed | mechanical | shipped | a3c186b2c0144d207 a1c79397feeb542af a547942e87abdb346 |  |
 | P4 | landed | expert | shipped | ac649923bb7ac081d |  |
-| P5 | in progress | mechanical | shipped |  |  |
-| P6 | dispatchable | expert | persistent |  |  |
+| P5 | landed | mechanical | shipped | a9bbf763ad92bed82 |  |
+| P6 | in progress | expert | persistent |  |  |
 | PR1 | dispatchable | expert | persistent |  |  |
 | PB1 | drafted | expert | persistent |  | its items are drafted from ACTIVE_PLAN_REVIEW.md, which does not exist |
 | P3b | landed | expert | shipped | a65ffa802a8d29efb |  |
