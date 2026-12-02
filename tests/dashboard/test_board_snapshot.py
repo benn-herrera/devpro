@@ -109,6 +109,17 @@ def test_a_stale_report_does_not_restore_an_old_set(tmp_path: Path, serve) -> No
     assert [a["id"] for a in _board(client)["agents"]] == ["a-new"]
 
 
+def test_a_card_carries_its_session_once(tmp_path: Path, serve) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: the card carries the session id twice, under `page`
+    as well, and the board links that copy unencoded."""
+    root = project(tmp_path / "proj", {})
+    client = serve(root)
+
+    client.post("api/snapshot", snapshot(root, [{"id": "a1"}], taken_at="2026-01-01T00:00:05+00:00"))
+
+    assert ["page" in a for a in _board(client)["agents"]] == [False]
+
+
 def test_an_unchanged_snapshot_reposted_leaves_the_version(tmp_path: Path, serve) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: every turn end wakes every open page.
 

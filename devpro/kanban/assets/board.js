@@ -369,7 +369,7 @@ function dispatchCard(dispatch) {
   const dot = el("span", "dot");
   dot.style.background = hueColor(dispatch.hue);
   dot.setAttribute("aria-hidden", "true");
-  const a = linkEl(`/page/${dispatch.page}`);
+  const a = linkEl(`/page/${encodeURIComponent(dispatch.session)}`);
   a.append(dot, document.createTextNode(dispatch.name ?? "agent"));
   const head = el("div", "title");
   head.append(a);

@@ -350,7 +350,6 @@ def _card(agent: dict[str, str], *, session: str) -> dict[str, Any]:
         "name": agent.get("name"),
         "model": agent.get("model"),
         "session": session,
-        "page": session,
         "plan_target": agent.get("target"),
     }
 

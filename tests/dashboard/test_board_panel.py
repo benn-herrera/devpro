@@ -563,6 +563,15 @@ def test_the_column_headers_map_to_their_whole_document_targets() -> None:
     assert dict(mapping) == {"design": "design", "drafted": "plan"}
 
 
+def test_the_agents_card_links_its_session_encoded() -> None:
+    """`clauses.TEST_PRECONDITION`: the defect is a session id holding `/` or a space linking a page
+    that does not exist. The script runs in no page here, so the link is read from its source."""
+    script = (Path(__file__).resolve().parents[2] / "devpro" / "kanban" / "assets" / "board.js").read_text(
+        encoding="utf-8"
+    )
+    assert "linkEl(`/page/${encodeURIComponent(dispatch.session)}`)" in script
+
+
 def _texts(root: str) -> dict[str, str]:
     return {name: (Path(root) / name).read_text(encoding="utf-8") for name in ("ROADMAP.md", "ACTIVE_DESIGN.md")}
 
