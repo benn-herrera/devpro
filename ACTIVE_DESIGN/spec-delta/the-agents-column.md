@@ -89,3 +89,18 @@ dispatch whose target is a whole document. A dispatch whose target is `no-doc-or
 package of the status table, or is not declared colors no dot.
 ```
 
+**As it stands:**
+
+```
+package of the status table, or is not declared colors no dot.
+```
+
+**Becomes:**
+
+```
+package of the status table, or is not declared colors no dot.
+
+A known limit: two of a session's turn ends close together may be read in the reverse of their
+order, and then the column shows the earlier account until the session's next turn end.
+```
+

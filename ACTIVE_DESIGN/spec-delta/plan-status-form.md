@@ -83,3 +83,28 @@ the form is named there, as it is today.
   new dispatch.
 ```
 
+**As it stands:**
+
+```
+any other brief or follow-up message carries none.
+```
+
+**Becomes:**
+
+```
+any other brief or follow-up message opens with `devpro-dispatch: no-doc-or-ticket`.
+```
+
+**As it stands:**
+
+```
+follow-up message carries no header line.
+```
+
+**Becomes:**
+
+```
+follow-up message carries no header line. Under either harness, a dispatch an agent makes from
+  inside its own dispatched work takes the target its own brief's header line names.
+```
+

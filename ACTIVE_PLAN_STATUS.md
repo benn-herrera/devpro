@@ -11,14 +11,17 @@
 | PR1 | landed | expert | persistent | a5f29be44281d6dc2 aa275a736399cd897 a9ae7745fdb33249a ae196db56ed969429 |  |
 | PB1 | in progress | expert | persistent | adb0d89c580c71211 |  |
 | P3b | landed | expert | shipped | a65ffa802a8d29efb |  |
-| B1 | drafted | expert | shipped |  | the burndown items have had no usability review |
-| B2 | drafted | mechanical | shipped |  | the burndown items have had no usability review |
-| B3 | drafted | expert | shipped |  | the burndown items have had no usability review |
-| B4 | drafted | expert | shipped |  | its precondition, the SPEC plan-status-form entry for R5, is not in the design |
-| B5 | drafted | expert | shipped |  | the burndown items have had no usability review |
-| B6 | drafted | expert | shipped |  | the burndown items have had no usability review |
-| B7 | drafted | mechanical | persistent |  | the burndown items have had no usability review |
-| B8 | drafted | mechanical | shipped |  | the burndown items have had no usability review |
-| B9 | drafted | mechanical | shipped |  | the burndown items have had no usability review |
-| B10 | drafted | expert | persistent |  | the burndown items have had no usability review |
-| B11 | drafted | mechanical | shipped |  | the burndown items have had no usability review |
+| B1 | in progress | expert | shipped |  |  |
+| B2 | dispatchable | mechanical | shipped |  |  |
+| B3 | drafted | expert | shipped |  | its scope lacks the nested-dispatch target sentence in both gates' refusals |
+| B4 | drafted | expert | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |
+| B5 | dispatchable | expert | shipped |  |  |
+| B6 | dispatchable | expert | shipped |  |  |
+| B7 | dispatchable | mechanical | persistent |  |  |
+| B8 | dispatchable | mechanical | shipped |  |  |
+| B9 | dispatchable | mechanical | shipped |  |  |
+| B10 | dispatchable | expert | persistent |  |  |
+| B11 | dispatchable | mechanical | shipped |  |  |
+| B12 | drafted | mechanical | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |
+| B13 | drafted | expert | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |
+| B14 | drafted | expert | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |

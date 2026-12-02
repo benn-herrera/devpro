@@ -20,8 +20,8 @@ Facts: `git grep -n 'with_stop('` answers `session.py:108, 173`.
 Tests pinning changed behavior: `tests/profiler/test_tree.py`'s known-end cases, and
 `tests/dashboard/test_board_snapshot.py`. Tests added, each failing before:
 
-- in `test_tree.py`, a claude child with a `SubagentStart` and no calls keeps its launch record.
-  Defect: its row ends at its own start (R17);
+- in `test_tree.py`, a claude child with a `SubagentStart` and no calls: its row's end is its launch
+  record's. Defect: its row ends at its own start (R17);
 - in `test_board_snapshot.py`, an unchanged snapshot reposted leaves the payload's `version`
   unchanged. Defect: every turn end wakes every open page (R20).
 
