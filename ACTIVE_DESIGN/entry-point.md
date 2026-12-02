@@ -29,6 +29,8 @@ Contents:
   - [What `init` writes](architecture-delta/what-init-writes.md)
   - [The page template and its presentation](architecture-delta/the-page-template-and-its-presentation.md)
   - [Repo Layout](architecture-delta/repo-layout.md)
+  - [Harnesses and families](architecture-delta/harnesses-and-families.md)
+  - [Placeholders](architecture-delta/placeholders.md)
 - [Code delta](code-delta/index.md)
   - [The agents column](code-delta/the-agents-column.md)
   - [The dispatch note write](code-delta/the-dispatch-note-write.md)

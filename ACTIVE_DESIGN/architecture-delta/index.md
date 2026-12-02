@@ -10,3 +10,5 @@ Contents:
 - [What `init` writes](what-init-writes.md)
 - [The page template and its presentation](the-page-template-and-its-presentation.md)
 - [Repo Layout](repo-layout.md)
+- [Harnesses and families](harnesses-and-families.md)
+- [Placeholders](placeholders.md)

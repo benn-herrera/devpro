@@ -3,10 +3,11 @@
 Design: [ACTIVE_DESIGN/entry-point.md](ACTIVE_DESIGN/entry-point.md), diced; each package cites the
 entries it implements by link to their leaves and applies each `**As it stands:**`/`**Becomes:**`
 pair verbatim, its relative links rebased from the design leaf's directory to the target leaf's.
-The design carries 30 pairs; `just dev-check-design-deltas-applied` reads `pairs: 30, landed: 0,
-pending: 30` at `95aaf93c`.
+The design carries 34 pairs, four of them in the two rendering entries added for P3 and P3b;
+`just dev-check-design-deltas-applied` read `pairs: 34, landed: 0, pending: 34` once those entries
+stood.
 
-**Run order.** Linear: P1, P2, P3, P4, P5, P6, then PR1, then the burndown. **No two packages run
+**Run order.** Linear: P1, P2, P3, P3b, P4, P5, P6, then PR1, then the burndown. **No two packages run
 concurrently**: P1–P5 edit the shipped `devpro` package or the tests one build runs. P6 runs after
 P5 because its replacement text describes the code as P4 and P5 leave it. Each package closes in
 one commit carrying its work.
@@ -15,12 +16,13 @@ one commit carrying its work.
   shows the replacement doing the job.
 - **opencode needs no such proof.** Its column is dropped outright, by the user's decision: P4 and
   P5 remove it, and no package stands up a replacement.
-- **P2 and P3 together: the gate goes live only with its instructions.** P2 lands the claude
-  dispatch gate. P3 lands the skill text that tells a dispatcher the form the gate enforces. The
-  gate takes effect in this repository at the first `just agents` run after P2 lands; until P3
-  lands, no session runs `just agents`.
+- **P2, P3 and P3b: the gate goes live only with its instructions.** P2 lands the claude dispatch
+  gate. P3 adds the per-harness text slot the skill's dispatch form needs, and P3b writes the text
+  that tells a dispatcher the form the gate enforces. P3 runs after P2 because P1, P2 and P3 all
+  edit `devpro/harnesses/claude.py`. The gate takes effect in this repository at the first
+  `just agents` run after P2 lands; until P3b lands, no session runs `just agents`.
 - **The gate in force (read this before every dispatch from P4 on).** From the first `just agents`
-  run after P3 lands, every `Agent` call in a claude session holding the installed hooks — at
+  run after P3b lands, every `Agent` call in a claude session holding the installed hooks — at
   every depth, a subagent's own dispatches included — must meet three conditions or be refused:
   1. its brief opens with `devpro-dispatch: <target>`;
   2. it sets `run_in_background: true`;
@@ -54,7 +56,7 @@ then `just lint`, then `just sweep-python`. The landing rule there governs the f
 - **No agent edits the status table.** Scratch goes under `.devpro-temp/` only.
 - **Line numbers are at `95aaf93c`.** An earlier package may have moved them; the cited name is the
   locator.
-- **Coder dispatches** go to `devpro:python-coder` for P1, P2 and P4, and to
+- **Coder dispatches** go to `devpro:python-coder` for P1, P2, P3 and P4, and to
   `devpro:typescript-coder` for P5, which edits TypeScript only.
 
 **Measured costs** (read from the run logs under `.devpro-temp/` from the last plan's runs, not
@@ -330,7 +332,81 @@ Done-line:
 - `just dev-check-design-deltas-applied` (`landed: 21`, under 1s);
 - `just check-links` (under 1s).
 
-## P3 The skill states the claude dispatch form
+## P3 A per-harness slot for the skill's dispatch form
+
+Lifetime: shipped. Rating: mechanical.
+
+Adds the code P3b's text fills: a new harness-specific paragraph, `dispatch_form_rule`, supplied
+empty under every harness, so the rendered output does not change. Dispatched to
+`devpro:python-coder`.
+
+Implements [placeholders](ACTIVE_DESIGN/architecture-delta/placeholders.md): the count becomes "nine", `dispatch_form_rule` joins the member list with its role, and the list's
+"and" moves to the new last member. Its text describes the member's role and no harness's supply,
+so it is true while every value is empty. It applies 3 pairs: deltas-applied reads `landed: 24`.
+The [harnesses and families](ACTIVE_DESIGN/architecture-delta/harnesses-and-families.md) entry
+states what each harness supplies, so P3b applies it.
+
+Scope, following the incumbent `cold_read_rule` member in every step:
+
+- `devpro/vocabulary.py`: `OptionalHarnessText` (:91-104) gains
+  `DISPATCH_FORM_RULE = "dispatch_form_rule"`.
+- `devpro/harness.py`: the `Harness` dataclass gains `dispatch_form_rule: str = ""`, beside
+  `cold_read_rule` (:207), with a comment in the field comments' form: the development skill's
+  bullet on a claude dispatch's form and a follow-up's header line; "" for none.
+  `Harness.text` (:300-302) and `__post_init__`'s check (:226-228) read every member, so neither
+  changes.
+- `devpro/clauses.py`: `DISPATCH_FORM_RULE = "@!hrn-dispatch-form-rule!@"`, beside
+  `COLD_READ_RULE` (:40).
+- `devpro/harnesses/claude.py`, `devpro/harnesses/opencode.py`, `devpro/harnesses/mage.py`: each
+  gains a module constant `_DISPATCH_FORM_RULE = ""` and passes `dispatch_form_rule=_DISPATCH_FORM_RULE`
+  in its `HARNESS`, as `claude.py:170` passes `agents_path=_AGENTS_PATH_RULE`. P3b fills the
+  strings.
+- `devpro/definitions/skills/development/skill.py`: `{clauses.DISPATCH_FORM_RULE}` on a line of its
+  own directly after the *Plan status* dispatch-note bullet (:253-263). This is the place
+  `{clauses.COLD_READ_RULE}` holds before its bullet list at `project_documents.py:106`. An empty
+  value drops that line whole (`devpro/render.py:192`).
+- `PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md`, the placeholders entry's three pairs.
+
+Facts:
+
+- `git grep -n 'OptionalHarnessText'`:
+  - `devpro/vocabulary.py:91, 130, 145`;
+  - `devpro/harness.py:32, 212, 217, 226, 300`;
+  - `devpro/render.py:30, 182, 192`;
+  - `tests/render/conftest.py:34, 245`;
+  - `tests/render/test_families.py:24, 268, 280`;
+  - `tests/render/test_placeholders.py:25, 79, 81`;
+  - the leaves `rendering/harnesses-and-families.md:10`, `rendering/placeholders.md:21` and
+    `subsystem-map.md:44`.
+
+  Every code hit iterates the members or names one, so none needs an edit for a new member.
+  `test_placeholders.py:79` parametrizes over every member, so it covers the new one's spelling.
+  `subsystem-map.md:44` names one member and no count, so it stays true.
+- `git grep -n '\.text(' -- devpro`, the read-boundary calls: `devpro/harness.py:222, 227` and
+  `devpro/render.py:182`. These are `Harness.text`'s callers, and each reads every member.
+- `git grep -n 'cold_read_rule\|COLD_READ_RULE' -- devpro`: `clauses.py:40`, `harness.py:207`,
+  `harnesses/claude.py:171`, `harnesses/mage.py:48`, `harnesses/opencode.py:107`, `vocabulary.py:103`,
+  and `definitions/skills/development/project_documents.py:106`. These are the incumbent's homes,
+  one per step above.
+
+Tests pinning it: `tests/render/test_placeholders.py`'s member parametrization, and the render
+references. Tests added: none. The member adds no rendered behavior while every value is empty.
+
+Done-line:
+
+- `just render`, then `just render-diff`: the claude run. `just render p3-opencode --harness=opencode`,
+  then `just render-diff reference-opencode p3-opencode`: the opencode run.
+  `just render p3-mage --harness=mage`, then `just render-diff reference-mage p3-mage`: the mage
+  run. The observation: in none of the three runs does the development skill's `SKILL.md` pair show
+  a span from this package. `--harness=mage` is the slot form the reference retake already uses
+  (`devtools/scripts/retake-reference.sh:14`, `reference-mage --harness=mage`), read by
+  `devtools/scripts/_render-slot.sh:32-33`;
+- `just test render` (unmeasured; the logs show 3-5s);
+- `just lint` (unmeasured);
+- `just dev-check-design-deltas-applied` (`landed: 24`, under 1s);
+- `just check-links` (under 1s).
+
+## P3b The skill states the claude dispatch form
 
 Lifetime: shipped. Rating: expert.
 
@@ -339,22 +415,33 @@ requirement is the becomes passages of the
 [Plan Status Form SPEC entry](ACTIVE_DESIGN/spec-delta/plan-status-form.md), which P2 has applied
 to `PROJECT_DOCS/SPEC/plan-status-form.md`: the header-line bullet, the dispatch-note bullet and
 the claude dispatch-gate bullet. Dispatched to `devpro:prompt-engineer` as the author of
-model-facing text. No pairs: deltas-applied stays at `landed: 21`.
+model-facing text. It runs after P3, whose slot it fills. It edits only string literals: no
+signature, field or import changes. It also applies
+[harnesses and families](ACTIVE_DESIGN/architecture-delta/harnesses-and-families.md), one pair,
+whose text states each harness's supply as this package writes it: deltas-applied reads
+`landed: 25`.
 
 Scope:
 
 - `devpro/definitions/skills/development/skill.py`, the *Plan status* dispatch-note bullet
-  (:253-263). Its claude rendering states:
+  (:253-263). The follow-up clause leaves the shared bullet: "and so does a follow-up message that
+  resumes …", and "or follow-up message" in its closing sentence. The bullet then states the
+  header line on a dispatched brief alone, under every harness.
+- `devpro/harnesses/claude.py`'s `_DISPATCH_FORM_RULE` (P3's constant) states the claude form, as
+  one bullet:
   - the header line on every dispatched brief, `no-doc-or-ticket` where none of the others applies;
   - `run_in_background: true`;
   - the description opening with `[<target>] `;
   - no header line on a follow-up, and the target standing for the dispatch's life.
-
-  The opencode rendering keeps the follow-up's header line.
-- The harness-specific text uses the profile's existing paragraph-selection mechanism
-  ([harnesses and families](PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md#harnesses-and-families),
-  the harness-specific paragraphs). The executor names the
-  mechanism, with its file and line, in its report.
+- `devpro/harnesses/opencode.py`'s and `devpro/harnesses/mage.py`'s `_DISPATCH_FORM_RULE` each
+  state the follow-up rule the shared bullet held: a follow-up message that resumes a dispatch to
+  work under a package, the whole active design or the whole active plan opens with the header
+  line, and any other follow-up message carries none.
+- Each value is a whole bullet, `- ` first, as the line P3 placed sits directly after a bullet.
+- A harness module cannot read `skill.py`'s `{ACTIVE_DESIGN_TERM}` and `{ACTIVE_PLAN_TERM}`, and
+  composed text is never rescanned
+  ([Composed text is never rescanned](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/composed-text-is-never-rescanned.md#composed-text-is-never-rescanned)).
+  So each value spells the terms out as the rendered skill shows them.
 
 Facts:
 
@@ -372,14 +459,18 @@ Tests added: none.
 Done-line:
 
 - `just render`, then `just render-diff`: the claude run;
-- `just render p3-opencode --harness=opencode`, then
-  `just render-diff reference-opencode p3-opencode`: the opencode run;
+- `just render p3b-opencode --harness=opencode`, then
+  `just render-diff reference-opencode p3b-opencode`: the opencode run;
+- `just render p3b-mage --harness=mage`, then `just render-diff reference-mage p3b-mage`: the mage
+  run, in the slot form P3's done-line cites;
 - the observation: each run's file list includes the development skill's `SKILL.md`, and `diff -u`
-  on that pair shows the dispatch-note bullet's change. Where the opencode text is byte-identical,
-  the opencode run lists no skill file. Each list also carries every change accepted since the last
-  retake, so the report reads only the skill pair's spans;
+  on that pair shows the dispatch-note bullet's change and the new bullet beneath it. Each list
+  also carries every change accepted since the last retake, so the report reads only the skill
+  pair's spans;
 - `just test render` (unmeasured; the logs show 3-5s);
-- `just lint` (unmeasured).
+- `just lint` (unmeasured);
+- `just dev-check-design-deltas-applied` (`landed: 25`, under 1s);
+- `just check-links` (under 1s).
 
 **After this package lands, the session runs `just agents`; the gate is then in force for every
 later dispatch (Run order).**
@@ -402,7 +493,7 @@ Implements, from the design:
 - [shipped files](ACTIVE_DESIGN/spec-delta/shipped-files.md), its second pair, the pages;
 - the rest of the [agents-column code entry](ACTIVE_DESIGN/code-delta/the-agents-column.md).
 
-It applies 3 pairs: deltas-applied reads `landed: 24`.
+It applies 3 pairs: deltas-applied reads `landed: 28`.
 
 Scope:
 
@@ -505,7 +596,7 @@ Done-line:
 
 - `just test profiler` (about 9s) and `just test kanban` (about 8s);
 - `just lint` (unmeasured);
-- `just dev-check-design-deltas-applied` (`landed: 24`, under 1s);
+- `just dev-check-design-deltas-applied` (`landed: 28`, under 1s);
 - `just check-links` (under 1s).
 
 ## P5 The opencode capture writes only what fired
@@ -518,7 +609,7 @@ Implements, from the design:
 - [repo layout](ACTIVE_DESIGN/architecture-delta/repo-layout.md), its second pair, the tests' line;
 - the [opencode-capture code entry](ACTIVE_DESIGN/code-delta/the-opencode-capture.md).
 
-It applies 6 pairs: deltas-applied reads `landed: 30`.
+It applies 6 pairs: deltas-applied reads `landed: 34`.
 
 Scope:
 
@@ -561,7 +652,7 @@ Done-line:
 - `just regenerate-profiler-fixtures` (unmeasured), then `just test bun` (under 1s);
 - `just test profiler` (about 9s);
 - `just lint` (unmeasured);
-- `just dev-check-design-deltas-applied` (`landed: 30`, under 1s);
+- `just dev-check-design-deltas-applied` (`landed: 34`, under 1s);
 - `just check-links` (under 1s).
 
 ## P6 Two CONVENTIONS leaves lose their stale referents
@@ -615,7 +706,7 @@ reviewers are the post-plan reviewers for the domains changed:
 - `devpro:typescript-coder`: `profiler.ts`'s deletions and its `.ts` tests;
 - `devpro:architect`: the snapshot boundary, the module homes, and the project documents' claims
   about the code;
-- `devpro:prompt-engineer`: the skill text P3 changed, the applied leaves and the CONVENTIONS
+- `devpro:prompt-engineer`: the skill and harness text P3b wrote, the applied leaves and the CONVENTIONS
   leaves, which are model-facing text.
 
 **Dispatchable once P6 has landed.** The review's `git diff` base is `95aaf93c`, the design's
