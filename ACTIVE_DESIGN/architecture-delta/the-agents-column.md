@@ -150,8 +150,8 @@ first appeared. An agent's hue is assigned at its first appearance — the lowes
 `read.DISPATCH_HUES`, that no held agent wears, else one plus the number of agents that appeared
 before it since the dashboard started, modulo the palette's size — and kept while the agent stays
 in a held snapshot; it is forgotten when the agent leaves, and a restarted dashboard assigns
-afresh. Each card carries the agent's id, name, model where reported, the reporting session, the
-link `/page/<session>` to that session's page, its hue and its target. A package card in the plan
+afresh. Each card carries the agent's id, name, model where reported, the reporting session, its
+hue and its target; the board links the card to `/page/<session>`, the session URI-encoded. A package card in the plan
 columns carries in `dispatch_colors` the hue and name of each agent whose target is the package's
 ID, and the Design and Drafted column headers a dot for each agent whose target is `design` or
 `plan`; no dot reads the row's `Dispatch` cell.

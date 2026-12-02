@@ -23,6 +23,7 @@ Contents:
 - [ARCHITECTURE delta](architecture-delta/index.md)
   - [The agents column](architecture-delta/the-agents-column.md)
   - [The dispatch note write](architecture-delta/the-dispatch-note-write.md)
+  - [The dispatch gate](architecture-delta/the-dispatch-gate.md)
   - [The opencode capture](architecture-delta/the-opencode-capture.md)
   - [Serving](architecture-delta/serving.md)
   - [Wiring](architecture-delta/wiring.md)

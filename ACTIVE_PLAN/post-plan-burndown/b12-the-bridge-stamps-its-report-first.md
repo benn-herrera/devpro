@@ -20,6 +20,11 @@ Scope:
 - **`devpro/profiler/report.py`'s `report` (:29).** It takes `taken_at: str` keyword-only, and the
   snapshot carries it (:82) in place of the `datetime.now` it calls today.
 - **The leaf** `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md`, by the pair.
+- **`devpro/harness.py`'s `dispatch_form_rule` field comment (:210).** It reads "the development
+  skill's bullet on a claude dispatch's form and a follow-up's header line; "" for none", though all
+  three harnesses fill the field. Its replacement, matching the rendering leaf's wording:
+  `# the development skill's bullet on the form a dispatched brief and a follow-up take under this harness; "" for none`.
+  The field keeps its parenthesized form (:209-211) if the line passes 120 characters.
 
 Facts:
 

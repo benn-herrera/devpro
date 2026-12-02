@@ -22,7 +22,7 @@
 | B9 | landed | mechanical | shipped | a363db502e9b39d3f |  |
 | B10 | landed | expert | persistent | a5f0124a2fcc66d16 |  |
 | B11 | landed | mechanical | shipped | a47ff827cbefa6364 |  |
-| B12 | dispatchable | mechanical | shipped |  |  |
+| B12 | drafted | mechanical | shipped |  | its added harness.py comment bullet has had no review of its changed text |
 | B13 | dispatchable | expert | shipped |  |  |
 | B14 | dispatchable | expert | shipped |  |  |
 | B3a | landed | mechanical | shipped | ab57e324e961e438c |  |
