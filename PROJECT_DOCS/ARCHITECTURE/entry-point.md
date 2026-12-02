@@ -30,6 +30,7 @@ Contents:
   - [What `init` writes](harness-profiler/what-init-writes.md)
   - [What does not exist](harness-profiler/what-does-not-exist.md)
   - [The opencode capture](harness-profiler/the-opencode-capture.md)
+  - [The dispatch gate](harness-profiler/the-dispatch-gate.md)
   - [The dispatch note write](harness-profiler/the-dispatch-note-write.md)
   - [The stores and their rename](harness-profiler/the-stores-and-their-rename.md)
   - [The operational-context stamp](harness-profiler/the-operational-context-stamp.md)
