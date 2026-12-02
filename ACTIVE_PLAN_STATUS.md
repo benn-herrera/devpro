@@ -22,7 +22,7 @@
 | B9 | landed | mechanical | shipped | a363db502e9b39d3f |  |
 | B10 | landed | expert | persistent | a5f0124a2fcc66d16 |  |
 | B11 | landed | mechanical | shipped | a47ff827cbefa6364 |  |
-| B12 | in progress | mechanical | shipped | a51fc045c8526fa91 |  |
-| B13 | dispatchable | expert | shipped |  |  |
+| B12 | landed | mechanical | shipped | a51fc045c8526fa91 a01088c016dedf701 |  |
+| B13 | in progress | expert | shipped |  |  |
 | B14 | dispatchable | expert | shipped |  |  |
 | B3a | landed | mechanical | shipped | ab57e324e961e438c |  |
