@@ -45,13 +45,15 @@ IDLE = "experimental.idle"
 # The event a follow-up writes into the child's store when it reopens the child's run: the child's
 # next episode's opening. It is no closing record, and it reopens the dispatch its `session` names.
 RESUME = "resume"
-# The event the capture writes into the child's store where the idling session's `background` array does
-# not name a child it acknowledged: the close the idle's own array states, and no tool. `profiler.ts`'s
-# `ENDED`.
+# The event the opencode capture used to write into the child's store where the idling session's
+# `background` array did not name a child it acknowledged: a close, and no tool. The write retired —
+# the capture injects no synthetic end — and stores written before it keep the record, which the
+# close-set goes on reading. `profiler.ts` carried the name as `ENDED`.
 ENDED = "ended"
-# The event the plugin's zombie resolver writes into a child's store it finds running while the host's
-# held list omits it: a close, and no tool, its `at` the moment of the comparison — an outer bound on
-# the end, never the end itself. `profiler.ts`'s `DISCOVERED`; the later notes here name that resolver
+# The event the plugin's zombie resolver used to write into a child's store it found running while the
+# host's held list omitted it: a close, and no tool, its `at` the moment of the comparison — an outer
+# bound on the end, never the end itself. Both the resolver and its write retired; stores written
+# before them keep the record, read as the close it recorded. The later notes here name that resolver
 # as the `RESOLVE_MS` one.
 DISCOVERED = "discovered"
 # The claude event the capture writes as a child begins, a resumed child's next run included: it opens
@@ -224,8 +226,10 @@ def _hues(history: list[Dispatch]) -> dict[str, int]:
     return {dispatch.id: rank % DISPATCH_HUES + 1 for rank, dispatch in enumerate(history)}
 
 
-# The events a store's record carries where it is a close — the capture's `ENDED` record and the
-# `RESOLVE_MS` resolver's `DISCOVERED` one, a close and never an episode (`child_episodes`).
+# The events a store's record carries where it is a close — the retired reconciliation's `ENDED` record
+# and the retired `RESOLVE_MS` resolver's `DISCOVERED` one, a close and never an episode
+# (`child_episodes`). Neither is written any more; a store written before their retirement keeps them,
+# and the set reads them as it always has.
 CLOSES = (ENDED, DISCOVERED)
 
 
@@ -374,14 +378,14 @@ def _plan_targets(sessions: list[Json]) -> dict[tuple[str | None, str], str | No
 
 def _ended(sessions: list[Json], history: list[Dispatch]) -> set[tuple[str | None, str]]:
     """The dispatches a closing record ends, keyed as the episode map and the collapse are: opencode's
-    child idled with an empty `background` or with its store's last record that idle, the capture's
-    `ENDED` record for a child the idling session's own `background` array did not name, the
-    `RESOLVE_MS` resolver's `DISCOVERED` record — a close of its own, never an episode — claude's
-    `SubagentStop`, its `agent_id` the child's id — the opening records' `child_agent_id`, the key the
-    session page's stop join reads — so each stop ends the dispatch it names, and claude's `Stop` of
-    the dispatching session, later than the dispatch's opening in `history`, whose `background_agents`
-    omits the child: the run that ended with no stop of its own. A `Stop` carrying no
-    `background_agents` closes nothing.
+    child idled with an empty `background` or with its store's last record that idle, the `ENDED`
+    record the retired reconciliation wrote for a child the idling session's own `background` array did
+    not name, the retired `RESOLVE_MS` resolver's `DISCOVERED` record — a close of its own, never an
+    episode — claude's `SubagentStop`, its `agent_id` the child's id — the opening records'
+    `child_agent_id`, the key the session page's stop join reads — so each stop ends the dispatch it
+    names, and claude's `Stop` of the dispatching session, later than the dispatch's opening in
+    `history`, whose `background_agents` omits the child: the run that ended with no stop of its own.
+    A `Stop` carrying no `background_agents` closes nothing.
 
     A resume reopens the dispatch it names (`_reopened`), under either harness: a closing record older
     than a resume is no end of the run the resume opened, so the dispatch runs again until a closing

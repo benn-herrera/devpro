@@ -49,16 +49,30 @@ def test_the_capture_s_stores_stand_in_the_served_agents(tmp_path: Path, serve) 
     caps or re-keys the served array drops or reorders the real capture's cards and no payload test
     fails.
 
-    `capture/`'s 15 stores served whole: every dispatch the set's opens name and no close ends stands
-    in `agents` while the board serves, and no other does. The idle-only store, the acknowledgment
-    naming no child, the dispatcher that names itself and a child whose incomplete run its own idle
-    ends open no card. The set's dispatch `ses_output` is excluded by the reader's `child_episodes` end
-    contract alone — `test_record_fixtures.py` reads it — so a board deriving the end it finds no
-    record for ends it."""
+    `capture/`'s 15 stores served whole: every dispatch the set's opens name, no close ends and no
+    child's own last record is an idle stands in `agents` while the board serves, and no other does.
+    The idle-only store, the acknowledgment naming no child and the dispatcher that names itself open
+    no card. The set's dispatch `ses_output` is excluded by the reader's `child_episodes` end contract
+    alone — its resumed run's idle — and `ses_runner` by its own idle the same way;
+    `test_record_fixtures.py` reads both, so a board deriving the end it finds no record for ends
+    neither."""
     root = _fixture_root(tmp_path, "capture")
     client = serve(root)
 
     assert sorted(_agents(client)) == sorted(CAPTURE_RUNNING)
+    assert sorted(CAPTURE_RUNNING) == [
+        "ses_background",
+        "ses_ended",
+        "ses_grandchild",
+        "ses_plan_a",
+        "ses_plan_b",
+        "ses_plan_c",
+        "ses_plan_d",
+        "ses_plan_e",
+        "ses_runner",
+        "ses_running",
+        "ses_unstarted",
+    ]
 
 
 def test_the_close_set_s_poll_serves_the_set_s_own_running_child_while_it_serves(tmp_path: Path, serve) -> None:

@@ -1,31 +1,30 @@
 // The shipped `profiler.ts` driven through a stand-in plugin context: the records its capture writes
-// for host-shape inputs, its resolver's ticks over stores of its own, and its idle reconciliation.
+// for host-shape inputs, the server address its setup records, its idle reconciliation, and the
+// dispatch gate.
 //
 // The capture scenario, `capture-scenario.ts`, runs first and in order, before any case reads it, and
-// the resolver's and reconciliation's runs after it: the module's state — the resolver's digests, the
-// debug sink the last `setup` named, the per-session stamps — is one instance for the file, and every
-// phase reads the state the phase before it left. The scenario's stores are the record fixture set
-// `tests/fixtures/profiler-records/`, which the Python reader's tests read too: the capture runs under
-// a stepped system clock, so what it writes is the fixture byte for byte.
+// the reconciliation's run after it: the module's state — the debug sink the last `setup` named, the
+// per-session stamps — is one instance for the file, and every phase reads the state the phase before
+// it left. The scenario's stores are the record fixture set `tests/fixtures/profiler-records/`, which
+// the Python reader's tests read too: the capture runs under a stepped system clock, so what it writes
+// is the fixture byte for byte.
 
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test"
 import { execFileSync } from "node:child_process"
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { createServer } from "node:http"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import {
   call,
   captureRun,
-  clearIntervals,
   closeSetRun,
   completed,
   context,
   dispatch,
   fire,
-  heldList,
   hooks,
   jsonl,
-  listed,
   nesting,
   nestingChild,
   nestingGrandchild,
@@ -35,204 +34,74 @@ import {
   type ReconcileContext,
   type ReconcileIdle,
   type Records,
-  type ResolverContext,
   type SetupContext,
-  standInList,
   STORE,
   storesIn,
   stepClock,
-  type Unhooked,
-  unhooked,
   writeText,
 } from "./capture-scenario"
 
 const fixtures = join(import.meta.dir, "../fixtures/profiler-records")
 const scratch = mkdtempSync(join(tmpdir(), "devpro-"))
 
-// The resolver's cases, driven by the shipped export directly — the tick observed, not the timer — over
-// a root of their own. The host's held list is the whole discriminator: a candidate the list omits is a
-// zombie and one it holds is not. `d-c1` … `d-c8` each carry the one acknowledgment naming their child, so
-// `c1`, `c2`, `c5`, `c6`, `c7` and `c8` are candidates; `c3`'s store holds no record, `c4`'s a call and a
-// close, and `s-dispatcher`'s only an answer's store, so none of the three is. The candidate source beside
-// the file scan is the dispatch records themselves: `d-c7` and `d-c8` each acknowledge a second child
-// holding no store, `u-stale` past the start grace and `u-fresh` inside it. The startup pass runs over the
-// candidates' calls alone and discovers five, `c1`, `c2`, `c5`, `c6` and `c7`: its discoveries are lifted
-// back out, and the scans open on stores carrying a call and nothing else. `c8` is no call when the pass
-// runs — its store is empty — and the call its acknowledgment's child makes comes after. No
-// acknowledgment names `s-idle`, and the dispatcher's own store is no child's.
-type Tick = { written: string[]; stores: Record<string, Records> }
-type ResolverCases = {
-  named: Tick
-  omitted: Tick
-  closed: Tick
-  naming: Tick
-  failed: Tick
-  empty: Tick
-  bootstrap: { passes: Records; written: unknown[] }
-  freshStore: boolean
-  reread: { held: string[]; omitted: string[]; quiet: string[]; quietListReads: number }
+// The server the host ran in the environment the address probe established: `service.json` at
+// `XDG_STATE_HOME`'s `opencode/`, carrying the URL and the basic password the host's client
+// authenticated with. An absent file is the environment with no host.
+const hostState = join(scratch, "state", "opencode", "service.json")
+function hostStateFile(text: string | null): void {
+  if (text !== null) writeText(hostState, text)
+}
+// The state root the runs' `setup` reads the host's file from, set for the file's duration: the setup
+// takes the path at each call, so the run's own file is the one read.
+const stateRoot = process.env.XDG_STATE_HOME
+
+// A stand-in for the host's server, its `/api/info` answering the pid it stands for: the address
+// check the setup's record makes. Its URL is the stand-in's own and its password the probe's finding.
+async function standInHost(pid: number, password: string): Promise<{ url: string; deployed: () => Promise<void> }> {
+  const auth = `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`
+  const server = createServer((request, response) => {
+    if (request.url !== "/api/info" || request.headers.authorization !== auth) {
+      response.writeHead(401).end()
+      return
+    }
+    response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ version: "2.4.3", pid, urls: [] }))
+  })
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+  const address = server.address()
+  if (address === null || typeof address === "string") throw new Error("the stand-in host bound no port")
+  return {
+    url: `http://127.0.0.1:${address.port}`,
+    deployed: () => new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve()))),
+  }
 }
 
-async function resolverRun(resolverRoot: string): Promise<ResolverCases> {
-  const resolverStore = join(resolverRoot, STORE)
-  const shell = (at: string, inSession: string) => ({ v: 5, harness: "opencode", at, session: inSession, tool: "shell", ok: true })
-  const sink = join(resolverRoot, ".devpro-temp", "resolver-debug.jsonl")
-  const candidate = (id: string, n: number) => shell(`2026-01-01T00:00:0${n}.000Z`, id)
-  const dispatchRecord = (dispatcher: string, child: string) => ({
-    ...shell("2026-01-01T00:00:11.000Z", dispatcher),
-    tool: "Agent",
-    name: "devpro-coder",
-    child_agent_id: child,
-  })
-  // The spawn that never ran: the dispatch record a launch acknowledgment writes for a child refused or
-  // killed before its first record. Its whole input is the acknowledgment's `at`, `minutes` behind the
-  // tick's own `now()`, so the grace is exercised through the record.
-  const unstartedRecord = (dispatcher: string, child: string, minutes: number) => ({
-    ...shell(new Date(Date.now() - minutes * 60_000).toISOString(), dispatcher),
-    tool: "Agent",
-    name: "devpro-coder",
-    child_agent_id: child,
-  })
-  const candidates: Record<string, Records> = {
-    c1: [candidate("c1", 6)],
-    c2: [candidate("c2", 7)],
-    c3: [],
-    c4: [
-      { ...candidate("c4", 8), event: "experimental.idle", background: 0 },
-      { v: 5, harness: "opencode", session: "c4", event: "discovered", at: "2026-01-01T00:00:08.500Z" },
-    ],
-    c5: [candidate("c5", 9)],
-    c6: [candidate("c6", 10)],
-    c7: [candidate("c7", 11)],
-    c8: [],
-  }
-  // `d-<child>` acknowledges that child, and `s-dispatcher` is a session whose own store holds an
-  // acknowledgment for `c7` and then an idle — no `ended` and no `discovered` in it.
-  const dispatchStores: Record<string, Records> = Object.fromEntries(
-    ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"].map((child) => [
-      `d-${child}`,
-      [{ ...dispatchRecord(`d-${child}`, child), session: `d-${child}` }],
-    ]),
-  )
-  dispatchStores["s-dispatcher"] = [
-    dispatchRecord("s-dispatcher", "c7"),
-    { v: 5, harness: "opencode", session: "s-dispatcher", event: "experimental.idle", background: [], at: "2026-01-01T00:00:12.000Z" },
-  ]
-  // A store no acknowledgment names, whose only record is an idle with an empty background array.
-  const idleStore = { "s-idle": [{ v: 5, harness: "opencode", session: "s-idle", event: "experimental.idle", background: [], at: "2026-01-01T00:00:14.000Z" }] }
-  const write = (id: string, lines: Records) => writeText(join(resolverStore, `${id}.jsonl`), jsonl(lines))
-  for (const [id, lines] of Object.entries({ ...candidates, ...dispatchStores, ...idleStore })) write(id, lines)
-  const before = readStore(sink).length
-
-  // The startup pass, before the first tick: the root is set up over the stores above, and the pass runs
-  // while that setup runs — no tick fired, no interval awaited. Its line in the sink is its witness.
-  // `setup` starts the pass without awaiting it, so the read waits one macrotask for the pass to settle.
-  hooks.clear()
-  await profiler.default.setup(context(resolverRoot, async () => ({ data: [] })) as SetupContext)
-  await new Promise((resolve) => setTimeout(resolve, 0))
-  const bootstrap = {
-    passes: readStore(sink).slice(before).filter((line) => line.probe === "resolveDiscovered"),
-    written: ["c1", "c2", "c5", "c6", "c7"]
-      .flatMap((id) => readStore(join(resolverStore, `${id}.jsonl`)))
-      .filter((record) => record.event === "discovered")
-      .map((record) => record.session),
-  }
-  // The pass's discoveries are lifted off every candidate, so each tick below reads the case it sets. Each
-  // store is rewritten to its own lines, a size the pass did not stat — the scan compares modification
-  // time with size, and a rewrite can fall inside the second the pass stat at, so the size is what moves.
-  // `d-c7` and `d-c8` each take a `pad` beside their acknowledgment, so the picks read `c7` and `c8`
-  // afresh, and each gains a second acknowledgment of a child holding no store at all: `d-c7`'s six
-  // minutes behind the tick's `now()`, past the grace, and `d-c8`'s one, inside it.
-  for (const id of ["c1", "c2", "c4", "c5", "c6", "c7"]) write(id, candidates[id])
-  write("d-c7", [...dispatchStores["d-c7"], { pad: 1 }, unstartedRecord("d-c7", "u-stale", 6)])
-  write("d-c8", [...dispatchStores["d-c8"], { pad: 1 }, unstartedRecord("d-c8", "u-fresh", 1)])
-  // `c8`'s store is written after the startup pass: the child its acknowledgment names makes a call after
-  // it, and the call is a candidate of the first tick.
-  write("c8", [candidate("c8", 13)])
-
-  const resolver: Unhooked = { tool: { hook: unhooked }, session: { hook: unhooked, list: standInList(heldList) } }
-  // One tick under the held list `held`: the ids it wrote and every store as the tick left it.
-  const tick = async (held: string[] | undefined): Promise<Tick> => {
-    listed.ids = held
-    const written = await profiler.resolveDiscovered(resolver as ResolverContext, resolverRoot)
-    const ids = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "s-dispatcher", "s-idle", "u-stale", "u-fresh"]
-    return { written, stores: Object.fromEntries(ids.map((id) => [id, readStore(join(resolverStore, `${id}.jsonl`))])) }
-  }
-  // The first list holds `c1`, `c6` and `c8`: `c7` and `c2` land on this turn, `c5`'s store the lift left
-  // is reached later, and `u-stale`, past the grace, is discovered into the store its id names.
-  const named = await tick(["c5", "c1", "c6", "c8"])
-  // `c6` and `c8` are the candidates the first list held and this one omits, and no record stands in
-  // either store since, so both are discovered here, `c5`'s call beside them.
-  const omittedTick = await tick(["c1"])
-  // The list holds no candidate: `c5` and `c2` are each a store a discovery closed and are not written
-  // again; `c1`, which the list held before, is read afresh and discovered.
-  const closed = await tick([])
-  const naming = await tick(["c1", "c2", "c5"])
-  // The held list cannot be read while open candidates stand: nothing is written.
-  const failed = await tick(undefined)
-  write("c1", [])
-  const empty = await tick([])
-  // The file's existence is read off the file, not inferred from an empty read back, so a store created
-  // and left empty is still a create.
-  const freshStore = existsSync(join(resolverStore, "u-fresh.jsonl"))
-
-  // The resolver's reads, over a root of their own: `d-k` acknowledges `k`, whose store holds a call. Every
-  // write leaves the file's modification time at one fixed moment, so a rewrite of equal length leaves the
-  // stat the pass digests unchanged. After the tick that reads both, `d-k`'s bytes are swapped for an
-  // acknowledgment of `q` — no store, launched long past the grace — at the same length and moment: a pass
-  // that re-reads an unchanged store decides on `q`, and one that does not decides on `k`. The stand-in's
-  // list counts its reads.
-  const rereadRoot = join(scratch, "reread")
-  const settled = new Date("2026-01-01T00:00:00.000Z")
-  const settle = (id: string, lines: Records) => {
-    const file = join(rereadRoot, STORE, `${id}.jsonl`)
-    writeText(file, jsonl(lines))
-    utimesSync(file, settled, settled)
-  }
-  settle("d-k", [dispatchRecord("d-k", "k")])
-  settle("k", [candidate("k", 1)])
-  let listReads = 0
-  const counting: Unhooked = {
-    ...resolver,
-    session: {
-      ...resolver.session,
-      list: standInList(async () => {
-        listReads += 1
-        return heldList()
-      }),
-    },
-  }
-  const rereadTick = () => profiler.resolveDiscovered(counting as ResolverContext, rereadRoot)
-  listed.ids = ["k"]
-  const held = await rereadTick()
-  settle("d-k", [dispatchRecord("d-k", "q")])
-  listed.ids = []
-  const omitted = await rereadTick()
-  const listedBefore = listReads
-  const quiet = await rereadTick()
-  const reread = { held, omitted, quiet, quietListReads: listReads - listedBefore }
-  return { named, omitted: omittedTick, closed, naming, failed, empty, bootstrap, freshStore, reread }
-}
+// The address file the setup records, beside the stores, and the board's watched store directory the
+// stores and the file stand in.
+const addressFile = (root: string) => join(root, STORE, "server.json")
 
 // The reconciliation, driven through the shipped export over its own stores and session ids, the records
 // carrying `at`s of their own: the module's per-session stamps are keyed by id alone, so an id the
 // capture's run used would carry that run's stamp. Its sink is the one the last `setup` named, the
-// resolver's.
+// capture's.
+const reconcileRoot = join(scratch, "reconcile")
+const reconcileStore = join(reconcileRoot, STORE)
+
+const parent = "rec_parent"
+const reconcileChild = (id: string) => ({ v: 5, harness: "opencode", at: "2026-01-01T00:01:00.000Z", session: id, tool: "shell", name: "make", ok: true })
+// The host's `SessionID` brand, which a plain string does not hold.
+const brandedId = (id: string) => id as ReconcileIdle["sessionID"]
+type ChildStores = Record<string, (unknown | null)[]>
 type ReconcileCases = {
-  ended: { record: Record<string, unknown> | undefined; nameless: unknown[]; stamped: unknown[] }
-  absent: { ended: number; stamped: unknown[] }
-  pass: Record<string, unknown> | undefined
+  omitted: { children: ChildStores; stamped: unknown[] }
+  absent: { children: ChildStores; stamped: unknown[] }
 }
 
-async function reconcileRun(reconcileRoot: string, sink: string): Promise<ReconcileCases> {
-  const store = join(reconcileRoot, STORE)
-  const parent = "rec_parent"
-  const child = (id: string) => ({ v: 5, harness: "opencode", at: "2026-01-01T00:01:00.000Z", session: id, tool: "shell", name: "make", ok: true })
+async function reconcileRun(): Promise<ReconcileCases> {
   writeText(
-    join(store, `${parent}.jsonl`),
+    join(reconcileStore, `${parent}.jsonl`),
     jsonl([
       ...["rec_ended", "rec_unstarted", "rec_running", "rec_idleonly"].map((id) => ({
-        ...child(id),
+        ...reconcileChild(id),
         session: parent,
         tool: "Agent",
         name: "devpro-coder",
@@ -241,38 +110,43 @@ async function reconcileRun(reconcileRoot: string, sink: string): Promise<Reconc
       { v: 5, harness: "opencode", session: parent, event: "experimental.idle", background: [], at: "2026-01-01T00:02:00.000Z" },
     ]),
   )
-  writeText(join(store, "rec_ended.jsonl"), jsonl([child("rec_ended")]))
-  writeText(join(store, "rec_running.jsonl"), jsonl([child("rec_running")]))
-  writeText(join(store, "rec_nameless.jsonl"), jsonl([child("rec_nameless")]))
+  writeText(join(reconcileStore, "rec_ended.jsonl"), jsonl([reconcileChild("rec_ended")]))
+  writeText(join(reconcileStore, "rec_running.jsonl"), jsonl([reconcileChild("rec_running")]))
+  writeText(join(reconcileStore, "rec_nameless.jsonl"), jsonl([reconcileChild("rec_nameless")]))
   writeText(
-    join(store, "rec_idleonly.jsonl"),
+    join(reconcileStore, "rec_idleonly.jsonl"),
     jsonl([{ v: 5, harness: "opencode", session: "rec_idleonly", event: "experimental.idle", background: [], at: "2026-01-01T00:01:30.000Z" }]),
   )
-  const endedIndex = readStore(join(store, "rec_ended.jsonl")).length
-  const reconcileContext = context(reconcileRoot, async () => ({ data: [] }))
-  listed.ids = []
-  // The array names `rec_running`, so it is spared while `rec_ended` and `rec_idleonly` close. The ids carry
-  // the `SessionID` brand of the host's schema, which a string does not hold.
-  const id = (session: string) => session as ReconcileIdle["sessionID"]
-  const idle: ReconcileIdle = {
-    sessionID: id(parent),
-    background: [{ kind: "subagent", sessionID: id(parent), childSessionID: id("rec_running"), agent: "devpro-coder", description: "port" }],
+  // Every child's store as its records stand, each record's event — `null` where it is a call — and the
+  // store's length, so a store that gained one reads as the gain it is.
+  const children = () =>
+    Object.fromEntries(
+      ["rec_ended", "rec_unstarted", "rec_running", "rec_nameless", "rec_idleonly"].map((id) => [
+        id,
+        readStore(join(reconcileStore, `${id}.jsonl`)).map((record) => record.event ?? null),
+      ]),
+    )
+  const reconcileContext = context(reconcileRoot) as ReconcileContext
+  // The array names `rec_running` and omits the rest: no child's store takes a record, the omission
+  // inferring nothing about an end. The ids carry the `SessionID` brand of the host's schema, which a
+  // string does not hold.
+  const idle = {
+    sessionID: brandedId(parent),
+    background: [{ kind: "subagent", sessionID: brandedId(parent), childSessionID: brandedId("rec_running"), agent: "devpro-coder", description: "port" }],
+  } as ReconcileIdle
+  await profiler.reconcileIdle(reconcileContext, reconcileRoot, idle)
+  const omitted = {
+    children: children(),
+    stamped: readStore(join(reconcileStore, `${parent}.jsonl`)).map((record) => record.background ?? null).slice(-1),
   }
-  await profiler.reconcileIdle(reconcileContext as ReconcileContext, reconcileRoot, idle)
-  const ended = {
-    record: readStore(join(store, "rec_ended.jsonl"))[endedIndex],
-    nameless: readStore(join(store, "rec_nameless.jsonl")).map((record) => record.event ?? null),
-    stamped: readStore(join(store, `${parent}.jsonl`)).map((record) => record.background ?? null).slice(-1),
-  }
-  // An idle carrying no array closes nothing — the array's absence is not its emptiness — and stamps `null`.
-  // The declarations require the array, so this idle is outside them by intent.
-  await profiler.reconcileIdle(reconcileContext as ReconcileContext, reconcileRoot, { sessionID: id(parent) } as ReconcileIdle)
+  // An idle carrying no array stamps `null`. The declarations require the array, so this idle is
+  // outside them by intent.
+  await profiler.reconcileIdle(reconcileContext, reconcileRoot, { sessionID: brandedId(parent) } as ReconcileIdle)
   const absent = {
-    ended: readStore(join(store, "rec_ended.jsonl")).length,
-    stamped: readStore(join(store, `${parent}.jsonl`)).map((record) => record.background ?? null).slice(-2),
+    children: children(),
+    stamped: readStore(join(reconcileStore, `${parent}.jsonl`)).map((record) => record.background ?? null).slice(-2),
   }
-  const pass = readStore(sink).find((line) => line.probe === "reconcileIdle" && line.result === "pass")
-  return { ended, absent, pass }
+  return { omitted, absent }
 }
 
 // The capture's stores as the fixture set holds them, read in the fixture directory's sorted listing.
@@ -291,32 +165,29 @@ function storeTexts(directory: string): Record<string, string> {
 }
 
 let written: Record<string, Record<string, string>>
-let resolverCases: ResolverCases
 let reconcileCases: ReconcileCases
-let closeSetWritten: string[]
 
 beforeAll(async () => {
+  // The environment the address probe established: the host's service file at the state root, naming a
+  // server that answers `/api/info` with its pid.
+  process.env.XDG_STATE_HOME = join(scratch, "state")
+  const host = await standInHost(4242, "secret")
+  hostStateFile(JSON.stringify({ id: "svc", version: "2.4.3", url: host.url, pid: 4242, password: "secret" }))
   const captureRoot = join(scratch, "capture")
   await captureRun(captureRoot)
   const closeSetRunRoot = join(scratch, "close-set-run")
   await closeSetRun(closeSetRunRoot)
   written = { capture: storeTexts(join(captureRoot, STORE)), "close-set": storeTexts(join(closeSetRunRoot, STORE)) }
-  const resolverRoot = join(scratch, "resolver")
-  resolverCases = await resolverRun(resolverRoot)
-  reconcileCases = await reconcileRun(join(scratch, "reconcile"), join(resolverRoot, ".devpro-temp", "resolver-debug.jsonl"))
-  // The close-set fixtures the Python reader's tests read, through the resolver's scan: a store the scan
-  // finds open is a candidate, so the held list's omission writes its discovery.
-  const closeSetRoot = join(scratch, "close-set")
-  cpSync(join(fixtures, "close-set"), join(closeSetRoot, STORE), { recursive: true })
-  listed.ids = []
-  const closeSetReader: Unhooked = { tool: { hook: unhooked }, session: { hook: unhooked, list: standInList(heldList) } }
-  closeSetWritten = await profiler.resolveDiscovered(closeSetReader as ResolverContext, closeSetRoot)
+  await host.deployed()
+  rmSync(join(scratch, "state"), { recursive: true, force: true })
+  reconcileCases = await reconcileRun()
   setSystemTime()
 })
 
 afterAll(() => {
+  if (stateRoot === undefined) delete process.env.XDG_STATE_HOME
+  else process.env.XDG_STATE_HOME = stateRoot
   setSystemTime()
-  clearIntervals()
   rmSync(scratch, { recursive: true, force: true })
 })
 
@@ -358,8 +229,10 @@ describe("the capture", () => {
     // A dispatch returns at once and its child runs in the background; any other call runs in its own
     // session's foreground. The dispatch rows carry no joined field: the join is the render's, at read.
     expect(calls.map((record) => record.background)).toEqual([false, false, false, true, true, true])
+    // The events are the host's own: its idles and a follow-up's resume. No close is written into a
+    // child's store — an idle whose array omits a child infers nothing about that child's end.
     expect(new Set(records.filter((record) => record.event).map((record) => record.event))).toEqual(
-      new Set(["experimental.idle", "resume", "ended"]),
+      new Set(["experimental.idle", "resume"]),
     )
     // The model: the one request `ses_capture` fired, `providerID/id`, on every call the session made
     // after it; `null` on a call in a session that fired none.
@@ -423,7 +296,7 @@ describe("the capture", () => {
     hooks.clear()
     stepClock()
     writeText(sink, "")
-    const registration = context(missRoot, async () => ({ data: [] })) as SetupContext
+    const registration = context(missRoot) as SetupContext
     await profiler.default.setup(registration)
     await completed(
       "call_70",
@@ -452,7 +325,7 @@ describe("the capture", () => {
     hooks.clear()
     stepClock()
     writeText(sink, "")
-    await profiler.default.setup(context(missRoot, async () => ({ data: [] })) as SetupContext)
+    await profiler.default.setup(context(missRoot) as SetupContext)
     await completed(
       "call_71",
       "subagent",
@@ -478,7 +351,7 @@ describe("the capture", () => {
     hooks.clear()
     stepClock()
     writeText(sink, "")
-    await profiler.default.setup(context(rescueRoot, async () => ({ data: [] })) as SetupContext)
+    await profiler.default.setup(context(rescueRoot) as SetupContext)
     await completed(
       "call_74",
       "subagent",
@@ -513,7 +386,7 @@ describe("the capture", () => {
     hooks.clear()
     stepClock()
     writeText(sink, "")
-    await profiler.default.setup(context(missRoot, async () => ({ data: [] })) as SetupContext)
+    await profiler.default.setup(context(missRoot) as SetupContext)
     await completed(
       "call_72",
       "subagent",
@@ -549,7 +422,7 @@ describe("the capture", () => {
     const caller = "ses_self_resume"
     hooks.clear()
     stepClock()
-    await profiler.default.setup(context(resumeRoot, async () => ({ data: [] })) as SetupContext)
+    await profiler.default.setup(context(resumeRoot) as SetupContext)
     writeText(
       join(resumeRoot, STORE, `${caller}.jsonl`),
       jsonl([{ v: 5, harness: "opencode", at: "2026-03-01T00:09:59.000Z", session: caller, tool: "shell", ok: true }]),
@@ -579,6 +452,12 @@ describe("the capture", () => {
 // trigger (`ACTIVE_PLAN.md`, else `ACTIVE_PLAN/entry-point.md`) and the status table the valid targets.
 describe("the dispatch gate", () => {
   const gateRoot = (name: string) => join(scratch, "gate", name)
+  // The commit the plan's first package landed on top of: the tree before the gate, and the base the
+  // plan's review reads. It is written down, never `HEAD`: HEAD moves with every landing, and once the
+  // gate's own commit is HEAD, `git show HEAD:` hands back the very resource the cases mean to find
+  // absent — the pin would pass by reading the code it measures the absence of.
+  const BASE_COMMIT = "01adad00"
+  const baseResource = "devpro/harnesses/resources/opencode/profiler.ts"
   const plan = (root: string, at = "ACTIVE_PLAN.md") => writeText(join(root, at), "# Plan\n\nThe gate's case.\n")
   const status = (root: string, rows: string[]) =>
     writeText(
@@ -701,17 +580,20 @@ describe("the dispatch gate", () => {
     expect(profiler.dispatchCheck(root, "devpro-dispatch: no-doc-or-ticket")).toBe("no-doc-or-ticket")
   })
 
-  // The same judgment over the resource as the base commit shipped it: `git show HEAD:` writes that
-  // file into a root of its own, beside the header-line constants it names, and the module is imported
-  // inert. It carries no `dispatchCheck` — the base lets a malformed dispatch pass, its `plan_target`
-  // read taking any first line — so the case is the export's absence, which is the defect stated.
+  // The same judgment over the resource as the pinned base commit ships it: `git show 01adad00:` writes
+  // that file into a root of its own, beside the header-line constants it names, and the module is
+  // imported inert. It carries no `dispatchCheck` — the base lets a malformed dispatch pass, its
+  // `plan_target` read taking any first line — so the case is the export's absence, which is the defect
+  // stated.
   test("the base commit's resource carries no judgment", async () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the gate lets a malformed dispatch pass. HEAD's resource
-    // has no gate at all, so every brief reaches `execute.after` and records its `plan_target` as `null`
-    // or its word; the pin is that the export this package adds is absent there and present here.
+    // `clauses.TEST_PRECONDITION`. The defect: the gate lets a malformed dispatch pass. The resource
+    // as `01adad00` ships it — the plan's base, before the gate — has no gate at all, so every brief
+    // reaches `execute.after` and records its `plan_target` as `null` or its word; the pin is that the
+    // export this package adds is absent there and present here. Reading `HEAD` would mean nothing: a
+    // landing moves it, and the gate's own commit as HEAD hands back the gated resource.
     const base = join(scratch, "gate", "base")
     const prior = join(base, "profiler-base.ts")
-    writeText(prior, execFileSync("git", ["show", "HEAD:devpro/harnesses/resources/opencode/profiler.ts"], { cwd: join(import.meta.dir, "../.."), encoding: "utf8" }))
+    writeText(prior, execFileSync("git", ["show", `${BASE_COMMIT}:${baseResource}`], { cwd: join(import.meta.dir, "../.."), encoding: "utf8" }))
     const shippedBase: Record<string, unknown> = await import(prior)
     expect(shippedBase.dispatchCheck).toBeUndefined()
     expect(typeof profiler.dispatchCheck).toBe("function")
@@ -740,20 +622,22 @@ describe("the dispatch gate", () => {
     // catch swallows the refusal, so the call runs and a start is stamped for it. Fired through the hooks
     // `setup` registered: the plan exists under the root, and the `execute.before` hook throws for a
     // brief with no header line, so `execute.after` never fires and the store holds no call — and a
-    // header line the gate passes reaches `execute.after` and is recorded. The base's hook, registered
-    // beside it, passes the same call: the gate's absence is what the refusal is measured against.
+    // header line the gate passes reaches `execute.after` and is recorded. The `01adad00` resource's
+    // hook — the plan's base, before the gate — registered beside it, passes the same call: the gate's
+    // absence is what the refusal is measured against. `HEAD` would hand back the gated resource once the
+    // gate's own commit is HEAD, and the baseline would measure nothing.
     const gateHookRoot = gateRoot("hook")
     plan(gateHookRoot)
     status(gateHookRoot, ["| P2 | in progress | expert | shipped |  |  |"])
     const caller = "ses_gate"
     hooks.clear()
     const prior = join(scratch, "gate", "base", "profiler-hook.ts")
-    writeText(prior, execFileSync("git", ["show", "HEAD:devpro/harnesses/resources/opencode/profiler.ts"], { cwd: join(import.meta.dir, "../.."), encoding: "utf8" }))
-    await (await import(prior)).default.setup(context(gateHookRoot, async () => ({ data: [] })) as SetupContext)
+    writeText(prior, execFileSync("git", ["show", `${BASE_COMMIT}:${baseResource}`], { cwd: join(import.meta.dir, "../.."), encoding: "utf8" }))
+    await (await import(prior)).default.setup(context(gateHookRoot) as SetupContext)
     await expect(fire("execute.before", call("call_82", "subagent", dispatch("devpro-python-coder"), caller))).resolves.toBeUndefined()
     hooks.clear()
     stepClock()
-    await profiler.default.setup(context(gateHookRoot, async () => ({ data: [] })) as SetupContext)
+    await profiler.default.setup(context(gateHookRoot) as SetupContext)
     await expect(fire("execute.before", call("call_80", "subagent", dispatch("devpro-python-coder"), caller))).rejects.toThrow(
       profiler.DispatchRefusal,
     )
@@ -764,237 +648,75 @@ describe("the dispatch gate", () => {
 })
 
 describe("the reconciliation", () => {
-  test("closes the child the idle's own array ends", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the reconciliation's close consulted a session map the live
-    // host's context never exposed — `ctx.session.active` — so every idle's close was silently dead. The
-    // stand-in carries no `active` at all. The acknowledged child the array omits, `rec_ended`, gains its
-    // `ended` record — an event and no tool, its `session` the child's id, its `at` the idle's own moment —
-    // and the idle stamps its array's own length, 1, with no subtraction for the child it closed. A child
-    // no parent acknowledged, `rec_nameless`, keeps its store. An idle carrying no array closes nothing
-    // and stamps `null`.
-    const record = reconcileCases.ended.record ?? {}
-    expect([record.session, record.event, "tool" in record]).toEqual(["rec_ended", "ended", false])
-    expect(String(record.at) > "2026-01-01T00:02:00.000Z").toBe(true)
-    expect(reconcileCases.ended.nameless).toEqual([null])
-    expect(reconcileCases.ended.stamped).toEqual([1])
-    expect(reconcileCases.absent).toEqual({ ended: 2, stamped: [1, null] })
-    // The capture's own run, through the idle hook: the parent's first idle names `ses_running`, its
-    // second, an empty array, closes the rest of its acknowledged children; `ses_runner` is the close of
-    // the nested case's parent, `ses_nesting`. The stores are read in their listing's order, so the
-    // closed ids are read as a set.
+  test("writes the idle record and no close into a child's store", () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the reconciliation inferred each child the idle's
+    // `background` array omitted as ended and wrote an `ended` record into the child's store, so a
+    // running child the array did not name was closed by its dispatcher's idle. The array names
+    // `rec_running`, omits `rec_ended`, `rec_unstarted` and `rec_idleonly`: every child's store stands
+    // as staged, the rows the idle's own array names reading exactly as the reader reads them. The idle
+    // stamps its array's own length, 1, and an idle carrying no array stamps `null`.
+    expect(reconcileCases.omitted.children.rec_ended).toEqual([null])
+    expect(reconcileCases.omitted.children.rec_unstarted).toEqual([])
+    expect(reconcileCases.omitted.children.rec_running).toEqual([null])
+    expect(reconcileCases.omitted.children.rec_nameless).toEqual([null])
+    expect(reconcileCases.omitted.children.rec_idleonly).toEqual(["experimental.idle"])
+    expect(reconcileCases.omitted.stamped).toEqual([1])
+    expect(reconcileCases.absent.stamped).toEqual([1, null])
+    expect(reconcileCases.absent.children).toEqual(reconcileCases.omitted.children)
+    // The capture's own run, through the idle hook: the parent idles twice, on one named child and then
+    // on none, and no store the run wrote holds a close.
     const idles = records.filter((record) => record.session === reconciler && record.event === "experimental.idle")
     expect(idles.map((record) => record.background)).toEqual([1, 0])
-    const ended = records.filter((record) => record.event === "ended").map((record) => String(record.session))
-    expect(ended.sort()).toEqual(["ses_ended", "ses_runner", "ses_running"])
+    expect(records.filter((record) => record.event === "ended" || record.event === "discovered")).toEqual([])
   })
 
-  test("reads a nested array item as the grandchild and leaves the child to close", () => {
-    // `clauses.TEST_PRECONDITION`. The regression: a store-wide acknowledgment set in place of the idle's
-    // own array closes the grandchild's store while the child still runs. `ses_nesting` idles on one
-    // `subagent` item, `sessionID` its child `ses_runner`, `childSessionID` the grandchild: the item is
-    // read as the grandchild, so the array names no acknowledged child and the child's store gains its
-    // `ended` record; the grandchild is outside the parent's close set and gains nothing. What stays open,
-    // for the host's observation and the owner: whether the host's array surfaces a descendant's work this
-    // way, and so whether the reconciliation should read an item's `childSessionID` or its `sessionID`.
-    const nested = new Set([nestingChild, nestingGrandchild])
-    const ended = records.filter((record) => record.event === "ended" && nested.has(String(record.session)))
-    expect(ended.map((record) => record.session)).toEqual([nestingChild])
-    const idles = records.filter((record) => record.session === nesting && record.event === "experimental.idle")
-    expect(idles.map((record) => record.background)).toEqual([1])
-  })
-
-  test("leaves a sink line for its pass", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: `reconcileIdle`'s catch swallowed its failure and
-    // `reconcile` wrote no sink line, so a failed or malformed pass was indistinguishable from one that
-    // never ran. The pass's line carries the array's own length, the children considered for a close and
-    // the closes written. No staged shape raises the catch — every malformed input the reconciliation
-    // reads answers null or empty — so the catch's line is code-reviewed, not fixture-pinned.
-    expect(reconcileCases.pass).toMatchObject({ background: 1, candidates: ["rec_ended", "rec_running"], closed: ["rec_ended"] })
-  })
 })
 
-describe("the resolver", () => {
-  const discovery = (child: string) => ({ v: 5, harness: "opencode", session: child, event: "discovered", discovery: "post-hoc" })
-  const withoutAt = (record: Record<string, unknown>) => Object.fromEntries(Object.entries(record).filter(([key]) => key !== "at"))
-  const events = (stores: Record<string, Records>, id: string) => stores[id].map((record) => record.event ?? null)
-  const isMoment = (at: unknown) => typeof at === "string" && at.endsWith("Z") && !Number.isNaN(Date.parse(at))
-  const sortedIds = (ids: unknown) => (Array.isArray(ids) ? ids.map(String).sort() : ids)
+describe("the address file", () => {
+  const read = (root: string) => JSON.parse(readFileSync(addressFile(root), "utf8")) as Record<string, unknown>
+  // The address's write is a step `silently` starts and does not await — the host's startup waits on
+  // the capture only — so the run waits one macrotask for it to settle.
+  const hostRun = async (name: string, state: string | null): Promise<string> => {
+    const root = join(scratch, "address", name)
+    hostStateFile(state)
+    hooks.clear()
+    stepClock()
+    await profiler.default.setup(context(root) as SetupContext)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    return root
+  }
 
-  test("discovers the child the held list omits", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the resolver's pass gated on a session read the live host's
-    // context never exposed — `session.active` — so every tick exited before the held list could decide,
-    // and the child the host has ended stood in the running set forever. Of the acknowledged open
-    // children the first list omits `c2`, `c5` and `c7` and holds `c1`, `c6` and `c8`: the omissions are
-    // discovered, each gaining the discovery record of the accepted shape, and the cycles after write no
-    // second close.
-    const { named, omitted, closed } = resolverCases
-    expect([...new Set([...named.written, ...omitted.written])].sort()).toEqual(["c2", "c5", "c6", "c7", "c8", "u-stale"])
-    expect(events(named.stores, "c8")).toEqual([null])
-    expect(resolverCases.bootstrap.written).not.toContain("c8")
-    expect(named.written).not.toContain("c8")
-    const [stamped, discovered] = closed.stores["c5"]
-    expect(withoutAt(discovered)).toEqual(discovery("c5"))
-    expect(withoutAt(named.stores["c2"][1])).toEqual(discovery("c2"))
-    // The `at` is the wall clock's, read as a moment and nowhere pinned.
-    expect(isMoment(discovered.at)).toBe(true)
-    expect(stamped).toEqual({ v: 5, harness: "opencode", at: "2026-01-01T00:00:09.000Z", session: "c5", tool: "shell", ok: true })
-    expect(events(closed.stores, "c5")).toEqual([null, "discovered"])
-    expect(closed.stores["c2"]).toEqual(named.stores["c2"])
-    expect(closed.written).toEqual(["c1"])
+  test("records the host's server beside the stores at setup", async () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the panel's poll has no address to read — the setup
+    // recorded none, and the panel kept a record-derived set in its place. Given a setup run in the
+    // environment the probe established — the host's service at `service.json`, its URL and the basic
+    // password its client authenticates with — the file lands in the store directory the panel watches,
+    // holding the address the host answered at, with the credential the panel's poll sends and the pid
+    // `server.info` confirmed.
+    const host = await standInHost(7373, "secret")
+    const root = await hostRun("answered", JSON.stringify({ id: "svc", version: "2.4.3", url: host.url, pid: 7373, password: "secret" }))
+    await host.deployed()
+    expect(read(root)).toMatchObject({ url: host.url, pid: 7373, auth: `Basic ${Buffer.from("opencode:secret").toString("base64")}` })
+    expect(dirname(addressFile(root))).toBe(join(root, STORE))
   })
 
-  test("discovers a store-less child past the start grace", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the candidate derivation scanned store files alone, so a
-    // dispatch whose spawn died before its first record was named by its dispatcher's acknowledgment and
-    // by nothing the pass read. `u-stale`'s acknowledgment stands six minutes behind the tick's `now()`:
-    // the turn writes its discovery into the store its id names, creating it. `u-fresh`'s stands one
-    // minute behind, inside the grace: no tick names it, and no store is created for it.
-    const created = resolverCases.named.stores["u-stale"]
-    expect(created.map(withoutAt)).toEqual([discovery("u-stale")])
-    expect(isMoment(created[0].at)).toBe(true)
-    expect(resolverCases.named.written).toContain("u-stale")
-    expect(resolverCases.closed.stores["u-stale"]).toEqual(created)
-    const { named, omitted, closed, naming, failed, empty } = resolverCases
-    for (const tick of [named, omitted, closed, naming, failed, empty]) expect(tick.written).not.toContain("u-fresh")
-    expect(resolverCases.named.stores["u-fresh"]).toEqual([])
-    expect(resolverCases.freshStore).toBe(false)
+  test("records no address a stale state file names", async () => {
+    // `clauses.TEST_PRECONDITION`. The defect: a `service.json` a dead host wrote names the URL and pid
+    // of a process that has gone, and the panel polls another server's sessions — or an address nothing
+    // answers. The host answering at the URL states another pid: no file is written, and the stores
+    // stand without an address rather than with a wrong one.
+    const host = await standInHost(7373, "secret")
+    const root = await hostRun("stale", JSON.stringify({ id: "svc", version: "2.4.3", url: host.url, pid: 1111, password: "secret" }))
+    await host.deployed()
+    expect(existsSync(addressFile(root))).toBe(false)
   })
 
-  test("discovers a child on the tick after the list omits it", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the scan adopted every store's digest and not only the
-    // candidates it decided, so a child the held list named was stamped with the bytes it held while held,
-    // and the next tick's omission found no change: the ghost stood on the board forever. `c8` is held by
-    // the first list and omitted by the second with no append between; `c6` is the same one turn earlier.
-    expect(events(resolverCases.named.stores, "c8")).toEqual([null])
-    expect(resolverCases.omitted.written).toContain("c8")
-    expect(events(resolverCases.omitted.stores, "c8")).toEqual([null, "discovered"])
-    expect(events(resolverCases.omitted.stores, "c6")).toEqual([null, "discovered"])
-  })
-
-  test("discovers a child whose discovery write failed once the write returns", async () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the pass stamped every zombie it decided at the digest its
-    // append left, the re-stat taken whether or not the write landed, so a swallowed append failure left a
-    // mark at the unchanged digest and the child no candidate on any later tick — its close never written,
-    // its card standing until the plugin restarted. `f-c1`'s store is made read-only as the tick that omits
-    // it runs: the append throws, the store holds the call alone, and the discovery lands on the tick after
-    // its own mode returns.
-    const faultyRoot = join(scratch, "faulty")
-    const faultyStore = join(faultyRoot, STORE)
-    const resolver: Unhooked = { tool: { hook: unhooked }, session: { hook: unhooked, list: standInList(heldList) } }
-    const faultyTick = (held: string[]) => {
-      listed.ids = held
-      return profiler.resolveDiscovered(resolver as ResolverContext, faultyRoot)
-    }
-    writeText(
-      join(faultyStore, "f-c1.jsonl"),
-      jsonl([{ v: 5, harness: "opencode", at: "2026-01-01T00:00:06.000Z", session: "f-c1", tool: "shell", ok: true }]),
-    )
-    writeText(
-      join(faultyStore, "d-f-c1.jsonl"),
-      jsonl([{ v: 5, harness: "opencode", at: "2026-01-01T00:00:11.000Z", session: "d-f-c1", tool: "Agent", name: "devpro-coder", child_agent_id: "f-c1", ok: true }]),
-    )
-    expect(events(storesIn(faultyStore), "f-c1")).toEqual([null])
-    // The store's mode is put aside and restored to what it was, not to some other readable mode.
-    const faultyFile = join(faultyStore, "f-c1.jsonl")
-    const made = statSync(faultyFile).mode & 0o777
-    chmodSync(faultyFile, 0o444)
-    // The append fails alone: the store's own write is the only one the failed tick attempted, so the call
-    // alone stands and the id the tick answers is the one it decided.
-    expect(await faultyTick([])).toEqual(["f-c1"])
-    expect(events(storesIn(faultyStore), "f-c1")).toEqual([null])
-    chmodSync(faultyFile, made)
-    expect(await faultyTick([])).toEqual(["f-c1"])
-    expect(events(storesIn(faultyStore), "f-c1")).toEqual([null, "discovered"])
-    // The close that landed keeps it out of the ticks after.
-    expect(await faultyTick([])).toEqual([])
-  })
-
-  test("leaves a dispatcher's own store undiscovered", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the scan's candidates were every open store under the root,
-    // so the dispatcher's own store stood a candidate and a false `discovered` record landed in it.
-    // `s-dispatcher` acknowledges `c7` and idles; only the acknowledgment rule keeps it out.
-    expect(resolverCases.empty.stores["s-dispatcher"]).toEqual([
-      { v: 5, harness: "opencode", at: "2026-01-01T00:00:11.000Z", session: "s-dispatcher", tool: "Agent", ok: true, name: "devpro-coder", child_agent_id: "c7" },
-      { v: 5, harness: "opencode", session: "s-dispatcher", event: "experimental.idle", background: [], at: "2026-01-01T00:00:12.000Z" },
-    ])
-    expect(events(resolverCases.empty.stores, "c7")).toEqual([null, "discovered"])
-  })
-
-  test("writes no second close for an idle-only store", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the plugin's `isClose` counted `ENDED` and `DISCOVERED`
-    // alone, so a store the reader's last-record rule closes stood open to the scan and received a false
-    // `discovered` record. `s-idle` holds one idle with an empty background array, and the held list
-    // omits it: the store stands as the one idle.
-    expect(resolverCases.empty.stores["s-idle"]).toEqual([
-      { v: 5, harness: "opencode", session: "s-idle", event: "experimental.idle", background: [], at: "2026-01-01T00:00:14.000Z" },
-    ])
-  })
-
-  test("names the discovery's bracket class", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the discovery write path carried no `discovery` field, so
-    // the record could not say which bracket it bounds. Each discovery names the `post-hoc` bracket the
-    // held list's omission is; a list read that fails writes nothing. The record's `v` is the capture's
-    // schema, the one the fixture set's records carry.
-    expect(["c2", "c5"].map((child) => resolverCases.closed.stores[child][1].discovery)).toEqual(["post-hoc", "post-hoc"])
-    expect(resolverCases.failed.written).toEqual([])
-    expect(events(resolverCases.failed.stores, "c5")).toEqual([null, "discovered"])
-    expect(resolverCases.empty.stores["c2"][1].v).toBe(fixtureStores["ses_capture"][0].v)
-  })
-
-  test("discovers nothing for a held child or a failed read", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: an export absent from the plugin — the call raises — so
-    // neither the held child nor the failed read was shown to write nothing. An empty store — a child
-    // acknowledged and never started — gains none: the started-store guard, the module's `open()`.
-    expect(resolverCases.naming.written).toEqual([])
-    expect(events(resolverCases.naming.stores, "c2")).toEqual([null, "discovered"])
-    expect(resolverCases.failed.written).toEqual([])
-    expect(events(resolverCases.failed.stores, "c5")).toEqual([null, "discovered"])
-    expect(resolverCases.empty.written).toEqual([])
-    expect(resolverCases.empty.stores["c1"]).toEqual([])
-  })
-
-  test("reads only the stores that changed", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the resolver read and parsed every store on every tick,
-    // though it digests each store's stat beside the read, and read the held list on a tick with nothing
-    // to decide. A pass that re-reads the unchanged `d-k` discovers `q`; one deciding on its earlier read
-    // discovers `k`. The tick after has no candidate and no store-less child, and reads no list.
-    const { held, omitted, quiet, quietListReads } = resolverCases.reread
-    expect([held, omitted, quiet]).toEqual([[], ["k"], []])
-    expect(quietListReads).toBe(0)
-  })
-
-  test("discovers the child the host does not hold", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the resolver's pass gated on the same dead session map
-    // read, so a child the host no longer holds was never discovered. The list omitting an acknowledged
-    // open child writes its `post-hoc` discovery; the list holding one writes none.
-    const writtenChildren = resolverCases.named.written.filter((child) => !child.startsWith("u-"))
-    expect(sortedIds(writtenChildren)).toEqual(["c2", "c7"])
-    expect(resolverCases.named.stores["c2"][1].discovery).toBe("post-hoc")
-    expect(resolverCases.naming.written).toEqual([])
-  })
-
-  test("runs its first pass at setup", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the plugin's setup registered the resolver's timer and ran
-    // no pass, so the post-hoc backlog waited one `RESOLVE_MS` at best. Setup's own run discovers every
-    // acknowledged open child that has started, `c1`, `c2`, `c5`, `c6` and `c7`, and the sink's pass line
-    // — naming the candidates and zombies it decided — is its witness. The first tick after writes no
-    // second close; `u-stale` is that tick's alone.
-    const { passes, written: discovered } = resolverCases.bootstrap
-    expect(passes.map((line) => line.result)).toEqual(["pass"])
-    expect(discovered).toEqual(["c1", "c2", "c5", "c6", "c7"])
-    // The scan's order is the directory's, so the ids are read as a set.
-    expect(sortedIds(passes[0].candidates)).toEqual(["c1", "c2", "c5", "c6", "c7"])
-    expect(sortedIds(passes[0].zombies)).toEqual(["c1", "c2", "c5", "c6", "c7"])
-    expect(sortedIds(resolverCases.named.written)).toEqual(["c2", "c7", "u-stale"])
-    expect(events(resolverCases.named.stores, "c2")).toEqual([null, "discovered"])
-  })
-
-  test("reads the close-set fixtures as the Python reader reads them", () => {
-    // `clauses.TEST_PRECONDITION`. The defect: the resolver's close set and the Python reader's drift —
-    // a resume after a discovery reopening the run on one side alone — so a dispatch the board shows
-    // running is one the resolver never reconsiders. `a-child`'s resume follows its discovery and reopens
-    // it; `b-child`'s `ended` follows its discovery with no resume: the list holding neither, the open one
-    // alone is discovered, the dispatch `tests/profiler/test_record_fixtures.py` reads as running.
-    expect(closeSetWritten).toEqual(["a-child"])
+  test("records no address in an environment with no host", async () => {
+    // `clauses.TEST_PRECONDITION`. The defect: the setup throws, or writes a file naming nothing, where
+    // the host's state file is absent — a plugin loaded by a run with no service to read. The file is
+    // absent and the capture still takes its hooks.
+    const root = await hostRun("hostless", null)
+    expect(existsSync(addressFile(root))).toBe(false)
+    expect([...hooks.keys()].sort()).toContain("execute.after")
   })
 })

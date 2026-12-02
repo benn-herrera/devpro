@@ -78,6 +78,18 @@ A plan states:
   header line names, and nothing is read from the brief or the follow-up beyond that line's
   declaration. The Dispatch cell is the capture's to write, and no
   session edits it by hand.
+- While the plan under way exists at the project root, the capture enforces the header line at the
+  dispatch itself: a subagent dispatch whose brief carries no header line, or whose target names no
+  row of the status table and is none of `design`, `plan` and `no-doc-or-ticket`, is refused at the
+  dispatching call, the refusal naming what was missing, the accepted form and the valid targets,
+  and the dispatcher corrects the brief and reissues; a resuming follow-up without its line is
+  refused the same way. Where the plan under way does not exist, nothing is refused: a dispatch
+  made then — one that writes the plan's or the design's first draft among them — carries no header
+  line, and no note is written for it. `no-doc-or-ticket` is one of the header line's targets, and
+  a dispatch the capture read as `no-doc-or-ticket` is the dispatcher's declaration: the dispatch is
+  recorded, and no note is written, the Dispatch cell left empty. What remains visible beside the
+  gate is what stderr already carries: a first line opening with the header word and not parsing as
+  the form is named there, as it is today.
 - The post-plan review is a work package whose title opens with `Post-plan review`. The burndown
   section is a `## Post-plan burndown` section holding its drafting ticket, a work package whose
   title opens with `Post-plan burndown` — a heading opening with its ID and then that title; the

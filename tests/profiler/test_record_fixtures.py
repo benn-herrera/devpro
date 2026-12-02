@@ -10,14 +10,21 @@ from devpro.profiler.values import SCHEMA_VERSION
 from tests.fixtures import fixture_file
 
 # The running set `capture/`'s records derive: the dispatches no close ends, in no particular order.
+# A dispatch's run ends by a close or by the child's last record being an idle: the capture writes no
+# close, so `ses_ended`, its dispatcher's idle naming another child, and `ses_runner`, its own last
+# record an idle, stand open; `ses_running`'s last record is its call, the parent's second idle into
+# no child's store, and it stands open with `ses_unstarted`, acknowledged and never started.
 CAPTURE_SET_RUNNING = [
     "ses_background",
+    "ses_ended",
     "ses_grandchild",
     "ses_plan_a",
     "ses_plan_b",
     "ses_plan_c",
     "ses_plan_d",
     "ses_plan_e",
+    "ses_runner",
+    "ses_running",
     "ses_unstarted",
 ]
 
@@ -34,10 +41,10 @@ def test_the_reader_reads_the_fields_the_capture_writes(tmp_path: Path) -> None:
     `resume` event — which both sides' own tests pass, each over its own picture of the record.
 
     Read through `read.py`, the capture's stores give the running set the board draws: the dispatches no
-    close ends, each with the target its brief's header line named and the session that dispatched it;
-    `ses_output`'s resumed run closed by its own empty-background idle; the child's idles stamped with
-    the agent and model its request named; and a dispatch row joined to its child's end. Every record
-    carries the reader's schema version."""
+    close ends and whose child's last record is no idle, each with the target its brief's header line
+    named and the session that dispatched it; `ses_output`'s resumed run closed by its own
+    empty-background idle; the child's idles stamped with the agent and model its request named; and a
+    dispatch row joined to its child's end. Every record carries the reader's schema version."""
     root = _root(tmp_path, "capture")
     sessions = read_sessions(root)
 

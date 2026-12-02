@@ -8,13 +8,13 @@
 // leaf's account of the capture. The context under them is a stand-in that gets execution to the
 // record's construction and vouches for no host behavior.
 //
-// The module's state — the resolver's digests, the debug sink the last `setup` named, the per-session
-// stamps, the clock's steps — is one instance per process, so a caller runs `captureRun` and then
-// `closeSetRun`, in that order, for the stores to be the fixture's.
+// The module's state — the debug sink the last `setup` named, the per-session stamps, the clock's
+// steps — is one instance per process, so a caller runs `captureRun` once, for the stores to be the
+// fixture's.
 
 import "../opencode_plugin_stub.ts"
 import { setSystemTime } from "bun:test"
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
 type Callback = (event: never) => Promise<void> | void
@@ -29,26 +29,8 @@ export const STORE = join(".devpro-temp", ".profiler-opencode")
 // The host's types for what the stand-ins below take the place of, read off the shipped functions: the
 // module exports neither its `Context` nor its `Idle`.
 export type SetupContext = Parameters<typeof profiler.default.setup>[0]
-export type ResolverContext = Parameters<typeof profiler.resolveDiscovered>[0]
 export type ReconcileContext = Parameters<typeof profiler.reconcileIdle>[0]
 export type ReconcileIdle = Parameters<typeof profiler.reconcileIdle>[2]
-
-// Every `setup` starts the resolver's interval and keeps no handle to it, so the run records each
-// interval started while this module is loaded, and `clearIntervals` stops them and restores the global.
-const originalSetInterval = globalThis.setInterval
-const intervals: ReturnType<typeof setInterval>[] = []
-globalThis.setInterval = Object.assign(
-  (...args: Parameters<typeof originalSetInterval>) => {
-    const id = originalSetInterval(...args)
-    intervals.push(id)
-    return id
-  },
-  originalSetInterval,
-)
-export function clearIntervals(): void {
-  for (const id of intervals.splice(0)) clearInterval(id)
-  globalThis.setInterval = originalSetInterval
-}
 
 // writeText writes a file whole, its directories made.
 export function writeText(file: string, text: string): void {
@@ -95,35 +77,17 @@ export function stepClock(): void {
   setSystemTime(new Date(CLOCK_START + clockSteps * 1000))
 }
 
-// The host's session list, as `session.list` reports it — `{ data: [{ id }] }` of the sessions the host
-// still holds. It is the only session read the plugin makes: the live host's `ctx.session` exposes no
-// `active`, so this stand-in carries none, and the list is every case's input, set before the run that
-// reads it. `ids` undefined is a list whose read fails.
-export const listed: { ids: string[] | undefined } = { ids: [] }
-export const heldList = async () => {
-  if (listed.ids === undefined) throw new Error("the session list's read failed")
-  return { data: listed.ids.map((id) => ({ id })) }
-}
-
 // The stand-in's surface, each field the host's own declaration of it: a field the host renames or drops
-// fails the type check here.
-type HostList = SetupContext["session"]["list"]
+// fails the type check here. The capture reads no session list — the resolver's `session.list` read
+// retired with it — and registers no interval.
 type Registration = Awaited<ReturnType<SetupContext["tool"]["hook"]>>
 export type StandIn = {
   readonly location: { readonly project: Pick<SetupContext["location"]["project"], "directory"> }
   readonly tool: Pick<SetupContext["tool"], "hook">
-  readonly session: Pick<SetupContext["session"], "hook" | "list">
+  readonly session: Pick<SetupContext["session"], "hook">
 }
-// The context the resolver's and the reconciliation's direct calls take: they read the list and register
-// nothing.
-export type Unhooked = Pick<StandIn, "tool" | "session">
 
 const registration: Registration = { dispose: async () => {} }
-export const unhooked = async (): Promise<Registration> => registration
-
-// The list's reply is `client.d.ts:246`'s `SessionListOutput`, which the plugin reads as `unknown` and
-// narrows to `data[].id` alone, so the stand-in's reply carries only those ids.
-export const standInList = (list: () => Promise<{ data: { id: string }[] }>): HostList => list as HostList
 
 // Every hook a `setup` registers, by name. Each run clears it before its `setup`, so an earlier run's
 // hooks never fire into a later run's root.
@@ -133,10 +97,10 @@ export const add = (name: string, callback: Callback): Registration => {
   return registration
 }
 // The `AbsolutePath` brand the host's `directory` carries is a schema's, which a path string does not hold.
-export const context = (directory: string, list: () => Promise<{ data: { id: string }[] }>): StandIn => ({
+export const context = (directory: string): StandIn => ({
   location: { project: { directory: directory as StandIn["location"]["project"]["directory"] } },
   tool: { hook: async (name: string, callback: Callback) => add(name, callback) },
-  session: { hook: async (name: string, callback: Callback) => add(name, callback), list: standInList(list) },
+  session: { hook: async (name: string, callback: Callback) => add(name, callback) },
 })
 
 export const fire = async (name: string, event: unknown) => {
@@ -185,7 +149,7 @@ export const nestingGrandchild = "ses_grandchild"
 export async function captureRun(run: string): Promise<void> {
   hooks.clear()
   stepClock()
-  await profiler.default.setup(context(run, heldList) as SetupContext)
+  await profiler.default.setup(context(run) as SetupContext)
 
   // The model `ses_capture`'s requests go to, fired before the turn's calls as the host fires it. Its
   // `variant` is the host's own refinement of the ref and the record ignores it.
@@ -300,12 +264,11 @@ export async function captureRun(run: string): Promise<void> {
   }
   await fire("experimental.idle", { sessionID: plans, background: [] })
 
-  // The reconciliation's cases, over a parent that dispatches children and then idles. The idle's own
-  // `background` array omits `ses_ended`, whose store holds a call: the idle writes its `ended` record.
-  // `ses_unstarted` is omitted and holds no store: no close is written. `ses_running` is named: no close.
-  // `ses_idleonly` is omitted and its store's last record is an idle with no background work listed: the
-  // close-set's last-record rule closes it, and no second close is written. `ses_nameless` holds a call
-  // of its own and no parent acknowledged it, so no parent's idle closes it.
+  // The reconciliation's cases, over a parent that dispatches children and then idles: the idle writes
+  // the idle record alone. Its `background` array names `ses_running`, and omits `ses_ended`, whose
+  // store holds a call, and `ses_unstarted`, which holds none: no child's store takes a record, the
+  // omission inferring nothing about a child's end. `ses_idleonly`'s own idle, no background work
+  // listed, is the close its store carries, and `ses_nameless` holds a call of its own.
   const parented = (id: string, agent: string, child: string) =>
     completed(id, "subagent", dispatch(agent), { sessionID: child, output: "working" }, reconciler)
   await parented("call_20", "devpro-python-coder", "ses_ended")
@@ -322,8 +285,7 @@ export async function captureRun(run: string): Promise<void> {
       { kind: "subagent", sessionID: reconciler, childSessionID: "ses_running", agent: "devpro-go-coder", description: "port" },
     ],
   })
-  // The parent idles again with an empty array: every acknowledged child it holds is ended, and
-  // `ses_ended`, closed by the first idle, gains no second `ended` record.
+  // The parent idles again with an empty array: the idle record alone, and no child's store takes one.
   await fire("experimental.idle", { sessionID: reconciler, background: [] })
 
   // The nested array: a parent idle whose array carries one `subagent` item — its `sessionID` the child
@@ -349,33 +311,29 @@ export async function captureRun(run: string): Promise<void> {
   })
 }
 
-// closeSetRun builds the close-set stores into its own root: the closes and resumes both close-set
-// readers decide on. `a-parent` dispatches `a-child` and `b-parent` dispatches `b-child`, and each child
-// makes a call. The resolver's tick then finds both open under a held list omitting them and discovers
-// both. While that tick's list read is in flight, `b-parent` idles with no background work listed, and
-// the reconciliation ends `b-child`: the tick's moment was taken before the read, so `b-child`'s `ended`
-// is newer than its discovery though the store holds it first — the two writers each decide on the
-// store as it stood open, and no sequence of whole steps lands both closes. Then `a-parent`'s follow-up
-// to `a-child` writes the resume that reopens it. `a-child` is a discovery and then a later resume;
-// `b-child` a discovery and then a newer `ended`, with no resume.
+// closeSetRun builds the close-set stores into their own root: the closes and resumes both close-set
+// readers decide on. No capture writes a close any more, so the closes are staged as the stores a
+// retired capture left — the reconciliation's `ended` record in `b-child`'s store and the resolver's
+// `discovered` one in `a-child`'s, each shaped as that writer wrote them — and every record after them
+// is the shipped capture's: `a-parent`'s follow-up writes the resume that reopens `a-child`, and
+// `b-parent`'s idle writes an idle record newer than `b-child`'s close and into no child's store.
+// `a-child` is a discovery and then a later resume; `b-child` a discovery and then a newer `ended`,
+// with no resume.
 export async function closeSetRun(run: string): Promise<void> {
   hooks.clear()
   stepClock()
-  await profiler.default.setup(context(run, heldList) as SetupContext)
+  await profiler.default.setup(context(run) as SetupContext)
   await completed("call_60", "subagent", dispatch("devpro-python-coder"), { sessionID: "a-child", output: "working" }, "a-parent")
   await completed("call_61", "subagent", dispatch("devpro-go-coder"), { sessionID: "b-child", output: "working" }, "b-parent")
   await completed("call_62", "shell", { command: "make" }, { output: "ok\n" }, "a-child")
   await completed("call_63", "shell", { command: "go build" }, { output: "" }, "b-child")
-  const racing: Unhooked = {
-    tool: { hook: unhooked },
-    session: {
-      hook: unhooked,
-      list: standInList(async () => {
-        await fire("experimental.idle", { sessionID: "b-parent", background: [] })
-        return { data: [] }
-      }),
-    },
+  const store = join(run, STORE)
+  const staged = (child: string, event: string, at: string, extra: Record<string, unknown> = {}) => {
+    appendFileSync(join(store, `${child}.jsonl`), `${JSON.stringify({ v: 5, harness: "opencode", session: child, event, at, ...extra })}\n`)
   }
-  await profiler.resolveDiscovered(racing as ResolverContext, run)
+  staged("a-child", "discovered", "2026-03-01T00:00:07.000Z", { discovery: "post-hoc" })
+  staged("b-child", "ended", "2026-03-01T00:00:07.000Z")
+  staged("b-child", "discovered", "2026-03-01T00:00:08.000Z", { discovery: "post-hoc" })
+  await fire("experimental.idle", { sessionID: "b-parent", background: [] })
   await completed("call_64", "subagent", dispatch("devpro-python-coder"), { sessionID: "a-child", output: "working" }, "a-parent")
 }
