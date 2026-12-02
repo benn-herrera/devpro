@@ -26,9 +26,64 @@ Mage offers TUI support via integration with Pi. Make the installed process work
 
 ### Test-Driven Development
 
-Instead of letting the agents write their own tests make the test suite design part of the up front process.
-This keeps test design more visible and prevents the dreadful pattern of performative test suites currently
-plaguing the system.
+Test design moves into the design, where the user reviews it, instead of being left to the agents
+that write the code. Tests written in the same pass as the code are conditioned on that code and
+assert what it does: they fail on harmless change, overcatch, and cost run time for little defect
+coverage. Stated rules about test quality have not changed this, and the requirement that a
+package state what will fail has not either.
+
+The premise: a model follows a rule at a decision point in a procedure, where the rule predicts the
+step's output, far better than while generating content, where nearby text and patterns from its
+training outweigh a rule stated earlier in context. So rules are applied in a procedure whose
+output is a concrete artifact, and generation then works from that artifact, with a tool detecting
+what falls outside it. The user's attention goes where the change is small and decisions are
+needed — the design and its tests — and is not spent on re-supplying context, reviewing large
+diffs, or answering a question already answered.
+
+Decided:
+- A design carries test descriptions, one entry per test, each with these fields:
+  - **ID**: T1, T2, …
+  - **Kind**: added, changed, or removed.
+  - **Catches**: the concrete failure — an input or state, and the wrong outcome a user would call
+    wrong. For a removal: the failure it no longer needs to catch, and why.
+  - **Fails when**: the concrete code defect that turns the test red. An entry that can name only
+    the design being reversed, or nothing, is cut.
+  - **Does not fail on**: the changes that must leave it passing — rewording a message, reordering
+    keys, refactoring internals, adding a field.
+  - **Observed at**: the boundary — command output, a file on disk, an HTTP response, the rendered
+    DOM or page data; internals only with a stated reason.
+  - **Serves**: the SPEC or ARCHITECTURE delta entry it pins.
+  - **Where**: the test file it lives in.
+- Drafting applies: the fewest tests that catch distinct defects, one per failure mode; no test
+  asserting exact prose or mirroring implementation steps; an entry with no failure a user would
+  notice is cut.
+- A failure a mechanism rules out — a race closed by an atomic file-system operation, say — is an
+  entry marked **guaranteed by construction**, naming the mechanism, in place of a test: no test
+  can show a race absent, and the entry records the failure as covered.
+- Drafting starts from the design's entries alone: the failure modes, with their Catches and Fails
+  when, are written without opening the existing tests. Only then is the existing suite mapped
+  onto that list — a test matching an entry is kept or changed, a test matching none is a removal
+  candidate. The existing suite holds many tests that assert what the code does, and a draft built
+  from them carries that shape forward.
+- The test descriptions are a design section of their own, after `## Code delta`; `check-design`
+  accepts it.
+- The architect proposes the test delta from those fields; the session and the user then go over
+  it entry by entry — cutting, merging, sharpening — before the design is offered for acceptance.
+- The accepted test delta is a closed list: a coder writes the tests it names and no others, and
+  reports a test it thinks is missing instead of writing it.
+- A tool enforces the closed list: each test names its entry's ID in a fixed marker, and a check at
+  package acceptance refuses an unmarked new or changed test, a marker naming no entry, and an
+  entry with no test. `check-design` refuses a SPEC or ARCHITECTURE entry no test entry serves,
+  unless the entry is marked as having none.
+- Prose restating what makes a good test is removed from the agent definitions: the models already
+  know it, and restating it does not change how they write. What remains is the test delta's
+  fields, applied where tests are proposed and reviewed, and the coder's closed-list rule. The
+  "what will fail" statement requirement is retired.
+
+Scope: the development skill (its Design section and `references/design.md`), the architect and
+coder definitions, `check-design`, and the new test-marker check. Before the design, inventory the
+testing-rule text across `devpro/definitions/`, each passage classed as removed, reshaped into a
+test-delta field, or kept.
 
 ### Auto-reload kbase skill after compaction
 
