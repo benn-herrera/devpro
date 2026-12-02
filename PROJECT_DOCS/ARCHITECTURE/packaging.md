@@ -55,9 +55,8 @@ devpro project root is the whole build configuration.
   version, that the wheel's METADATA carries no `Requires-Dist` entry — the package declares no
   runtime dependency — that the wheel carries none of this repository's own project documents, that
   an install with the kbase component on into a scratch project equals
-  the wheel's own files byte for byte, and that a mage install writes `devpro/CLAUDE.md`. It is the `wheel`
-  test surface: `just test wheel`, and the last step of an unscoped `just test`. A change to
-  `pyproject.toml` or under `devpro/` selects it in `just test-changed`.
+  the wheel's own files byte for byte, and that a mage install writes `devpro/CLAUDE.md`. It is the last
+  step of `just test`.
 
 **The checkout premise.** devpro runs from a checkout when `PACKAGE_ROOT.parent` holds a `.git` entry: a directory in a
 clone, a file in a worktree. `devpro/install/install_base.py`'s `checkout_root` tests for it

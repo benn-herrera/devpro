@@ -197,18 +197,14 @@ check-links:
 render-diff a="reference-claude" b="latest":
     @PYTHONPATH="{{PROJECT_ROOT}}" RENDERED_DIR="{{RENDERED_DIR}}" python3 -m devtools.render_diff "{{a}}" "{{b}}"
 
-# No argument runs pytest over tests/, then bun, then docs (just check-links with its defaults), then
-# wheel (just check-wheel). A surface argument (devpro, docs, wheel, bun) runs only that one — the
-# pytest surface's run paths derive from TEST_SURFACE_MAP.
-# Further arguments, never given to docs, wheel or bun, forward to pytest: a
-# flag (-k, -x, -q, ...) keeps the surface's derived paths, a file or file::test path narrows the run to
-# it, and a path outside those paths is refused.
-[doc("[dev] run the tests, or one surface's")]
-test surface="" *pytest_args: _venv _js-deps
+# Runs pytest over tests/ and devtools/tests/, then bun, then just check-links, then just
+# check-wheel. Arguments forward to pytest.
+[doc("[dev] run the tests")]
+test *pytest_args: _venv _js-deps
     @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test.sh "$@"
 
-[doc("[dev] report a test surface's default run by file and by test, slowest first, naming each test over 100ms")]
-test-durations surface="":
+[doc("[dev] report the test run by file and by test, slowest first, naming each test over 100ms")]
+test-durations:
     @PROJECT_ROOT="{{PROJECT_ROOT}}" JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test-durations.sh "$@"
 
 FLAKE8_IGNORE := "E122,E201,E202,E203,E225,E226,E228,E261,E265,E302,E303,E501,E704,E731,W291,W293,W391,W503"
@@ -292,46 +288,9 @@ screenshot *args: _js-deps
 sweep-python *args:
     @PYTHONPATH="{{PROJECT_ROOT}}" python3 -m devtools.dupe_sweep python "$@"
 
-# test-changed: run only the test surfaces a change touches.
-#
-# Changed paths are the uncommitted tree (`git status`: staged, unstaged and
-# untracked, both sides of a rename) plus, when <base> is given, everything
-# committed since it (`git diff base...HEAD`). Each path takes its surfaces from
-# the first TEST_SURFACE_MAP row that matches it — the rows stand most specific
-# first, and a broader row below a specific one is shadowed. A path matching no
-# row (ROADMAP_DESIGNS/, scratch) selects nothing. There are no cross-surface
-# "just in case" rows. The one exception is the runner itself: `justfile`
-# and `devtools/scripts/` — where every recipe body lives, inline or scripted — select
-# every surface, because a change to the `test` recipe, or to the script it
-# runs, cannot be validated by skipping it. With nothing selected, it says so
-# and exits zero without running tests. Git is only read.
-#
-# One row per line: "<path prefix, or exact file> <surface...>". The surface field
-# names one or more surfaces, or ALL. A prefix
-# ending in `/` matches everything under it; one starting `*` is a glob over
-# top-level file names. `docs` is the link check: the documents it reads
-# (PROJECT_DOCS/, top-level *.md, and images/, which README.md shows). `wheel` is
-# check-wheel: the build configuration it builds from, and the package tree
-# whose data it checks.
-TEST_SURFACE_MAP := "
-devpro/ wheel
-tests/test_placeholder.py devpro
-tests/ bun
-justfile ALL
-devtools/scripts/ ALL
-PROJECT_DOCS/ docs
-*.md docs
-images/ docs
-pyproject.toml wheel
-package.json bun
-bun.lock bun
-"
-
-# Prints each chosen surface and the paths that chose it, and runs none when nothing maps to a
-# surface.
-[doc("[dev] run only the tests a change touches")]
-test-changed base="":
-    @PROJECT_ROOT="{{PROJECT_ROOT}}" TEST_SURFACE_MAP="{{TEST_SURFACE_MAP}}" JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test-changed.sh "$@"
+# The full `test` run: there is no selection by changed path.
+[doc("[dev] run the tests (the full run)")]
+test-changed: test
 
 # Lists each definition-body unit that joins a clauses.* interpolation to the module's own text,
 # one line per unit naming its first clause's line, then the count; given paths, only those

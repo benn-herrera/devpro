@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# `test-durations`' body. Runs a surface's default run through `just test` (no surface is the full
-# run, its link check and wheel check included) with every pytest phase's duration shown,
-# then sums each test's setup, call and teardown and prints the sums by file and by test, slowest
+# `test-durations`' body. Runs `just test` with every pytest phase's duration shown, then sums each test's setup, call and teardown and prints the sums by file and by test, slowest
 # first, then every test over the 100ms line. pytest prints a phase to the
 # hundredth of a second, so a sum is good to about 15ms. A failing run's output goes to stderr, the
 # report still follows, and the run's exit status is the script's.
@@ -10,14 +8,13 @@ set -euo pipefail
 : "${JUST:?JUST is empty or unset — run this script through its justfile recipe}"
 : "${JUSTFILE:?JUSTFILE is empty or unset — run this script through its justfile recipe}"
 
-surface="${1}"
 scratch="${PROJECT_ROOT}/.devpro-temp"
 mkdir -p "${scratch}"
 log="$(mktemp "${scratch}/test-durations.XXXXXX")"
 trap 'rm -f "${log}"' EXIT
 
 status=0
-"${JUST}" --justfile "${JUSTFILE}" test "${surface}" --durations=0 --durations-min=0 \
+"${JUST}" --justfile "${JUSTFILE}" test --durations=0 --durations-min=0 \
   > "${log}" 2>&1 < /dev/null || status=$?
 if [[ "${status}" -ne 0 ]]; then
   cat "${log}" >&2

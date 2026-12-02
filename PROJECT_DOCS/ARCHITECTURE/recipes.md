@@ -41,7 +41,7 @@ line the install writes into the consuming project's runner file, on every proje
 the `import?` it uses, the kb line with the kbase component riding the same floor (README.md, and
 SPEC.md, Guide and README). It runs its recipes under
 `bash`. The dicing and check verbs run through the `devpro` command — `python3 -m devpro` in the
-checkout's venv — so no import or snippet stands between this checkout and its `docs` surface:
+checkout's venv — so no import or snippet stands between this checkout and its link check:
 `just check-links` runs the absorbed verb directly. A design's delta application is verified by
 `check-design --deltas-applied`; this repository runs it as
 `just dev-check-design-deltas-applied`, over the absorbed verb. `dev-dashboard` runs the dashboard

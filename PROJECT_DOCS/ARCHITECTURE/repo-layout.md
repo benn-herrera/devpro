@@ -42,25 +42,14 @@ devtools/               repository-maintenance tooling — never installed; impo
     passes.py           the `python` pass and its defaults
     cli.py              argparse surface and dispatch
 tests/                  the placeholder suite — never installed
-  test_placeholder.py   one trivial Python test, run as the `devpro` surface (`just test devpro`)
-  placeholder.test.ts   one trivial bun test, run under `bun test` as the `bun` surface (`just test bun`) and not through pytest
+  test_placeholder.py   one trivial Python test, run by pytest
+  placeholder.test.ts   one trivial bun test, run by `bun test` and not through pytest
   tsconfig.json         the program `just lint-runner-typescript` checks the tests' TypeScript under, against Bun's declarations
 ```
 
-The test routing has one home: the justfile's `TEST_SURFACE_MAP` (justfile, `test` and
-`test-changed`). Which surfaces exist and which paths each one runs is one answer the runner prints,
-`devtools/scripts/test.sh --list`; the derivation's rules are stated once, in that script's header,
-and this leaf does not restate them — that the targets pytest receives from a surface's rows are
-directories and test-named `.py` files among them, so a row's source module or exact non-test file
-selects the surface and reaches no pytest argument. The map's rows stand most specific first and a
-broader row below a specific one is shadowed — the specific surface runs the change, the broad row
-catches what no specific row names.
-The full run — no surface, `just test` — runs pytest, then the `bun` surface, `just check-links` and
-`just check-wheel`. The derivation runs only where the surface's case arm set no paths; the `docs`,
-`wheel` and `bun` surfaces are the non-pytest cases the script's header names.
-
-`just test-durations [surface]` reports a pytest surface's default run by file and by test, each
-test's setup, call and teardown summed, slowest first, and names every test over 100ms.
+`just test` is one full run: pytest over `tests/` and `devtools/tests/`, `bun test tests`,
+`just check-links` and `just check-wheel`; extra arguments go to pytest. `just test-changed` runs
+the same full run. `just test-durations` reports pytest's durations over the same paths.
 
 The package's modules depend one way: `kanban/` imports `doccheck/` and `dicing/`,
 `doccheck/` imports `dicing/`, `profiler/` reads `kanban/`'s stylesheet as package data,

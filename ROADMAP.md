@@ -60,11 +60,21 @@ Decided:
 - A failure a mechanism rules out — a race closed by an atomic file-system operation, say — is an
   entry marked **guaranteed by construction**, naming the mechanism, in place of a test: no test
   can show a race absent, and the entry records the failure as covered.
-- Drafting starts from the design's entries alone: the failure modes, with their Catches and Fails
-  when, are written without opening the existing tests. Only then is the existing suite mapped
-  onto that list — a test matching an entry is kept or changed, a test matching none is a removal
-  candidate. The existing suite holds many tests that assert what the code does, and a draft built
-  from them carries that shape forward.
+- The old suite is deleted; `tests/` and `devtools/tests/` hold one placeholder test per category
+  directory. The suite is rebuilt from zero: no old test, fixture or runner mechanism seeds it.
+- Before any test is designed, a coverage map states what needs coverage: the defects that have
+  actually reached use, from the fix commits in the history and failures seen in operation, and the
+  SPEC outcomes a user would notice breaking. Each item is then covered by a test at a boundary,
+  guaranteed by construction, or accepted as a known gap.
+- Drafting starts from the design's entries and the coverage map alone: the failure modes, with
+  their Catches and Fails when, are written before any existing test is consulted.
+- The burden of proof is on the test: a test whose Fails when no longer names a defect a user
+  would notice is removed when a design touches its area, with no argument needed to remove it.
+- Test infrastructure — selection, routing, surfaces, fixtures generators — is added only when the
+  rebuilt suite shows it needs it. The old suite's infrastructure existed to manage its cost, and
+  none of it is carried forward.
+- Every test reports its duration, whatever runs it — pytest, bun, a screen capture or a browser
+  run — and one report gives every test's time, so where run time goes is always known.
 - The test descriptions are a design section of their own, after `## Code delta`; `check-design`
   accepts it.
 - The architect proposes the test delta from those fields; the session and the user then go over
@@ -81,7 +91,8 @@ Decided:
   "what will fail" statement requirement is retired.
 
 Scope: the development skill (its Design section and `references/design.md`), the architect and
-coder definitions, `check-design`, and the new test-marker check. Before the design, inventory the
+coder definitions, `check-design`, the new test-marker check, the coverage map, and a duration
+report spanning every runner (`test-durations` today reports pytest only). Before the design, inventory the
 testing-rule text across `devpro/definitions/`, each passage classed as removed, reshaped into a
 test-delta field, or kept.
 

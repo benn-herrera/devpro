@@ -9,7 +9,6 @@ root `THESIS.md`, `SPEC.md`, `ARCHITECTURE.md` and `CONVENTIONS.md` only point t
 - A new section is a new leaf, added to the `Contents:` list of its parent `index.md` and of the
   document's `entry-point.md`. `just check-links` verifies that every relative link and `#anchor` in
   `PROJECT_DOCS/` and the top-level `*.md` files resolves, and that every `PROJECT_DOCS/` document is
-  listed by its parent and reachable from its entry point; `just test` and `just test-changed` run it
-  as the `docs` surface.
+  listed by its parent and reachable from its entry point; `just test` runs it.
 - Citations keep their form: a document and a section title, as "SPEC.md, Write Safety". A leaf's
   file name is its title's slug.
