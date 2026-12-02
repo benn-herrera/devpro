@@ -129,6 +129,31 @@ def test_a_claude_background_launch_with_no_stop_ends_at_its_childs_last_call(tm
     assert call["dur"] == 4_007
 
 
+def test_a_claude_child_with_a_start_and_no_calls_ends_at_its_launch(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a child with no calls ends at its own `SubagentStart`.
+
+    A background launch of `a1` at second 1, 7 ms long, no `SubagentStop`, and `a1`'s `SubagentStart`
+    at second 3, which carries `a1` in `agent_id` and no `tool`: the launch's row keeps its own end."""
+    project = tmp_path / "project"
+    project.mkdir()
+    _claude_session(
+        project,
+        _BACKGROUND_LAUNCH,
+        {
+            "at": 3,
+            "agent_id": "a1",
+            "event": "SubagentStart",
+            "agent_type": "devpro:architect",
+            "child_agent_id": "a1",
+        },
+    )
+
+    page = _tree(project, "s-claude", "--format", "html")
+
+    [call] = [call for call in page_data(page)["calls"] if call["child"] == "a1"]
+    assert call["dur"] == _BACKGROUND_LAUNCH["duration_ms"]
+
+
 def test_an_opencode_dispatch_with_no_idle_ends_at_its_childs_last_call(tmp_path: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: an unstopped dispatch's row keeps the launch cost as
     its duration.

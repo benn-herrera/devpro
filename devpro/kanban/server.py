@@ -230,9 +230,10 @@ class KanbanServer:
 
     def snapshot(self, body: dict[str, Any]) -> dict[str, Any]:
         """Hold body, one session's snapshot, in the place of the one held for its harness and
-        session, unless that one was taken later, when body is dropped. Raises BadRequest where body is
-        not of the snapshot's shape, SnapshotRefused where its project, resolved, is not the board's
-        root resolved; neither changes anything held."""
+        session, unless that one was taken later, when body is dropped. The column is read again only
+        where body's agents differ from the replaced one's. Raises BadRequest where body is not of the
+        snapshot's shape, SnapshotRefused where its project, resolved, is not the board's root
+        resolved; neither changes anything held."""
         project, harness, session, report = _report_of(body)
         if os.path.realpath(project) != os.path.realpath(self.root):
             raise SnapshotRefused(f"the snapshot is of {project}, not of the project this board serves")
@@ -240,7 +241,8 @@ class KanbanServer:
             held = self._held.get((harness, session))
             if held is None or held.taken_at <= report.taken_at:
                 self._held[(harness, session)] = report
-                self._held_changed()
+                if report.agents != (held.agents if held else []):
+                    self._held_changed()
         return {}
 
     def _moved(self, move: Callable[[], list[str]]) -> dict[str, Any]:

@@ -109,6 +109,22 @@ def test_a_stale_report_does_not_restore_an_old_set(tmp_path: Path, serve) -> No
     assert [a["id"] for a in _board(client)["agents"]] == ["a-new"]
 
 
+def test_an_unchanged_snapshot_reposted_leaves_the_version(tmp_path: Path, serve) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: every turn end wakes every open page.
+
+    A session's snapshot is held; the same agents, taken later, are posted again: the payload's
+    `version` is the one the first snapshot left."""
+    root = project(tmp_path / "proj", {})
+    client = serve(root)
+    client.post("api/snapshot", snapshot(root, [{"id": "a-one"}], taken_at="2026-01-01T00:00:05+00:00"))
+    version = _board(client)["version"]
+
+    status, _ = client.post("api/snapshot", snapshot(root, [{"id": "a-one"}], taken_at="2026-01-01T00:00:09+00:00"))
+
+    assert status == 200
+    assert _board(client)["version"] == version
+
+
 def test_a_dead_session_drops_out(tmp_path: Path, serve) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a dead session's dispatches stand forever.
 

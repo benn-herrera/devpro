@@ -105,7 +105,7 @@ def subagent_stops(records: list[Json]) -> dict[str, Json]:
 LAUNCH_NOTICE = re.compile(r"^Running in the background as @")
 
 
-def with_stop(record: Json, stop: Json | None, handback: str | None, last: Json | None = None) -> Json:
+def with_stop(record: Json, *, stop: Json | None, handback: str | None, last: Json | None) -> Json:
     """A background subagent's call, ended by its stop where one is recorded.
 
     Its call returns at once and it ends at its SubagentStop; its result is what it handed back. A run
@@ -144,14 +144,14 @@ def unique_calls(records: list[Json]) -> list[Json]:
     A claude child that has started while its `Agent` call has not returned stands as a call row read
     from its `SubagentStart` record (`started_call`), until a tool record naming the child stands:
     then the `SubagentStart` record is no row. A claude background child with no stop ends at the
-    last record naming it in `agent_id` (`with_stop`)."""
+    last call record naming it in `agent_id` (`with_stop`)."""
     stops = subagent_stops(records)
     handbacks = {
         record["agent_id"]: record["result"]
         for record in records
         if record.get("tool") == HANDBACK and record.get("agent_id") and record.get("result")
     }
-    lasts = {str(record["agent_id"]): record for record in records if record.get("agent_id")}
+    lasts = {str(record["agent_id"]): record for record in records if record.get("agent_id") and record.get("tool")}
     called = {
         str(record["child_agent_id"]) for record in records if record.get("tool") and record.get("child_agent_id")
     }
@@ -170,7 +170,7 @@ def unique_calls(records: list[Json]) -> list[Json]:
                 continue
             seen.add(record["tool_use_id"])
         child = str(record.get("child_agent_id") or "")
-        calls.append(with_stop(record, stops.get(child), handbacks.get(child), lasts.get(child)))
+        calls.append(with_stop(record, stop=stops.get(child), handback=handbacks.get(child), last=lasts.get(child)))
     return calls
 
 
