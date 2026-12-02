@@ -7,22 +7,6 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Features
 
-### The claude dispatch gate
-
-The same gate behavior on the claude harness: while the plan under way exists, a subagent dispatch
-without the `devpro-dispatch:` header line, or with a target outside the vocabulary — the status
-table's package IDs, `design`, `plan`, `no-doc-or-ticket` — must not pass silently, and the
-dispatcher must learn of the refusal in a form it can act on. The refusal names what was missing,
-the accepted form and the valid targets; a dispatch the capture reads as `no-doc-or-ticket` is the
-dispatcher's declaration, recorded and noteless. This ticket states the requirement; the mechanism
-is this ticket's to decide.
-
-The facts the mechanism must reckon with, as the review established them: the capture's
-`PreToolUse`/`Agent` entry is synchronous, but its subcommand exits 0 on every path, so nothing is
-denied; the event's handling in `devpro/profiler/capture.py` returns before any append and writes
-no `PreToolUse` record; and a refusal message through the hook as it stands reaches the user's
-permission flow, never the dispatching agent.
-
 ### Antigravity TUI harness support
 
 Add the ability to install as a plugin to Google's antigravity under `.agents/`
