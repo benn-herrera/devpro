@@ -1,7 +1,8 @@
 """The committed hook's wiring: the command string and `init`.
 
 `init` writes the profiler skill into a repository's `.claude/` and registers the capture on every
-event it records, for a session that loads no plugin's hooks. An install and an `init` both apply the
+event it records, and the claude bridge on each event it reports on, for a session that loads no
+plugin's hooks. An install and an `init` both apply the
 stores' rename: they move the `claude-profiler` and `opencode-profiler` stores under the project's
 `.devpro-temp/` to their `.profiler-*` names.
 
@@ -31,6 +32,7 @@ from .values import (
     CAPTURED_EVENTS,
     DISPATCH_START_EVENT,
     PROFILER_SKILL,
+    REPORT_EVENTS,
     Json,
     git_root,
 )
@@ -51,12 +53,24 @@ PROJECT_WRAPPERS = {
 USAGE = """Usage:
   devpro profiler tree [session-id-prefix] [--branch <name>] [--verbose] [--format text|html]
   devpro profiler init claude
-  devpro profiler capture <harness>  (run by the hook, not by hand)"""
+  devpro profiler capture <harness>  (run by the hook, not by hand)
+  devpro profiler report claude --pid <pid>  (run by the hook, not by hand)"""
 
 
 def _hook_command(wrapper: str) -> str:
     """The command a hook runs: `wrapper`, then the capture's one shape."""
     return f"{wrapper} profiler capture claude"
+
+
+def _report_command(wrapper: str) -> str:
+    """The claude bridge's command: `wrapper`, then the report's one shape, the claude process's pid
+    being the hook shell's parent."""
+    return f'{wrapper} profiler report claude --pid "$PPID"'
+
+
+def _wrapper(harness: str) -> str:
+    """The committed wrapper of `harness`, as a hook command names it from the project root."""
+    return f'"$CLAUDE_PROJECT_DIR/{PROJECT_WRAPPERS[harness]}"'
 
 
 # The committed hook's command: the project's committed wrapper, which `init` renders the skill beside,
@@ -73,19 +87,26 @@ def hook_entry(harness: str, *, event: str) -> Json:
     """One committed hook entry on `event`: the capture for `harness`, run out of band and bounded — except on
     `DISPATCH_START_EVENT`, where it fires on the `Agent` tool alone and runs in band, so its record
     stands before the child starts."""
-    hook: Json = {
-        "type": "command",
-        "command": _hook_command(f'"$CLAUDE_PROJECT_DIR/{PROJECT_WRAPPERS[harness]}"'),
-        "timeout": HOOK_TIMEOUT_S,
-    }
+    hook: Json = {"type": "command", "command": _hook_command(_wrapper(harness)), "timeout": HOOK_TIMEOUT_S}
     if event == DISPATCH_START_EVENT:
         return {"matcher": "Agent", "hooks": [hook]}
     return {"matcher": "*", "hooks": [{**hook, "async": True}]}
 
 
+def report_entry(harness: str) -> Json:
+    """The committed bridge entry each of `REPORT_EVENTS` carries after the capture's, run out of band
+    and bounded as the capture is."""
+    command = _report_command(_wrapper(harness))
+    return {
+        "matcher": "*",
+        "hooks": [{"type": "command", "command": command, "timeout": HOOK_TIMEOUT_S, "async": True}],
+    }
+
+
 def is_recognized_command(command: str | None, *, harness: str) -> bool:
-    """Whether `command` is a capture this tool wrote for `harness`, under the committed wrapper."""
-    return command == _hook_command(f'"$CLAUDE_PROJECT_DIR/{PROJECT_WRAPPERS[harness]}"')
+    """Whether `command` is a capture or a report this tool wrote for `harness`, under the committed
+    wrapper."""
+    return command in (_hook_command(_wrapper(harness)), _report_command(_wrapper(harness)))
 
 
 def is_our_command(command: str | None) -> bool:
@@ -118,12 +139,12 @@ def merge_hooks(settings: Json, *, harness: str) -> Json:
     for event in CAPTURED_EVENTS:
         entries = merged["hooks"].get(event) or []
         ours = [index for index, entry in enumerate(entries) if any_ours(entry, harness=harness)]
-        committed = hook_entry(harness, event=event)
+        committed = [hook_entry(harness, event=event), *([report_entry(harness)] if event in REPORT_EVENTS else [])]
         if not ours:
-            merged["hooks"][event] = [*entries, committed]
+            merged["hooks"][event] = [*entries, *committed]
         else:
             rest = [entry for index, entry in enumerate(entries) if index not in ours]
-            merged["hooks"][event] = [*entries[: ours[0]], committed, *rest]
+            merged["hooks"][event] = [*entries[: ours[0]], *committed, *rest]
     return merged
 
 
@@ -137,8 +158,8 @@ def profiler_skill_text() -> str:
 
 
 def init(argv: list[str], cwd: Path | str) -> str:
-    """Commit the hook into the repository at `cwd`: the skill, and the nine entries in its
-    `.claude/settings.json`, for a session that loads no plugin's hooks, run through the project's
+    """Commit the hook into the repository at `cwd`: the skill, and the capture's and the bridge's
+    entries in its `.claude/settings.json`, for a session that loads no plugin's hooks, run through the project's
     committed wrapper. The repository's stores from before the `.profiler-*` rename are renamed here
     too, as an install renames them.
 

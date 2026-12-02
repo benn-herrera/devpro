@@ -48,9 +48,8 @@ from devpro.kanban import board as board_module
 from devpro.kanban import server as server_module
 from devpro.kanban.board import read_board
 from devpro.profiler.read import DISPATCH_HUES
-from tests.conftest import _dispatch_store
 
-from .conftest import record
+from .conftest import snapshot
 
 _PLAN = (
     "# Plan\n\nRelease: 9.9.9\n\n## Status\n\n| Package | Rating | State |\n|---|---|---|\n"
@@ -381,158 +380,74 @@ def test_an_unreadable_file_keeps_the_last_good_board_and_is_named(tmp_path):
     assert len(after["board"]["roadmap"]) == 3
 
 
-def test_a_change_to_the_stores_is_followed(tmp_path, serve):
-    """`clauses.TEST_PRECONDITION`: the defect is a watched set holding the board's files alone, so a
-    dispatch the capture records surfaces on no open page and the agents column stands still while work
-    goes on — the stores' files never followed, an append or a new session file alike.
-
-    The stores are watched as directories: a record appended to a session file and a newly written
-    session file each change a store's digest, and the next board answers the running dispatch the
-    records now hold."""
-    root = _project(tmp_path / "proj", {"ACTIVE_PLAN.md": _PLAN, "ROADMAP.md": _ROADMAP})
-    store = Path(root) / ".devpro-temp" / ".profiler-opencode"
-    _create(store / "s-parent.jsonl", "")
-    client = serve(root)
-    board = client.board()
-
-    _append(store / "s-parent.jsonl", _dispatch("2026-01-01T00:00:05.000Z", "s-child"))
-    appended = client.board(since=board["version"])
-    _append(store / "s-other.jsonl", _dispatch("2026-01-01T00:00:09.000Z", "s-other-child"))
-    created = client.board(since=appended["version"])
-
-    assert [a["id"] for a in appended["agents"]] == ["s-child"]
-    assert [(a["id"], a["hue"]) for a in created["agents"]] == [("s-child", 1), ("s-other-child", 2)]
+def _post_running(client: _Client, root: str, agents: list[str], *, taken_at: str) -> None:
+    """Post one session's snapshot of agents running, by id, as taken at taken_at; it is answered 200."""
+    status, _ = client.post("api/snapshot", snapshot(root, [{"id": a} for a in agents], taken_at=taken_at))
+    assert status == 200
 
 
 def test_a_running_dispatch_keeps_its_color_as_another_opens(tmp_path, serve):
     """`clauses.TEST_PRECONDITION`: the defect is a color read off the running set's place at each
     payload — every dispatch recolored as one opens or ends — where a color is the dispatch's own,
-    fixed by its rank among every dispatch the stores opened, and holds while it runs.
+    fixed at its first appearance, and holds while it runs.
 
-    Two dispatches open in `at` order, the palette's first and second; a third opens later and takes
-    the third, and every earlier dispatch keeps the hue it had."""
+    Three dispatches appear in one snapshot and take the palette's first three hues; a later
+    snapshot adds a fourth, which takes the fourth, and every earlier dispatch keeps the hue it had."""
     root = _project(tmp_path / "proj", {})
-    store = Path(root) / ".devpro-temp" / ".profiler-opencode"
-    opened = [
-        ("2026-01-01T00:00:09.000Z", "s-late"),
-        ("2026-01-01T00:00:05.000Z", "s-first"),
-        ("2026-01-01T00:00:07.000Z", "s-second"),
-    ]
-    _append(store / "s-parent.jsonl", "".join(_dispatch(at, child) for at, child in opened))
     client = serve(root)
+    _post_running(client, root, ["a-first", "a-second", "a-late"], taken_at="2026-01-01T00:00:05+00:00")
     board = client.board()
 
-    _append(store / "s-parent.jsonl", _dispatch("2026-01-01T00:00:11.000Z", "s-third"))
-    after = client.board(since=board["version"])
+    _post_running(client, root, ["a-first", "a-second", "a-late", "a-third"], taken_at="2026-01-01T00:00:09+00:00")
+    after = client.board()
 
-    assert [(a["id"], a["hue"]) for a in board["agents"]] == [("s-first", 1), ("s-second", 2), ("s-late", 3)]
+    assert [(a["id"], a["hue"]) for a in board["agents"]] == [("a-first", 1), ("a-second", 2), ("a-late", 3)]
     assert [(a["id"], a["hue"]) for a in after["agents"]] == [
-        ("s-first", 1),
-        ("s-second", 2),
-        ("s-late", 3),
-        ("s-third", 4),
+        ("a-first", 1),
+        ("a-second", 2),
+        ("a-late", 3),
+        ("a-third", 4),
     ]
 
 
 def test_closing_a_dispatch_leaves_the_later_hues_unchanged(tmp_path, serve):
-    """`clauses.TEST_PRECONDITION`: the defect (R2) is a hue read off the dispatch's place among the
+    """`clauses.TEST_PRECONDITION`: the defect is a hue read off the dispatch's place among the
     dispatches *still running*, so closing an earlier one shifts every later one a hue down — a
-    recoloring of a dispatch that is working, while the leaves say a running dispatch's color is
-    stable while it runs.
+    recoloring of a dispatch that is working, while SPEC says a running dispatch's color is stable
+    while it runs.
 
-    Three open in `at` order and take the palette's first three; `s-first` ends and leaves the running
-    set, and `s-second` and `s-third` keep the hues they had — the closed dispatch's rank in the
-    stores' history still counted, nothing pruned. Without the fix `s-second` is recolored 1 and
-    `s-third` 2."""
+    Three appear and take the palette's first three; a later snapshot leaves `a-first` out, and
+    `a-second` and `a-third` keep the hues they had. Read off the running set's places, `a-second` is
+    recolored 1 and `a-third` 2."""
     root = _project(tmp_path / "proj", {})
-    store = Path(root) / ".devpro-temp" / ".profiler-opencode"
-    opened = [("2026-01-01T00:00:01.000Z", "s-first"), ("2026-01-01T00:00:03.000Z", "s-second")]
-    opened += [("2026-01-01T00:00:05.000Z", "s-third")]
-    _append(store / "s-parent.jsonl", "".join(_dispatch(at, child) for at, child in opened))
     client = serve(root)
+    _post_running(client, root, ["a-first", "a-second", "a-third"], taken_at="2026-01-01T00:00:05+00:00")
     board = client.board()
 
-    _append(store / "s-first.jsonl", _idle("2026-01-01T00:00:07.000Z", "s-first"))
-    after = client.board(since=board["version"])
+    _post_running(client, root, ["a-second", "a-third"], taken_at="2026-01-01T00:00:09+00:00")
+    after = client.board()
 
-    assert [(a["id"], a["hue"]) for a in board["agents"]] == [
-        ("s-first", 1),
-        ("s-second", 2),
-        ("s-third", 3),
-    ]
-    assert [(a["id"], a["hue"]) for a in after["agents"]] == [("s-second", 2), ("s-third", 3)]
+    assert [(a["id"], a["hue"]) for a in board["agents"]] == [("a-first", 1), ("a-second", 2), ("a-third", 3)]
+    assert [(a["id"], a["hue"]) for a in after["agents"]] == [("a-second", 2), ("a-third", 3)]
 
 
 def test_more_running_dispatches_than_hues_share_a_color_rather_than_shift(tmp_path, serve):
-    """`clauses.TEST_PRECONDITION`: the defect (R2) is a hue read off the dispatch's place among the
-    dispatches still running, which shifts every hue when one of them closes; the palette is smaller
-    than the set the store holds, so a hue that follows a running dispatch's count is a promise the
-    leaves cannot keep however many dispatches run.
+    """`clauses.TEST_PRECONDITION`: the defect is a hue that follows the running set's count past the
+    palette — a hue the palette does not hold — or that shifts every hue to make room, where SPEC
+    shares a color once more dispatches run than the palette holds.
 
-    Fifteen closed dispatches hold ranks 0 to 14, then seventeen running ones hold 15 to 31:
-    `s-running-1` takes hue 16 and `s-running-2` hue 1, and `s-running-17`, whose rank wraps past the
-    palette's size, takes hue 16 again — the hue `s-running-1` holds — so more running dispatches than
-    hues share a color rather than start a new round. The closed dispatches' ranks still count, so
-    `s-running-1`'s hue is its own rank's, not the palette's first. Read off the running set's places —
-    the defect — the closed dispatches' ranks are dropped and each running dispatch is colored by the
-    place it holds, so `s-running-1` takes hue 1 where its rank gives 16."""
+    Seventeen dispatches appear at once: the first sixteen take the palette's hues in order, and the
+    seventeenth, every hue worn, takes the hue its sixteen earlier appearances give, the first — the
+    hue `a-1` wears — while every earlier dispatch keeps its own."""
     root = _project(tmp_path / "proj", {})
-    store = Path(root) / ".devpro-temp" / ".profiler-opencode"
-    closed = [("2026-01-01T00:00:00.000Z", f"s-closed-{n}") for n in range(DISPATCH_HUES - 1)]
-    running = [("2026-01-01T00:01:00.000Z", f"s-running-{n}") for n in range(1, DISPATCH_HUES + 2)]
-    last = ("2026-01-01T00:02:00.000Z", running[-1][1])
-    _append(store / "s-parent.jsonl", "".join(_dispatch(at, child) for at, child in closed + running[:-1] + [last]))
-    for _, child in closed:
-        _append(store / f"{child}.jsonl", _idle("2026-01-01T00:00:30.000Z", child))
     client = serve(root)
+    agents = [f"a-{n}" for n in range(1, DISPATCH_HUES + 2)]
+    _post_running(client, root, agents, taken_at="2026-01-01T00:00:05+00:00")
 
     hues = {a["id"]: a["hue"] for a in client.board()["agents"]}
 
-    # Ranks are enumerate's, 0-based: the closed dispatches hold 0 to 6, the running ones 7 onward.
-    closed_count = len(closed)
-    expected = {f"s-running-{n}": (closed_count + n - 1) % DISPATCH_HUES + 1 for n in range(1, DISPATCH_HUES + 2)}
-    assert hues == expected and expected[f"s-running-{DISPATCH_HUES + 1}"] == expected["s-running-1"]
-
-
-def test_the_board_reads_the_discovery_close_and_writes_none(tmp_path: Path) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect: a child the host has ended, whose store no close reaches,
-    keeps its card in the agents column for as long as the board serves — the panel reads the running set
-    the records state and nothing resolves it.
-
-    An opencode dispatch whose child's store holds a call stands in the column; the plugin's resolver
-    writes the discovery event into it the way it writes one, and one board-poll iteration — the panel's
-    own cycle — reads the child's store with the discovery standing and draws no card for it.
-
-    The poll is the reader's alone: the board server runs no resolver, the plugin being the stores'
-    writer. Its cycle over a ghost writes no discovery record, so the bytes the test wrote are the bytes
-    the store holds once it has read the ghost and the close."""
-    root = _project(tmp_path / "proj", {"ACTIVE_PLAN.md": _PLAN})
-    store = Path(root) / ".devpro-temp" / ".profiler-opencode"
-    _append(store / "s-parent.jsonl", _dispatch("2026-01-01T00:00:05.000Z", "s-child"))
-    child = _call("2026-01-01T00:00:06.000Z", "s-child", "wafer.ai/child-model")
-    _append(store / "s-child.jsonl", child)
-    discovered = {
-        "v": 5,
-        "harness": "opencode",
-        "session": "s-child",
-        "at": "2026-01-01T00:00:07.000Z",
-        "event": "discovered",
-    }
-
-    server = DashboardServer(root, stderr=io.StringIO())
-    try:
-        server.start()
-        before = server.board.payload(None)
-        assert [a["id"] for a in before["agents"]] == ["s-child"]
-        assert (store / "s-child.jsonl").read_text(encoding="utf-8") == child
-
-        _append(store / "s-child.jsonl", json.dumps(discovered) + "\n")
-        during = server.board.payload(str(before["version"]))
-    finally:
-        server.server_close()
-
-    assert during["agents"] == []
-    assert (store / "s-child.jsonl").read_text(encoding="utf-8") == (child + json.dumps(discovered) + "\n")
+    assert hues == {f"a-{n}": (n - 1) % DISPATCH_HUES + 1 for n in range(1, DISPATCH_HUES + 2)}
+    assert hues[f"a-{DISPATCH_HUES + 1}"] == hues["a-1"]
 
 
 def test_the_palette_size_is_held_across_read_and_css() -> None:
@@ -646,146 +561,6 @@ def test_the_column_headers_map_to_their_whole_document_targets() -> None:
     )
     mapping = re.findall(r"(\w+): \"(\w+)\"", re.search(r"const HEADER_TARGET = \{([^}]*)\};", script).group(1))
     assert dict(mapping) == {"design": "design", "drafted": "plan"}
-
-
-def test_an_opencode_card_names_the_model_the_childs_records_carry(tmp_path, serve):
-    """`clauses.TEST_PRECONDITION`: the defect (R6) is a card's model read off the opening record —
-    the *dispatching session's* model — where the child runs another, the step-down scheme making
-    that routinely wrong; the child's own call records name the model it ran.
-
-    `s-closed` runs one call naming `reaper/Qwen3.8-Flash-Next` and idles; `s-child`, dispatched
-    after it, runs a call of its own and is still running. `s-closed` is gone from the running set
-    once its idle closes it; `s-child`'s card shows `wafer.ai/child-model`, its own call's, never
-    `wafer.ai/parent-model`, the dispatching session's the opening record names."""
-    root = _project(tmp_path / "proj", {})
-    store = Path(root) / ".devpro-temp" / ".profiler-opencode"
-    _append(store / "s-parent.jsonl", _dispatch("2026-01-01T00:00:05.000Z", "s-closed"))
-    _append(store / "s-closed.jsonl", _call("2026-01-01T00:00:06.000Z", "s-closed", "reaper/Qwen3.8-Flash-Next"))
-    _append(store / "s-closed.jsonl", _idle("2026-01-01T00:00:07.000Z", "s-closed"))
-    _append(store / "s-parent.jsonl", _dispatch("2026-01-01T00:00:09.000Z", "s-child"))
-    _append(store / "s-child.jsonl", _call("2026-01-01T00:00:10.000Z", "s-child", "wafer.ai/child-model"))
-    client = serve(root)
-
-    models = {a["id"]: a["model"] for a in client.board()["agents"]}
-
-    assert models == {"s-child": "wafer.ai/child-model"}
-
-
-def test_a_claude_card_names_no_model_where_no_record_does(tmp_path, serve):
-    """`clauses.TEST_PRECONDITION`: the defect (R6) is a card's model read off the opening record,
-    whose model under claude is the dispatching session's; a claude child's own records stand in no
-    store — claude holds none — so the derivation names none rather than the session's.
-
-    An `Agent` call on `wafer.ai/parent-model` opens the dispatch and no record names the child: the
-    card shows no model, and the dispatch still runs (no stop record stands)."""
-    root = _project(tmp_path / "proj", {})
-    store = Path(root) / ".devpro-temp" / ".profiler-claude"
-    call = record("2026-01-01T00:00:05.000Z", tool="Agent", name="devpro-python-coder", session="s-claude") | {
-        "child_agent_id": "a-child",
-        "model": "wafer.ai/parent-model",
-    }
-    _append(store / "s-claude.jsonl", json.dumps(call) + "\n")
-    client = serve(root)
-
-    assert [(a["id"], a["model"]) for a in client.board()["agents"]] == [("a-child", None)]
-
-
-def test_a_store_naming_itself_fills_no_card_of_the_agents_column(tmp_path, serve):
-    """`clauses.TEST_PRECONDITION`: the defect is an acknowledgment whose `child_agent_id` names its
-    own session — the mis-join — opening a dispatch whose child is the dispatching session, so the
-    running set renders the dispatching session as an agent card.
-
-    `s-self` dispatches `s-child`; `s-child` runs a call and idles, closing its dispatch. An
-    acknowledgment on `s-self` then names `s-self`, and no record closes the dispatch that
-    would open: the agents column holds no card for `s-self` and none for `s-child`, whose dispatch the
-    idle ended."""
-    root = _project(tmp_path / "proj", {})
-    store = Path(root) / ".devpro-temp" / ".profiler-opencode"
-    _append(store / "s-self.jsonl", _dispatch("2026-01-01T00:00:05.000Z", "s-child"))
-    _append(store / "s-child.jsonl", _call("2026-01-01T00:00:06.000Z", "s-child", "wafer.ai/child-model"))
-    _append(store / "s-child.jsonl", _idle("2026-01-01T00:00:07.000Z", "s-child"))
-    _append(store / "s-self.jsonl", _self_dispatch("2026-01-01T00:00:09.000Z", "s-self"))
-    client = serve(root)
-
-    assert client.board()["agents"] == []
-
-
-def test_an_unreadable_store_keeps_the_last_good_board_and_is_named(tmp_path):
-    """`clauses.TEST_PRECONDITION`: the defect is a store that cannot be read blanking the running set
-    and the agents column with it, and the store left unnamed on stderr — the operator reading a board
-    that says no agent works while the capture holds its records.
-
-    A store the poll cannot list is named on stderr as the live-following rule names an unreadable
-    watched file, and the board keeps its one running dispatch through the unreadable poll and reads
-    it again once the store is readable."""
-    if os.geteuid() == 0:
-        pytest.skip("root reads any directory")
-    root = _project(tmp_path / "proj", {"ROADMAP.md": _ROADMAP})
-    store = _dispatch_store(Path(root), "s-parent", "2026-01-01T00:00:05.000Z", "s-child")
-    err = io.StringIO()
-    server = DashboardServer(root, stderr=err)
-    try:
-        server.start()
-        before = server.board.payload(None)
-        assert len(before["agents"]) == 1
-        store.chmod(0)
-        deadline = time.monotonic() + _TIMEOUT
-        while str(store) not in err.getvalue() and time.monotonic() < deadline:
-            time.sleep(0.05)
-        assert server.board.payload(None)["agents"] == before["agents"]
-        store.chmod(0o755)
-        time.sleep(2 * server_module.POLL_SECONDS)
-        after = server.board.payload(None)
-    finally:
-        store.chmod(0o755)
-        server.server_close()
-
-    named = err.getvalue().splitlines()
-    assert len(named) == 1 and str(store) in named[0]
-    assert len(after["agents"]) == 1 and after["agents"] == before["agents"]
-
-
-def _dispatch(at: str, child: str) -> str:
-    """One opencode dispatch record line: the acknowledgment `execute.after` writes, its `at` the
-    dispatch moment and its `child_agent_id` the child's session."""
-    row = record(at, tool="Agent", name="devpro-python-coder", session="s-parent") | {
-        "harness": "opencode",
-        "child_agent_id": child,
-        "child_agent_type": "devpro-python-coder",
-        "background": True,
-    }
-    return json.dumps(row) + "\n"
-
-
-def _self_dispatch(at: str, session: str) -> str:
-    """One opencode acknowledgment line a session wrote of itself: its `child_agent_id` its own session,
-    the mis-join a capture before the self-naming refusal writes."""
-    row = record(at, tool="Agent", name="devpro-python-coder", session=session) | {
-        "harness": "opencode",
-        "child_agent_id": session,
-        "child_agent_type": "devpro-python-coder",
-        "background": True,
-    }
-    return json.dumps(row) + "\n"
-
-
-def _idle(at: str, child: str) -> str:
-    """One idle record line closing the dispatch of the child session `child`: no background work held."""
-    row = record(at, session=child) | {"harness": "opencode", "event": "experimental.idle", "background": 0}
-    return json.dumps(row) + "\n"
-
-
-def _call(at: str, session: str, model: str) -> str:
-    """One opencode call record line: a call the child session `session` ran, naming the model it ran."""
-    row = record(at, session=session) | {"harness": "opencode", "model": model}
-    return json.dumps(row) + "\n"
-
-
-def _append(path: Path, text: str) -> None:
-    """Append text to the file at path, creating its directory: a capture's own write."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as trace:
-        trace.write(text)
 
 
 def _texts(root: str) -> dict[str, str]:

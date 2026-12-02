@@ -30,7 +30,7 @@ def add_verbs(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]")
     profiler.add_argument(
         "arguments",
         nargs=argparse.REMAINDER,
-        help="tree | init <harness> | capture <harness>",
+        help="tree | init <harness> | capture <harness> | report <harness> --pid <pid>",
     )
 
 
@@ -67,15 +67,25 @@ def run(args: argparse.Namespace) -> int:
     arguments = args.arguments
     command = arguments[0] if arguments else None
     rest = arguments[1:]
+    # The never-block contract, owned here for `capture` and `report` alike: a profiler must never break
+    # or slow down the session it watches, so the payload read is bounded, the child's stdout never
+    # reaches the hook's own — Claude Code reads hook JSON there — and no error leaves either.
     if command == "capture":
-        # The never-block contract, owned here: a profiler must never break or slow down the session it
-        # watches, so the payload read is bounded, the child's stdout never reaches the hook's own —
-        # Claude Code reads hook JSON there — and no error leaves capture.
         silent_stdout()
         try:
             capture(rest[0] if rest else "unknown", read_stdin())
         except Exception:
             pass
+        return 0
+    if command == "report":
+        silent_stdout()
+        try:
+            # Imported here alone: the bridge's HTTP client is no cost the capture, run on every call, pays.
+            from .report import report
+
+            report(rest, read_stdin(), stderr=sys.stderr)
+        except Exception as error:
+            print(f"report: {error!r}: nothing reported", file=sys.stderr)
         return 0
     try:
         if command == "tree":

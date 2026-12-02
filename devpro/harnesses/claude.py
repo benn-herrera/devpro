@@ -18,7 +18,7 @@ from devpro.harness import (
     scratch_rule,
 )
 from devpro.install.install_base import WRAPPER
-from devpro.profiler.values import ASYNC_EVENTS
+from devpro.profiler.values import ASYNC_EVENTS, REPORT_EVENTS
 from devpro.vocabulary import Tool
 
 # Claude Code registers a freshly written plugin's components only after a restart or `/reload-plugins`.
@@ -84,6 +84,10 @@ _PLUGIN_REMINDER_COMMAND = _hook_command(interpreter="bash", script=_REMINDER_SC
 # `Agent` runs in band, and the call waits on it up to its timeout. Its subcommand exits 0 on every path,
 # so neither a failed capture nor a missing wrapper blocks the call that fired it.
 _PROFILER_COMMAND = f'"${{CLAUDE_PLUGIN_ROOT}}/{WRAPPER}" profiler capture claude'
+# The claude bridge, on each turn's end: it posts the session's running set to the dashboard. `$PPID` is
+# expanded by the shell Claude Code spawns for the command, whose parent is the claude process, and the
+# bridge takes the session's pid from that argument alone. It exits 0 on every path, as the capture does.
+_REPORT_COMMAND = f'"${{CLAUDE_PLUGIN_ROOT}}/{WRAPPER}" profiler report claude --pid "$PPID"'
 _PROFILER_TIMEOUT = 5
 # The registration's marker: the phrase both commands' reports write for a script they cannot open.
 # The reminder entry outlives a failed probe, so the file is written without the guardrail's report
@@ -114,7 +118,7 @@ def _registration_hooks(*, with_guardrail: bool) -> dict[str, list[dict[str, obj
     """The registration's `hooks` object: the guardrail's entry on every Bash and file-tool call
     where `with_guardrail` says the install-time probe leaves it, one plan-state reminder entry
     on every install, at the `Agent` call's return, the profiler's entry on each event it
-    captures, and the profiler's synchronous `PreToolUse` entry on `Agent`, run at the call's start,
+    captures, the claude bridge's entry after it on each event it reports on, and the profiler's synchronous `PreToolUse` entry on `Agent`, run at the call's start,
     a matcher group of its own after the guardrail's.
 
     That return is when the reminder is read: a foreground `Agent` call blocks its parent and Claude
@@ -134,6 +138,8 @@ def _registration_hooks(*, with_guardrail: bool) -> dict[str, list[dict[str, obj
     hooks["PostToolUse"] = [_hook_entry(matcher=_AGENT_MATCHER, command=_PLUGIN_REMINDER_COMMAND)]
     for event in ASYNC_EVENTS:
         hooks.setdefault(event, []).append(_profiler_entry(command=_PROFILER_COMMAND))
+    for event in REPORT_EVENTS:
+        hooks[event].append(_profiler_entry(command=_REPORT_COMMAND))
     return hooks
 
 

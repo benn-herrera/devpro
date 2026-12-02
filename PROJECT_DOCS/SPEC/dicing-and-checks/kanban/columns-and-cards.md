@@ -63,7 +63,7 @@ found and the form accepted there.
 
 **Work package cards.** A card shows the package's ID, its title, its rating word (`mechanical` or
 `expert`) or that it is unrated, and its lifetime where the status table has a `Lifetime` column,
-matched without regard to case. A card carries a dot for each running dispatch joined to its
+matched without regard to case. A card carries a dot for each running dispatch whose target is its
 package (the agents column). A package's title is as [check-plan](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/check-plan.md#check-plan) Terms
 defines it; an untitled package shows untitled. A plan whose table has no `Rating` column is still
 shown, its packages unrated. Cards in a plan column follow the status table's row order. The Design and Drafted columns' headers

@@ -4,8 +4,16 @@
 
 The dashboard renders in memory behind a local HTTP server: the
 `devpro dashboard [<project-dir>] [--port <number>]` verb binds `127.0.0.1` on a free port —
-`--port` pins one, 0 (its default) asking the system for a free one — and prints the served URL on
-stdout for cmd-clicking. The bind is the rule, not a detail: the server listens on loopback only —
+`--port` pins one, 0 (its default) asking for the port the takeover below names where it is free,
+else the system's free one — and prints the served URL on stdout for cmd-clicking. **The
+takeover.** Before it binds, the verb reads `.devpro-temp/.dashboard.url` under the project root;
+where it names a loopback URL, the verb posts `/api/stop` there with a one-second timeout, ignoring the
+outcome, copies nothing from that server and ends no process. Once listening it writes its own URL
+to the file, creating `.devpro-temp/` where it is absent: the file is the bridges' one source for
+the dashboard's address
+([the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
+On exit it removes the file where the file still names its own URL. An earlier server that ignored
+the stop receives no further snapshot, the bridges following the file. The bind is the rule, not a detail: the server listens on loopback only —
 and loads nothing from the network — so the records it renders never leave the machine. The board
 is the dashboard's landing surface: its URL's root answers a `302` to `/board/`'s absolute URL —
 the one it
@@ -147,8 +155,9 @@ handler over the panel's routes, and answers it on its own connection, so the gu
 and the Content-Security-Policy the page is served under are the dashboard's one of each and travel
 with the panel's answers. A client gone mid-request — a page reloaded during a long poll — is not an
 error; anything else gets the default traceback. The panel serves the project's kanban board at
-`/board/` and, at the board's own root paths, its payload, its moves and its stop (SPEC.md, Dicing
-and Checks, Kanban): its two moves write the project's `ROADMAP.md` and the active design, and its
+`/board/` and, at the board's own root paths, its payload, its moves, its stop and, at
+`/api/snapshot`, the bridges' snapshots of the sessions' running sets (SPEC.md, Dicing and Checks,
+Kanban; [the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)): its two moves write the project's `ROADMAP.md` and the active design, and its
 stop button ends the server as an interrupt does. Its payload carries `devpro_version`, the version
 the board's connection indicator names, beside its `version`, `board`, `plan_columns`, `mode`
 and `agents` keys, and each package card's `dispatch_colors`. A board file that cannot be read, and a port that cannot be bound, refuse the verb before it

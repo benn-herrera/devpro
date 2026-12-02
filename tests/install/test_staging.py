@@ -38,6 +38,7 @@ from .conftest import (
     _PROFILER_SKILL,
     _REGISTRATION,
     _REMINDER,
+    _REPORT_COMMAND,
     _SETTINGS,
     _TS_GUARDRAIL,
     _claude_plugin,
@@ -99,18 +100,23 @@ def test_the_claude_registration_carries_the_profiler_on_every_event_it_captures
     of the profiler's nine events carries one matcher group of its own: eight on every call, running the
     capture out of band and short, and the `PreToolUse` one on the `Agent` call alone, running it in
     band so its record stands before the child starts — beside the guardrail's and the reminder's
-    entries. Defect: the profiler hook command, resolved against the plugin root, named a wrapper path
-    the install does not write, so the async hook failed silently and no capture was recorded."""
+    entries; and `Stop` and `SubagentStop` carry the claude bridge's after the capture's, out of band
+    and short, passing the claude process's pid. Defect: the profiler hook command, resolved against
+    the plugin root, named a wrapper path the install does not write, so the async hook failed
+    silently and no capture was recorded."""
     root = tmp_path / ".claude"
     root.mkdir()
     _definition_install(root, project_root=tmp_path)
     plugin = _claude_plugin(root)
     hooks = json.loads((plugin / _REGISTRATION).read_text(encoding="utf-8"))["hooks"]
     for event in ASYNC_EVENTS:
-        [profiler] = [entry for entry in hooks[event] if entry["matcher"] == "*"]
-        [hook] = profiler["hooks"]
-        assert hook == {"type": "command", "command": _PROFILER_COMMAND, "async": True, "timeout": 5}, event
-        command = hook["command"].replace("${CLAUDE_PLUGIN_ROOT}", str(plugin))
+        commands = [_REPORT_COMMAND] if event in ("Stop", "SubagentStop") else []
+        groups = [entry for entry in hooks[event] if entry["matcher"] == "*"]
+        assert [group["hooks"] for group in groups] == [
+            [{"type": "command", "command": command, "async": True, "timeout": 5}]
+            for command in (_PROFILER_COMMAND, *commands)
+        ], event
+        command = _PROFILER_COMMAND.replace("${CLAUDE_PLUGIN_ROOT}", str(plugin))
         program = Path(shlex.split(command)[0])
         assert program.is_file() and os.access(program, os.X_OK), (event, program)
     assert [entry["matcher"] for entry in hooks["PreToolUse"]] == [_GUARDRAIL_MATCHER, "Agent"]

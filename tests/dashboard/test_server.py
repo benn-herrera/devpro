@@ -16,8 +16,8 @@ from devpro.dashboard.server import (
     CONTENT_SECURITY_POLICY,
     DECO_SCRIPT,
     dashboard_root,
-    loopback,
 )
+from devpro.profiler.address import loopback
 from devpro.profiler.pages.presentation import SHARED_CSS
 
 from .conftest import ASSETS, LAYER_LINK, TIMEOUT, Client, project, store, tool_call

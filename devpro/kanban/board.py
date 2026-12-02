@@ -52,8 +52,6 @@ from ..doccheck.planform import (
     roadmap_file,
     roadmap_from_file,
 )
-from ..profiler.read import DispatchNote
-from ..profiler.values import TRACE_DIR, TRACE_STORES
 
 # The plan columns, left to right; a work package's card is in the column its state names. The board
 # draws the mode's words: planning carries the two a package is dispatched from, execution all four.
@@ -107,13 +105,19 @@ class DesignCard:
 
 
 @dataclass
+class DispatchDot:
+    """A running dispatch's dot on the card of the package its target names."""
+
+    hue: int  # the dispatch's color, as its agents card wears it
+    name: str | None  # the dispatch's agent, as its agents card names it
+
+
+@dataclass
 class PackageCard(WorkPackage):
     """A work package's fields, flat, and its card's link."""
 
     href: str  # as RoadmapCard's, to its heading; untitled, the URL path of the file holding its row
-    dispatch_colors: list[DispatchNote] = field(
-        default_factory=list
-    )  # the running dispatches joined to this package: its Dispatch cell names them and their target is the package
+    dispatch_colors: list[DispatchDot] = field(default_factory=list)  # the running dispatches targeting it
 
 
 _Card = TypeVar("_Card", RoadmapCard, DesignCard)
@@ -194,7 +198,7 @@ def read_board(root: str) -> Board:
 
 def watched_files(root: str) -> list[str]:
     """Every file the board reads, or would read were it there, so that its creation is seen too;
-    each path normalized, and the activity capture's store directories last. A diced tree's leaves are
+    each path normalized. A diced tree's leaves are
     watched where the tree is its document's active form: only while the document's monolith is
     absent. The status document is watched whether or not it exists: the plan is read by it where it
     does, and the board's mode and its cards change when it appears."""
@@ -204,7 +208,6 @@ def watched_files(root: str) -> list[str]:
         if os.path.isdir(tree) and not os.path.exists(os.path.join(root, monolith)):
             paths.extend(markdown_files([tree]))
     paths.extend(f for work in parked_work(root) for f in work.files)
-    paths.extend(os.path.join(root, TRACE_DIR.parent, name) for name in TRACE_STORES)
     return [os.path.normpath(p) for p in paths]
 
 

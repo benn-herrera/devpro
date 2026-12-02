@@ -29,13 +29,15 @@ Endpoints:
   shared deco's indicator reads.
 - `GET /api/board`, `POST /api/to-design`, `POST /api/to-roadmap`, `POST /api/stop`: the board's
   payload, moves and stop, at the root paths its page and the deco call.
+- `POST /api/snapshot`: a session's running dispatches, as the harness bridges post them to the
+  address the server writes to the project's `.devpro-temp/.dashboard.url`.
 """
 
 import json
 import os
-import re
 import sys
 import threading
+import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -43,6 +45,7 @@ from typing import Any, TextIO
 from urllib.parse import unquote, urlsplit
 
 from devpro import __version__
+from devpro.profiler.address import address_file, loopback, post_json
 from devpro.profiler.pages.index import index_html, traces_feed
 from devpro.profiler.pages.presentation import PAGE_PREFIX, PROFILER_PATH, served_page
 from devpro.profiler.pages.session import contexts_of, page_for, session_for
@@ -59,9 +62,12 @@ from devpro.profiler.read import (
 from devpro.profiler.values import Json, git_root
 
 from ..errors import InputError
-from ..kanban.server import HOST, KanbanServer
+from ..kanban.server import HOST, STOP_PATH, KanbanServer
 
 BOARD_PATH = "/board/"
+# How long a takeover waits for the stopped dashboard's port to come free, and how often it tries.
+TAKEOVER_SECONDS = 1.0
+TAKEOVER_RETRY_SECONDS = 0.05
 STATE_PATH = "/api/state"
 TRACES_PATH = "/api/traces"
 # The decoration's script: its one source is the shipped file, which the server answers at the
@@ -99,9 +105,21 @@ def profiler_page(
     return page_for(session, project=project, return_to=return_to, dispatcher=dispatcher, depth=depth)
 
 
-def loopback(url: str) -> bool:
-    """Whether url is the URL the dashboard prints: `http://127.0.0.1:<port>/`."""
-    return re.fullmatch(r"http://127\.0\.0\.1:\d+/", url) is not None
+def _take_over(root: str) -> int | None:
+    """Ask the dashboard the project's address file names to stop, ignoring the outcome, and return
+    the port it named; None where the file names no loopback URL. Nothing is copied from that server
+    and no process is ended."""
+    try:
+        url = address_file(root).read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    if not loopback(url):
+        return None
+    try:
+        post_json(url + STOP_PATH[1:], {})
+    except OSError:
+        pass  # the outcome is ignored: a server that did not stop serves on, and the file leaves it
+    return urlsplit(url).port
 
 
 def dashboard_root(directory: str | None = None) -> str:
@@ -122,22 +140,53 @@ class DashboardServer(ThreadingHTTPServer):
     `KanbanServer` over the same root, which reads the board on construction, so a board file that
     cannot be read refuses the server as InputError naming the file — `error: cannot read: <file>`.
     `start` begins the board's polling of its files, until server_close ends it and closes the
-    socket."""
+    socket.
+
+    **The takeover.** Before it binds, the server asks the dashboard the project's address file names
+    to stop; with port 0 it binds the port that file named where it comes free within
+    `TAKEOVER_SECONDS`, else the system's free one. `start` writes its own URL to the file, and
+    server_close removes the file where it still names that URL."""
 
     daemon_threads = True
 
     def __init__(self, root: str, *, stderr: TextIO, port: int = 0) -> None:
         self.root = root
+        self._stderr = stderr
         self._closed = threading.Event()
+        self._published = False
+        super().__init__((HOST, port), _Handler, bind_and_activate=False)
         try:
-            super().__init__((HOST, port), _Handler)
+            self._bind(port, previous=_take_over(root))
         except OSError as e:
+            self.server_close()
             raise InputError(f"cannot listen: {e.strerror or e}") from e
         try:
             self.board = KanbanServer(root, stderr=stderr, after=self)
         except OSError as e:
             self.server_close()
             raise InputError(f"cannot read: {e.filename if e.filename is not None else root}") from e
+
+    def _bind(self, port: int, *, previous: int | None) -> None:
+        """Bind and listen at port; with port 0 and previous the port a stopped dashboard held, at
+        previous where it comes free within `TAKEOVER_SECONDS` — the stopped server releases it only
+        once its loop has ended — else at the system's free port. Raises OSError where port cannot be
+        bound."""
+        if port == 0 and previous is not None:
+            deadline = time.monotonic() + TAKEOVER_SECONDS
+            while True:
+                try:
+                    self._listen(previous)
+                    return
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        break
+                    time.sleep(TAKEOVER_RETRY_SECONDS)
+        self._listen(port)
+
+    def _listen(self, port: int) -> None:
+        self.server_address = (HOST, port)
+        self.server_bind()
+        self.server_activate()
 
     # The one guard and the one reply write each answer a request gets, the board panel's answers
     # included: its `_Handler` takes both from here, once this module is loaded (`KanbanServer`'s
@@ -198,9 +247,30 @@ class DashboardServer(ThreadingHTTPServer):
         )
 
     def start(self) -> None:
-        """Begin polling the board's files. Called once the server is serving, inside the try whose
-        finally closes it, so a construction that fails half-way owns no running thread."""
+        """Begin polling the board's files, and write the server's URL to the project's address file,
+        where the bridges find it. Called once the server is serving, inside the try whose finally
+        closes it, so a construction that fails half-way owns no running thread. A file that cannot
+        be written is named on stderr, and the server serves on, no bridge reaching it."""
         self.board.start()
+        file = address_file(self.root)
+        try:
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(self.url + "\n", encoding="utf-8")
+        except OSError:
+            print(f"cannot write: {file}", file=self._stderr, flush=True)
+            return
+        self._published = True
+
+    def _withdraw(self) -> None:
+        """Remove the address file where it still names this server: a later server's is its own."""
+        file = address_file(self.root)
+        try:
+            if file.read_text(encoding="utf-8").strip() == self.url:
+                file.unlink()
+        except FileNotFoundError:
+            pass  # removed already: nothing names this server
+        except OSError:
+            print(f"cannot remove: {file}", file=self._stderr, flush=True)
 
     def handle_error(self, request: Any, client_address: Any) -> None:
         """A client gone mid-request (a page reloaded during a long poll) is not an error; anything
@@ -209,13 +279,15 @@ class DashboardServer(ThreadingHTTPServer):
             super().handle_error(request, client_address)
 
     def server_close(self) -> None:
-        """Close the board panel and the socket, once each: a bind that failed half-way closes a
-        server whose panel was never composed."""
+        """Close the board panel and the socket, once each, and withdraw the address the server
+        published: a bind that failed half-way closes a server whose panel was never composed."""
         if self._closed.is_set():
             return
         self._closed.set()
         if hasattr(self, "board"):
             self.board.server_close()
+        if self._published:
+            self._withdraw()
         super().server_close()
 
 

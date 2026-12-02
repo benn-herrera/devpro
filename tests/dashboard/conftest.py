@@ -10,6 +10,7 @@ and whose board is read from it, like a dashboard started inside the project.
 import http.client
 import io
 import json
+import os
 import threading
 import urllib.error
 import urllib.request
@@ -72,6 +73,24 @@ def store(root: Path, session: str, records: list[dict], *, directory: str = ".p
     path = Path(root).resolve() / ".devpro-temp" / directory / f"{session}.jsonl"
     write(path, "".join(json.dumps(row) + "\n" for row in records))
     return path
+
+
+def snapshot(
+    root: Path | str,
+    agents: list[dict],
+    *,
+    session: str = "s-one",
+    taken_at: str = "2026-01-01T00:00:05+00:00",
+    pid: int | None = None,
+) -> dict:
+    """A claude bridge's snapshot body for the project at root: session's running agents as taken at
+    taken_at, its process pid — this test's own, alive for the run, where none is named."""
+    return {
+        "project": str(root),
+        "source": {"harness": "claude", "session": session, "pid": os.getpid() if pid is None else pid},
+        "taken_at": taken_at,
+        "agents": agents,
+    }
 
 
 class Client:
