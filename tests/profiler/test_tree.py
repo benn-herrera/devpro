@@ -7,18 +7,15 @@ import pytest
 
 from devpro.profiler.pages.presentation import clock, stamp
 from devpro.profiler.pages.session import tree
-from devpro.profiler.read import call_label, joined_session, read_sessions
+from devpro.profiler.read import call_label
 from devpro.profiler.values import _epoch_ms
 from tests.conftest import page_data
 
 from .conftest import (
-    _call_row,
-    _claude_store,
     _dispatch_store,
     _fetch,
     _idle_store,
     _serve,
-    _stop_at,
     _write_store,
 )
 
@@ -47,7 +44,7 @@ def test_a_dispatch_row_reads_the_childs_own_end_and_run(tmp_path: Path) -> None
     page = _tree(project, "ses_parent", "--format", "html")
 
     [call] = page_data(page)["calls"]
-    assert (call["dur"], call["model"], call["running"]) == (50_000, "reaper/Qwen3.8-Flash-Next", None)
+    assert (call["dur"], call["model"]) == (50_000, "reaper/Qwen3.8-Flash-Next")
     assert dispatch.read_text(encoding="utf-8") == before
 
 
@@ -73,111 +70,6 @@ def test_an_intermediate_idle_fills_nothing(tmp_path: Path) -> None:
     for session, span in (("ses_parent", 40_000), ("ses_other", 30_000)):
         [call] = page_data(_tree(project, session, "--format", "html"))["calls"]
         assert (session, call["dur"]) == (session, span)
-
-
-def test_a_dispatch_whose_child_never_ended_is_running(tmp_path: Path) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect: a child whose idle never came renders as nothing,
-    raises, or is shown ended while the agents column shows it running.
-
-    A dispatch record carrying the capture's `background: true` and a child store holding no idle — no
-    close reaches it, so the running set holds it: the page renders the row `running`, its duration
-    the acknowledgment's, and the tree's duration column states the mark."""
-    project = tmp_path / "project"
-    project.mkdir()
-    _dispatch_store(project, "ses_parent", "2026-01-01T00:00:00.000Z", "ses_killed")
-    _idle_store(project, "ses_killed", [])
-
-    page = _tree(project, "ses_parent", "--format", "html")
-    text = _tree(project, "--verbose", "ses_parent")
-
-    [call] = page_data(page)["calls"]
-    assert (call["dur"], call["running"], call["model"]) == (500, True, "wafer.ai/parent-model")
-    assert _call_row(text)[1] == "running"
-
-
-def test_a_claude_background_launch_still_running_renders_running(tmp_path: Path) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect (R1): `with_stop`'s `running` branch re-tests the launch
-    notice against the result-stripped `call`, which never carries it, and the `async_launched` JSON
-    the capture records never matched the notice string either — so a claude background dispatch still
-    at work renders as finished, with the launch cost as its duration.
-
-    A launch record as the capture writes it — an `Agent` dispatch begun at its `at`, `background`
-    true, its duration the launch cost, `result` the `async_launched` reply, no stop recorded —
-    renders `running` in the page's call row and in the tree's duration column, and the launch cost
-    never stands as its duration. The test fails on the page's `running` before the fix."""
-    project = tmp_path / "project"
-    project.mkdir()
-    _claude_store(
-        project,
-        "s-claude",
-        "2026-01-01T00:00:00.000Z",
-        extra={
-            "tool": "Agent",
-            "child_agent_id": "a1",
-            "background": True,
-            "duration_ms": 1000,
-            "result": '{"status":"async_launched","agentId":"a1"}',
-        },
-    )
-
-    page = _tree(project, "s-claude", "--format", "html")
-    text = _tree(project, "s-claude")
-
-    [call] = page_data(page)["calls"]
-    assert (call["background"], call["running"], call["dur"]) == (True, True, 1000)
-    time, duration = _call_row(text)
-    assert (len(time.split(":")), duration) == (3, "running")
-
-
-def test_a_stopped_claude_background_launch_ends_its_running_state(tmp_path: Path) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect (R2): the stop merge keeps the launch record's
-    `background` and never ends the running state the launch began, so once a launch renders `running`
-    a stopped subagent keeps the mark.
-
-    The same dispatch, its SubagentStop recorded 2.5 s on with `background` still true and no handback:
-    the row is not `running`, its `background` stays true as the launch wrote it, and its duration is
-    the span from the call's start to the stop, 3 s — not the launch cost and not the stop hook's own
-    5 ms. The running mark is the one R1's fix begins putting on an unstopped launch, so this test
-    holds the stop path to ending it: with the fix in place, a stop that did not end the mark fails it."""
-    project = tmp_path / "project"
-    project.mkdir()
-    _claude_store(
-        project,
-        "s-claude",
-        "2026-01-01T00:00:00.000Z",
-        extra={
-            "agent_id": "main",
-            "tool": "Agent",
-            "child_agent_id": "a1",
-            "background": True,
-            "duration_ms": 500,
-            "result": '{"status":"async_launched","agentId":"a1"}',
-            "tool_use_id": "tu-launch",
-        },
-    )
-    _stop_at(project, "s-claude", "2026-01-01T00:00:02.500Z", "a1")
-
-    page = _tree(project, "s-claude", "--format", "html")
-    text = _tree(project, "s-claude")
-
-    [call] = page_data(page)["calls"]
-    assert (call["child"], call["background"], call["running"], call["dur"]) == ("a1", True, None, 3000)
-    time, duration = _call_row(text)
-    assert (len(time.split(":")), duration) == (3, "3.0 s")
-
-
-def test_an_opencode_dispatch_no_close_reaches_is_running(tmp_path: Path) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect: the session page never marks an opencode dispatch
-    running, though the board shows it running while no close reaches it.
-
-    An unjoined opencode dispatch — its acknowledgment carrying `background` true, no store of its
-    child's — renders `running`, as the running set holds it, its duration the firing cost."""
-    project = tmp_path / "project"
-    project.mkdir()
-    _dispatch_store(project, "ses_parent", "2026-01-01T00:00:00.000Z", "ses_child")
-
-    [call] = page_data(_tree(project, "ses_parent", "--format", "html"))["calls"]
-    assert (call["background"], call["running"], call["dur"]) == (True, True, 500)
 
 
 def _claude_session(project: Path, *records: dict) -> None:
@@ -217,124 +109,39 @@ _BACKGROUND_LAUNCH = {
 }
 
 
-@pytest.mark.parametrize(
-    ("later", "running"),
-    [
-        pytest.param([{"at": 2, "event": "Stop", "background_agents": []}], None, id="dead-run-closed-by-stop"),
-        pytest.param(
-            [
-                {"at": 2, "agent_id": "a1", "event": "SubagentStop", "agent_type": "devpro:architect"},
-                {"at": 3, "tool_use_id": "toolu_send", "tool": "SendMessage", "ok": True, "resumes": "a1"},
-            ],
-            True,
-            id="resumed-past-its-stop",
-        ),
-    ],
-)
-def test_the_page_marks_a_claude_launch_by_the_running_set(
-    tmp_path: Path, later: list[dict], running: bool | None
-) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect: `with_stop` holds a close rule of its own, marking every
-    unstopped background launch running and never a stopped one, so a dead run stays `running` on the
-    page and a resumed run past its first stop shows ended, while the agents column shows otherwise.
+def test_a_claude_background_launch_with_no_stop_ends_at_its_childs_last_call(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: an unstopped dispatch's row keeps the launch cost as
+    its duration.
 
-    A background launch of `a1` and the session's `Stop` naming no background agent: the launch's row
-    is not `running`. A launch, its `SubagentStop`, then a `SendMessage` resuming `a1`: the row is
-    `running`."""
-    project = tmp_path / "project"
-    project.mkdir()
-    _claude_session(project, _BACKGROUND_LAUNCH, *later)
-
-    page = _tree(project, "s-claude", "--format", "html")
-
-    [call] = [call for call in page_data(page)["calls"] if call["child"] == "a1"]
-    assert call["running"] == running
-
-
-def test_a_started_child_with_no_agent_record_is_a_running_call_row(tmp_path: Path) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect: an event record is never a call row, so a foreground
-    dispatch whose `Agent` call has not returned has no row on the page while its child runs.
-
-    A `SubagentStart` record for `a1` and no `Agent` record: the page draws one call row for `a1`, an
-    `Agent` call marked `running`."""
+    A background launch of `a1` at second 1, 7 ms long, no `SubagentStop`, and a call `a1` recorded at
+    second 5: the launch's row ends at that call, its span from the launch's start, 4.007 s."""
     project = tmp_path / "project"
     project.mkdir()
     _claude_session(
         project,
-        {"at": 1, "agent_id": "a1", "event": "SubagentStart", "agent_type": "general-purpose", "child_agent_id": "a1"},
-        {
-            "at": 2,
-            "agent_id": "a1",
-            "agent_type": "general-purpose",
-            "tool_use_id": "toolu_read",
-            "tool": "Read",
-            "ok": True,
-        },
+        _BACKGROUND_LAUNCH,
+        {"at": 5, "agent_id": "a1", "tool_use_id": "toolu_read", "tool": "Read", "ok": True, "duration_ms": 100},
     )
 
     page = _tree(project, "s-claude", "--format", "html")
 
     [call] = [call for call in page_data(page)["calls"] if call["child"] == "a1"]
-    assert (call["tool"], call["running"]) == ("Agent", True)
+    assert call["dur"] == 4_007
 
 
-def test_the_join_reads_the_childs_idles_where_a_discovery_close_stands(tmp_path: Path) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect — the episode map's exclusion of the discovery: the
-    plugin's discovery event enters the episode map the joins read, so a child's duration, agent type
-    and model read off a record that carries none of them — the discovery is a close, never an idle —
-    and the dispatch row loses the run its idles state.
+def test_an_opencode_dispatch_with_no_idle_ends_at_its_childs_last_call(tmp_path: Path) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: an unstopped dispatch's row keeps the launch cost as
+    its duration.
 
-    This test pins that exclusion. A parent dispatch whose child's store holds a call, an idle stamping
-    the agent and model, and the discovery event the plugin's zombie resolver writes: the read
-    boundary's join keeps the idle's agent, model and its duration of 20 s. With the discovery filling
-    the episode map, the join reads its nulls and falls back to the acknowledgment's 500 ms and the
-    parent's model — the repair this test pins."""
+    An acknowledgment of `ses_child` at second 0 whose child's store holds calls at seconds 30 and 31
+    and no idle: the row ends at the last call, 31 s, not the acknowledgment's 500 ms."""
     project = tmp_path / "project"
     project.mkdir()
-    store = _idle_store(project, "ses_child", [("2026-01-01T00:00:20.000Z", 0)])
     _dispatch_store(project, "ses_parent", "2026-01-01T00:00:00.000Z", "ses_child")
-    discovered = {"v": 5, "harness": "opencode", "session": "ses_child", "at": "2026-01-01T00:00:30.000Z"}
-    (store / "ses_child.jsonl").open("a", encoding="utf-8").write(
-        json.dumps({**discovered, "event": "discovered"}) + "\n"
-    )
+    _write_store(project, ".profiler-opencode", "ses_child", "2026-01-01T00:00:30.000Z", harness="opencode", records=2)
 
-    [record] = joined_session(
-        next(s for s in read_sessions(project) if s["id"] == "ses_parent"), read_sessions(project)
-    )["records"]
-
-    assert (record["child_agent_type"], record["model"], record["duration_ms"]) == (
-        "devpro-go-coder",
-        "reaper/Qwen3.8-Flash-Next",
-        20_000,
-    )
-
-
-def test_the_join_reads_the_childs_idles_where_an_ended_close_stands(tmp_path: Path) -> None:
-    """`clauses.TEST_PRECONDITION`. The defect: the capture's `ended` record enters the episode map
-    the joins read, so a reconciled child's agent type, model and duration read off a record that
-    carries none of them — the `ended` record is a close, never an idle — and the dispatch row loses
-    the run its idles state.
-
-    A parent dispatch whose child's store holds an idle stamping the agent and model, then the
-    `ended` record the capture wrote: the read boundary's join keeps the idle's agent, model and its
-    duration of 20 s. With the `ended` record filling the episode map, the join reads its nulls and
-    falls back to the acknowledgment's 500 ms and the parent's model — the repair this test pins."""
-    project = tmp_path / "project"
-    project.mkdir()
-    store = _idle_store(project, "ses_child", [("2026-01-01T00:00:20.000Z", 0)])
-    _dispatch_store(project, "ses_parent", "2026-01-01T00:00:00.000Z", "ses_child")
-    ended = {"v": 5, "harness": "opencode", "session": "ses_child", "at": "2026-01-01T00:00:30.000Z"}
-    (store / "ses_child.jsonl").open("a", encoding="utf-8").write(json.dumps({**ended, "event": "ended"}) + "\n")
-
-    [record] = joined_session(
-        next(s for s in read_sessions(project) if s["id"] == "ses_parent"), read_sessions(project)
-    )["records"]
-
-    assert (record["child_agent_type"], record["model"], record["duration_ms"]) == (
-        "devpro-go-coder",
-        "reaper/Qwen3.8-Flash-Next",
-        20_000,
-    )
+    [call] = page_data(_tree(project, "ses_parent", "--format", "html"))["calls"]
+    assert call["dur"] == 31_000
 
 
 def test_a_claude_child_agent_id_groups_no_session(tmp_path: Path) -> None:

@@ -17,7 +17,7 @@ from typing import TypedDict, cast
 from devpro.doccheck.ticketedit import Edit, EditError, apply_edit
 
 from .directives import read_stamp, write_manifest
-from .read import WHOLE_DOCUMENTS, plan_target
+from .read import WHOLE_DOCUMENTS
 from .values import (
     ARGS_LIMIT,
     CAPTURED_EVENTS,
@@ -329,7 +329,7 @@ def header_target(payload: Json) -> str | None:
     found = DISPATCH_HEADER.match(line)
     if found is None and line.startswith(HEADER_WORD):
         print(f"no header line, so no note for the call {payload.get('tool_use_id')}: {line}", file=sys.stderr)
-    return plan_target(found.group(1)) if found else None
+    return found.group(1) if found else None
 
 
 def write_dispatch_note(root: Path, *, package: str, agent_id: str) -> None:
@@ -416,11 +416,8 @@ def serialize(record: Json) -> str:
 
 def build_event_record(payload: Json, harness: str) -> Json:
     """A compaction, session start, turn end or subagent start or stop's record: a marker, not a
-    call, so it carries no `tool`.
-
-    A `Stop` record carries `background_agents`, the ids of the `subagent` entries of the payload's
-    `background_tasks` — the session's in-flight tasks — and no field where the payload carries no
-    such list. A `SubagentStart` record names the child it opens in `child_agent_id`."""
+    call, so it carries no `tool`. A `SubagentStart` record names the child it opens in
+    `child_agent_id`."""
     event = payload.get("hook_event_name")
     record = {
         "v": SCHEMA_VERSION,
@@ -434,13 +431,6 @@ def build_event_record(payload: Json, harness: str) -> Json:
         "context_tokens": payload.get("context_tokens") if _is_number(payload.get("context_tokens")) else None,
         "transcript": payload.get("transcript_path") if event == "SessionStart" else None,
     }
-    tasks = payload.get("background_tasks")
-    if event == "Stop" and isinstance(tasks, list):
-        record["background_agents"] = [
-            task["id"]
-            for task in tasks
-            if isinstance(task, dict) and task.get("type") == "subagent" and isinstance(task.get("id"), str)
-        ]
     if event == "SubagentStart":
         record.update(
             {

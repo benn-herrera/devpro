@@ -202,7 +202,9 @@ holding no child session records at all. Every session's records carry its opera
 taken once at its start: the plan it worked under and a digest of the directives in force. The index
 names both for every session, `null` where a session predates the stamp, and no association is
 inferred for a session the records stamp nothing onto. The color a dispatched page's own context wears is stated
-by the accent's rule, below.
+by the accent's rule, below. The pages are a post-hoc view of the records: no page marks a dispatch
+running, and a dispatch whose records hold no end of its run ends, on its page, at its last
+recorded tool call.
 A call's record names the model that made it where its harness states it: the index names the models a session's
 calls recorded, and a session's page names them for the session, for each context and for each
 call, showing none where no record names one.

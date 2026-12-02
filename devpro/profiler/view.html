@@ -67,8 +67,6 @@ const { localDay, clock, dur, scaled } = globalThis.devproFormat;
 // A header item is a span of its own, so the line is read item by item and never joined into a single
 // string that could break inside one; the header keeps it on one line (`.sub`).
 const item = (text) => { const span = document.createElement('span'); span.textContent = text; return span; };
-// A background call with no end recorded yet has no duration to show.
-const took = (c) => (c.running ? 'running' : dur(c.dur));
 const tok = (n) => scaled(n) + ' tok';
 const count = scaled;
 // A session's or a context's models as its line words them: the id where its calls recorded one, their
@@ -154,7 +152,7 @@ function sequenceEvents(all) {
   D.calls.forEach((c, i) => {
     if (c.child && byId.has(c.child)) {
       ev.push({ t: c.start, k: 0, type: 'call', i, from: c.ctx, to: c.child });
-      if (!c.running) ev.push({ t: c.start + c.dur, k: 2, type: 'return', i, from: c.child, to: c.ctx });
+      ev.push({ t: c.start + c.dur, k: 2, type: 'return', i, from: c.child, to: c.ctx });
     } else if (c.tool === 'Skill' || all) {
       ev.push({ t: c.start, k: 1, type: 'self', i, at: c.ctx });
     }
@@ -315,7 +313,7 @@ function drawSequence() {
       return;
     }
     const c = D.calls[e.i];
-    const tip = `<title>${esc(`${label(c.tool, c.name)} · ${clock(new Date(c.start))} · ${took(c)}${c.ok ? '' : ' · failed'}${c.model ? ` · ${c.model}` : ''}${c.result ? `\n-> ${c.result}` : ''}`)}</title>`;
+    const tip = `<title>${esc(`${label(c.tool, c.name)} · ${clock(new Date(c.start))} · ${dur(c.dur)}${c.ok ? '' : ' · failed'}${c.model ? ` · ${c.model}` : ''}${c.result ? `\n-> ${c.result}` : ''}`)}</title>`;
     if (e.type === 'self') {
       const x = lx.get(e.at) + 5, inline = c.tool === 'Skill';
       const name = shownName(c.tool, c.name) || kindWord(c.tool), kind = ` (${kindWord(c.tool)})`;
@@ -350,7 +348,7 @@ function drawSequence() {
     const head = toHue === 0 ? 'main' : String((toHue - 1) % PALETTE);
     s += `<g class="hit" data-i="${e.i}"><line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="${stroke}" stroke-width="${isCall ? 2 : 1.5}"${isCall ? '' : ' stroke-dasharray="5 4"'} marker-end="url(#${isCall ? `head-${c.background ? 'open-' : ''}${head}` : 'head-return'})"/>`
       + `<text class="${isCall ? 'msg' : 'msg muted'}${c.ok || isCall ? '' : ' failtext'}" x="${lx0}" y="${y - 6}">${body}</text>`
-      + (isCall && (child.kind === 'copy' || c.background) ? `<text class="muted" x="${lx0}" y="${y + 14}">${esc(clip([child.kind === 'copy' && 'starts with a copy of this history', c.background && (c.running ? 'still running in the background' : 'runs in the background')].filter(Boolean).join(', '), room))}</text>` : '')
+      + (isCall && (child.kind === 'copy' || c.background) ? `<text class="muted" x="${lx0}" y="${y + 14}">${esc(clip([child.kind === 'copy' && 'starts with a copy of this history', c.background && 'runs in the background'].filter(Boolean).join(', '), room))}</text>` : '')
       + `${tip}</g>`;
   });
   // UML: a filled head is a synchronous call, an open one an asynchronous call
@@ -385,7 +383,6 @@ const ctxName = (id) => (byId.get(id) ? `${byId.get(id).label}${id === 'main' ? 
 // An inline skill returns nothing: its text joins the caller's context, and
 // the calls that context makes next are its work, mixed with the caller's own.
 const resultText = (c) => (c.result ? c.result
-  : c.running ? 'none yet: it is still running'
   : c.tool === 'Skill' && !c.child ? `none of its own: it ran inline, so its work is the calls ${ctxName(c.ctx)} makes after it`
   : '(none recorded)');
 // The same square-root scale as the text tree: the longest call fills the bar.
@@ -429,8 +426,8 @@ function drawTree() {
       // The dispatch links to the child session's page, where the record's harness names one; a page
       // the dashboard serves nothing at answers its 404 like any unrecorded session's.
       const name = `<b>${esc(shownName(c.tool, c.name) || kindWord(c.tool))}</b>`;
-      h += `<div class="row" id="r${it.i}" data-i="${it.i}"><span class="muted">${clock(new Date(c.start))}</span><span class="num">${esc(took(c))}</span>`
-        + `<span class="bar"><i style="width:${barWidth(c.running ? 0 : c.dur, longest)}px;background:${hue}"></i></span>`
+      h += `<div class="row" id="r${it.i}" data-i="${it.i}"><span class="muted">${clock(new Date(c.start))}</span><span class="num">${esc(dur(c.dur))}</span>`
+        + `<span class="bar"><i style="width:${barWidth(c.dur, longest)}px;background:${hue}"></i></span>`
         + (spent ? [spent.new, spent.cached, spent.out].map((n) => `<span class="num" title="${n}">${count(n)}</span>`).join('') : '<span></span><span></span><span></span>')
         + `<span class="call" style="padding-left:${pad}px"><i class="chip" style="background:${hue}"></i>`
         + `<span>${c.childPage ? `<a href="${esc(c.childPage)}">${name}</a>` : name}${c.name ? ` (${esc(kindWord(c.tool))})` : ''}</span>`

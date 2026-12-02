@@ -20,7 +20,6 @@ import pytest
 
 from devpro.dashboard.server import BOARD_PATH
 from devpro.profiler.capture import capture
-from devpro.profiler.pages.session import COLUMNS
 from tests.conftest import _dispatch_store
 from tests.install.conftest import _claude_plugin, _definition_install
 
@@ -57,7 +56,6 @@ _CALL_KEYS = {
     "result",
     "child",
     "background",
-    "running",
 }
 
 
@@ -276,48 +274,6 @@ def _idle_store(root: Path, session: str, idles: list[tuple[str, int]]) -> Path:
         encoding="utf-8",
     )
     return directory
-
-
-def _claude_store(root: Path, session: str, at: str, *, extra: dict | None = None) -> Path:
-    """A claude store under `root` holding one call record for `session` at `at`, carrying the fields
-    in `extra` — the launch the capture wrote, the stop an event record beside it."""
-    return _write_store(root, ".profiler-claude", session, at, harness="claude", extra=extra)
-
-
-def _stop_at(root: Path, session: str, at: str, agent_id: str) -> None:
-    """Appends a background subagent's SubagentStop at `at` to `session`'s claude store, as the capture
-    writes it: an event record for `agent_id`, its `duration_ms` the stop hook's own cost. The call it
-    ends wrote no `tool_use_id`, so the two are not read as one record twice."""
-    path = root / ".devpro-temp" / ".profiler-claude" / f"{session}.jsonl"
-    text = path.read_text(encoding="utf-8")
-    with path.open("a", encoding="utf-8") as trace:
-        trace.write(
-            ("\n" if not text.endswith("\n") else "")
-            + json.dumps(
-                {
-                    "v": 5,
-                    "harness": "claude",
-                    "at": at,
-                    "session": session,
-                    "agent_id": agent_id,
-                    "event": "SubagentStop",
-                    "ok": True,
-                    "duration_ms": 5,
-                }
-            )
-            + "\n"
-        )
-
-
-def _call_row(tree: str) -> tuple[str, str]:
-    """A tree's call row as its time and duration columns: `"15:59:59", "500 ms"`.
-
-    A dispatch's call is drawn after its context's placeholder, and neither is indented, so the call is
-    the last row opening with a clock. Its columns are `pages.session.COLUMNS`', the time and duration the
-    first two."""
-    line = [line for line in tree.splitlines() if re.match(r"\d\d:\d\d:\d\d ", line)][-1]
-    time_width, duration_width = (width for _, width, _ in COLUMNS[:2])
-    return line[:time_width].strip(), line[time_width + 1 : time_width + 1 + duration_width].strip()
 
 
 def _digest_runner(directory: Path, probe: Path, *, markers: bool = False) -> dict[str, object]:

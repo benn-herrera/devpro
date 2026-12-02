@@ -15,8 +15,9 @@ _RESOURCES = _PACKAGE_ROOT / "devpro" / "harnesses" / "resources" / "opencode"
 def test_the_whole_document_targets_are_one_text_profiler_ts_and_read_carry() -> None:
     """`clauses.TEST_PRECONDITION`. The defect: `profiler.ts` decides which header targets run no
     verb by its own list of whole-document words, and `devpro/profiler/read.py`'s `WHOLE_DOCUMENTS`
-    decides which ones the board reads from the record; a word added to one alone leaves a dispatch
-    the board reads as a whole document refused by the verb, or a package's note never written.
+    decides the same for the claude capture's note write and the claude dispatch gate; a word added
+    to one alone leaves the harnesses disagreeing on a target, a note written under one harness and
+    never under the other.
 
     The one text: `WHOLE_DOCUMENTS` and the resource's `const WHOLE_DOCUMENTS = […]` literal, each read
     from its own source and held to agree, so an edit to one alone breaks the test."""

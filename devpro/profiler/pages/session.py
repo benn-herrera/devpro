@@ -105,35 +105,31 @@ def subagent_stops(records: list[Json]) -> dict[str, Json]:
 LAUNCH_NOTICE = re.compile(r"^Running in the background as @")
 
 
-def with_stop(record: Json, stop: Json | None, handback: str | None) -> Json:
+def with_stop(record: Json, stop: Json | None, handback: str | None, last: Json | None = None) -> Json:
     """A background subagent's call, ended by its stop where one is recorded.
 
     Its call returns at once and it ends at its SubagentStop; its result is what it handed back. A run
-    closed with no stop keeps the launch record as the capture wrote it.
-
-    The `running` mark is not this function's: it sets none and clears none. The mark is the one
-    `joined_session` put on the record at the read boundary from the running set the agents column
-    reads, under either harness, so a resumed run past its stop and a dead run with none read there
-    as the board reads them."""
+    with no stop ends at `last`, the child's last recorded call; one with neither keeps the launch
+    record as the capture wrote it."""
     call = {**record, "background": True} if LAUNCH_NOTICE.match(record.get("result") or "") else record
-    if not stop:
+    if stop:
+        call = {**call, "child_agent_type": call.get("child_agent_type") or stop.get("agent_type")}
+    end = stop or last
+    if not end or not call.get("background"):
         return call
-    merged = {**call, "child_agent_type": call.get("child_agent_type") or stop.get("agent_type")}
-    if not call.get("background"):
-        return merged
     return {
-        **merged,
-        "at": stop.get("at"),
-        "duration_ms": max(0, (_epoch_ms(stop.get("at")) or 0) - start_of(call)),
-        "result": handback or call.get("result") or stop.get("result"),
+        **call,
+        "at": end.get("at"),
+        "duration_ms": max(0, (_epoch_ms(end.get("at")) or 0) - start_of(call)),
+        "result": handback or call.get("result") or (stop or {}).get("result"),
     }
 
 
 def started_call(record: Json) -> Json:
     """A claude `SubagentStart` record as its dispatch's call row: an `Agent` call of the record's
-    `agent_type`, its child the record's `child_agent_id`, carrying whatever mark `joined_session` put
-    on the record. The record's `agent_id` and `agent_type` are the child's own, not a calling
-    context's, so the row carries neither: it names no dispatcher, and stands in main's context."""
+    `agent_type`, its child the record's `child_agent_id`. The record's `agent_id` and `agent_type`
+    are the child's own, not a calling context's, so the row carries neither: it names no dispatcher,
+    and stands in main's context."""
     row = {key: value for key, value in record.items() if key not in ("agent_id", "agent_type")}
     return {**row, "tool": "Agent", "name": record.get("agent_type"), "child_agent_type": record.get("agent_type")}
 
@@ -147,13 +143,15 @@ def unique_calls(records: list[Json]) -> list[Json]:
 
     A claude child that has started while its `Agent` call has not returned stands as a call row read
     from its `SubagentStart` record (`started_call`), until a tool record naming the child stands:
-    then the `SubagentStart` record is no row."""
+    then the `SubagentStart` record is no row. A claude background child with no stop ends at the
+    last record naming it in `agent_id` (`with_stop`)."""
     stops = subagent_stops(records)
     handbacks = {
         record["agent_id"]: record["result"]
         for record in records
         if record.get("tool") == HANDBACK and record.get("agent_id") and record.get("result")
     }
+    lasts = {str(record["agent_id"]): record for record in records if record.get("agent_id")}
     called = {
         str(record["child_agent_id"]) for record in records if record.get("tool") and record.get("child_agent_id")
     }
@@ -172,7 +170,7 @@ def unique_calls(records: list[Json]) -> list[Json]:
                 continue
             seen.add(record["tool_use_id"])
         child = str(record.get("child_agent_id") or "")
-        calls.append(with_stop(record, stops.get(child), handbacks.get(child)))
+        calls.append(with_stop(record, stops.get(child), handbacks.get(child), lasts.get(child)))
     return calls
 
 
@@ -231,7 +229,7 @@ def contexts_of(
     and takes the label and hue a child's page names it by — the call that dispatched the session,
     in the color that call's own context wears on its dispatcher's page. A context a dispatching call
     opens wears that dispatch's color, `hues_by_dispatch`'s hue for it — `dispatch_hues`', so the color
-    is one on every surface the dispatch shows — and where the map names it nothing, the sequence's.
+    is one on every page the dispatch shows — and where the map names it nothing, the sequence's.
     An opencode dispatch's child end is already joined into its record at the read boundary."""
     calls = unique_calls(records)
     contexts: list[Json] = [{"id": MAIN, "parent": None, "kind": "root", "label": root_label}]
@@ -414,8 +412,6 @@ def paint(text: str, ctx: str | None, colors: dict[str, str] | None) -> str:
 
 
 BAR_CELLS = 8
-# In the duration column of a dispatching call whose dispatch the running set holds.
-RUNNING = "running"
 BAR_EIGHTHS = ("", "▏", "▎", "▍", "▌", "▋", "▊", "▉")
 BAR_STEPS = len(BAR_EIGHTHS)
 COLUMNS = (
@@ -490,13 +486,13 @@ def format_line(
             colors,
         )
     record = node["record"]
-    ms = 0 if record.get("running") else record.get("duration_ms") or 0
+    ms = record.get("duration_ms") or 0
     spent = spend.get(record["child_agent_id"]) if record.get("child_agent_id") else None
     spent_cells = [format_count(spent[key]) for key in ("new", "cached", "out")] if spent else []
     prefix = columns(
         [
             clock(node["start"]),
-            RUNNING if record.get("running") else format_duration(ms),
+            format_duration(ms),
             duration_bar(ms, longest),
             *spent_cells,
         ]
@@ -640,7 +636,6 @@ def session_data(
                     else None
                 ),
                 "background": record.get("background"),
-                "running": record.get("running"),
             }
             for record in calls
         ],

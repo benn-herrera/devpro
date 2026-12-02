@@ -8,9 +8,8 @@ what it holds is the input a shipped function is measured over.
 `just regenerate-profiler-fixtures` from the scenario in `tests/profiler/capture-scenario.ts`. `capture/`
 holds the stores the shipped `profiler.ts` writes over that scenario's host-shape inputs, which
 `tests/profiler/opencode-capture.test.ts` holds the capture to as file text, so a field the capture gains,
-renames or drops fails there until the files are regenerated. `close-set/` holds the closes and resumes
-both close-set readers decide on: the capture's resumes and ends, and the resolver's discoveries. The
-Python reader's tests, `tests/profiler/test_record_fixtures.py`, read both.
+renames or drops fails there until the files are regenerated. The Python reader's tests,
+`tests/profiler/test_record_fixtures.py`, read `capture/`.
 """
 
 from pathlib import Path
