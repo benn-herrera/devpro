@@ -2,8 +2,7 @@
 
 A shipped resource that names a host version is type-checked against that host's published
 declarations for that version, never against a devpro-owned stub for a published package. The
-declarations are the authority on what the resource may call: the stub a runner registers is a
-runtime stand-in for a package the runner does not install; installed beside the package, the stub
+declarations are the authority on what the resource may call: a stub installed beside the package
 shadows the package's own types wherever the check reads the module, so the drift the check exists to
 catch passes it silently.
 

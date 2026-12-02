@@ -45,8 +45,7 @@ would fail to resolve at load time, wherever the plugin is installed.
 - `setup` returns an async cleanup, which opencode calls when the plugin module goes.
 
 The entry declares the slice of the context it reads as local types. Nothing checks them against
-opencode itself: the tests run the entry under a stub of this surface
-(`tests/opencode_plugin_stub.ts`, `tests/opencode_entry_runner.ts`).
+opencode itself.
 
 **What it does.**
 

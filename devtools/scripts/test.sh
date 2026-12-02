@@ -17,41 +17,27 @@
 # kept, so pytest recurses into it) or a test-named `.py` file, a basename matching `test_*.py` or
 # `*_test.py`. pytest collects an explicitly passed `.py` file whatever its name, so anything else
 # a row names is no run path: an exact file (`justfile`, `pyproject.toml`, `package.json`,
-# `bun.lock`) and a source module (`devpro/clauses.py`, `devtools/render_diff.py`,
-# `devtools/clause_join_sites.py`) alike reach pytest in no argument; their rows keep their
-# routing, selecting the surface, and pass it nothing.
-# `devpro`, `profiler`, `kanban`, `render` and `dupe_sweep` are derived this way, so a change to the
-# map moves the surface's run paths with it. A test file pytest runs is mapped to its surface: a
-# directory's tests route through its row, and any other test file the tree holds has a row of its
-# own, so no change routes elsewhere.
+# `bun.lock`) reaches pytest in no argument; its row keeps its routing, selecting the surface, and
+# passes it nothing. `devpro` is derived this way, so a change to the map moves the surface's run
+# paths with it.
 #
 # The surface-to-path listing is computed once, by `--list` (see below), which prints it and runs
-# nothing; this file, `../tests/test_changed_map.py` and `test-changed.sh` all read that answer
-# rather than restating the rules. The listing holds one `<surface> <path...>` line per surface the
-# map's rows and this file's explicit cases name, ALL included, a surface with no path on a line of
-# its own.
+# nothing; this file and `test-changed.sh` both read that answer rather than restating the rules.
+# The listing holds one `<surface> <path...>` line per surface the map's rows and this file's
+# explicit cases name, ALL included, a surface with no path on a line of its own.
 #
-# The derivation above runs only where the surface's case arm set no `dirs`: `cold-read` and `slow`
-# keep the directories their arms set — a path argument narrows them — and the empty surface's full
-# run, `docs`, `wheel` and `bun` stay explicit cases. The `docs` surface is the markdown link check (`just check-links`
-# with its default roots), the `wheel` surface is `just check-wheel`, and the `bun` surface is the
-# profiler's TypeScript tests under `bun test`; none is pytest, so none takes pytest arguments.
-# `bun`'s one directory stays a case rather than a derivation because bun's filter semantics are not
-# pytest's: a filter matching no test file changes the run, so the one directory its rows name is
-# spelled here, beside those rows.
+# The derivation above runs only where the surface's case arm set no `dirs`: the empty surface's
+# full run, `docs`, `wheel` and `bun` stay explicit cases. The `docs` surface is the markdown link
+# check (`just check-links` with its default roots), the `wheel` surface is `just check-wheel`, and
+# the `bun` surface is the TypeScript tests under `bun test`; none is pytest, so none takes pytest
+# arguments. `bun`'s one directory stays a case rather than a derivation because bun's filter
+# semantics are not pytest's: a filter matching no test file changes the run, so the one directory
+# its rows name is spelled here, beside those rows.
 # All derives `test-changed`'s wildcard: `test-changed.sh` reads the listing's names, ALL dropped,
 # for both that wildcard and the surfaces it walks in order.
 #
-# The empty surface's full run is `just test` with no surface: pytest from `tests` and
-# `devtools/tests`, then the `bun` surface, the link check and the wheel check. The `cold-read`
-# surface is pytest with the `cold_read` marker as its default `-m`, the `slow`
-# surface its `slow` marker; the other pytest surfaces default to `-m "not cold_read and not slow"`
-# when the caller passes no `-m`, because the cold-read suite's subprocess cases cost about a fifth
-# of the full run and are a rare, manual surface, and the `slow` cases — tests that earn their cost
-# but not their place in the default run, under `tests` and `devtools/tests` — would otherwise add
-# their share to every surface that runs their directory. A caller's own `-m` wins over either default.
-# The full run (no surface) runs the `bun` surface, the link check and the wheel check after pytest,
-# and fails when any of them fails. It shows
+# The empty surface's full run is `just test` with no surface: pytest from `tests`, then the `bun`
+# surface, the link check and the wheel check, and fails when any of them fails. It shows
 # check-wheel's last line only, its full output on failure, so the pytest result stays near the end
 # of the log.
 set -euo pipefail
@@ -68,14 +54,13 @@ surface="${1}"
 # A surface is a name, never a flag: `just` binds a leading flag to the surface parameter, so a
 # caller reaching this check with `-k` meant to pass a flag and needs the explicit empty surface.
 full_run=0
-# Set by the case arms that give `dirs` its run paths — the empty surface's full run, `cold-read`
-# and `slow` — so the derivation below runs only where a case arm set no `dirs`: those arms'
-# directories are the contract for the cases that name them, and a path argument narrows them.
+# Set by the case arm that gives `dirs` its run paths — the empty surface's full run — so the
+# derivation below runs only where a case arm set no `dirs`: that arm's directories are the contract
+# for the case that names them, and a path argument narrows them.
 dirs_set=0
-# The surfaces the case statement below runs that the map's rows need not name: `cold-read`, `slow`,
-# `docs`, `wheel` and `bun`. The listing names them beside the map's own rows, and the unknown-surface
-# arm lists them.
-explicit_surfaces=(cold-read slow docs wheel bun)
+# The surfaces the case statement below runs that the map's rows need not name: `docs`, `wheel` and
+# `bun`. The listing names them beside the map's own rows, and the unknown-surface arm lists them.
+explicit_surfaces=(docs wheel bun)
 # The listing's surfaces, in their order, each once: every name the map's rows carry, ALL among
 # them — a name of its own, never recovered from a path's trailing slash — then every explicit case.
 # It is the one answer the listing, the unknown-surface arm and test-changed.sh read.
@@ -151,9 +136,7 @@ case "${surface}" in
         done < <(listed_surfaces)
         exit 0
         ;;
-    "") dirs=(tests devtools/tests); full_run=1; dirs_set=1 ;;
-    cold-read) dirs=(tests); dirs_set=1 ;;
-    slow) dirs=(tests devtools/tests); dirs_set=1 ;;
+    "") dirs=(tests); full_run=1; dirs_set=1 ;;
     docs)
         if [[ "$#" -gt 1 ]]; then
             printf '%s\n' "error: test surface 'docs' is the link check and takes no pytest arguments" >&2
@@ -170,11 +153,11 @@ case "${surface}" in
         ;;
     bun)
         if [[ "$#" -gt 1 ]]; then
-            printf '%s\n' "error: test surface 'bun' is the profiler's bun tests and takes no pytest arguments" >&2
+            printf '%s\n' "error: test surface 'bun' is the bun tests and takes no pytest arguments" >&2
             exit 1
         fi
         cd "${PROJECT_ROOT}"
-        exec bun test tests/profiler
+        exec bun test tests
         ;;
 esac
 if [[ "${full_run}" -eq 0 && "${dirs_set}" -eq 0 ]]; then
@@ -200,15 +183,13 @@ fi
 root="${PROJECT_ROOT}"
 has_path=0
 skip_next=0
-caller_m=0
 for arg in "${@:2}"; do
     if [[ "${skip_next}" -eq 1 ]]; then
         skip_next=0
         continue
     fi
     case "${arg}" in
-        -m) caller_m=1; skip_next=1; continue ;;
-        -k|-p|-o|-c|-n|--deselect|--ignore|--ignore-glob|--maxfail|--tb|--durations) skip_next=1; continue ;;
+        -k|-m|-p|-o|-c|-n|--deselect|--ignore|--ignore-glob|--maxfail|--tb|--durations) skip_next=1; continue ;;
         -*) continue ;;
     esac
     [[ -e "${arg}" || "${arg}" == *::* ]] || continue
@@ -235,20 +216,10 @@ if [[ "${has_path}" -eq 1 ]]; then
 else
     targets=("${dirs[@]}")
 fi
-# A surface's default `-m`: the cold-read surface runs its marker, every other pytest surface
-# excludes it, and a caller's own `-m` (counted in the argument loop) wins over both.
-marker=()
-if [[ "${caller_m}" -eq 0 ]]; then
-    case "${surface}" in
-        cold-read) marker=(-m cold_read) ;;
-        slow) marker=(-m slow) ;;
-        *) marker=(-m "not cold_read and not slow") ;;
-    esac
-fi
 status=0
-PYTHONPATH="${root}" "${VENV_PYTHON}" -m pytest ${targets[@]+"${targets[@]}"} ${marker[@]+"${marker[@]}"} "${@:2}" || status=$?
+PYTHONPATH="${root}" "${VENV_PYTHON}" -m pytest ${targets[@]+"${targets[@]}"} "${@:2}" || status=$?
 if [[ "${full_run}" -eq 1 ]]; then
-    (cd "${root}" && bun test tests/profiler) || status=1
+    (cd "${root}" && bun test tests) || status=1
     "${JUST}" --justfile "${JUSTFILE}" check-links || status=1
     wheel_out=""
     if wheel_out="$("${JUST}" --justfile "${JUSTFILE}" check-wheel 2>&1)"; then

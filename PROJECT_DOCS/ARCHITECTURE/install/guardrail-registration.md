@@ -8,7 +8,7 @@
   Its report line names the skip and its reason, and never a path.
   Whatever the probe's outcome, a guardrail script stands in the install directory after the run
   only where the probe passed: the replacement removed any earlier install's. The probe is one
-  allowed call, not the case table, which runs in the test suite only.
+  allowed call.
 - **Registration.** `GuardrailHook.registration`, built by `_guardrail_registration`, is written as
   a harness-rendered file; `GuardrailHook.registration_without_hook`, built by
   `_reminder_registration`, is the same file where the probe fails. It is

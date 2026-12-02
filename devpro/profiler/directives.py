@@ -3,9 +3,8 @@ directories that carries an installed banner or an ownership marker, and the pro
 digested and the digests hashed into one.
 
 Read on a capture's first record of a session (`read_stamp`), and on the opencode capture's `execute`
-hook — the same set, walked the same way, hashed by the same construction, in the plugin's TypeScript,
-where `tests/profiler_digest_runner.ts` holds the two byte-equal. The set is whatever stands at that
-moment, so the digest fingerprints state and not install history. Standard library only.
+hook — the same set, walked the same way, hashed by the same construction, in the plugin's TypeScript.
+The set is whatever stands at that moment, so the digest fingerprints state and not install history. Standard library only.
 """
 
 import hashlib

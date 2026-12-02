@@ -15,7 +15,3 @@ that holds one is an f-string.
   row that goes with the reference, holding nothing the render keeps with the component off.
 - **Tuning text cannot carry one.** Filled text is never rescanned (Composed text is never
   rescanned), so tuning text names no definition at all.
-
-`tests/test_cross_references.py` fails on a definition name spelled outside a placeholder; its
-docstring lists what counts as a reference and what stays bare. A new definition is covered from the
-commit that adds it.

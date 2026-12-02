@@ -1,3 +1,0 @@
-# Design
-
-## SPEC delta

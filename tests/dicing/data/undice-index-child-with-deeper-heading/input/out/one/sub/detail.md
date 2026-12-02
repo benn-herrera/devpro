@@ -1,4 +1,0 @@
-# Detail
-
-detail text
-

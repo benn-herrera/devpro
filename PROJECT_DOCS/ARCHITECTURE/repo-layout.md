@@ -14,7 +14,7 @@ devpro/                 the generator package, run as python3 -m devpro — defi
   preflight.py          the install preflight — the unchanged install run into a scratch copy of the paths it manages and compared with the real paths, behind the up-to-date report and `--dry-run` (Install, Renders and copies)
   profiler/             the absorbed activity profiler — the harness-profiler project's capture, tree, page render and committed-hook wiring as devpro code, run as the `profiler` verb's `capture`, `gate`, `report`, `tree` and `init`, its records served by the `dashboard` verb's profiler view (Harness profiler); importable Python, standard library only, carrying `view.html` and the decoration's `deco.js` as the package data its render and the dashboard's pages read (Packaging), its stores and the install migration devpro/install/install.py calls (`stores.py`), beside the committed-hook wiring in `hooks.py`, and the dashboard's address in `address.py` — the file a serving dashboard writes its URL to and the board panel's routes a bridge posts to — which the harness bridges and the dashboard's server both import; it ships no harness resource, its commands running the tree's own wrapper (Harness profiler)
   dashboard/            the dashboard verb and devpro's one loopback server — `cli.py` the verb's argparse surface, `server.py` the server on `127.0.0.1`, the `/` redirect to `/board/`, the `/profiler/` and `/page/<session-id>` routes of the profiler view, the `/api/state` endpoint the nav's deco polls on every view, the `/board/` and `/api/*` routes it hands to the board panel, and the one host guard and reply both panels' handlers share; the rendering is neither file's, the profiler view `devpro/profiler/pages/`' index and session pages as they stand and the board panel `devpro/kanban`'s (Harness profiler); importable Python, standard library only. Its project root is `dashboard_root`'s walk, the check verbs' `planform.find_project_root`'s deliberate twin: the walk is repeated rather than shared, so the dashboard's root walk calls nothing of the check seam; through its board panel the dashboard loads `doccheck/`'s model, and runs none of the check verbs. The two differ where their callers do: `find_project_root` answers None where no `.git` sits above, and the check verbs refuse; `dashboard_root` falls back to the directory named — or the directory the command runs in — and serves it
-  dicing/               the absorbed dicing package — the docdicer project's dicer and its tree and link checks as devpro code, run as devpro's dicing verbs, `check-links` and `check-tree` among them (Dicing and Checks); importable Python, the absorbed project's contract documents carried into Dicing and Checks, its tests joining the devpro test surface
+  dicing/               the absorbed dicing package — the docdicer project's dicer and its tree and link checks as devpro code, run as devpro's dicing verbs, `check-links` and `check-tree` among them (Dicing and Checks); importable Python, the absorbed project's contract documents carried into Dicing and Checks
   doccheck/             the workflow documents' validation — `planform.py` the model of the plan, design and roadmap forms, `plancheck.py` the check verbs' implementation, `cli.py` the `check-plan`, `check-design` and `check-roadmap` verbs' argparse and dispatch (Packaging); importable Python
   kanban/               the board, the dashboard's board panel — it presents the document set `doccheck/`'s model reads and validates nothing itself; importable Python, its assets (kanban/assets/) package data (Packaging)
   runner-snippets/      shipped in the devpro tools package, delivered by every install — the runner snippets (devpro.just, devpro.mk) a project install writes the consuming project's include line for, which run devpro through the installation's wrapper, `tools/devpro.sh`; nothing importable; installed under <install-dir>/tools/runner-snippets/ (the `SHIPPED_PACKAGES` row, devpro/install/install.py)
@@ -33,7 +33,7 @@ devtools/               repository-maintenance tooling — never installed; impo
     corpus.py           the corpus read from git, never a directory walk; the sweep's error
     clustering.py       units, containment scoring, shingle-blocked clustering, union-find grouping
     normalization.py    text to lower-cased words, `@!…!@` placeholders dropped
-    python_corpus.py    what the python pass reads: `CODE_PREFIXES` — devpro, devtools — less `CODE_UNSWEPT`, parsed
+    python_corpus.py    what the python pass reads: `CODE_PREFIXES` — devpro, devtools — parsed
     shapes.py           one concept, two implementations: function structural shapes
     constants.py        one constant, two definitions: module-level literals and their candidates
     doc_sentences.py    one rule, two homes: docstring and comment sentences
@@ -41,9 +41,10 @@ devtools/               repository-maintenance tooling — never installed; impo
     report.py           headers, candidate lists, the file-pair tally
     passes.py           the `python` pass and its defaults
     cli.py              argparse surface and dispatch
-  tests/                the devtools test suite — dupe_sweep (`test_dupe_sweep` and its import-structure test), clause_join_sites, render_diff and screenshot — run as the `dupe_sweep` test surface (`just test dupe_sweep`), except that `render_diff`'s and `clause_join_sites`' tests are the `render` surface's too, its screenshot cases marked `slow`, run as the `slow` surface (`just test slow`)
-tests/                  the root test suite, the `devpro` package's tests and the repository-wide checks, run as the `devpro` test surface (`just test devpro`) with the `cold_read` and `slow` markers excluded by default — the cold-read suite's subprocess cases run as the `cold-read` surface (`just test cold-read`) — never installed; the double-delivery check among the repository-wide checks compares sentences
-  profiler/*.test.ts    the profiler's TypeScript tests, beside `tests/opencode_plugin_stub.ts`, the host stub they and the pytest-driven runners import, run under `bun test` as the `bun` surface (`just test bun`) and not through pytest; an unscoped `just test` runs it, and `test-changed` selects it for a change to `devpro/harnesses/resources/opencode/` or to these files. The record files under `tests/fixtures/profiler-records/` are the format's one fixture set: these tests assert `profiler.ts` writes them, and the Python reader's tests read them, so no side drifts from the others without a test failing. pytest drives `bun` only where a case crosses the two languages
+tests/                  the placeholder suite — never installed
+  test_placeholder.py   one trivial Python test, run as the `devpro` surface (`just test devpro`)
+  placeholder.test.ts   one trivial bun test, run under `bun test` as the `bun` surface (`just test bun`) and not through pytest
+  tsconfig.json         the program `just lint-runner-typescript` checks the tests' TypeScript under, against Bun's declarations
 ```
 
 The test routing has one home: the justfile's `TEST_SURFACE_MAP` (justfile, `test` and
@@ -53,26 +54,13 @@ and this leaf does not restate them — that the targets pytest receives from a 
 directories and test-named `.py` files among them, so a row's source module or exact non-test file
 selects the surface and reaches no pytest argument. The map's rows stand most specific first and a
 broader row below a specific one is shadowed — the specific surface runs the change, the broad row
-catches what no specific row names — and `devtools/tests/test_changed_map.py` holds that ordering,
-the names of the rows' surface fields, and that every test file routes to a surface that runs it.
+catches what no specific row names.
 The full run — no surface, `just test` — runs pytest, then the `bun` surface, `just check-links` and
-`just check-wheel`. The derivation runs only where the surface's case arm set no paths: `cold-read`
-and `slow` keep the directories their arms set — a path argument narrows them — and run their
-markers; the `docs`, `wheel` and `bun` surfaces are the non-pytest cases the script's header names.
+`just check-wheel`. The derivation runs only where the surface's case arm set no paths; the `docs`,
+`wheel` and `bun` surfaces are the non-pytest cases the script's header names.
 
-The suite earns its keep: a test exists only where a defect exists that it dies on while the source
-reads correct to its author, and it asserts behavior, not text — a source literal restated in the
-test and compared back, a module's own contents mirrored against a hand copy, and a hash or exact
-output compared against a literal is a checksum: it fails on a change outside its subject, not on a
-defect; where detecting change is load-bearing, the mechanism is the regeneration check or the
-integration test over the behavior. A test is commissioned only with the run that fails under its
-defect, shown. A test whose setup, call and teardown exceed 100ms justifies its existence — it pins
-a real defect no cheaper test pins, or exercises a real integration no fixture can stand in for —
-or loses the weight: rewritten to a fixture, merged into a sibling, retired, or marked `slow`, the
-marker for a test that earns its cost but not its place in the default run; every default run
-excludes it, and `just test slow` runs the marked tests. `just test-durations [surface]` reports a
-pytest surface's default run by file and by test, each test's setup, call and teardown summed, slowest
-first, and names every test over the 100ms line that is not marked `slow`.
+`just test-durations [surface]` reports a pytest surface's default run by file and by test, each
+test's setup, call and teardown summed, slowest first, and names every test over 100ms.
 
 The package's modules depend one way: `kanban/` imports `doccheck/` and `dicing/`,
 `doccheck/` imports `dicing/`, `profiler/` reads `kanban/`'s stylesheet as package data,

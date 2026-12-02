@@ -27,31 +27,7 @@ change reports that change and nothing the baseline already held. The plugin man
 mage), every slot's agents-file begin marker and every opencode slot's `registry.json` carry
 `__version__`.
 
-The package's properties live with the cases that hold them: each kind's frontmatter against literal
-lines, a skill's directory — its two fields and a comment-bannered supporting file — against literal
-output, and every definition under `agents/` extracting frontmatter-free, in
-`tests/render/test_frontmatter.py`; placeholder filling in `tests/render/test_placeholders.py`;
-refusal in `tests/render/test_render_refusals.py`; tuning-text resolution in
-`tests/render/test_families.py`; the line cap on every rendered definition but a supporting file in
-`tests/render/test_prose.py`; and the structural rules (Rendering) in
-`tests/render/test_structural_rules.py`. The install and agents-file cases live in `tests/install/`,
-`tests/install/test_agents_file.py` among them.
-`tests/test_opencode_entry.py` runs the opencode plugin entry under `bun` against a stub plugin
-context, and `tests/test_plugins.py` holds the selection's membership and optional-reference cases. The
-two guardrails are held to one behavior by `tests/test_guardrail.py`, which runs every case of
-`tests/guardrail_cases.json` through `guardrail.pl` under `perl` and through `guardrail.ts` under
-`bun`, but a case whose `harness` field (`claude` or `opencode`) names one implementation runs
-under that one alone (`tests/guardrail_ts_runner.ts` loads the opencode guardrail outside
-`bun test`, with its package import stubbed), and asserts each implementation's reason equals the
-table's. The shipped TypeScript resources are type-checked against the host's published declarations,
-the version `package.json` pins. A runner that runs a page's scripts runs them all in one shared
-scope, the way the
-browser executes a page — classic scripts share one global scope — so a redeclaration the browser
-throws on, the run throws on too. A case may name a
-working directory: `guardrail.pl` receives it as the input `cwd` beside `CLAUDE_PROJECT_DIR` set to
-the case's root, as Claude Code sends both, and `guardrail.ts` as the shell call's `workdir`. A
-missing `bun` fails the test rather than skipping it, because a skip would hide drift between the
-two; the `slow` surface's screenshot test fails on a missing `firefox` the same way, `firefox`
-being its browser. There is no verdict code: `cli.main` maps every `InputError` and `OSError` to
-exit 2.
+The shipped TypeScript resources are type-checked against the host's published declarations, the
+version `package.json` pins. There is no verdict code: `cli.main` maps every `InputError` and
+`OSError` to exit 2.
 

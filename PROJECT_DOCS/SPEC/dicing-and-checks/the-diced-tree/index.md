@@ -3,8 +3,7 @@
 File names, the files a verb writes and their content, exit statuses and the stream each message
 goes to are contract. What is contract in a message is which fault or result it reports, the values
 it carries, shown in `<angle brackets>` (a file, a line, a heading, a count), and the remedy it
-names. The wording itself is not: the messages below give current wording, which the tests pin as
-they stand.
+names. The wording itself is not: the messages below give current wording.
 
 Contents:
 

@@ -4,13 +4,9 @@ A repository-wide check's own case set includes one run over the real tree it po
 case leaves the check unexercised on its inputs. A check that passes against fixtures alone proves
 the fixtures, not the check over the trees it will actually read.
 
-A case that hands the check the repository it ships in — the checkout's `PROJECT_DOCS` or `devpro/`
-tree — is a test, and its fixture cases say only what the fixtures hold. Where the check runs its
-real-tree case itself, on every run of the recipe that carries it, and that run is a counted test
-surface, the check's own run is the case: `check-wheel` compares the whole wheel's non-`.py` set
-against the real repository tree on every wheel build (`check-wheel.sh:48, the in_tree assignment`),
-and the wheel build is the `wheel` test surface — the pytest that re-derived that comparison as a
-test-side pin is retired.
+Where the check runs over the real tree itself, on every run of the recipe that carries it, the
+check's own run is the case: `check-wheel` compares the whole wheel's non-`.py` set against the real
+repository tree on every wheel build (`check-wheel.sh:48, the in_tree assignment`).
 A probe lives in scratch space or a temp directory, never under the checkout's `devpro/` or
 `PROJECT_DOCS/` tree.
 

@@ -14,8 +14,8 @@
 # ending in `/` matches everything under it; one starting `*` is a glob over top-level file names
 # (`*.md` matches `README.md`, never `agent-sandboxing/README.md`). Rows stand most specific
 # first and the FIRST row that matches a path names all the surfaces the path selects — a broader
-# row below a specific one is shadowed by design, and devtools/tests/test_changed_map.py refuses
-# that ordering. The surface field names one or more surfaces, or ALL.
+# row below a specific one is shadowed by design. The surface field names one or more surfaces, or
+# ALL.
 #
 # The surfaces themselves are `test.sh --list`'s to name, not the rows': the listing is the routing's
 # one answer, and this script reads its names. Where `devtools/scripts/test.sh` is itself among the

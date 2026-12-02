@@ -96,10 +96,7 @@ function textOf(message: SessionRequestMessage): string[] {
   })
 }
 
-// The reminder's sentence, byte for byte what claude's state-table-reminder.sh emits, and the gate
-// that opens it — the plan file or the diced tree, not a design or nothing — are both held to the
-// recorded injections in tests/test_opencode_entry.py. A synthetic message is context, as a hook's
-// additionalContext is, so it states the reminder as what it is.
+// The reminder's sentence is byte for byte what claude's state-table-reminder.sh emits.
 const reminder =
   "Automated reminder: keep the ACTIVE_PLAN state table up to date."
 

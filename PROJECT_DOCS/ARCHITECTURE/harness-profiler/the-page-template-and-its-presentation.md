@@ -54,8 +54,7 @@ legend once — its prose and its symbol key — its two carriers the standalone
 the dashboard's frame band, which reads the same constant, no second copy in the template. Every fill
 is strict: a fill that finds an unknown or unfilled placeholder in the template's text refuses —
 raises — instead of leaving the mark standing, one fill through which every fill the profiler's
-assembly makes runs, and a test walks what that fill is handed — `view.html` and the `INDEX` template
-— so no page, rendered or served, carries a placeholder standing.
+assembly makes runs, so no page, rendered or served, carries a placeholder standing.
 
 ## The index template and the nav
 

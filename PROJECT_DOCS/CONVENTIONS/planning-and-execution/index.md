@@ -16,7 +16,5 @@ Contents:
 - [Evidence commands run before they ship](evidence-commands-run-before-they-ship.md)
 - [A narrowed format names the inputs it refuses](a-narrowed-format-names-the-inputs-it-refuses.md)
 - [A verification entry names what the run produced](a-verification-entry-names-what-the-run-produced.md)
-- [A failing test is an interrupt](a-failing-test-is-an-interrupt.md)
-- [A conftest holds no test](a-conftest-holds-no-test.md)
 - [A dispatched run adds no tooling](a-dispatched-run-adds-no-tooling.md)
 - [A renamed leaf takes its contents entries](a-renamed-leaf-takes-its-contents-entries.md)

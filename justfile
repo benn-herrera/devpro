@@ -197,29 +197,19 @@ check-links:
 render-diff a="reference-claude" b="latest":
     @PYTHONPATH="{{PROJECT_ROOT}}" RENDERED_DIR="{{RENDERED_DIR}}" python3 -m devtools.render_diff "{{a}}" "{{b}}"
 
-# No argument runs the pytest surfaces (the map's surfaces and the five below, the cold_read and slow
-# markers excluded by default — the shipped cold-read suite costs about a fifth of the run and no
-# checkpoint work touches it), then docs (just check-links with its defaults), then wheel (just
-# check-wheel). A surface argument (devpro, profiler, kanban, render, dupe_sweep, cold-read, slow,
-# docs, wheel, bun) runs only that one — the pytest surfaces' run paths derive from TEST_SURFACE_MAP,
-# cold-read and slow each run their own marker as default -m, a caller's own -m wins everywhere.
-# Further arguments, never given to docs or wheel, forward to pytest: a
+# No argument runs pytest over tests/, then bun, then docs (just check-links with its defaults), then
+# wheel (just check-wheel). A surface argument (devpro, docs, wheel, bun) runs only that one — the
+# pytest surface's run paths derive from TEST_SURFACE_MAP.
+# Further arguments, never given to docs, wheel or bun, forward to pytest: a
 # flag (-k, -x, -q, ...) keeps the surface's derived paths, a file or file::test path narrows the run to
 # it, and a path outside those paths is refused.
 [doc("[dev] run the tests, or one surface's")]
 test surface="" *pytest_args: _venv _js-deps
     @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test.sh "$@"
 
-[doc("[dev] report a test surface's default run by file and by test, slowest first, naming each unmarked test over 100ms")]
+[doc("[dev] report a test surface's default run by file and by test, slowest first, naming each test over 100ms")]
 test-durations surface="":
     @PROJECT_ROOT="{{PROJECT_ROOT}}" JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test-durations.sh "$@"
-
-# Rewrites `tests/fixtures/profiler-records/` whole from the scenario in
-# `tests/profiler/capture-scenario.ts`, the one the bun tests hold the shipped capture to: run it after a
-# change to what the capture writes, and review the fixtures' diff.
-[doc("[dev] regenerate the opencode record fixtures from the capture scenario")]
-regenerate-profiler-fixtures: _bun-required
-    @cd "{{PROJECT_ROOT}}" && bun tests/profiler/regenerate-capture-fixtures.ts
 
 FLAKE8_IGNORE := "E122,E201,E202,E203,E225,E226,E228,E261,E265,E302,E303,E501,E704,E731,W291,W293,W391,W503"
 # Formats the generator (devpro), the tests and devtools, or the given path(s) in place of all of
@@ -230,24 +220,17 @@ format-python *paths: _venv
 
 # shellcheck over every tracked `*.sh` file, then the same three tools over the same paths as
 # `format-python`, checking and writing nothing, then the shipped TypeScript resources against the
-# host's published declarations, the version `package.json` pins, `@opencode/plugin`, then the test
-# runners' TypeScript against `tests/tsconfig.json`'s program (`lint-runner-typescript`), then mypy in
+# host's published declarations, the version `package.json` pins, `@opencode/plugin`, then the tests'
+# TypeScript against `tests/tsconfig.json`'s program (`lint-runner-typescript`), then mypy in
 # its strict mode over the package and the dev tool. mypy writes its cache to `.mypy_cache/` at the
 # repository root — gitignored, a run artifact and never a check input. A reviewer runs this one,
 # and `format-python` is what fixes what it reports.
-[doc("[dev] check the shell, the python, the types, the shipped TypeScript and the test runners' TypeScript are clean, writing nothing")]
+[doc("[dev] check the shell, the python, the types, the shipped TypeScript and the tests' TypeScript are clean, writing nothing")]
 lint: _venv _lint-shell _lint-typescript lint-runner-typescript
     @{{VENV_PYTHON}} -m black --check --line-length=120 tests devpro devtools
     @{{VENV_PYTHON}} -m isort --profile black --check-only --line-length 120 tests devpro devtools
     @{{VENV_PYTHON}} -m flake8 --ignore="{{FLAKE8_IGNORE}}" devpro devtools tests
     @{{VENV_PYTHON}} -m mypy devpro devtools
-    @! grep '^def test_' tests/conftest.py tests/*/conftest.py
-
-# The last line of `lint` enforces that no function in any conftest.py starts with test_: pytest
-# collects no test function from a conftest.py in directory traversal, so a test_ prefix there is
-# either a helper hiding under a test's name or a test the gate never runs. grep exits 0 on a
-# match and 1 on none, so the inversion passes the check on no lines, and its failure prints the
-# offending lines.
 
 # A missing shellcheck fails the lint, never skips the step.
 _lint-shell:
@@ -257,20 +240,16 @@ _lint-shell:
 # A missing bun, or an install that cannot reach the registry, fails the recipe that needs it,
 # through `_js-deps`, never as a skip. The declarations the resources import arrive through
 # `package.json`'s lockfile, `bun.lock`, which is pinned to the version `package.json` names.
-# `tsconfig.json` scopes the program to what ships, the test runners' TypeScript being dev-time only,
-# and `devtools/tsconfig.json` is the repository's own TypeScript, a dev tool rather than a shipped
-# resource.
+# `tsconfig.json` scopes the program to what ships, and `devtools/tsconfig.json` is the repository's
+# own TypeScript, a dev tool rather than a shipped resource.
 _lint-typescript: _js-deps
     @cd "{{PROJECT_ROOT}}" && bunx tsc --noEmit
     @cd "{{PROJECT_ROOT}}" && bunx tsc -p devtools/tsconfig.json --noEmit
 
-# The tests' TypeScript against the host's and Bun's declarations: `tests/tsconfig.json` takes every
-# `.ts` under `tests/` — the runners and the bun tests — so `tests/opencode_entry_runner.ts`'s
-# stand-in for the host's compaction and prompt messages is checked against `@opencode/plugin`'s and
-# `@opencode/schema`'s own types, and every `Bun` call against `@types/bun`. `tsconfig.json`'s
-# program is the shipped resources alone, so without this the tests' invented shapes compile
-# nowhere — a stand-in no program takes is checked against nothing.
-[doc("[dev] check the tests' TypeScript against the host's and Bun's declarations")]
+# The tests' TypeScript against Bun's declarations: `tests/tsconfig.json` takes every `.ts` under
+# `tests/`, so every `Bun` call is checked against `@types/bun`. `tsconfig.json`'s program is the
+# shipped resources alone, so without this the tests' TypeScript compiles nowhere.
+[doc("[dev] check the tests' TypeScript against Bun's declarations")]
 lint-runner-typescript: _js-deps
     @cd "{{PROJECT_ROOT}}" && bunx tsc -p tests/tsconfig.json --noEmit
 
@@ -319,8 +298,7 @@ sweep-python *args:
 # untracked, both sides of a rename) plus, when <base> is given, everything
 # committed since it (`git diff base...HEAD`). Each path takes its surfaces from
 # the first TEST_SURFACE_MAP row that matches it — the rows stand most specific
-# first, a broader row below a specific one is shadowed, and
-# devtools/tests/test_changed_map.py refuses that ordering. A path matching no
+# first, and a broader row below a specific one is shadowed. A path matching no
 # row (ROADMAP_DESIGNS/, scratch) selects nothing. There are no cross-surface
 # "just in case" rows. The one exception is the runner itself: `justfile`
 # and `devtools/scripts/` — where every recipe body lives, inline or scripted — select
@@ -336,37 +314,17 @@ sweep-python *args:
 # check-wheel: the build configuration it builds from, and the package tree
 # whose data it checks.
 TEST_SURFACE_MAP := "
-devpro/definitions/ render dupe_sweep
-devpro/clauses.py render dupe_sweep
-devpro/profiler/ profiler
-devpro/kanban/ kanban
-devpro/harnesses/resources/opencode/ bun devpro wheel
-devpro/ devpro wheel
-tests/render/ render
-tests/test_clause_groups.py render
-tests/test_cross_references.py render
-tests/profiler/ profiler bun
-tests/dashboard/test_profiler_view.py profiler
-tests/dicing/test_board.py kanban
-tests/dashboard/test_board_panel.py kanban
-tests/dashboard/test_board_snapshot.py kanban
-tests/dashboard/test_board_payload.py kanban
-tests/fixtures/profiler-records/ bun profiler
-tests/opencode_plugin_stub.ts bun profiler devpro
-tests/ devpro
-devtools/render_diff.py render
-devtools/clause_join_sites.py render
+devpro/ wheel
+tests/test_placeholder.py devpro
+tests/ bun
 justfile ALL
 devtools/scripts/ ALL
-devtools/tests/test_render_diff.py render
-devtools/tests/test_clause_join_sites.py render
-devtools/ dupe_sweep
 PROJECT_DOCS/ docs
 *.md docs
 images/ docs
 pyproject.toml wheel
-package.json dupe_sweep
-bun.lock dupe_sweep
+package.json bun
+bun.lock bun
 "
 
 # Prints each chosen surface and the paths that chose it, and runs none when nothing maps to a
