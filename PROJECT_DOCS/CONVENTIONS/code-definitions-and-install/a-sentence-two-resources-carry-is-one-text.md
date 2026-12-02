@@ -19,10 +19,12 @@ A predicate two of them carry is held the same way, though not as one text: the 
 has no second form to drift to, and the tests that drive each resource's gate fail where a standing
 plan opens one and not the other.
 
-A record-name constant one side writes and the other matches is one text the same way, though it is a
-token, not a behavior: the opencode plugin's `profiler.ts` writes the resume record with its
-`const RESUME = "resume"` literal, and `devpro/profiler/read.py` matches that name as it matches the
-idle's, through `RESUME`. The two spellings are one string, held by
-`tests/profiler/test_stamp.py`'s `test_the_resume_event_name_is_one_text_both_sides_carry`, a test that
-reads each side's source and fails where they differ — a rename on one side alone breaks it, and
-without the match a resumed store reads the dispatch ended.
+A token constant both sides carry is one text the same way, though it is a token, not a behavior:
+the opencode plugin's `profiler.ts` names the dispatch header targets that write no note in its
+`const WHOLE_DOCUMENTS = […]` literal, and `devpro/profiler/read.py` names the same targets in
+`WHOLE_DOCUMENTS`, which claude's capture and gate read. The two lists are one text, held by
+`tests/profiler/test_dispatch_note.py`'s
+`test_the_whole_document_targets_are_one_text_profiler_ts_and_read_carry`, a test that reads each
+side's source and fails where they differ — a change to one side alone breaks it, and without it the
+two harnesses' captures and gates part on which targets write no note, so one harness runs the
+note-writing verb for a target the other treats as a whole document.
