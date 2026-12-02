@@ -73,7 +73,8 @@ A plan states:
   holding a non-whitespace character, `<target>` the package's ID, `design`, `plan` or
   `no-doc-or-ticket`. Under opencode a follow-up message that resumes a dispatch to work under a
   work package, the whole design or the whole plan opens with a header line in the same form, and
-  any other brief or follow-up message carries none. Under claude every dispatched brief opens
+  any other brief or follow-up message opens with `devpro-dispatch: no-doc-or-ticket`. Under claude
+  every dispatched brief opens
   with a header line — `no-doc-or-ticket` where it attends none of these — the dispatch's
   description opens with the same target in brackets and a space, `[P2] fix the parser`, and a
   follow-up message carries no header line.
@@ -89,8 +90,8 @@ A plan states:
   dispatching call, the refusal naming what was missing, the accepted form and the valid targets,
   and the dispatcher corrects the brief and reissues; a resuming follow-up without its line is
   refused the same way. Where the plan under way does not exist, nothing is refused: a dispatch
-  made then — one that writes the plan's or the design's first draft among them — carries no header
-  line, and no note is written for it. `no-doc-or-ticket` is one of the header line's targets, and
+  made then — one that writes the plan's or the design's first draft among them — opens with a header
+  line as any brief does, and no note is written for it. `no-doc-or-ticket` is one of the header line's targets, and
   a dispatch the capture read as `no-doc-or-ticket` is the dispatcher's declaration: the dispatch is
   recorded, and no note is written, the Dispatch cell left empty. What remains visible beside the
   gate is what stderr already carries: a first line opening with the header word and not parsing as

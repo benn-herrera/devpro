@@ -18,8 +18,8 @@
   holding a non-whitespace character, `<target>` the package's ID, `design`, `plan` or
   `no-doc-or-ticket`. Under opencode a follow-up message that resumes a dispatch to work under a
   work package, the whole design or the whole plan opens with a header line in the same form, and
-  any other brief or follow-up message carries none. Under claude every dispatched brief opens
-  with a header line — `no-doc-or-ticket` where it attends none of these — the dispatch's
+  any other brief or follow-up message opens with `devpro-dispatch: no-doc-or-ticket`. Under claude
+  every dispatched brief opens with a header line — `no-doc-or-ticket` where it attends none of these — the dispatch's
   description opens with the same target in brackets and a space, `[P2] fix the parser`, and a
   follow-up message carries no header line.
 ```

@@ -351,7 +351,7 @@ A work package is dispatchable only when:
   writes every row, as *Plan status* directs; no dispatched agent edits the table, not on a
   package's dispatch, a revision or a review, whatever its dispatch does to the tree, and every
   brief says so. The `Dispatch` cell is the one exception, written as the dispatch-note definition
-  in *Plan status* states. A brief or follow-up message opens with a header line only where that definition gives it
+  in *Plan status* states. A brief or follow-up message opens with a header line only where *Plan status* gives it
   one. *Purpose:* the next row the dispatching session writes would silently revert an agent's
   edit, so the board's every cell must be one seat's claim.
 - Every brief carries the verification discipline: verification is proportionate to the edit — the
