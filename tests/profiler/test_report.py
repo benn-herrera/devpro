@@ -117,6 +117,40 @@ def test_background_shells_are_left_out(project: tuple[Path, _Recorder]) -> None
     assert [agent["id"] for agent in posted["agents"]] == ["a-running"]
 
 
+def test_a_payload_with_no_running_list_posts_nothing(project: tuple[Path, _Recorder]) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a payload with no running list posts an empty set
+    over the held one.
+
+    A `Stop` payload with no `background_tasks` key: nothing is posted and the bridge exits 0."""
+    root, recorder = project
+    payload = _payload(root, "Stop", [])
+    del payload["background_tasks"]
+
+    done = _report(root, payload, pid=str(os.getpid()))
+
+    assert done.returncode == 0, done.stderr
+    assert recorder.posted == []
+
+
+def test_a_non_loopback_address_receives_nothing(project: tuple[Path, _Recorder]) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a planted address receives the session's
+    descriptions.
+
+    An address file naming a non-loopback URL: nothing is posted to it, stderr names the refusal,
+    and the bridge exits 0. The URL names a host that is not loopback on the recorder's port, so a
+    post made despite the refusal would reach nothing the test can read; the stderr line is the
+    refusal's evidence."""
+    root, recorder = project
+    planted = f"http://example.invalid:{recorder.server_address[1]}/"
+    address_file(root).write_text(planted + "\n", encoding="utf-8")
+
+    done = _report(root, _payload(root, "Stop", [_subagent("a-running")]), pid=str(os.getpid()))
+
+    assert done.returncode == 0, done.stderr
+    assert "not a dashboard's loopback URL" in done.stderr
+    assert recorder.posted == []
+
+
 @pytest.mark.parametrize("pid", ["", "not-a-pid", "-4", "0"])
 def test_a_bad_pid_reports_nothing(project: tuple[Path, _Recorder], pid: str) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: a snapshot carrying no live process to sweep it by

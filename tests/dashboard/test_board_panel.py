@@ -759,6 +759,8 @@ def test_a_client_gone_mid_request_leaves_stderr_empty(tmp_path, serve, capsys):
     # wakes the long poll onto the closed socket
     (Path(root) / "ACTIVE_PLAN.md").write_text(_PLAN + "\nMore.\n", encoding="utf-8")
     for thread in set(threading.enumerate()) - before:
+        if thread.ident is None:  # still being started: `join` raises on it
+            continue
         thread.join(_TIMEOUT)
         assert not thread.is_alive()
 

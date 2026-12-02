@@ -170,6 +170,37 @@ def test_a_foreign_project_is_refused(tmp_path: Path, serve) -> None:
     assert [a["id"] for a in _board(client)["agents"]] == ["a-here"]
 
 
+def _without(body: dict, key: str) -> dict:
+    return {k: v for k, v in body.items() if k != key}
+
+
+@pytest.mark.parametrize(
+    "malform, field",
+    [
+        pytest.param(lambda body: _without(body, "project"), "project", id="no-project"),
+        pytest.param(lambda body: {**body, "source": "claude"}, "source", id="source-not-an-object"),
+        pytest.param(
+            lambda body: {**body, "source": {**body["source"], "pid": 0}}, "source.pid", id="pid-not-positive"
+        ),
+        pytest.param(lambda body: {**body, "taken_at": "2026-01-01T00:00:05"}, "taken_at", id="taken-at-no-offset"),
+        pytest.param(lambda body: {**body, "agents": ["a-one"]}, "agents", id="agent-not-an-object"),
+    ],
+)
+def test_a_malformed_snapshot_is_refused(tmp_path: Path, serve, malform, field: str) -> None:
+    """`clauses.TEST_PRECONDITION`. The defect: a malformed snapshot reaches the hold.
+
+    A snapshot missing its `project`, or with a non-object `source`, a non-positive `source.pid`, a
+    `taken_at` carrying no offset, or a non-object `agents` entry is answered `400` naming the
+    field, and the column holds nothing of it."""
+    root = project(tmp_path / "proj", {})
+    client = serve(root)
+
+    status, answer = client.post("api/snapshot", malform(snapshot(root, [{"id": "a-one"}])))
+
+    assert status == 400 and field in answer["error"]
+    assert _board(client)["agents"] == []
+
+
 def test_the_takeover(tmp_path: Path) -> None:
     """`clauses.TEST_PRECONDITION`. The defect: two dashboards each take reports half the time, or a
     stale address receives them.
