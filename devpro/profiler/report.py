@@ -25,9 +25,11 @@ SUBAGENT_STOP = "SubagentStop"
 
 
 def report(argv: list[str], text: str, *, stderr: TextIO) -> None:
-    """Post the snapshot `text`, a claude hook payload, reports, where argv is `claude --pid <pid>`
-    and the payload carries a `background_tasks` list; name on stderr why nothing was posted where
-    something stands in the way."""
+    """Post one snapshot of the claude session the hook payload `text` names, to the dashboard the
+    project's address file names: the payload's `background_tasks` entries of `type` `subagent`,
+    less the stopping agent's own, with `source.pid` from argv's `--pid`. Post nothing, naming the
+    reason on stderr, where argv names no pid, the payload is no JSON object or carries no
+    `background_tasks` list, or the address file names no loopback URL."""
     pid = _pid(argv)
     if pid is None:
         print(f"report: expected `{HARNESS} --pid <pid>`, got {argv!r}: nothing reported", file=stderr)

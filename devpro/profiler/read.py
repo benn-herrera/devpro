@@ -59,8 +59,7 @@ def child_episodes(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
     listed. The `background` field is the capture's own: claude stamps a bool and opencode a count, and
     both read as none held where falsy — `0`, `False` and a record naming neither alike.
 
-    Only an idle fills this map: a store written before the capture's synthetic `ended` and
-    `discovered` records retired keeps them, and neither stands as the child's end."""
+    Only an idle fills this map."""
     episodes: dict[tuple[str | None, str], Json] = {}
     for session in sessions:
         for record in session["records"]:

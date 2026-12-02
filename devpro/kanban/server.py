@@ -119,8 +119,8 @@ def _report_of(body: dict[str, Any]) -> tuple[str, str, str, _Report]:
     try:
         taken_at = datetime.fromisoformat(_text(body, "taken_at", "taken_at"))
     except ValueError:
-        taken_at = None
-    if taken_at is None or taken_at.tzinfo is None:
+        raise BadRequest("taken_at must be an ISO 8601 moment with its offset")
+    if taken_at.tzinfo is None:
         raise BadRequest("taken_at must be an ISO 8601 moment with its offset")
     agents = _field(body, "agents", list)
     for agent in agents:
@@ -133,7 +133,8 @@ def _report_of(body: dict[str, Any]) -> tuple[str, str, str, _Report]:
 
 
 def _alive(pid: int) -> bool:
-    """Whether pid names a live process: one signal 0 finds, whoever's it is."""
+    """Whether pid names a live process: signal 0 finds it, or is refused permission to signal it,
+    which only a live process refuses."""
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
