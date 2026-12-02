@@ -7,7 +7,7 @@ Implements the R3 pair of
 [Plan Status Form (SPEC)](../../ACTIVE_DESIGN/spec-delta/plan-status-form.md). It appends to the
 header-line bullet: "Under either harness, a dispatch an agent makes from inside its own dispatched
 work takes the target its own brief's header line names." It applies 1 pair: deltas-applied reads
-`landed: 37`. It runs after B4, which edits the same bullet and the same constants.
+`landed: 38`. The pair is an addition, so the header-line pair B4 re-points stays landed.
 
 Scope:
 
@@ -36,5 +36,5 @@ Done-line:
 - the opencode run, `just render b13-opencode --harness=opencode`, then
   `just render-diff reference-opencode b13-opencode`: the same pair shows the added rule;
 - `just lint` (unmeasured);
-- `just dev-check-design-deltas-applied` (`landed: 37`, under 1s);
+- `just dev-check-design-deltas-applied` (`landed: 38`, under 1s);
 - `just check-links` (under 1s).

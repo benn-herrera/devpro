@@ -7,7 +7,7 @@ The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, the post-plan review P
 - **R2.** Mage is out of scope: no item changes mage's value or text. R10 therefore closes with no
   item: opencode's text and mage's stop being one text once B4 rewrites opencode's.
 - **R3.** A dispatched agent's own dispatches take the target its own brief's header line names:
-  B13.
+  B3a and B3 carry it in the gates' refusals, and B13 in the dispatch-form text and SPEC.
 - **R4.** `profiler init claude` keeps registering the gate, and the profiler skill says so: B14.
 - **R5.** A brief or follow-up under no package opens with `devpro-dispatch: no-doc-or-ticket`: B4.
 
@@ -23,7 +23,7 @@ The rules for running these items:
   - B12, B13 and B14 run last, in that order. B13 runs after B4, since both edit the header-line
     bullet and the dispatch-form constants.
 
-  Landed design pairs climb from 34: B4 brings 35, B12 36, B13 37.
+  Landed design pairs climb from 34: B4 brings 36, B12 37, B13 38.
 - **Line numbers are at `5370a9c0`.** This base overrides the Every-package rule's `95aaf93c` for
   every item here. The cited name is the locator.
 - **The gate is in force.** Each item's dispatch opens its brief with `devpro-dispatch: <ID>`, sets
@@ -48,4 +48,4 @@ Contents:
 - [B11 README names the dashboard's port as it is chosen](b11-readme-names-the-dashboard-s-port-as-it-is-chosen.md)
 - [B12 The bridge stamps its report first, and the column names its one known limit](b12-the-bridge-stamps-its-report-first.md)
 - [B13 A nested dispatch takes its own brief's target](b13-a-nested-dispatch-takes-its-own-brief-s-target.md)
-- [B14 The profiler skill says `init` commits the dispatch gate](b14-the-profiler-skill-says-init-commits-the-gate.md)
+- [B14 The profiler skill says `init` registers the dispatch gate](b14-the-profiler-skill-says-init-commits-the-gate.md)

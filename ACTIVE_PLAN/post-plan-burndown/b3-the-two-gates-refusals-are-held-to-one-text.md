@@ -1,7 +1,7 @@
 # B3 The two gates' refusals are held to one text, and a gate failure says what to do
 
-Lifetime: shipped. Rating: expert. Seat: `devpro:python-coder`. Covers R11, R7, and the claude
-half of R3's refusal text. It runs after B1 and B3a.
+Lifetime: shipped. Rating: expert. Seat: `devpro:python-coder`. Covers R11 and R7, and carries
+the owner's R3 rule in the claude gate's refusal, as B3a states.
 
 Scope:
 
@@ -13,11 +13,9 @@ Scope:
     constant holds, byte for byte:
 
     > A dispatched agent's own dispatches take the target its own brief's header line names.
-
-  - This is the owner's R3 decision. The refusal carries it so the refused agent can act on it.
 - **R11, the shared text.** With R3's sentence in both gates at the same place, the refusals agree
   through the accepted form; no other code changes.
-  - `devpro/profiler/gate.py`'s refusal (:66-74) and `profiler.ts`'s `dispatchCheck` (:751-766)
+  - `devpro/profiler/gate.py`'s refusal (:66-74) and `profiler.ts`'s `dispatchCheck` (:741-766)
     share the `refused: ` lead, the same missing-header sentence, the R3 sentence, and the accepted
     form "`` accepted form: `devpro-dispatch: <target>` as the brief's first non-blank line,
     `<target>` one of <valid> ``".
@@ -30,8 +28,8 @@ Scope:
   `tests/profiler/profiler_mask_runner.ts`.
   - It calls `profiler.ts`'s exported `dispatchCheck(root, brief)` on the root and brief it reads
     from stdin, and prints the `DispatchRefusal` message.
-  - `just lint-runner-typescript` type-checks it with the other runners. Where `tests/tsconfig.json`
-    lists runners by name, it is added there.
+  - `just lint-runner-typescript` type-checks it with the other runners: `tests/tsconfig.json`
+    includes `**/*.ts`.
 - **A new one-text test** in `tests/profiler/test_gate.py`. It stages one root holding
   `ACTIVE_PLAN.md` and an `ACTIVE_PLAN_STATUS.md` whose status table has one row, `P1`, so both
   gates read the same valid targets.

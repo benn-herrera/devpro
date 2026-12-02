@@ -5,14 +5,18 @@ decision.
 
 Implements the R1 pair of
 [The agents column (SPEC)](../../ACTIVE_DESIGN/spec-delta/the-agents-column.md). It appends the known
-limit after the leaf's last paragraph. It applies 1 pair: deltas-applied reads `landed: 36`.
+limit after the leaf's last paragraph. It applies 1 pair: deltas-applied reads `landed: 37`.
 
 Scope:
 
-- **`devpro/profiler/cli.py`'s `report` branch (:80-88).** Its first statement, before
-  `silent_stdout()`, the import and the payload read, stamps
-  `taken_at = datetime.now(timezone.utc).isoformat()`. The branch passes it as
-  `report(rest, read_stdin(), stderr=sys.stderr, taken_at=taken_at)`.
+- **`devpro/profiler/cli.py`'s `report` branch (:80-88).** Its first two statements, before
+  `silent_stdout()`, the `report` import and the payload read, are
+  `from datetime import datetime, timezone` and then
+  `taken_at = datetime.now(timezone.utc).isoformat()`.
+  - The import stays in the branch, as the branch's comment keeps per-command imports out of the
+    module top.
+  - The branch passes the stamp as
+    `report(rest, read_stdin(), stderr=sys.stderr, taken_at=taken_at)`.
 - **`devpro/profiler/report.py`'s `report` (:29).** It takes `taken_at: str` keyword-only, and the
   snapshot carries it (:82) in place of the `datetime.now` it calls today.
 - **The leaf** `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md`, by the pair.
@@ -26,13 +30,23 @@ Facts:
 
 Tests pinning changed behavior: `tests/profiler/test_report.py`'s cases, which call `report`.
 
-Test added: in `test_report.py`, `report` given a `taken_at` posts a snapshot carrying exactly that
-value. Defect: the stamp is taken after the import and the payload parse, so a slow parse reorders
-two turn ends' reports.
+Test added, in `tests/profiler/test_report.py`, beside the bridge's other cases (no test drives
+`cli.run` today: `git grep -n 'profiler.cli' -- tests` answers nothing):
+
+- It runs `cli.run`'s `report` branch with `report` replaced by a recorder, and with the stdin read
+  stubbed to advance a fake clock (`datetime` patched in the branch's import).
+- It asserts that the `taken_at` the recorder received precedes the moment the stubbed read
+  returned.
+- Defect: the stamp is taken after the import and the payload read, so a slow read reorders two
+  turn ends' reports.
+
+Where the import-in-branch makes the clock unpatchable, the executor restates the case as `report`
+carrying the `taken_at` it is given (defect: `report` ignores it), and names reading `cli.py` as the
+ordering's observation.
 
 Done-line:
 
 - `just test profiler` (about 9s);
 - `just lint` (unmeasured);
-- `just dev-check-design-deltas-applied` (`landed: 36`, under 1s);
+- `just dev-check-design-deltas-applied` (`landed: 37`, under 1s);
 - `just check-links` (under 1s).

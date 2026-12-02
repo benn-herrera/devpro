@@ -100,7 +100,8 @@ package of the status table, or is not declared colors no dot.
 ```
 package of the status table, or is not declared colors no dot.
 
-A known limit: two of a session's turn ends close together may be read in the reverse of their
-order, and then the column shows the earlier account until the session's next turn end.
+A known limit: the accounts of two of a session's turn ends close together may be read in the
+reverse of their order, and then the column shows the earlier account until the session's next turn
+end.
 ```
 

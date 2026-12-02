@@ -98,6 +98,20 @@ any other brief or follow-up message opens with `devpro-dispatch: no-doc-or-tick
 **As it stands:**
 
 ```
+made then — one that writes the plan's or the design's first draft among them — carries no header
+  line, and no note is written for it.
+```
+
+**Becomes:**
+
+```
+made then — one that writes the plan's or the design's first draft among them — opens with a header
+  line as any brief does, and no note is written for it.
+```
+
+**As it stands:**
+
+```
 follow-up message carries no header line.
 ```
 

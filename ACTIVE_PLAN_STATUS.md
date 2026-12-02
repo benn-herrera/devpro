@@ -13,16 +13,16 @@
 | P3b | landed | expert | shipped | a65ffa802a8d29efb |  |
 | B1 | landed | expert | shipped | ac40a3e8198bb63c2 |  |
 | B2 | landed | mechanical | shipped | a78cadcc73702e1de |  |
-| B3 | drafted | expert | shipped |  | its text, changed for R3, has had no review of its changed text |
-| B4 | drafted | expert | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |
-| B5 | in progress | expert | shipped |  |  |
+| B3 | dispatchable | expert | shipped |  |  |
+| B4 | dispatchable | expert | shipped |  |  |
+| B5 | in progress | expert | shipped | aedd16e8551618c5d |  |
 | B6 | dispatchable | expert | shipped |  |  |
 | B7 | dispatchable | mechanical | persistent |  |  |
 | B8 | dispatchable | mechanical | shipped |  |  |
 | B9 | dispatchable | mechanical | shipped |  |  |
 | B10 | dispatchable | expert | persistent |  |  |
 | B11 | dispatchable | mechanical | shipped |  |  |
-| B12 | drafted | mechanical | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |
-| B13 | drafted | expert | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |
-| B14 | drafted | expert | shipped |  | its text, from the owner's R1-R5 decisions, has had no review of its changed text |
-| B3a | drafted | mechanical | shipped |  | its text has had no review of its changed text |
+| B12 | dispatchable | mechanical | shipped |  |  |
+| B13 | dispatchable | expert | shipped |  |  |
+| B14 | dispatchable | expert | shipped |  |  |
+| B3a | dispatchable | mechanical | shipped |  |  |

@@ -1,11 +1,11 @@
 # B3a The opencode gate's refusal names a nested dispatch's target
 
-Lifetime: shipped. Rating: mechanical. Seat: `devpro:typescript-coder`. Covers the opencode half of
-R3's refusal text, by the owner's R3 decision: a dispatched agent's own dispatches take the target
-its own brief's header line names. The refusal carries it so the refused agent can act on it.
+Lifetime: shipped. Rating: mechanical. Seat: `devpro:typescript-coder`.
 
-Order: after B1 and B2, which also edit `profiler.ts`, and before B3, whose one-text test then holds
-this sentence in both gates.
+This item carries the owner's R3 rule in the opencode gate's refusal: a dispatched agent's own
+dispatches take the target its own brief's header line names. The owner decided the rule. Putting it
+into both gates' refusals is the main session's reading of the design's aim, that an actionable
+refusal maximizes compliance.
 
 Scope:
 
@@ -15,8 +15,6 @@ Scope:
 - `NESTED_TARGET` is a module constant beside `WHOLE_DOCUMENTS` (:692), holding exactly:
 
   > A dispatched agent's own dispatches take the target its own brief's header line names.
-
-- B3 puts the same sentence, at the same place, into the claude gate's refusal.
 
 Facts:
 

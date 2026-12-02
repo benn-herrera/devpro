@@ -3,9 +3,9 @@
 Design: [ACTIVE_DESIGN/entry-point.md](../ACTIVE_DESIGN/entry-point.md), diced; each package cites the
 entries it implements by link to their leaves and applies each `**As it stands:**`/`**Becomes:**`
 pair verbatim, its relative links rebased from the design leaf's directory to the target leaf's.
-The design carries 34 pairs, four of them in the two rendering entries added for P3 and P3b;
-`just dev-check-design-deltas-applied` read `pairs: 34, landed: 0, pending: 34` once those entries
-stood.
+The design carried 34 pairs through P6, four of them in the two rendering entries added for P3 and
+P3b; `just dev-check-design-deltas-applied` read `pairs: 34, landed: 0, pending: 34` once those
+entries stood. The burndown adds four more (its index's Order bullet), 38 in all.
 
 **Run order.** Linear: P1, P2, P3, P3b, P4, P5, P6, then PR1, then the burndown. **No two packages run
 concurrently**: P1–P5 edit the shipped `devpro` package or the tests one build runs. P6 runs after
@@ -97,4 +97,4 @@ Contents:
   - [B11 README names the dashboard's port as it is chosen](post-plan-burndown/b11-readme-names-the-dashboard-s-port-as-it-is-chosen.md)
   - [B12 The bridge stamps its report first, and the column names its one known limit](post-plan-burndown/b12-the-bridge-stamps-its-report-first.md)
   - [B13 A nested dispatch takes its own brief's target](post-plan-burndown/b13-a-nested-dispatch-takes-its-own-brief-s-target.md)
-  - [B14 The profiler skill says `init` commits the dispatch gate](post-plan-burndown/b14-the-profiler-skill-says-init-commits-the-gate.md)
+  - [B14 The profiler skill says `init` registers the dispatch gate](post-plan-burndown/b14-the-profiler-skill-says-init-commits-the-gate.md)
