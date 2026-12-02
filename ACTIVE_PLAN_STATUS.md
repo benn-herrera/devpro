@@ -3,8 +3,8 @@
 | Package | State | Rating | Lifetime | Dispatch | Notes |
 | --- | --- | --- | --- | --- | --- |
 | P1 | landed | expert | shipped | a599426c52b27d105 |  |
-| P2 | dispatchable | expert | shipped |  |  |
-| P3 | dispatchable | mechanical | shipped | a3c186b2c0144d207 a1c79397feeb542af |  |
+| P2 | landed | expert | shipped | a61bf9a261da7985b |  |
+| P3 | in progress | mechanical | shipped | a3c186b2c0144d207 a1c79397feeb542af |  |
 | P4 | dispatchable | expert | shipped |  |  |
 | P5 | dispatchable | mechanical | shipped |  |  |
 | P6 | dispatchable | expert | persistent |  |  |
