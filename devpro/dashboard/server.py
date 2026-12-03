@@ -48,7 +48,7 @@ from devpro import __version__
 from devpro.profiler.address import STOP_PATH, address_file, loopback, post_json
 from devpro.profiler.pages.index import index_html, traces_feed
 from devpro.profiler.pages.presentation import PAGE_PREFIX, PROFILER_PATH, served_page
-from devpro.profiler.pages.session import contexts_of, page_for, session_for
+from devpro.profiler.pages.session import contexts_of, page_for
 from devpro.profiler.read import (
     Depth,
     Dispatcher,
@@ -222,19 +222,19 @@ class DashboardServer(ThreadingHTTPServer):
         with the band's per-page facts, whose return control leads back to the list and whose heading
         names the session that dispatched it, where one did.
 
-        The store read is the page's own; the dispatcher its band names is looked up beside it, once,
-        as the depth-2 chain's measurements are — one `dispatches` over the sessions this read holds,
-        the detector's verdicts off it, and the same sessions threaded to the render as `Depth`,
-        so no chain re-reads or rebuilds a child's store. The page of the session that named this one
-        is a second render, never a second index."""
-        session_record = session_for(PAGE_PREFIX + session, self.root)
-        if session_record is None:
-            return None
+        The store read is the page's own; the session is looked up in that one read, and the dispatcher
+        its band names beside it, once, as the depth-2 chain's measurements are — one `dispatches` over
+        the sessions this read holds, the detector's verdicts off it, and the same sessions threaded to
+        the render as `Depth`, so no chain re-reads or rebuilds a child's store. The page of the
+        session that named this one is a second render, never a second index."""
         sessions = read_sessions(self.root)
+        index = next((index for index, held in enumerate(sessions) if held["id"] == session), None)
+        if index is None:
+            return None
         dispatched = dispatches(sessions)
         hues = dispatch_hues(sessions)
         return profiler_page(
-            next(chosen for chosen in joined_sessions(sessions) if chosen["id"] == session_record["id"]),
+            joined_sessions(sessions)[index],
             project=os.path.basename(self.root),
             return_to=PROFILER_PATH,
             dispatcher=dispatcher_of(session, sessions, contexts_of=contexts_of, hues=hues),

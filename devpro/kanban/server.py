@@ -25,11 +25,11 @@ Endpoints, each answering JSON but the page's files and the served documents:
   the order written; 409 with `{"error": ...}` where refused, writing nothing; 500 with `{"error":
   "cannot write: <file>", "written": [...]}` where a write fails, and with `{"error": "cannot read:
   <file>"}` where a file the move reads cannot be read.
-- `POST /api/agent-state` `{"project", "source": {"harness", "session", "pid"}, "taken_at", "agents":
-  [{"id", "name", "model", "target"}]}`: one session's running dispatches, as a harness
-  bridge reports them; answers `{}` where held or dropped as older than the one held, 400 with
-  `{"error": ...}` naming the field where the body is not of that shape, and 409 where its `project`
-  is not the board's.
+- `POST /api/agent-state`: one session's running dispatches, as a harness bridge reports them, of the
+  shape `_AGENT_STATE_FIELDS` holds — a row for each field and nested field, its key, whether the
+  body must carry it, its check and the 400 text a failing value is answered with; answers `{}` where
+  held or dropped as older than the one held, 400 with `{"error": ...}` naming the field where the
+  body is not of that shape, and 409 where its `project` is not the board's.
 """
 
 import json
@@ -102,34 +102,94 @@ class _Report:
     agents: list[dict[str, str]]  # each running dispatch's reported fields, `id` always among them
 
 
-# An agent state's agent's fields: `id` required, each other one text where present.
+@dataclass(frozen=True)
+class _Field:
+    """One field of the agent state's shape: its dotted key, whether the body must carry it, the check
+    its value must pass — `None` where any JSON value does — and the 400 text a check fails with."""
+
+    key: str
+    required: bool
+    check: Callable[[Any], bool] | None = None
+    refusal: str = ""
+
+
+def _is_text(value: Any) -> bool:
+    """Whether value is non-empty text."""
+    return isinstance(value, str) and bool(value)
+
+
+def _is_object(value: Any) -> bool:
+    """Whether value is a JSON object."""
+    return isinstance(value, dict)
+
+
+def _is_array(value: Any) -> bool:
+    """Whether value is a JSON array."""
+    return isinstance(value, list)
+
+
+def _is_pid(value: Any) -> bool:
+    """Whether value is a positive integer, a bool not being one."""
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _is_moment(value: Any) -> bool:
+    """Whether value reads as an ISO 8601 moment carrying its offset."""
+    try:
+        return isinstance(value, str) and datetime.fromisoformat(value).tzinfo is not None
+    except ValueError:
+        return False
+
+
+# The agent state's shape, `the-agents-column.md`'s: its fields, the nesting's objects above the fields
+# nested in them, and an `agents[]` row's fields standing in `_AGENT_FIELDS` alone. `_report_of` applies
+# the table in row order, each row's value read from the object its dotted key nests it in — the object
+# of the key standing before it — and each refusal the 400 text it raises.
 _AGENT_FIELDS = ("id", "name", "model", "target")
+_AGENT_STATE_FIELDS = (
+    _Field("project", True, _is_text, "project must be non-empty text"),
+    _Field("source", True, _is_object, "source must be a dict"),
+    _Field("source.harness", True, _is_text, "source.harness must be non-empty text"),
+    _Field("source.session", True, _is_text, "source.session must be non-empty text"),
+    _Field("source.pid", True, _is_pid, "source.pid must be a positive integer"),
+    _Field("taken_at", True, _is_moment, "taken_at must be an ISO 8601 moment with its offset"),
+    _Field("agents", True, _is_array, "agents must be a list"),
+    *(
+        _Field(f"agents[].{name}", name == "id", _is_text, f"agents[].{name} must be non-empty text")
+        for name in _AGENT_FIELDS
+    ),
+)
 
 
 def _report_of(body: dict[str, Any]) -> tuple[str, str, str, _Report]:
     """The project, harness and session an agent state body names, and the report it holds. Raises
-    BadRequest naming the field where the body is not of the agent state's shape."""
-    project = _text(body, "project", "project")
-    source = _field(body, "source", dict)
-    harness = _text(source, "harness", "source.harness")
-    session = _text(source, "session", "source.session")
-    pid = source.get("pid")
-    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
-        raise BadRequest("source.pid must be a positive integer")
-    try:
-        taken_at = datetime.fromisoformat(_text(body, "taken_at", "taken_at"))
-    except ValueError:
-        raise BadRequest("taken_at must be an ISO 8601 moment with its offset")
-    if taken_at.tzinfo is None:
-        raise BadRequest("taken_at must be an ISO 8601 moment with its offset")
-    agents = _field(body, "agents", list)
-    for agent in agents:
-        if not isinstance(agent, dict):
-            raise BadRequest("agents must hold objects")
-        for name in _AGENT_FIELDS:
-            if name == "id" or name in agent:
-                _text(agent, name, f"agents[].{name}")
-    return project, harness, session, _Report(pid, taken_at, agents)
+    BadRequest naming the field where the body is not of `_AGENT_STATE_FIELDS`' shape — a row's
+    required field absent, or a value its check refuses — and an `agents` list holding anything but
+    objects, which names no row of the row's own fields' shape."""
+    found = body.get("agents")
+    if isinstance(found, list) and not all(isinstance(agent, dict) for agent in found):
+        raise BadRequest("agents must hold objects")
+    read: dict[str, Any] = {}
+    for field in _AGENT_STATE_FIELDS:
+        parent, _, name = field.key.rpartition(".")
+        if not parent:
+            holder = body
+        elif parent.endswith("[]"):
+            rows = read[parent[: -len("[]")]]
+            if not rows:
+                continue  # no row to check, and an empty `agents` is a session running none
+            holder = next((row for row in rows if name in row), rows[0])
+        else:
+            holder = read[parent]
+        if name not in holder:
+            if field.required:
+                raise BadRequest(f"{field.key} is required")
+            continue
+        if field.check is not None and not field.check(holder[name]):
+            raise BadRequest(field.refusal)
+        read[field.key] = holder[name]
+    project, source, taken_at = read["project"], read["source"], datetime.fromisoformat(read["taken_at"])
+    return project, source["harness"], source["session"], _Report(source["pid"], taken_at, read["agents"])
 
 
 def _alive(pid: int) -> bool:
@@ -364,14 +424,6 @@ def _field(body: dict[str, Any], name: str, kind: type) -> Any:
     value = body.get(name)
     if not isinstance(value, kind):
         raise BadRequest(f"{name} must be a {kind.__name__}")
-    return value
-
-
-def _text(body: dict[str, Any], name: str, label: str) -> str:
-    """body's field name, where it is non-empty text; raises BadRequest naming it as label otherwise."""
-    value = body.get(name)
-    if not isinstance(value, str) or not value:
-        raise BadRequest(f"{label} must be non-empty text")
     return value
 
 

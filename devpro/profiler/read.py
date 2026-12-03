@@ -28,8 +28,9 @@ from .values import (
 
 
 def read_trace(file: Path) -> list[Json]:
-    """The records a trace holds: a torn line is skipped, and so is a line parsing to a non-dict — the
-    store's only writer appends objects, so either is a malformed write."""
+    """The records a trace holds: each line that parses to a dict is kept whatever it carries; a line
+    that does not, or parses to a non-dict, is skipped — the store's only writer appends objects, so
+    either is a malformed write."""
     records = []
     for line in (read_text(file) or "").split("\n"):
         if not line.strip():
