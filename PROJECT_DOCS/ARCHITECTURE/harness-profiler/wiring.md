@@ -10,7 +10,7 @@ beside the guardrail's and the reminder's, each running a subcommand of
 `matcher "*"`, `async: true` and `timeout: 5`, on `Stop` and `SubagentStop`: `$PPID` is expanded by
 the process claude spawns for the hook command, whose parent is the claude process, and reaches the
 bridge through the wrapper as an argument. The eleventh runs `gate claude`, the dispatch gate
-([the dispatch note write](the-dispatch-note-write.md#the-dispatch-note-write)),
+([the dispatch gate](the-dispatch-gate.md#the-dispatch-gate)),
 a `PreToolUse` matcher group of its own beside the guardrail's, `matcher "Agent"`, synchronous —
 no `async` — so every `Agent` call, at every depth, waits on it, and `timeout: 30`, well above the
 gate's run time: the hook reference states that a timed-out `PreToolUse` command hook does not
@@ -20,9 +20,10 @@ entry is gated on the install-time probe. A capture appends one line to the proj
 `.devpro-temp/`, the project's scratch directory, which a project install of a nested plugin prepares
 and gitignores (a mage or user-level install prepares neither; The scratch directory, Renders and
 copies). A capture hook runs on every tool call of every session and every dispatched agent, so its
-cost is paid at the harness's busiest rate and must not grow with the session. A capture hook only
-appends: claude's and opencode's alike write each record as one `write()` on the store opened for
-append, and read nothing of the store — no head, no tail, no repair — and none opens a transcript.
+cost is paid at the harness's busiest rate and must not grow with the session. A capture hook only appends: claude's and opencode's alike write each record as one `write()` on the
+store opened for append and read nothing of its content — no head, no tail, no repair — save the stat
+the opencode capture runs before the append, which reads the store's size alone
+([the opencode capture](the-opencode-capture.md#the-opencode-capture)), and none opens a transcript.
 The readers only read: they parse a store line by line and skip a line that does not parse, so a
 write a killed process left torn costs that line, and a record appended onto it, and nothing more.
 No hook mends a store. No reader opens a transcript either: `tree` and the profiler's

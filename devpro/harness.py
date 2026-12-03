@@ -8,8 +8,8 @@ lines it reads, or the registry it reads them all from — the rule a dispatched
 agent follows when running recipes in its shell, the files it renders beside the
 definitions, the resource that registers the plugin where one does, the prefix a
 definition's name takes where other definition text names it, the path below its
-harness directory the set is written into, the guardrail hook it registers, where
-it has one. It holds no category map, no family and no knowledge of any one
+harness directory the set is written into, the hooks it registers — the guardrail
+where it has one. It holds no category map, no family and no knowledge of any one
 definition. Its emitter only lays out lines; the renderer maps tools to spellings
 and computes the governed keys.
 

@@ -37,8 +37,8 @@ writes it into this repository's `.claude/`, also registers the dispatch gate in
 settings, `.claude/settings.json`, and prints the `git add` line to commit; run it only when the
 user asks for profiling there. The gate is a hook that judges every `Agent` call in the repository,
 at every depth, for every collaborator whose session loads the committed settings. It refuses a
-dispatch whose brief does not open with `devpro-dispatch: <target>`, that does not run in the
-background, or whose description does not open with `[<target>] `, and its refusal names the form
+dispatch whose brief does not open with `devpro-dispatch: <target>`, or whose description
+does not open with `[<target>] `, and its refusal names the form
 and the valid targets. `init claude` is claude's alone: opencode's plugin records
 every call itself, so an opencode session does not need it, and an `init claude` over a repository
 whose install is opencode's — or whose settings already name a hook command it did not write —

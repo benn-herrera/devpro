@@ -1,6 +1,6 @@
 """dupe_sweep — what the python pass reads: the owned python trees.
 
-``tests/`` is unswept because a fixture is data and a test function is called by pytest.
+The owned trees are `devpro/` and `devtools/` — `devtools/tests/` among them; the repository's `tests/` is unswept because a fixture is data and a test function is called by pytest.
 """
 
 import ast

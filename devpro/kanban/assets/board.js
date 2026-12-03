@@ -223,8 +223,8 @@ function draggable(element, info) {
 
 // A category or a delta: a separator band, a heading below the column's, not a card. The heading
 // stays in the outline and holds a native button for the cards below it: a double click, Enter or
-// Space collapses them and shows them again, and the marker after its text shows which state it is
-// in, a form and not a colour.
+// Space collapses them and shows them again — the button's own activation, a single click, does not
+// —, and the marker after its text shows which state it is in, a form and not a colour.
 function separatorEl(card, column) {
   const key = bandKey(column, card);
   const isCollapsed = collapsed.has(key);

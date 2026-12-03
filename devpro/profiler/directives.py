@@ -3,8 +3,10 @@ directories that carries an installed banner or an ownership marker, and the pro
 digested and the digests hashed into one.
 
 Read when a capture stamps a session-start record (`read_stamp`) — claude's on each `SessionStart`,
-and the opencode capture's on a session's first record, which walks the same set the same way and
-hashes it by the same construction in the plugin's TypeScript. The set is whatever stands at that
+and the opencode capture's on a session's first record, which walks the same set and hashes it by the same construction in the plugin's TypeScript; the
+manifest write each guards on its own side, this one on the per-file digests being empty and the
+TypeScript's on the stamp's `directives` being null, the same cases through each reader's
+null-where-none rule. The set is whatever stands at that
 moment, so the digest fingerprints state and not install history. Standard library only.
 """
 
