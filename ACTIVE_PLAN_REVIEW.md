@@ -25,7 +25,7 @@ real wiring and would mislead a repeat run.
 
 *Correction this synthesis applied to the plan*: R3 found the plan's aperture counts stale
 ("7 SPEC leaves"); verified against `git diff --name-only bde40ff6..HEAD` — 22 SPEC, 32
-ARCHITECTURE (13 harness-profiler) — and corrected in `review-2026-12_PLAN.md` before the seats read it.
+ARCHITECTURE (13 harness-profiler) — and corrected in `ACTIVE_PLAN.md` before the seats read it.
 
 ## Findings
 

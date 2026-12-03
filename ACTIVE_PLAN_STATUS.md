@@ -12,7 +12,7 @@
 | R6 | landed | expert | persistent | ses_dc5c12357ffeB32EMaTs8IRKd8 |  |
 | R7 | landed | expert | persistent | ses_dc5c1604cffeGeqWk94r2M6P2R |  |
 | R8 | landed | expert | persistent | ses_dc5c0e2caffeULZYvpk4ppnvA5 |  |
-| R9 | landed | expert | persistent | ses_dc57f6199ffe2ZuVCER1TEDuEa | burndown drafted (R10-R18); the review parks pending resume |
+| R9 | landed | expert | persistent | ses_dc57f6199ffe2ZuVCER1TEDuEa | burndown drafted (R10-R18); the plan resumed at the root |
 | R10 | drafted | mechanical | persistent |  |  |
 | R11 | drafted | mechanical | persistent |  |  |
 | R12 | drafted | mechanical | persistent |  |  |

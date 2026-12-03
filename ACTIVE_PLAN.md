@@ -2,7 +2,7 @@
 
 A review over work accumulated across the plans landed since the last periodic review, directed
 by the user. It has no design: it delivers findings, not a contract delta, and the findings are
-synthesized into `review-2026-12_PLAN_REVIEW.md` for the user to go over before any fix is planned.
+synthesized into `ACTIVE_PLAN_REVIEW.md` for the user to go over before any fix is planned.
 
 ## Aperture
 
@@ -33,7 +33,7 @@ synthesized into `review-2026-12_PLAN_REVIEW.md` for the user to go over before 
   tracked test is written. A probe a seat keeps is named in its findings and the session deletes
   it when the review lands.
 - **Seats modify nothing they review.** Findings return in the dispatch's reply; the session
-  synthesizes them into `review-2026-12_PLAN_REVIEW.md`, one ID and one entry per defect naming every
+  synthesizes them into `ACTIVE_PLAN_REVIEW.md`, one ID and one entry per defect naming every
   seat that reported them. No dispatched seat writes the status table.
 
 ## Packages
@@ -47,7 +47,7 @@ synthesized into `review-2026-12_PLAN_REVIEW.md` for the user to go over before 
   first are the ones the aperture touched (`git diff --name-only bde40ff6..HEAD -- PROJECT_DOCS`:
   22 SPEC leaves, 32 ARCHITECTURE leaves, 13 of them harness-profiler).
 - **Lifetime**: persistent — the seat edits nothing; its findings land in
-  `review-2026-12_PLAN_REVIEW.md`.
+  `ACTIVE_PLAN_REVIEW.md`.
 - **Rating**: expert.
 - **Done**: the findings reply returns and the seat leaves no tree change
   (`git status --porcelain` carries nothing it wrote). No runner target applies: a review that
@@ -61,7 +61,7 @@ synthesized into `review-2026-12_PLAN_REVIEW.md` for the user to go over before 
 - **Scope**: the code and documents the aperture touched, judged by its criteria — excess
   complexity, DRY violations, machine guarantees, separation of concerns, project-document claims
   against the code. `git diff --name-only bde40ff6..HEAD` enumerates the surface.
-- **Lifetime**: persistent — findings only, into `review-2026-12_PLAN_REVIEW.md`.
+- **Lifetime**: persistent — findings only, into `ACTIVE_PLAN_REVIEW.md`.
 - **Rating**: expert.
 - **Done**: as R1 — findings returned, no tree change, no runner target.
 
@@ -150,9 +150,9 @@ synthesized into `review-2026-12_PLAN_REVIEW.md` for the user to go over before 
 ### R9 — draft the review's plan from the findings
 
 - **Seat**: `devpro-architect`, plan drafting. From the synthesized findings in
-  `review-2026-12_PLAN_REVIEW.md`, the burndown packages are drafted into this plan, grouped by root
+  `ACTIVE_PLAN_REVIEW.md`, the burndown packages are drafted into this plan, grouped by root
   cause, each citing the finding IDs it fixes.
-- **Scope**: `review-2026-12_PLAN_REVIEW.md`, this plan's package list. Not dispatched until the user
+- **Scope**: `ACTIVE_PLAN_REVIEW.md`, this plan's package list. Not dispatched until the user
   has gone over the findings.
 - **Lifetime**: persistent — the drafted packages are tracked work.
 - **Rating**: expert.
@@ -172,7 +172,7 @@ package fixes the entry's comment half; the first half waits for the user's ruli
 
 ### R10 — group A: the stale text the capture-only-appends rework left
 
-- **Findings**: A1–A8 in `review-2026-12_PLAN_REVIEW.md` — A8's comment half only; its first half is
+- **Findings**: A1–A8 in `ACTIVE_PLAN_REVIEW.md` — A8's comment half only; its first half is
   held out, above.
 - **Scope**: seven files, one edit each.
 
@@ -206,7 +206,7 @@ package fixes the entry's comment half; the first half waits for the user's ruli
     "`gate.py` the dispatch gate, `report.py` the claude bridge,"
   - **A5** — `devpro/harness.py:11`. Quoted: "the guardrail hook it registers, where it has one."
     Claude's registration now carries the profiler's eleven hook entries and the dispatch gate
-    beside the guardrail's (`wiring.md:3-5`, quoted in `review-2026-12_PLAN_REVIEW.md` A5). The clause
+    beside the guardrail's (`wiring.md:3-5`, quoted in `ACTIVE_PLAN_REVIEW.md` A5). The clause
     becomes: "the hooks it registers — the guardrail where it has one, and under claude the
     profiler's eleven entries and the dispatch gate beside them."
   - **A6** — `devtools/dupe_sweep/python_corpus.py:1-4`. Quoted line 3: "``tests/`` is unswept
@@ -246,7 +246,7 @@ package fixes the entry's comment half; the first half waits for the user's ruli
 
 ### R11 — group B: the status-document move not fully propagated
 
-- **Findings**: B1, B2 in `review-2026-12_PLAN_REVIEW.md`.
+- **Findings**: B1, B2 in `ACTIVE_PLAN_REVIEW.md`.
 - **Scope**: two SPEC leaves.
 
   - **B1** — `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/live-following.md:6-8`. Quoted: "The
@@ -268,7 +268,7 @@ package fixes the entry's comment half; the first half waits for the user's ruli
 
 ### R12 — group C: one side of a contract wider than the other
 
-- **Findings**: C1, C2, C3 in `review-2026-12_PLAN_REVIEW.md`.
+- **Findings**: C1, C2, C3 in `ACTIVE_PLAN_REVIEW.md`.
 - **Scope**: two SPEC leaves and one ARCHITECTURE leaf.
 
   - **C1** — `PROJECT_DOCS/SPEC/plan-status-form.md:82-87`. Quoted: "A dispatch note is written
@@ -303,7 +303,7 @@ package fixes the entry's comment half; the first half waits for the user's ruli
 
 ### R13 — group D: the board payload's shape has drifted from its description
 
-- **Findings**: D1, D3 in `review-2026-12_PLAN_REVIEW.md`.
+- **Findings**: D1, D3 in `ACTIVE_PLAN_REVIEW.md`.
 - **Scope**: one Python file and one ARCHITECTURE leaf.
 
   - **D1** — the snapshot agents' `parent` field: validated and held (`devpro/kanban/server.py:106`,
@@ -340,7 +340,7 @@ package fixes the entry's comment half; the first half waits for the user's ruli
 
 ### R14 — group E: the README against its own install (and SPEC's coverage of it)
 
-- **Findings**: E1, E2, E3, E5, E6, E13 in `review-2026-12_PLAN_REVIEW.md`.
+- **Findings**: E1, E2, E3, E5, E6, E13 in `ACTIVE_PLAN_REVIEW.md`.
 - **Scope**: `README.md`, `devpro/dashboard/cli.py`, `PROJECT_DOCS/SPEC/guide-and-readme.md`.
 
   - **E1** — `README.md:45-50`, the Requirements and Supported Platforms list. Quoted, the whole
@@ -373,7 +373,7 @@ package fixes the entry's comment half; the first half waits for the user's ruli
     mean to keep lives outside it." R6's probes establish the safety holds only in the update
     state: in a first install the dry run's removals list omits a planted hand-written file the
     real run deletes silently; with an install already present the dry run does name it
-    (`review-2026-12_PLAN_REVIEW.md` E3 carries the probe record). The second sentence becomes: "`devpro
+    (`ACTIVE_PLAN_REVIEW.md` E3 carries the probe record). The second sentence becomes: "`devpro
     install . --dry-run` writes nothing and lists what the install would create, change and
     remove — but its removals list is complete only where an install already stands: the first
     install's dry run does not name a hand-written file or safety copy inside the directory, and
@@ -421,7 +421,7 @@ package fixes the entry's comment half; the first half waits for the user's ruli
 
 ### R15 — group F: code the aperture added, by its own criteria
 
-- **Findings**: F1, F3, F5 in `review-2026-12_PLAN_REVIEW.md`.
+- **Findings**: F1, F3, F5 in `ACTIVE_PLAN_REVIEW.md`.
 - **Scope**: `devpro/profiler/read.py`, `devpro/profiler/values.py`, `devpro/profiler/capture.py`,
   `devpro/dashboard/server.py`.
   - **F1** — `dispatcher_of` (`read.py:438-480`). Quoted, the walk: the `while` loop calls
@@ -454,7 +454,7 @@ package fixes the entry's comment half; the first half waits for the user's ruli
 
 ### R16 — group G: model-facing text — the periodic-review trigger and the prose seat's tiers
 
-- **Findings**: G2, G3 in `review-2026-12_PLAN_REVIEW.md`.
+- **Findings**: G2, G3 in `ACTIVE_PLAN_REVIEW.md`.
 - **Ruling on G3** (the owner's, recorded at the entry): the trigger is stated once — the
   `development` skill's *Periodic review* section owns the one statement; the Route row takes its
   wording; the guide points instead of paraphrasing; the CONVENTIONS leaf drops the restated
@@ -507,7 +507,7 @@ package fixes the entry's comment half; the first half waits for the user's ruli
   (structure, and the project documents' claims about the code), `devpro-tech-writer`
   (`README.md` and the human-facing `--port` help), `devpro-prompt-engineer` (the model-facing
   definitions, the contract documents). Each writes their own review in `.devpro-temp/`;
-  the session synthesizes them into `review-2026-12_PLAN_REVIEW.md`, one entry per defect.
+  the session synthesizes them into `ACTIVE_PLAN_REVIEW.md`, one entry per defect.
 - **Scope**: the changes R10–R16 landed, judged against the project documents and fitness for
   purpose, not against this plan's account of itself. R17 dispatches once R10–R16 are all
   `landed`.
@@ -519,7 +519,7 @@ package fixes the entry's comment half; the first half waits for the user's ruli
 
 ## Post-plan burndown
 
-The items R10–R16 above were drafted from `review-2026-12_PLAN_REVIEW.md` — the December 2026 periodic
+The items R10–R16 above were drafted from `ACTIVE_PLAN_REVIEW.md` — the December 2026 periodic
 review's synthesis — by R9. R9's remaining process runs before any item is dispatched: one
 `devpro-prompt-engineer` usability review over the drafted items together, the `devpro-architect`
 revision applied, then each item's row set by its state.
