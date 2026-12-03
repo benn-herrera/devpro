@@ -184,25 +184,28 @@ package fixes the entry's comment half; the first half waits for the user's ruli
     `devpro-dispatch: <target>`, or whose description does not open with `[<target>] `".
   - **A2** — `PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md:12-13`. Quoted: "The eleventh
     runs `gate claude`, the dispatch gate ([the dispatch note write](the-dispatch-note-write.md#the-dispatch-note-write))".
-    The link names the wrong leaf for the gate; the referent is
-    `the-dispatch-gate.md#the-dispatch-gate` (the leaf exists). The link text becomes "the
+    The link names the wrong leaf for the gate; the referent is the dispatch gate's own leaf,
+    `the-dispatch-gate.md`, whose H1 is the anchor — quoted: `# The dispatch gate`
+    (`the-dispatch-gate.md:1`) — so `#the-dispatch-gate` resolves against it, and the done-line's
+    `check-links` confirms the fragment after the edit. The link text becomes "the
     dispatch gate" and its target `the-dispatch-gate.md#the-dispatch-gate`.
   - **A3** — `wiring.md:23-25`. Quoted: "A capture hook only appends: claude's and opencode's
     alike write each record as one `write()` on the store opened for append, and read nothing of
     the store — no head, no tail, no repair — and none opens a transcript." The opencode capture
     stats the store before its first append
-    (`the-opencode-capture.md:21-22`: "it knows a record is the session's first by a stat of the
+    (`the-opencode-capture.md:20-22`: "it knows a record is the session's first by a stat of the
     store before the append ... The stat reads no content"). Reword to: "A capture hook only
     appends: claude's and opencode's alike write each record as one `write()` on the store opened
     for append and read nothing of its content — no head, no tail, no repair — save the stat the
-    opencode capture runs before the append to tell the session's first record, which reads the
+    opencode capture runs before the append, which reads the
     store's size alone ([the opencode capture](the-opencode-capture.md#the-opencode-capture)), and
     none opens a transcript."
   - **A4** — `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-code-belongs-to-devpro.md:5-8, 14`.
     Quoted line 14: "Its subcommands are `capture`, `tree` and `init`". The package's
     subcommands are five (`devpro/profiler/gate.py`, `report.py` exist): line 14 becomes "Its
-    subcommands are `capture`, `gate`, `report`, `tree` and `init`;", and the module list gains,
-    after "`capture.py` the hook payload's parsing, masking and record serialization,", the text
+    subcommands are `capture`, `gate`, `report`, `tree` and `init`;", and the module list at
+    line 5 gains, between "…masking and record serialization," and "`directives.py` the stamp's
+    directive walk", the text
     "`gate.py` the dispatch gate, `report.py` the claude bridge,"
   - **A5** — `devpro/harness.py:11`. Quoted: "the guardrail hook it registers, where it has one."
     Claude's registration now carries the profiler's eleven hook entries and the dispatch gate
@@ -328,9 +331,11 @@ package fixes the entry's comment half; the first half waits for the user's ruli
 
   - **D3** — the payload's `project` key. `PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md:165-167`
     lists the payload's keys without `project`, which `board.js` reads for the title
-    (`board.js:139`, quoted: `const title = \`${payload.project} kanban\`;`). The key list
-    becomes "...its `version`, `board`, `plan_columns`, `mode`, `agents` and `project` keys —
-    `project` the served project's name —". `server.py:11-15` needs no edit: it already names the
+    (`board.js:139`, quoted: `const title = \`${payload.project} kanban\`;`). The key list's
+    sentence becomes the whole: "Its payload carries `devpro_version`, the version the board's
+    connection indicator names, beside its `version`, `board`, `plan_columns`, `mode`, `agents`
+    and `project` keys — `project` the served project's name — and each package card's
+    `dispatch_colors`." `server.py:11-15` needs no edit: it already names the
     key (quoted: "the `project`'s name").
 
 - **Lifetime**: shipped — D1's server change reaches users through the served board.
@@ -347,7 +352,8 @@ package fixes the entry's comment half; the first half waits for the user's ruli
     list today: "- Platforms: macOS and Linux. ... - Harness: claude, opencode, or mage; ... -
     Homebrew or pipx to install". The install enforces or needs three requirements the list
     never states: the Python floor (`pyproject.toml:12`, quoted: `requires-python = ">=3.11"`;
-    R5's probe — an install under `/usr/bin/python3` 3.9.6 refuses, naming the floor), the
+    R5's probe, recorded in `ACTIVE_PLAN_REVIEW.md` E1 — an install under `/usr/bin/python3` 3.9.6
+    refuses, naming the floor), the
     `just` floor and the `perl` requirement (`devpro/definitions/skills/guide.py:71-76`, quoted:
     "- `just` 1.33.0 or later, where the project's runner is a justfile: ... No install checks
     the version. - `perl` on `PATH` with core `JSON::PP`, for the claude guardrail hook. Without
@@ -356,7 +362,8 @@ package fixes the entry's comment half; the first half waits for the user's ruli
     "- Python 3.11 or later: the interpreter devpro runs on; an older one is refused, naming the
     floor.
     - `just` 1.33.0 or later, where the project's runner is a justfile: the `import?` include
-      line a project install writes needs it; no install checks the version.
+      line a project install writes needs it — and so does the `kb` include line an install
+      with the kbase component writes; no install checks the version.
     - `perl` on `PATH` with core `JSON::PP`, for the claude guardrail hook: without them the
       install skips the hook and its registration, says why in one line, and installs everything
       else."
@@ -390,7 +397,10 @@ package fixes the entry's comment half; the first half waits for the user's ruli
   - **E6** — the port sentence, two files. `README.md:177-180`, quoted: "The port is loopback
     only, `127.0.0.1`, and is the one `--port` names; else the one the project's earlier
     dashboard held, where it comes free within a short wait after that dashboard is asked to
-    stop; else a free one the system picks." The fallback applies only when no `--port` is
+    stop; else a free one the system picks." (`README.md:176` up to the sentence's opening "The
+    port is" — "It serves the project the command runs in, up to the nearest directory holding a
+    `.git` entry;" and "`<project-dir>` names another directory inside the project to serve from
+    anywhere." — is unchanged.) The fallback applies only when no `--port` is
     passed: `devpro/dashboard/server.py:169-173` — quoted: "with port 0 and previous the port a
     stopped dashboard held, at previous where it comes free within `TAKEOVER_SECONDS` ... else at
     the system's free port"; a named busy port is refused (`server.py:160-162`, quoted: `raise
@@ -406,7 +416,8 @@ package fixes the entry's comment half; the first half waits for the user's ruli
     a free port the system chooses".
   - **E13** — `PROJECT_DOCS/SPEC/guide-and-readme.md:95-115`, the itemization of what the README
     holds. It does not cover the README's dashboard, profiler and Updating sections, all
-    rewritten in the aperture. After the "what to do next" item the list gains three:
+    rewritten in the aperture. After the "what to do next" item, before the third-party
+    acknowledgments item (`guide-and-readme.md:109-115`), the list gains three:
     "- the dashboard: `devpro dashboard`, the project and the port it serves, its URL and its
       two views, and the stop in its nav;
     - the activity profiler: what a claude or opencode project install records and the store
@@ -434,20 +445,37 @@ package fixes the entry's comment half; the first half waits for the user's ruli
   - **F3** — the WAL reader trusts writer shape, and the stamp fields are asymmetric:
     - `read_trace` (`read.py:36-39`) appends whatever `json.loads` returns; a torn write's bare
       `null` line parses as `None` and `first_stamp` raises `TypeError` on it
-      (`values.py:165`, quoted: `{"plan", "directives"} & set(record)`). `read_trace` appends
-      only dict records.
+      (`values.py:165`, quoted: `{"plan", "directives"} & set(record)`). The record is dropped:
+      `read_trace` appends only dict records, skipping a line that parses to a non-dict as it
+      skips a line that does not parse (`read.py:31`, quoted: "The records a trace holds: a torn
+      line is skipped."). The fact that decided it: the store's only writer appends dicts —
+      `capture` writes the record `build_record`/`build_event_record` built
+      (`capture.py:317`, quoted: `record = build_record(payload, harness) if is_tool else
+      build_event_record(payload, harness)`; `capture.py:322`, quoted: `handle.write(serialize(record) + "\n")`) —
+      so a non-dict line is a malformed write, and `first_stamp` is one consumer among several:
+      `session_of` calls `record.get` on every record (`read.py:288-293`), so tolerating the
+      non-dict at `first_stamp` alone would leave the rest exposed. A dropped stamp line is the
+      `{}` case `first_stamp`'s docstring states (`values.py:162-164`, quoted: "`{}` where no
+      record carries either"): no stamp, not a failure.
     - The stamp's fields diverge: `capture.py:300-301` masks and clips `plan` and passes
-      `directives` through unmasked. Make the asymmetry deliberate — a comment naming why the
-      digest takes no mask — or make it symmetric; the executor judges which the code's own
-      facts support.
+      `directives` through unmasked. The asymmetry is deliberate, and the comment
+      `session_stamp` gains names why the digest takes no mask: `mask` replaces what looks like
+      a credential in free text (`values.py:113-114`, quoted: "`text` with what looks like a
+      credential replaced"), every `SECRETS` pattern keyed on a credential word
+      (`values.py:57-64`), and `plan` is that free text — the active plan's title read from its
+      first heading (`directives.py:105-112`) — while `directives` is the sha256 digest of the
+      per-file digests (`directives.py:100-102`, quoted: "The digest of the per-file digests:
+      sha256 over their sorted `(path, digest)` pairs"), a value already hashed that no
+      credential pattern names and that masking would corrupt. `plan` stays masked and clipped,
+      `directives` unmasked; the masking itself does not change.
   - **F5** — the dashboard's page path rebuilds the session join per request
     (`devpro/dashboard/server.py:237`, quoted: `joined_session(session_record, sessions)`), where
-    `joined_sessions` exists for exactly this and the index feed uses it
-    (`devpro/profiler/read.py:90-95`; `devpro/profiler/pages/index.py:27`, quoted: `joined =
-    {session["id"]: session for session in joined_sessions(sessions)}`). The page path joins
+    `joined_sessions` exists for exactly this and the index feed calls it
+    (`devpro/profiler/read.py:90-95`; `devpro/profiler/pages/index.py:27`, quoted:
+    `joined_sessions(sessions)`). The page path joins
     through `joined_sessions`, the same one call the index feed makes.
 - **Lifetime**: shipped — the profiler's reads and the dashboard's page path reach users.
-- **Rating**: expert — F1's walk, F3's asymmetry call and F5's join shape are the executor's to
+- **Rating**: expert — F1's walk and F5's join shape are the executor's to
   get right, not to type.
 - **Done**: `just lint` (mypy over the package) and `just dev-check-plan`, run once, at the
   package's end.
@@ -479,20 +507,23 @@ package fixes the entry's comment half; the first half waits for the user's ruli
       judges the project to hold a coherent set of functionality" — no edit.
     - The Route row: `skill.py:43`, quoted: "the user judges the project at a coherent boundary"
       — becomes "the user judges the project to hold a coherent set of functionality".
-    - The guide: `devpro/definitions/skills/guide.py:460-463`, quoted: "and a coherent feature
-      boundary is reached" — the paraphrase goes, the bullet ends "...counted from the landing
-      commits' messages, and the second condition the `development` skill's *Periodic review*
-      states. A review the user directs over accumulated work is this same review."
+    - The guide: `devpro/definitions/skills/guide.py:460-463`, quoted: "the periodic review
+      interval's count of plans (this page's *Getting started*) has landed since the last
+      periodic review, counted from the landing commits' messages, and a coherent feature
+      boundary is reached. A review the user directs over accumulated work is this same
+      review." — the sentence's final condition, "and a coherent feature boundary is reached",
+      becomes "and the second condition the `development` skill's *Periodic review* states.";
+      the count clause before it and the closing sentence are unchanged.
     - The CONVENTIONS leaf: `PROJECT_DOCS/CONVENTIONS/planning-and-execution/the-gates.md:14-19`,
       quoted: "The periodic review runs at a coherent feature boundary, the user's direction: ..."
-      — the restated trigger goes. The paragraph becomes: "The periodic review waits for the
-      trigger the `development` skill's *Periodic review* states: the periodic review interval's
-      count of plans landed, and the user's judgment that the project holds a coherent set of
-      functionality. This leaf carries the why, not a second statement: a full project review
-      makes sense only when no incomplete work is split across multiple plans and no undone piece
-      dangles from a landed plan, because the review's purpose is high-level signal, and a
-      project mid-flight distracts it with undone work that is not signal. The count below says
-      when the review is *due*; the skill's statement says when its result is worth anything."
+      — the restated trigger goes, and the rationale's current text stays in place. The
+      paragraph's opening clause becomes: "The periodic review waits for the trigger the
+      `development` skill's *Periodic review* states: the periodic review interval's count of
+      plans landed, and the user's judgment that the project holds a coherent set of
+      functionality. This leaf carries the why, not a second statement:" — followed by the
+      rationale the leaf now holds ("a full project review makes sense only when ... not
+      signal. The count below says when the review is *due*; this says when its result is
+      worth anything."), unchanged.
 
 - **Lifetime**: shipped — the rendered definitions and the install carry G2 and G3's skill and
   guide edits to users; the CONVENTIONS leaf is tracked.
