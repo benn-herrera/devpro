@@ -183,7 +183,8 @@ package fixes the entry's comment half; the first half waits for the user's ruli
     words "that does not run in the background," so the sentence reads "...does not open with
     `devpro-dispatch: <target>`, or whose description does not open with `[<target>] `".
   - **A2** — `PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md:12-13`. Quoted: "The eleventh
-    runs `gate claude`, the dispatch gate ([the dispatch note write](the-dispatch-note-write.md#the-dispatch-note-write))".
+    runs `gate claude`, the dispatch gate (the "dispatch note write" leaf:
+    `the-dispatch-note-write.md#the-dispatch-note-write`)".
     The link names the wrong leaf for the gate; the referent is the dispatch gate's own leaf,
     `the-dispatch-gate.md`, whose H1 is the anchor — quoted: `# The dispatch gate`
     (`the-dispatch-gate.md:1`) — so `#the-dispatch-gate` resolves against it, and the done-line's
@@ -198,7 +199,8 @@ package fixes the entry's comment half; the first half waits for the user's ruli
     appends: claude's and opencode's alike write each record as one `write()` on the store opened
     for append and read nothing of its content — no head, no tail, no repair — save the stat the
     opencode capture runs before the append, which reads the
-    store's size alone ([the opencode capture](the-opencode-capture.md#the-opencode-capture)), and
+    store's size alone (the "opencode capture" leaf:
+    `the-opencode-capture.md#the-opencode-capture`), and
     none opens a transcript."
   - **A4** — `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-code-belongs-to-devpro.md:5-8, 14`.
     Quoted line 14: "Its subcommands are `capture`, `tree` and `init`". The package's
@@ -225,9 +227,9 @@ package fixes the entry's comment half; the first half waits for the user's ruli
     the plugin's TypeScript." The manifest-write guards differ in form: the Python guards on the
     per-file digests being empty (`directives.py:131`, `if not digested: return`), the
     TypeScript's on the stamp's `directives` being null
-    (`devpro/harnesses/resources/opencode/profiler.ts:712-713`, `if (stamp.directives === null)
+    (`devpro/harnesses/resources/opencode/profiler.ts:715`, `if (stamp.directives === null)
     return`), the same cases through each reader's null-where-none rule (`directives.py:122`,
-    `profiler.ts:585`). Narrow the claim — delete "the same way" and add the guards' difference,
+    `profiler.ts:587`). Narrow the claim — delete "the same way" and add the guards' difference,
     so the sentence reads: "the opencode capture's on a session's first record, which walks the
     same set and hashes it by the same construction in the plugin's TypeScript; the manifest
     write each guards on its own side, this one on the per-file digests being empty and the
