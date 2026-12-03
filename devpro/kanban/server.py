@@ -26,7 +26,7 @@ Endpoints, each answering JSON but the page's files and the served documents:
   "cannot write: <file>", "written": [...]}` where a write fails, and with `{"error": "cannot read:
   <file>"}` where a file the move reads cannot be read.
 - `POST /api/agent-state` `{"project", "source": {"harness", "session", "pid"}, "taken_at", "agents":
-  [{"id", "name", "model", "parent", "target"}]}`: one session's running dispatches, as a harness
+  [{"id", "name", "model", "target"}]}`: one session's running dispatches, as a harness
   bridge reports them; answers `{}` where held or dropped as older than the one held, 400 with
   `{"error": ...}` naming the field where the body is not of that shape, and 409 where its `project`
   is not the board's.
@@ -103,7 +103,7 @@ class _Report:
 
 
 # An agent state's agent's fields: `id` required, each other one text where present.
-_AGENT_FIELDS = ("id", "name", "model", "parent", "target")
+_AGENT_FIELDS = ("id", "name", "model", "target")
 
 
 def _report_of(body: dict[str, Any]) -> tuple[str, str, str, _Report]:

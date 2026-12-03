@@ -12,11 +12,11 @@ no subprocess and watches no clock.
 
 **The agent state.** A bridge reports one session's running set as one JSON object, posted to the
 board panel's `POST /api/agent-state` at the dashboard's address, of the shape
-`{"project", "source": {"harness", "session", "pid"}, "taken_at", "agents": [{"id", "name", "model", "parent", "target"}]}`:
+`{"project", "source": {"harness", "session", "pid"}, "taken_at", "agents": [{"id", "name", "model", "target"}]}`:
 `project` the project root the bridge resolved; `source` the reporting session — its harness, its
 id, and the pid of the harness process it runs in; `taken_at` the ISO 8601 moment the bridge read
 the harness's account; `agents` the running dispatches, each with its id, its agent's name without
-the plugin's namespace and, where the harness's account names them, its model, its parent and its
+the plugin's namespace and, where the harness's account names them, its model and its
 target. A field the account does not name is absent. The shape is harness-neutral: the panel reads
 no field any one harness alone defines.
 
@@ -48,8 +48,8 @@ reads the payload bounded to `PAYLOAD_LIMIT` bytes and reports only where the pa
 whose `id` is the payload's own `agent_id`. Each entry is an agent: its `id`; its `agent_type`, the
 plugin's namespace dropped, as `name`; and as `target` the text the `description`'s opening
 bracket holds — `[P2] fix the parser` reports `P2` — passed on unjudged, a description with no
-opening bracket reporting none. Claude's account names no model and no parent, so a claude agent
-carries neither. `source.session` is the payload's `session_id`. `source.pid` is the claude
+opening bracket reporting none. Claude's account names no model, so a claude agent
+carries none. `source.session` is the payload's `session_id`. `source.pid` is the claude
 process's pid, which the process claude spawns for the hook sees as its parent: the hook entry's
 command passes that process's `$PPID` down to the bridge as an argument
 ([wiring](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)), through the wrapper, and

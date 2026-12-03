@@ -163,6 +163,6 @@ error; anything else gets the default traceback. The panel serves the project's 
 `/api/agent-state`, the bridges' agent states of the sessions' running sets (SPEC.md, Dicing and Checks,
 Kanban; [the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)): its two moves write the project's `ROADMAP.md` and the active design, and its
 stop button ends the server as an interrupt does. Its payload carries `devpro_version`, the version
-the board's connection indicator names, beside its `version`, `board`, `plan_columns`, `mode`
-and `agents` keys, and each package card's `dispatch_colors`. A board file that cannot be read, and a port that cannot be bound, refuse the verb before it
+the board's connection indicator names, beside its `version`, `board`, `plan_columns`, `mode`, `agents` and `project` keys — `project` the served project's name — and each
+package card's `dispatch_colors`. A board file that cannot be read, and a port that cannot be bound, refuse the verb before it
 prints the URL: exit 2, and `error: ` before the message on stderr.
