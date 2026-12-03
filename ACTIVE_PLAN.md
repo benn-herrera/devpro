@@ -315,19 +315,21 @@ package fixes the entry's comment half; the first half waits for the user's ruli
     quoted: `_AGENT_FIELDS = ("id", "name", "model", "parent", "target")`) but produced by no
     bridge and read by no consumer — the claude bridge reports none (`devpro/profiler/report.py:63`,
     quoted: "claude's account names no model and no parent, so none is reported"), no opencode
-    bridge posts snapshots (`git grep -rn "api/snapshot" -- devpro` names only `server.py`,
-    `dashboard/server.py` and `address.py`), and `board.js` reads no agent `parent`
+    bridge posts agent states (`git grep -n "api/agent-state" -- devpro` names `server.py`,
+    `dashboard/server.py`, `address.py` and the opencode `bridge.ts`; the bridge's
+    `bridge.ts:137-148` builds agents as `{id, name, target, model}` — no `parent`), and `board.js`
+    reads no agent `parent`
     (`git grep -n '"parent"' -- devpro/kanban/assets/board.js` returns only unrelated DOM-append
     parameter names). Drop it until a bridge reports it:
 
     - `server.py:106` becomes `_AGENT_FIELDS = ("id", "name", "model", "target")`;
     - `server.py:29`'s module docstring drops `parent` from `[{ "id", "name", "model", "parent",
       "target" }]`;
-    - `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md:11` drops `"parent"` from
+    - `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md:15` drops `"parent"` from
       the snapshot shape;
-    - `the-agents-column.md:15` — quoted: "its model, its parent and its target" — becomes "its
+    - `the-agents-column.md:19` — quoted: "its model, its parent and its target" — becomes "its
       model and its target";
-    - `the-agents-column.md:47` — quoted: "Claude's account names no model and no parent, so a
+    - `the-agents-column.md:51` — quoted: "Claude's account names no model and no parent, so a
       claude agent carries neither." — becomes "Claude's account names no model, so a claude
       agent carries none."
 
