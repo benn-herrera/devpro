@@ -15,7 +15,7 @@
 | R9 | landed | expert | persistent | ses_dc57f6199ffe2ZuVCER1TEDuEa | burndown drafted (R10-R18); the plan resumed at the root |
 | R10 | landed | mechanical | persistent | ses_dc24d041fffeaqaYSfMVtjuUHN |  |
 | R11 | landed | mechanical | persistent | ses_dc23ee8b9ffeJebA5bRVuBCP53 |  |
-| R12 | dispatchable | mechanical | persistent |  |  |
+| R12 | landed | mechanical | persistent | ses_dc23e6730ffejQlBJzvMybC1wx |  |
 | R13 | dispatchable | mechanical | persistent |  |  |
 | R14 | dispatchable | mechanical | persistent |  |  |
 | R15 | dispatchable | expert | persistent |  |  |

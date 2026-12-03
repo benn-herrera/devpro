@@ -280,7 +280,7 @@ package fixes the entry's comment half; the first half waits for the user's ruli
     once the capture holds the dispatch's record, by the activity capture, into the row of the
     package the dispatched brief's header line names, once per dispatch, at its launch". The note
     is written only for a background launch: the ARCHITECTURE leaf states it
-    (`the-dispatch-note-write.md:19-23`, quoted: "A call that did not launch in the background
+    (`harness-profiler/the-dispatch-note-write.md:19-23`, quoted: "A call that did not launch in the background
     writes no note, and no other record writes one"), and the capture's code gates on it
     (`devpro/profiler/capture.py:334-339`: `launched_child` returns the child only where
     `tool_response.status` is the launched status). After "at its launch," the sentence gains:
