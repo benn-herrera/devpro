@@ -11,7 +11,9 @@ been run over its last landing commit, not over each package's own. The observat
 gates' own output from that commit, the log each run leaves under `.devpro-temp/<job>-<target>.log`;
 no tracked file records the run.
 
-The periodic review runs at a coherent feature boundary, the user's direction: a full project
+The periodic review waits for the trigger the `development` skill's *Periodic review* states: the
+periodic review interval's count of plans landed, and the user's judgment that the project holds a
+coherent set of functionality. This leaf carries the why, not a second statement: a full project
 review makes sense only when the project holds a coherent set of functionality — no incomplete
 work split across multiple plans, no undone pieces dangling from a landed plan — because the
 review's purpose is high-level signal, and a project mid-flight distracts it with undone work

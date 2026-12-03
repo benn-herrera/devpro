@@ -40,7 +40,7 @@ SKILL_BODY = f"""## Route
 | writing, revising or reviewing the project documents | `references/project-documents.md` |
 | writing or applying a design's deltas | `references/design.md` |
 | a drive the user names at need — a survey, an observation, a reorganization — or the question of what drives exist | `references/intermittent-drives.md` |
-| the {PERIODIC_REVIEW_INTERVAL_TERM}'s plans have landed and the user judges the project at a coherent boundary, or the user directs a review over work accumulated across plans | `references/periodic-review.md` |
+| the {PERIODIC_REVIEW_INTERVAL_TERM}'s plans have landed and the user judges the project to hold a coherent set of functionality, or the user directs a review over work accumulated across plans | `references/periodic-review.md` |
 | a plan holding a shipped package is written, or reaches its end | `references/post-plan-review.md` |
 
 A reference is read only when its row is reached; the rest of this file applies in every case.

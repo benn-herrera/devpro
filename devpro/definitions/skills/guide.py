@@ -459,8 +459,8 @@ above follows one plan, this one looks at what many plans have left behind.
 
 - **Due** when two conditions are met together: the periodic review interval's count of plans
   (this page's *Getting started*) has landed since the last periodic review, counted from the
-  landing commits' messages, and a coherent feature boundary is reached. A review the user directs
-  over accumulated work is this same review.
+  landing commits' messages, and the second condition the `development` skill's *Periodic review*
+  states. A review the user directs over accumulated work is this same review.
 - **What it holds up:** until both conditions hold, other plans run. A request can still be
   designed; its plan waits.
 - **What it holds:** the full review of the project documents, skipped where none changed
