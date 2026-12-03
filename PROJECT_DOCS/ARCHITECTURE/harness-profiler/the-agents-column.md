@@ -65,13 +65,14 @@ beside its own, one text across the two languages.
 **The opencode bridge.** `bridge.ts` beside the opencode capture's `profiler.ts` in the plugin —
 `devpro/harnesses/resources/opencode/bridge.ts`, copied wherever the capture is copied, running
 where it runs and at no other level — reports from the hooks the capture already registers: it adds
-no hook registration of its own. The capture's `execute.after` hands it each dispatch's pairing —
-the reporting session, the child's id as `childSessionOf` read it, and the target the brief's
+no hook registration of its own. The capture's `execute.after` hands it each dispatch's pairing whose child `childSessionOf` read —
+the reporting session, the child's id, and the target the brief's
 header line names, the one read the note write already makes — and the capture's
 `experimental.idle` hook calls its report beside its own reconciliation. The bridge holds the
 pairings and the reports it makes in process only, reading nothing of any store or transcript: the
 capture-only-appends contract binds it as it binds the capture's hooks
-([wiring](wiring.md#wiring)).
+([wiring](wiring.md#wiring)). A held pairing is dropped when its reporting session's next idle omits
+the child, not when the child idles under its own id.
 
 At each idle the capture reports for it, the bridge posts one agent state of that session's running
 set, stamped `taken_at` the moment the hook read the account. Its `agents` are the idle's

@@ -838,7 +838,7 @@ export default Plugin.define({
       if (note !== undefined) {
         await writeNote(root, note)
         silently(() => {
-          void bridge.pairing(call.sessionID, note)
+          bridge.pairing(call.sessionID, note)
         })
       }
     })

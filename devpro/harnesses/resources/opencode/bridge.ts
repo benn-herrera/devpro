@@ -103,6 +103,8 @@ export function create(ctx: Context, models: Map<string, Reported>): Bridge {
   const lastModels = new Map<string, string>()
   const MAX_PAIRINGS = 1024
 
+  // The capture fires this call inside its `silently`: that step is the throw-guard the call relies
+  // on.
   function pairing(reporting: string, note: Note): void {
     // A target the brief's line does not name for a row — a whole document's, or an unparsed line's —
     // is no target, and a follow-up's own line naming none leaves the held one where it stands.
