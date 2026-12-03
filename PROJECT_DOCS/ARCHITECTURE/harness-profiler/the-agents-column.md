@@ -75,15 +75,14 @@ capture-only-appends contract binds it as it binds the capture's hooks
 the child, not when the child idles under its own id.
 
 At each idle the capture reports for it, the bridge posts one agent state of that session's running
-set, stamped `taken_at` the moment the hook read the account. Its `agents` are the idle's
+set, stamped `taken_at` the moment the report is made. Its `agents` are the idle's
 `background` entries of `kind` `subagent`, each the child the entry names: its `id` the entry's
 `childSessionID`; its `name` the entry's `agent` — the host's field is `agent: Schema.String` —
-the agent's bare name, the plugin's `devpro-` prefix dropped when present, as `rendered_name` drops
-it at the render; its `target` the pairing the bridge holds for that child under the reporting
+the agent's bare name, the plugin's namespace dropped; its `target` the pairing the bridge holds for that child under the reporting
 session, a follow-up's read leaving the held target where its own line names none. The account's
 parent is the reporting session itself, so an opencode agent carries no `parent`, and an entry
 whose `agent` names nothing reports no `name`. The model: the bridge reads the capture's one
-accumulation of `model.request` — the map keyed by session that the capture keeps, shared, not
+accumulation of `model.request` — the `models` map of `devpro/harnesses/resources/opencode/profiler.ts`, shared, not
 duplicated, and no second registration of the hook added — taking the child's model where the map
 names one and the model it last reported for that agent where the map no longer holds one, the
 memory clearing when the agent leaves a reported set. Where the host offered no `model.request`
@@ -94,8 +93,8 @@ array posts nothing, changing nothing held. A parent whose child died keeps the 
 next idle's account and so in the column until then — the freshness the SPEC leaf states. `source`
 is the idling session, its harness `opencode`; `source.pid` is `process.pid`, which inside a hook
 is the opencode host's pid — the capture runs in the host's process — so the panel's dead-pid sweep
-drops the whole session's agent state when opencode exits. `project` is the project root the
-capture resolved, `ctx.location.project.directory`, under which the bridge reads the address file;
+drops the whole session's agent state when opencode exits. `project` is the root the bridge resolves from `ctx.location.project.directory`, as the
+panel resolves its own, under which the bridge reads the address file;
 a host whose root the dashboard does not serve — a worktree's — has its agent state answered `409`,
 and the bridge drops it as any refused report.
 

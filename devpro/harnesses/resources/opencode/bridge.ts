@@ -13,7 +13,7 @@ import { Plugin } from "@opencode/plugin"
 // The address and the post path have one home in Python, `devpro/profiler/address.py`, which the
 // dashboard's server and the claude bridge both import: `ADDRESS_FILE`, `loopback(url)` and
 // `SNAPSHOT_PATH` are restated here as the plugin's own, each naming that home. The two sides'
-// agreement is proven by the wiring package's probe and re-run at the rename's.
+// agreement is verified by a throwaway probe under `.devpro-temp/`, not by a tracked test.
 // `address.py`'s `ADDRESS_FILE`: the address file, under the project root the dashboard serves.
 const ADDRESS_FILE = join(".devpro-temp", ".dashboard.url")
 // `address.py`'s `loopback(url)`: `http://127.0.0.1:<port>/` and nothing else.
@@ -22,7 +22,7 @@ const LOOPBACK = /^http:\/\/127\.0\.0\.1:\d+\/$/
 const SNAPSHOT_PATH = "/api/agent-state"
 // `address.py`'s `POST_TIMEOUT_S`: a report held open must not hold the session's continuation.
 const POST_TIMEOUT_MS = 1_000
-// `devpro/profiler/read.py`'s `AGENT_PREFIX`, the namespace the render drops from an agent's name.
+// The plugin's namespace, `devpro-` or `devpro:`, dropped from an agent's name.
 const AGENT_PREFIX = /^devpro[-:]/
 // The `source.harness` this bridge reports under: the one resource directory it ships in.
 const HARNESS = "opencode"
