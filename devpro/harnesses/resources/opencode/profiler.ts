@@ -15,26 +15,10 @@
 //
 // `execute.before` carries no result, so it is where a call's start is taken; `execute.after` is where
 // the record is written, and after it the dispatch note. A capture that fails raises nothing out of a
-// hook and says nothing, save the store's own repair — an append onto a line a killed process left torn
-// cuts that line off the file, truncating to the newline before it, and renames the whole file aside
-// where it holds no newline — and the note's write, whose failure is named on stderr.
+// hook and says nothing, save the note's write, whose failure is named on stderr.
 import { Plugin } from "@opencode/plugin"
 import { execFile } from "node:child_process"
-import {
-  appendFileSync,
-  closeSync,
-  existsSync,
-  fstatSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readFileSync,
-  readSync,
-  renameSync,
-  statSync,
-  truncateSync,
-  writeFileSync,
-} from "node:fs"
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { createHash } from "node:crypto"
 import { basename, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -78,7 +62,7 @@ function pluginId(): string {
 }
 
 // `devpro/profiler/capture.py`'s limits and spellings, so a record from either harness renders the same way.
-const SCHEMA_VERSION = 5
+const SCHEMA_VERSION = 6
 const TRACE_DIR = join(".devpro-temp", ".profiler-opencode")
 const DEBUG_FILE = join(".devpro-temp", "capture-debug.jsonl")
 
@@ -352,9 +336,6 @@ const models = new Map<string, Reported>()
 // supplies no value for takes the
 // field's empty rendering: `null` where the devpro profiler leaves the key out, `false` where the tree reads
 // truthiness, zero for a duration the tree formats as a number.
-//
-// The stamp's two fields, `plan` and `directives`, are on every record, `null` where the project gives the
-// capture nothing for one, as the signal's fields are.
 type Stamp = { plan: string | null; directives: string | null }
 type CallRecord = {
   v: number
@@ -371,18 +352,13 @@ type CallRecord = {
   child_agent_id: string | null
   child_agent_type: string | null
   background: boolean
-  child_spend: null
-  tokens: number | null
-  context_tokens: null
   model: string | null
   branch: null
   args: string | null
   result: string | null
-  plan: string | null
-  directives: string | null
 }
 
-function callRecord(call: Finished, start: number, end: number, sessionStamp: Stamp): CallRecord {
+function callRecord(call: Finished, start: number, end: number): CallRecord {
   const raw = call.tool
   const input = isRecord(call.input) ? call.input : {}
   // A completed call carries its result; a failed one carries the error instead.
@@ -412,20 +388,14 @@ function callRecord(call: Finished, start: number, end: number, sessionStamp: St
     // and the render's join reads that field against the child's own signals. Any other call is its
     // own run, in the foreground.
     background: subagent,
-    child_spend: null,
-    tokens: null,
-    context_tokens: null,
-    // The model the session's last reported request named: `providerID/id`, as the devpro profiler's
-    // claude record takes its own model from the transcript. `null` where the session has run none the
-    // hook reported — a host whose plugin surface offers no such hook records none.
+    // The model the session's last reported request named, as `providerID/id`. `null` where the session
+    // has run none the hook reported — a host whose plugin surface offers no such hook records none.
     model: models.get(call.sessionID)?.model ?? null,
     // A branch is the checkout's, which the devpro profiler reads beside the capture it runs; the capture here runs
     // in the host's process, and opencode's hooks report no branch.
     branch: null,
     args: argsOf(raw, input) ?? null,
     result: resultOf(call) ?? null,
-    plan: sessionStamp.plan,
-    directives: sessionStamp.directives,
   }
 }
 
@@ -437,16 +407,9 @@ function callRecord(call: Finished, start: number, end: number, sessionStamp: St
 type Signal = { background: number | null; agent_type: string | null; model: string | null }
 
 // eventRecord marks the session's lifecycle, as the devpro profiler's record for a SessionStart does: an event and
-// no tool, so the tree draws it as a marker. `transcript` names claude's transcript file, which opencode
-// has none of. The record carries the signal's fields on every record, absent ones as `null` — the
+// no tool, so the tree draws it as a marker. The record carries the signal's fields on every record, absent ones as `null` — the
 // capture's own invariant, one shape for every record a reader meets — and no other does.
-function eventRecord(
-  session: string,
-  event: string,
-  at: number,
-  signal: Signal,
-  sessionStamp: Stamp,
-): Record<string, unknown> {
+function eventRecord(session: string, event: string, at: number, signal: Signal): Record<string, unknown> {
   return {
     v: SCHEMA_VERSION,
     harness: "opencode",
@@ -455,13 +418,9 @@ function eventRecord(
     event,
     trigger: null,
     source: null,
-    context_tokens: null,
-    transcript: null,
     background: signal.background,
     agent_type: signal.agent_type,
     model: signal.model,
-    plan: sessionStamp.plan,
-    directives: sessionStamp.directives,
   }
 }
 
@@ -489,13 +448,9 @@ function sessionFile(root: string, session: string): string {
 
 // ---------- the operational-context stamp ----------
 
-// The stamp is two fields on every record a session writes, `plan` and `directives`, taken once per
-// session from the store the session writes: `devpro/profiler/directives.py` computed and hashed again in
-// TypeScript, so the two captures stamp one state alike. The plugin is long-lived in the host's process,
-// so a session's stamp stands in `stampOf` from its first record on; the store on disk is the read of
-// first resort, which is what a session whose records this process did not write — the host restarted
-// mid-session — still answers from, the same read the Python capture makes on every hook.
-const stampOf = new Map<string, Stamp>()
+// The stamp is two fields, `plan` and `directives`, on a session's first record alone:
+// `devpro/profiler/directives.py` computed and hashed again in TypeScript, so the two captures stamp one
+// state alike.
 // The project harness directories whose installed files are directives, and the project's agents file.
 // The set is `devpro/profiler/directives.py`'s, but this module cannot import it: it ships into the host
 // and loads no devpro package. All three are walked whatever harness the session runs on, so a project's
@@ -522,12 +477,6 @@ const OWNERSHIP_MARKERS = ["no readable script at", '"name": "', '"command": "',
 // A redirect's only non-blank line opens with this: `@AGENTS.md`, a harness reading the agents file under
 // another name. `devpro/agents_file.py` reads one the same way.
 const REDIRECT_PREFIX = "@"
-// The bytes a store's stamp is read from, and the record lines a window holds: a session's stamp is its
-// first record's, and a record is at most `LINE_LIMIT` bytes, so the store's first `STORE_HEAD_RECORDS`
-// records lie inside the `STORE_HEAD_BYTES` read, and one window decides both. The count is
-// `devpro/profiler/values.py`'s `STAMP_READ_RECORDS`, which the Python capture reads by.
-const STORE_HEAD_RECORDS = 64
-const STORE_HEAD_BYTES = STORE_HEAD_RECORDS * LINE_LIMIT
 // A directory deeper than this is not one an install writes below a harness directory, and is not walked.
 const WALK_DEPTH = 8
 
@@ -636,47 +585,6 @@ function readStamp(root: string): [Stamp, [string, string][]] {
     { plan: planTitle(root), directives: sorted.length ? sha256(canonical(sorted)) : null },
     sorted,
   ]
-}
-
-// storeStamp is the stamp a session's store already holds, read off the record the store's earliest `at`
-// names that carries one, as the Python capture reads it: what the process did not write, a session's
-// store written before it started, or by a capture this one does not see. The read starts at the store's
-// beginning, where its earliest records sit, and holds its first `STORE_HEAD_BYTES`: a window ended with
-// no stamped record in it answers `null`, a store written before the stamp and never one to stamp fresh
-// beside its records.
-function storeStamp(root: string, session: string): Stamp | null {
-  let text: string
-  try {
-    const handle = openSync(sessionFile(root, session), "r")
-    try {
-      const size = fstatSync(handle).size
-      const length = Math.min(size, STORE_HEAD_BYTES)
-      const buffer = Buffer.alloc(length)
-      readSync(handle, buffer, 0, length, 0)
-      text = buffer.toString("utf8")
-    } finally {
-      closeSync(handle)
-    }
-  } catch {
-    return null
-  }
-  let earliest: Record<string, unknown> | null = null
-  for (const [read, line] of text.split("\n").entries()) {
-    if (read >= STORE_HEAD_RECORDS) break
-    let record: unknown
-    try {
-      record = JSON.parse(line)
-    } catch {
-      continue
-    }
-    if (!isRecord(record) || typeof record.at !== "string" || !("plan" in record || "directives" in record)) continue
-    if (earliest === null || record.at < String(earliest.at)) earliest = record
-  }
-  if (earliest === null) return null
-  return {
-    plan: typeof earliest.plan === "string" ? earliest.plan : null,
-    directives: typeof earliest.directives === "string" ? earliest.directives : null,
-  }
 }
 
 // The header line a dispatched brief opens with: the brief's first line holding a non-whitespace
@@ -799,9 +707,8 @@ function completedResult(call: Finished): unknown {
   return call.status === "completed" ? call.result : undefined
 }
 
-// writeManifest is the Python's `write_manifest`: the digest's manifest, holding its per-file digests,
-// recomputed from the files as they stand — a manifest written here may postdate the digest it is keyed
-// by and name files that have moved since. A digest copied off a store has no file list to recompute.
+// writeManifest is the Python's `write_manifest`: the digest's manifest, holding the per-file digests the
+// stamp was computed from.
 function writeManifest(root: string, stamp: Stamp, pairs: [string, string][]): void {
   if (stamp.directives === null || pairs.length === 0) return
   const directory = join(root, ".devpro-temp", ".profiler-directives")
@@ -809,35 +716,6 @@ function writeManifest(root: string, stamp: Stamp, pairs: [string, string][]): v
   mkdirSync(directory, { recursive: true })
   writeFileSync(file, compact(Object.fromEntries(pairs)) + "\n", "utf8")
 }
-
-// sessionStamp is the stamp a record for `session` carries: the session's own where this process stamped
-// it, else the store's, else the state at `root` now — taken once per session, as the Python capture takes
-// it on the session's first record. A store holding records and no stamp was written before the stamp:
-// its stamp is the absent rendering, never a fresh one written beside its records. The stamp's manifest is
-// written on every path, from the per-file digests recomputed from the files as they stand, so a digest
-// copied off a store whose manifest is gone gains one; that manifest may postdate the digest it is keyed
-// by. The copy leaves the store's fields as the store stated them; only when the store holds no record is
-// the fresh stamp the one taken.
-function sessionStamp(root: string, session: string): Stamp {
-  const held = stampOf.get(session)
-  if (held !== undefined) return held
-  const stored = storeStamp(root, session)
-  const [fresh, pairs] = readStamp(root)
-  writeManifest(root, fresh, pairs)
-  let taken: Stamp
-  if (stored !== null) {
-    taken = stored
-  } else if (existsSync(sessionFile(root, session))) {
-    taken = UNSTAMPED
-  } else {
-    taken = fresh
-  }
-  stampOf.set(session, taken)
-  return taken
-}
-
-// The stamp of a session whose store holds records and no stamp: each field's absent rendering.
-const UNSTAMPED: Stamp = { plan: null, directives: null }
 
 // ---------- the capture ----------
 
@@ -859,48 +737,21 @@ function boundStarted(): void {
   }
 }
 
-// TORN_TAIL_BYTES bounds the read that finds a torn tail: a record is at most LINE_LIMIT bytes, so a
-// longer read cannot change what the last line is.
-const TORN_TAIL_BYTES = 64 * 1024
-
-// dropTornTail refuses to append onto a line a killed process left unusable, which would fuse two
-// records and lose both. The file is read from its tail, not whole: an append happens on every call.
-// The torn line moves aside and the file keeps the lines before it, or nothing at all happens where the
-// file ends clean. The devpro profiler has no such repair — it tolerates a torn line on read, and nothing repairs a
-// claude store on write.
-function dropTornTail(file: string): void {
-  let handle: number
-  try {
-    handle = openSync(file, "r")
-  } catch {
-    return
-  }
-  try {
-    const size = fstatSync(handle).size
-    if (size === 0) return
-    const length = Math.min(size, TORN_TAIL_BYTES)
-    const buffer = Buffer.alloc(length)
-    readSync(handle, buffer, 0, length, size - length)
-    // The last newline is found in the bytes, not in a decoded string: a character index in a multibyte
-    // tail is not a byte offset.
-    const last = buffer.lastIndexOf(0x0a)
-    const boundary = last >= 0 ? size - length + last + 1 : 0
-    if (boundary === size) return
-    if (boundary === 0) renameSync(file, `${file}.torn-${Date.now()}`)
-    else truncateSync(file, boundary)
-  } finally {
-    closeSync(handle)
-  }
-}
-
 // append writes one record as one line: one small append per record keeps concurrent hooks from
-// interleaving.
+// interleaving. The capture has no session-start hook, so a stat before the append decides which record
+// is the session's first: the one appended to a store that does not exist or holds no byte. That record
+// alone takes the stamp, computed from the project as it stands, and its manifest is written with it.
 function append(root: string, session: unknown, record: Record<string, unknown>): void {
   if (session === undefined || session === null || session === "") return
   const file = sessionFile(root, String(session))
   mkdirSync(dirname(file), { recursive: true })
-  dropTornTail(file)
-  appendFileSync(file, serialize(record) + "\n", "utf8")
+  let line = record
+  if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) === 0) {
+    const [stamp, pairs] = readStamp(root)
+    writeManifest(root, stamp, pairs)
+    line = { ...record, ...stamp }
+  }
+  appendFileSync(file, serialize(line) + "\n", "utf8")
 }
 
 // recordFinished appends a finished call's record and answers the note a dispatch's record calls for:
@@ -915,7 +766,7 @@ function recordFinished(root: string, call: Finished): Note | undefined {
   started.delete(key)
   const input = isRecord(call.input) ? call.input : {}
   const line = firstLine(textFrom(input.prompt))
-  const record = callRecord(call, start, end, sessionStamp(root, String(call.sessionID)))
+  const record = callRecord(call, start, end)
   append(root, call.sessionID, record)
   return record.child_agent_id === null ? undefined : { target: planTarget(line), child: record.child_agent_id, line }
 }
@@ -962,8 +813,8 @@ export default Plugin.define({
         boundStarted()
       })
     })
-    // The record is appended before the note's run starts: the verb validates the child by it. The run
-    // is awaited outside the record's step, so the host's thread is not held while it runs.
+    // The record is appended before the note's run starts. The run is awaited outside the record's step,
+    // so the host's thread is not held while it runs.
     await ctx.tool.hook("execute.after", async (call) => {
       let note: Note | undefined
       try {
@@ -1036,16 +887,10 @@ async function reconcile(ctx: Context, root: string, idle: Idle): Promise<void> 
     idle.sessionID,
     // An array's length is reported; an idle carrying none, as `null` — the field is on the record either
     // way, and the reader reads a count's zero and a `null` alike.
-    eventRecord(
-      idle.sessionID,
-      IDLE,
-      Date.now(),
-      {
-        background: background?.length ?? null,
-        agent_type: reported?.agent ?? null,
-        model: reported?.model ?? null,
-      },
-      sessionStamp(root, session),
-    ),
+    eventRecord(idle.sessionID, IDLE, Date.now(), {
+      background: background?.length ?? null,
+      agent_type: reported?.agent ?? null,
+      model: reported?.model ?? null,
+    }),
   )
 }
