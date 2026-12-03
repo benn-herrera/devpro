@@ -22,5 +22,5 @@
 | R16 | landed | mechanical | persistent | ses_dc239b0c8ffeEdYZ9knZbMGy32 |  |
 | R17 | landed | expert | persistent | ses_dc23892e9ffdeIbZqt5YpwZ0be ses_dc23892e9ffel4xY45lqDHJTGN ses_dc23892ebffeUUlywGRsDqFXvq ses_dc23892ebffdhMRok8M9tNcc2d |  |
 | R18 | landed | expert | persistent | ses_dc1f4409effeAeLqxs75eVUCaj |  |
-| R19 | dispatchable | mechanical | shipped |  |  |
+| R19 | landed | mechanical | shipped | ses_dc1b59c2dffeShCqSbaEPrjtDR |  |
 | R20 | dispatchable | expert | shipped |  |  |
