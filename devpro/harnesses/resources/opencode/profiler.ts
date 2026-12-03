@@ -24,6 +24,8 @@ import { basename, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
+import { create } from "./bridge"
+
 const here = dirname(fileURLToPath(import.meta.url))
 const registryPath = join(here, "registry.json")
 // The wrapper the install writes into this file's own directory, which runs the installed devpro.
@@ -792,6 +794,9 @@ export default Plugin.define({
   async setup(ctx: Context) {
     // The opened directory is not the project root: the store sits at the checkout root.
     const root = ctx.location.project.directory
+    // The bridge beside the capture, made once here and handed the `model.request` map: its `pairing`
+    // and `report` are fired from the two hooks below, and it registers no hook of its own.
+    const bridge = create(ctx, models)
     debugSink = join(root, DEBUG_FILE)
     // The context's domains, the one measurement the plugin makes of its own host: what a domain
     // carries is read here before any code builds on it.
@@ -823,13 +828,19 @@ export default Plugin.define({
       })
     })
     // The record is appended before the note's run starts. The run is awaited outside the record's step,
-    // so the host's thread is not held while it runs.
+    // so the host's thread is not held while it runs. The bridge takes the dispatch's pairing after the
+    // note's write, not awaited: a report never raises, and the write has already answered what it could.
     await ctx.tool.hook("execute.after", async (call) => {
       let note: Note | undefined
       try {
         note = recordFinished(root, call)
       } catch {}
-      if (note !== undefined) await writeNote(root, note)
+      if (note !== undefined) {
+        await writeNote(root, note)
+        silently(() => {
+          void bridge.pairing(call.sessionID, note)
+        })
+      }
     })
     // The model a request goes to, as the ref's `providerID/id`, and the agent it runs as: the last
     // one a session reports before the calls that turn makes. The hook is not on any surface the
@@ -855,10 +866,12 @@ export default Plugin.define({
     // The idle record is the join's end signal for a dispatch's child: stamped with what the child's
     // last primary request named and with how much work the host still held. An idle that still holds any
     // is no episode's end: it keeps the session's entry, since only the idle with none means the turn's
-    // model has stopped issuing requests.
+    // model has stopped issuing requests. The bridge's report fires beside the reconciliation, neither
+    // awaited: the host swallows a throw from an async idle hook, so both steps catch their own.
     await ctx.session.hook("experimental.idle", (idle) => {
       silently(() => {
         void reconcileIdle(ctx, root, idle)
+        void bridge.report(idle)
       })
     })
   },
