@@ -114,10 +114,13 @@ or queued; the bridge raises nothing out of the hook, puts nothing on stdout, an
 transcript, registry file or socket. The address file's name (`ADDRESS_FILE`), the loopback form
 (`loopback(url)`) and the path the bridges post to (`SNAPSHOT_PATH`) have one home in Python —
 `devpro/profiler/address.py`, which the dashboard's server and the claude bridge both import — and
-the TypeScript bridge states the same three as its own, each naming the other; the plan's tests
-hold the two languages to one file name, one URL form and one path with a tracked test asserting
-the TypeScript bridge's constants against `devpro/profiler/address.py`'s names — the test's runner
-target, and how it reaches the shipped modules, the plan's test package to settle.
+the TypeScript bridge states the same three as its own, each naming the other; the two languages'
+agreement is verified at the wiring package's landing and re-run at the rename package's landing,
+so the one path both sides post to is proven to have moved together, by a throwaway probe under
+`.devpro-temp/` — each run reading `devpro/profiler/address.py` and `bridge.ts` as the copy rule
+ships it, asserting the two sides agree on one address-file name, one loopback URL form and one
+`SNAPSHOT_PATH` value, and reporting the evidence — and the one-home rule otherwise holds by
+review, with no tracked test.
 ```
 
 ### [the agents column](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column) — the opening's bridge definition, and the address one-home rule
@@ -157,7 +160,7 @@ loads neither the server nor the board.
 The address file's name (`ADDRESS_FILE`), its URL form (`loopback(url)`) and the path the bridges
 post to (`SNAPSHOT_PATH`) have one home in Python, which the dashboard's server and the bridge both
 import and which loads neither the server nor the board; the opencode bridge states the same three
-beside its own, one text across the two languages through the tests.
+beside its own, one text across the two languages.
 ```
 
 ### [the agents column](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column) — the endpoint and the held unit name what they carry: `agent-state` (the rename, the design's last piece)
