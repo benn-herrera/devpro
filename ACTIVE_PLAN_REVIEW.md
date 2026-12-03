@@ -29,6 +29,14 @@ ARCHITECTURE (13 harness-profiler) — and corrected in `ACTIVE_PLAN.md` before 
 
 ## Findings
 
+**Ruled by the owner during the go-over:** the nit class is dropped — a finding whose fix is a
+style, naming or structure preference is not work, because fixing it only inverts into the next
+reviewer's preference. **Dropped:** C4, D2, E4, E7–E12, F2, F4, F6–F12, G4, G5.
+**Taken:** A1–A8, B1, B2, C1–C3, D1, D3, E1–E3, E5, E6, E13, F1, F3, F5, G2, G3 — twenty-six
+findings for R9 to draft from, the code-internal docstring staleness (A5–A7) kept by the
+owner's later ruling. G1 is rejected by the owner (recorded at its entry); G3's disposition is
+recorded at its entry.
+
 ### A — stale text the capture-only-appends rework left
 
 - **A1** — *R4-F1.* The profiler skill states the dispatch gate refuses a dispatch whose brief
@@ -171,12 +179,20 @@ ARCHITECTURE (13 harness-profiler) — and corrected in `ACTIVE_PLAN.md` before 
   (`agent-pins`, with its own tuning-membership rule) is absent from the thesis's two
   model-source statements (`entry-point.md:18-19, 62-63` vs `rendering.md:54-78`). One clause in
   the thesis leaf.
+  **Rejected by the owner.** The thesis should not carry an agent-pins layer — that is SPEC's.
+  The thesis's altitude already covers it ("unless the harness or the operator supplies
+  another", `entry-point.md:19`); the pinning layer's granularity and its tuning-membership rule
+  are stated in `SPEC/rendering.md` and belong nowhere else. No change.
 - **G2** — *R4-F2.* `prose_architect.py:43` renders the code-severity ladder into prose audits
   (`22cfc235`), naming code nouns (`as shipped`) against a seat whose role forbids code, and
   buries a bold lead in a bullet. Give the seat its own one-line bracket definitions.
 - **G3** — *R4-F3.* The periodic-review trigger is "a coherent set of functionality"
   (`skill.py:448`), "a coherent boundary" (`skill.py:43`), "a coherent feature boundary"
   (guide, CONVENTIONS) — one criterion, three names. Settle on CONVENTIONS' phrase.
+  **Ruled by the owner: the leaf is over-specified — the trigger is said four times.** The
+  skill's *Periodic review* section owns the one statement; the Route row takes its wording from
+  that statement; the guide points instead of paraphrasing; the CONVENTIONS leaf drops the
+  restated trigger. One statement, the rest pointers.
 - **G4** — *R4-F4.* The shared `clauses.DISSENT` paragraph heads "## Directives" in coders and
   experts, "## Dissent" in reviewers — one rule, two section names. One name.
 - **G5** — *R4-F5.* `the-package-lifetime-scale.md` restates the skill's lifetime scale with no
