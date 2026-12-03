@@ -81,7 +81,8 @@ A plan states:
   inside its own dispatched work takes the target its own brief's header line names.
 - A dispatch note is written once the capture holds the dispatch's record, by the activity
   capture, into the row of the package the dispatched brief's header line names, once per
-  dispatch, at its launch, and nothing is read from the brief beyond that line's declaration.
+  dispatch, at its launch, for a dispatch launched in the background alone — a call that waited
+  on its child writes none — and nothing is read from the brief beyond that line's declaration.
   Under opencode a resuming follow-up's header line writes the resumed dispatch's note into the row
   it names as well; under claude a follow-up writes none. The Dispatch cell is the capture's to
   write, and no session edits it by hand; it records the dispatches that worked the package.

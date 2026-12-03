@@ -40,7 +40,9 @@ Every rendering of the definitions in the deployed surfaces has five observable 
 - **Tuning by category, recorded once per install.** Every agent definition declares a
   category, and the effective category map resolves it: the category's member is both what the
   definition is tuned against and the model it renders with, except where an agent pin (below) sets
-  another. The
+  another. An agent no pin matches renders with that member, whatever the harness's pin tables
+  state: on a harness whose settings file carries no `[<harness>.agent-pins]` table, every
+  agent renders with its category map's member. The
   category map comes from one of: the family; a harness's default category spec where it declares
   one; or whole from the **devpro settings file**'s `[<harness>.model-map]` table for the harness
   being rendered — a **category spec**, the text form of a category map, written in that table
