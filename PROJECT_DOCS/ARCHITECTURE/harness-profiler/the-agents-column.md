@@ -1,11 +1,14 @@
 # The agents column
 
-The board panel's payload carries `agents`, the running dispatches the agents column shows
+The board panel's `GET /api/board` payload carries `agents`, the running dispatches the agents column shows
 (SPEC.md, Dicing and Checks, Kanban, the agents column), read from the agent states the harness
 bridges report — a bridge is one per harness, the hook-run command the claude bridge is and the
 in-process hook module the opencode bridge is, each posting one session's running set (*The claude
 bridge*, below, and *The opencode bridge*) — and from nothing else: the panel reads no store, runs
 no subprocess and watches no clock.
+`agents` is the held cards in hue order, one per agent (`kanban/server.py`'s `_agents` and its
+`_card`), not the agent-state's `agents`; `/api/state`'s answer carries no board — its shape is
+`{"state": ...}`.
 
 **The agent state.** A bridge reports one session's running set as one JSON object, posted to the
 board panel's `POST /api/agent-state` at the dashboard's address, of the shape
@@ -57,10 +60,10 @@ under that root, refuses one that is not the loopback form the dashboard prints,
 with a one-second timeout; a missing file, a refused address and an unanswered or refused post are
 dropped and named on stderr, never retried or queued. It reads no transcript, registry file or
 socket, writes nothing, puts nothing on stdout and exits 0 on every path.
-The address file's name (`ADDRESS_FILE`), its URL form (`loopback(url)`) and the path the bridges
-post to (`SNAPSHOT_PATH`) have one home in Python, which the dashboard's server and the bridge both
-import and which loads neither the server nor the board; the opencode bridge states the same three
-beside its own, one text across the two languages.
+The address file's name (`ADDRESS_FILE`), the loopback form (`loopback(url)`) and the path the
+bridges post to (`SNAPSHOT_PATH`) have one home in Python — `devpro/profiler/address.py`, which the
+dashboard's server and the claude bridge both import and which loads neither the server nor the
+board; the opencode bridge states the same three beside its own, each naming the other.
 
 **The opencode bridge.** `bridge.ts` beside the opencode capture's `profiler.ts` in the plugin —
 `devpro/harnesses/resources/opencode/bridge.ts`, copied wherever the capture is copied, running
@@ -81,16 +84,20 @@ set, stamped `taken_at` the moment the report is made. Its `agents` are the idle
 the agent's bare name, the plugin's namespace dropped; its `target` the pairing the bridge holds for that child under the reporting
 session, a follow-up's read leaving the held target where its own line names none. The account's
 parent is the reporting session itself, so an opencode agent carries no `parent`, and an entry
-whose `agent` names nothing reports no `name`. The model: the bridge reads the capture's one
+whose `agent` names nothing reports no `name`.
+
+The model: the bridge reads the capture's one
 accumulation of `model.request` — the `models` map of `devpro/harnesses/resources/opencode/profiler.ts`, shared, not
 duplicated, and no second registration of the hook added — taking the child's model where the map
-names one and the model it last reported for that agent where the map no longer holds one, the
+names one and the model the bridge's own last report for that agent carried where the map no longer holds one, the
 memory clearing when the agent leaves a reported set. Where the host offered no `model.request`
 hook, that registration fails as the capture's does, the map stays empty and every agent reports no
 model, which the agent-state shape allows. An idle whose `background` array is present but empty
 posts `agents` empty, and the panel holds the session as running none; an idle that carries no
 array posts nothing, changing nothing held. A parent whose child died keeps the child in its own
-next idle's account and so in the column until then — the freshness the SPEC leaf states. `source`
+next idle's account and so in the column until then — the freshness the SPEC leaf states.
+
+`source`
 is the idling session, its harness `opencode`; `source.pid` is `process.pid`, which inside a hook
 is the opencode host's pid — the capture runs in the host's process — so the panel's dead-pid sweep
 drops the whole session's agent state when opencode exits. `project` is the root the bridge resolves from `ctx.location.project.directory`, as the
@@ -107,13 +114,7 @@ or queued; the bridge raises nothing out of the hook, puts nothing on stdout, an
 transcript, registry file or socket. The address file's name (`ADDRESS_FILE`), the loopback form
 (`loopback(url)`) and the path the bridges post to (`SNAPSHOT_PATH`) have one home in Python —
 `devpro/profiler/address.py`, which the dashboard's server and the claude bridge both import — and
-the TypeScript bridge states the same three as its own, each naming the other; the two languages'
-agreement is verified at the wiring package's landing and re-run at the rename package's landing,
-so the one path both sides post to is proven to have moved together, by a throwaway probe under
-`.devpro-temp/` — each run reading `devpro/profiler/address.py` and `bridge.ts` as each ships,
-asserting the two sides agree on one address-file name, one loopback URL form and one
-`SNAPSHOT_PATH` value, and reporting the evidence — and the one-home rule otherwise holds by
-review, with no tracked test.
+the TypeScript bridge states the same three as its own, each naming the other; no tracked test asserts the two sides' agreement; it holds by review.
 
 **The pages.** The profiler's pages read none of this: a page marks no dispatch running and reads
 no agent state. Its dispatch hues are `read.dispatch_hues`'

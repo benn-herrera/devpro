@@ -38,7 +38,7 @@ the plan's status table, `design` for the whole active design, `plan` for the wh
 `no-doc-or-ticket` ([Plan Status Form](../../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)).
 Under claude the target is the bracketed one the dispatch's description opens with, which the
 dispatch gate holds equal to its brief's header line; under opencode it is the one the dispatched
-brief's header line names, the line the dispatch gate holds valid. The target stands for the
+brief's header line names. The target stands for the
 dispatch's life, a follow-up that resumes the dispatch leaving it as launched, and work needing
 another target is a new dispatch. While a dispatch runs, the card of the package its target names carries a dot in its
 color, one dot for each running dispatch whose target is that package; the row's `Dispatch` cell is
