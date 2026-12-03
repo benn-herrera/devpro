@@ -11,7 +11,7 @@
 | PB1 | landed | expert | persistent | a61e6361ab6c58c3e |  |
 | P6 | landed | mechanical | shipped | af8a57e69407aa78e |  |
 | B1 | landed | expert | shipped | a70f1958563dad659 |  |
-| B2 | in progress | expert | shipped | ae606563662314696 |  |
+| B2 | landed | expert | shipped | ae606563662314696 |  |
 | B3 | in progress | expert | shipped | acf01521493dbff96 |  |
 | B4 | landed | mechanical | shipped | ab1602bdb60c51619 |  |
 | B5 | in progress | mechanical | persistent | a92acaaedfc16df2a |  |

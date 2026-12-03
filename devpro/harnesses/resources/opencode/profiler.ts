@@ -331,12 +331,11 @@ function childAgentTypeOf(tool: string, input: Record<string, unknown>, result: 
 type Reported = { model: string | null; agent: string | null }
 const models = new Map<string, Reported>()
 
-// A call record carries `devpro/profiler/capture.py`'s `build_record` fields, every one present so a
-// reader never meets a missing key. A field a hook
-// supplies no value for takes the
-// field's empty rendering: `null` where the devpro profiler leaves the key out, `false` where the tree reads
-// truthiness, zero for a duration the tree formats as a number.
-type Stamp = { plan: string | null; directives: string | null }
+// A call record carries `devpro/profiler/capture.py`'s `build_record` fields, every one present. A field
+// a hook supplies no value for takes the field's empty rendering: `null` where the devpro profiler leaves
+// the key out, `false` where the tree reads truthiness, zero for a duration the tree formats as a number.
+// The stamp's `plan` and `directives` are not among them: `append` adds both to a session's first record
+// alone.
 type CallRecord = {
   v: number
   harness: string
@@ -407,8 +406,8 @@ function callRecord(call: Finished, start: number, end: number): CallRecord {
 type Signal = { background: number | null; agent_type: string | null; model: string | null }
 
 // eventRecord marks the session's lifecycle, as the devpro profiler's record for a SessionStart does: an event and
-// no tool, so the tree draws it as a marker. The record carries the signal's fields on every record, absent ones as `null` — the
-// capture's own invariant, one shape for every record a reader meets — and no other does.
+// no tool, so the tree draws it as a marker. It carries the signal's fields, absent ones as `null`, and
+// no other record does; the stamp's two keys are `append`'s to add, on a session's first record alone.
 function eventRecord(session: string, event: string, at: number, signal: Signal): Record<string, unknown> {
   return {
     v: SCHEMA_VERSION,
@@ -451,6 +450,7 @@ function sessionFile(root: string, session: string): string {
 // The stamp is two fields, `plan` and `directives`, on a session's first record alone:
 // `devpro/profiler/directives.py` computed and hashed again in TypeScript, so the two captures stamp one
 // state alike.
+type Stamp = { plan: string | null; directives: string | null }
 // The project harness directories whose installed files are directives, and the project's agents file.
 // The set is `devpro/profiler/directives.py`'s, but this module cannot import it: it ships into the host
 // and loads no devpro package. All three are walked whatever harness the session runs on, so a project's
@@ -710,7 +710,7 @@ function completedResult(call: Finished): unknown {
 // writeManifest is the Python's `write_manifest`: the digest's manifest, holding the per-file digests the
 // stamp was computed from.
 function writeManifest(root: string, stamp: Stamp, pairs: [string, string][]): void {
-  if (stamp.directives === null || pairs.length === 0) return
+  if (stamp.directives === null) return
   const directory = join(root, ".devpro-temp", ".profiler-directives")
   const file = join(directory, `${stamp.directives}.json`)
   mkdirSync(directory, { recursive: true })
@@ -745,13 +745,22 @@ function append(root: string, session: unknown, record: Record<string, unknown>)
   if (session === undefined || session === null || session === "") return
   const file = sessionFile(root, String(session))
   mkdirSync(dirname(file), { recursive: true })
-  let line = record
-  if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) === 0) {
+  const first = (statSync(file, { throwIfNoEntry: false })?.size ?? 0) === 0
+  appendFileSync(file, serialize(first ? { ...record, ...firstRecordStamp(root) } : record) + "\n", "utf8")
+}
+
+// firstRecordStamp is the stamp a session's first record carries, its manifest written beside it, and
+// its `plan` masked and clipped as a record's `name` is. A failure in either step leaves both fields
+// `null` and goes to the debug sink: the record is appended whatever the stamp step does.
+function firstRecordStamp(root: string): Stamp {
+  try {
     const [stamp, pairs] = readStamp(root)
     writeManifest(root, stamp, pairs)
-    line = { ...record, ...stamp }
+    return { ...stamp, plan: stamp.plan === null ? null : clip(mask(stamp.plan), NAME_LIMIT) }
+  } catch (error) {
+    debug({ probe: "stamp", result: "error", error: String(error) })
+    return { plan: null, directives: null }
   }
-  appendFileSync(file, serialize(line) + "\n", "utf8")
 }
 
 // recordFinished appends a finished call's record and answers the note a dispatch's record calls for:
