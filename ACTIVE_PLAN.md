@@ -538,6 +538,278 @@ Done-line: `just dev-check-links` (under 1s); `just dev-check-plan` (under 1s).
 
 ## Post-plan burndown
 
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, the post-plan review PR1 landed in
+`f3bf528a`. Each answers one root-cause group, or one file's share of a group whose fix spans both
+captures:
+
+- R1 to B1 (claude's code) and B5 (the stamp leaf);
+- R2 and R3 to B1 (claude) and B2 (opencode);
+- R4 to B2, B3, B4 and B5, by file;
+- R5 to B3.
+
+The review's "Needs the owner" question, the profiler skill's "for a claude session" qualifier, is
+no item: the qualifier stays as the design states it.
+
+The rules for running these items:
+
+- **Concurrency.** B1 to B5 run concurrently. Their files are disjoint:
+  - B1: `devpro/profiler/capture.py`;
+  - B2: `devpro/harnesses/resources/opencode/profiler.ts`;
+  - B3: `devpro/profiler/pages/presentation.py`, `pages/index.py`, `pages/session.py` and
+    `devpro/profiler/view.html`;
+  - B4: `devpro/doccheck/ticketedit.py`, `devpro/definitions/skills/profiler.py` and
+    `devpro/definitions/skills/guide.py`;
+  - B5: six `PROJECT_DOCS/` leaves and `ACTIVE_DESIGN.md`.
+
+  B5's stamp-leaf text describes B1's fix, so until B1 lands, that sentence leads the code: B1
+  resolves it.
+- **The plan's standing rules hold:** the Run order's concurrent commits and own-path done-line
+  checks, and *Every package below*. Each item commits only its own paths and
+  `ACTIVE_PLAN_STATUS.md`.
+- **Line numbers are at `f3bf528a`.** This base overrides the Every-package rule's `6e7e8421` for
+  every item here. The cited name is the locator.
+- **The stamp's absent rendering.** After B1, a session-start record under either capture carries
+  both `plan` and `directives`, `null` where absent or where the stamp step failed. The reader
+  (`values.first_stamp`, `values.py:161-166`) takes the first record carrying either key, a `null`
+  value included. A session-start record therefore always governs, as SPEC's "where the store holds
+  several, the session's is the first it holds" requires.
+
 ### PB1 Post-plan burndown: draft the items
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+### B1 The claude session-start record always carries the stamp, guarded and clipped
+
+Lifetime: shipped. Rating: expert. Agent: `devpro:python-coder`.
+
+Answers R1, and the claude share of R2 and R3.
+
+Scope: **`devpro/profiler/capture.py`**, `capture`'s `SessionStart` branch (:304-307).
+
+- **R1.** The record carries both `plan` and `directives`, `null` where `read_stamp` gives none.
+  `directives.read_stamp` drops a `None` value (`directives.py:122-123`), so the branch sets both
+  keys itself.
+- **R2.** `read_stamp` and `write_manifest` run guarded on their own. A failure in either leaves the
+  record written with both keys `null`, `model` and every other field as built. The failure is named
+  on stderr, the capture's failure channel (`write_dispatch_note`, :168-179, names its own there), and
+  nothing raises out of `capture`.
+- **R3.** A non-null `plan` is written as `clip(mask(plan), NAME_LIMIT)`, as `build_record` writes
+  `name` (:215).
+
+Probe: **`.devpro-temp/b1_probe.py`** stages `.devpro-temp/b1-probe/`, with an empty `.git/` and
+neither `ACTIVE_PLAN.md` nor `AGENTS.md`. It feeds `capture.capture("claude", <payload>)` with each
+payload's `cwd` set to the probe project. It must show:
+
+- **Session `s1`.**
+  - A `SessionStart` with `source` `startup` writes line 1 with `"plan":null` and
+    `"directives":null`.
+  - The probe then writes `ACTIVE_PLAN.md` as `# Later plan` and feeds a `SessionStart` with
+    `source` `resume`; line 2 carries `plan` `"Later plan"`.
+  - `pages.index.traces_feed` gives `s1` the `plan` `null`.
+- **Session `s2`.** The probe writes an `AGENTS.md` of plain text, not an `@path` redirect, and puts
+  a regular file where `.devpro-temp/.profiler-directives/` would stand. A `SessionStart` with `model` `"m-2"` then:
+  - returns without raising;
+  - writes one record with `model` `"m-2"`, `"plan":null` and `"directives":null`;
+  - names the failure on stderr.
+- **Session `s3`.** The probe first removes the file standing at `.devpro-temp/.profiler-directives`.
+  With `ACTIVE_PLAN.md` holding `# Plan password=hunter2xyz ` followed by 300 `x`
+  characters, the record's `plan` is at most 80 characters and holds `[redacted]` and not
+  `hunter2xyz`.
+
+Done-line:
+
+- the probe, showing each item;
+- `just format-python devpro/profiler/capture.py` (unmeasured);
+- `git diff --stat -- tests/ devtools/tests/` and `git status --porcelain -- tests/ devtools/tests/`,
+  both printing nothing.
+
+### B2 The opencode stamp step is guarded and clipped, and its comments say what holds
+
+Lifetime: shipped. Rating: expert. Agent: `devpro:typescript-coder`.
+
+Answers the opencode share of R2 and R3, and R4's `profiler.ts` items. Opencode already writes both
+stamp keys as `null` (`readStamp`, :568-589), so R1 needs no change here.
+
+Scope: **`devpro/harnesses/resources/opencode/profiler.ts`**.
+
+- **R2.** In `append` (:744-757), `readStamp` and `writeManifest` run guarded on their own. On a
+  failure, the record is appended with `plan` and `directives` both `null`, and the error goes to
+  `debug` (:75-81), the capture's diagnostics, with a `probe` naming the stamp step. The record's
+  append is never skipped for the stamp's sake.
+- **R3.** A non-null `plan` is written as `clip(mask(plan), NAME_LIMIT)` (`mask` :124, `clip` :130).
+- **R4.**
+  - The call-record comment's "every one present so a reader never meets a missing key"
+    (:334-335) and `eventRecord`'s comment "one shape for every record a reader meets"
+    (:410-411) state the shape apart from `plan` and `directives`, which only a session's first
+    record carries.
+  - In `writeManifest` (:713), the unreachable `|| pairs.length === 0` goes. A non-null
+    `directives` comes only from a non-empty `sorted` (:585).
+  - `type Stamp` (:339) moves from under the call-record comment into the stamp section
+    (:449 on).
+
+Probe: **`.devpro-temp/b2_probe.ts`** drives the shipped module through a stand-in host, as P3's
+probes did. It stages a fresh `.devpro-temp/b2-probe/` holding an `AGENTS.md`, and puts a regular
+file where `.devpro-temp/.profiler-directives/` would stand. It must show:
+
+- `execute.before` and `execute.after` for `ses_a` write the `ses_a` store with one record, whose
+  `plan` and `directives` are `null`;
+- the probe project's `.devpro-temp/capture-debug.jsonl` holds a line naming the stamp step's
+  failure;
+- a second call for `ses_a` appends a second record, which carries neither key.
+
+The probe then stages `.devpro-temp/b2-probe-plan/` with `ACTIVE_PLAN.md` holding
+`# Plan password=hunter2xyz ` followed by 300 `x` characters. It calls `default.setup` again, with
+`.devpro-temp/b2-probe-plan/` as `location.project.directory`, and fires a call for `ses_b`. The
+`ses_b` first record's `plan` must be at most 80 characters and hold `[redacted]`.
+
+Done-line:
+
+- the probe, showing each item;
+- `just _lint-typescript` (unmeasured);
+- `git diff --stat -- tests/ devtools/tests/` and `git status --porcelain -- tests/ devtools/tests/`,
+  both printing nothing.
+
+### B3 One computation of a session's models
+
+Lifetime: shipped. Rating: expert. Agent: `devpro:python-coder`.
+
+Answers R5, and R4's `view.html` item.
+
+Scope: **`devpro/profiler/pages/presentation.py`**, **`pages/index.py`**, **`pages/session.py`**,
+**`devpro/profiler/view.html`**.
+
+- `models_in` (`presentation.py:149`) already computes the models, and both modules import it. The
+  two call sites pass it different record lists:
+  - `_feed_entry` (`index.py:62`) passes `session["records"]`, unjoined, as `read_sessions` gives
+    them;
+  - `session_data` (`session.py:565-572`) passes `named`: the `SessionStart` records first, then
+    `unique_calls`, over the records `joined_session` gives. The join replaces an opencode dispatch
+    record's `model` with its child's (`read.py:77-103`).
+
+  Both call sites come to pass `models_in` the same record list, and which one is the executor's
+  call, stated in its report. Add no new wrapper. For one session, the index entry's `models` and
+  the page's session `models` are then the same list, in the same order.
+- `view.html:67`'s comment "the id where its calls recorded one" becomes "the id where its records
+  name one".
+
+Probe: **`.devpro-temp/b3_probe.py`** stages `.devpro-temp/b3-probe/`. It has two stores:
+- a claude store, holding a call record, then a `SessionStart` with `model` `"m-b"`, then a
+  `SessionStart` with `model` `"m-a"`;
+- an opencode parent store whose dispatch record names a child `ses_c` and `model` `"p/1"`, with the
+  child's store holding an idle record with `model` `"c/2"`.
+
+The probe runs twice:
+
+- **Before the edit,** it shows the opencode parent's two lists differing. For this, the child's idle
+  record has an empty `background`, so the join reads it.
+- **After the edit,** it shows that for each session, `pages.index.traces_feed`'s entry `models`
+  equals `pages.session.session_data`'s `models`, list for list.
+
+Done-line:
+
+- the probe, showing each item;
+- `just format-python devpro/profiler/pages` (unmeasured);
+- `git diff --stat -- tests/ devtools/tests/` and `git status --porcelain -- tests/ devtools/tests/`,
+  both printing nothing.
+
+### B4 Code text the change left untrue
+
+Lifetime: shipped. Rating: mechanical. Agent: `devpro:python-coder`.
+
+Answers R4's `ticketedit.py`, profiler-skill and guide items.
+
+Scope:
+
+- **`devpro/doccheck/ticketedit.py`**: in `apply_edit`'s docstring (:166), "The identifier is
+  appended as given: the caller vouches that it names a dispatch." becomes "The identifier is
+  appended as given, whether or not any record names it."
+- **`devpro/definitions/skills/profiler.py`**:
+  - in `_DESCRIPTION` (:14-15), "or what this session's skills and agents cost" becomes "or how long
+    this session's skills and agents took";
+  - at :68, "the three most expensive contexts by duration" becomes "the three longest-running
+    contexts". "for a claude session, " stays.
+- **`devpro/definitions/skills/guide.py`** (:37): "or what its skills and agents cost" becomes "or
+  how long its skills and agents took".
+
+Facts:
+`git grep -n -i -E 'vouches|cost;|agents cost|most expensive' -- devpro/doccheck devpro/definitions/skills/profiler.py devpro/definitions/skills/guide.py`
+answers `ticketedit.py:166`, `profiler.py:15`, `profiler.py:68` and `guide.py:37`.
+
+Probe: none. The rendered skills are the observable.
+
+Done-line:
+
+- `just render` (unmeasured), then `just render-diff` (unmeasured). Do not run
+  `just retake-reference`.
+  - The profiler skill's `SKILL.md` pair shows this item's two edits and P4's two changes, which
+    were the dropped " with their tokens" and the dropped opencode token-count bullet. It shows no
+    other change.
+  - The guide skill's rendered pair shows the one edit at its row and no other change.
+- `just format-python devpro/doccheck/ticketedit.py devpro/definitions/skills/profiler.py devpro/definitions/skills/guide.py`
+  (unmeasured);
+- `git diff --stat -- tests/ devtools/tests/` and `git status --porcelain -- tests/ devtools/tests/`,
+  both printing nothing.
+
+### B5 The project documents state each rule once, where its code lives
+
+Lifetime: persistent. Rating: mechanical. Agent: `devpro:prompt-engineer`.
+
+Answers R1's leaf sentence and R4's document items. Each edit below quotes the text at `f3bf528a`
+and gives its replacement. Relative links keep the `../../../PROJECT_DOCS/...` form.
+
+**The design moves with the leaves.** Several of these edits rewrite text that a landed design pair
+carries: `ACTIVE_DESIGN.md` :143, :146, :199, :222, :261, :328, :332, :367 and :368. Where an edit
+changes text inside a Becomes, B5 edits that Becomes in `ACTIVE_DESIGN.md` to the same new text,
+with its links in the design's own root-relative form. `just dev-check-design-deltas-applied` then
+still reports every pair landed. This is wording and de-duplication: no decision changes.
+
+Scope:
+
+- **`PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-operational-context-stamp.md`**:
+  - R1 (:17-20). "is left out by the Python capture and `null` by the opencode's, the absent
+    rendering each capture's records already take." becomes "is `null` on a session-start record
+    under either capture, as it is where the stamp step fails, so a session-start record always
+    carries both fields and governs the reader's choice."
+  - One statement of when (:22-29).
+    - "The stamp is computed and written at each session start, on a session-start record: under
+      claude a `SessionStart` record, and under opencode, whose capture has no session-start event,
+      the record" becomes "Under claude the session-start record is a `SessionStart` record; under
+      opencode, whose capture has no session-start event, it is the record".
+    - The sentence "The capture writing a session-start record takes the project's state, and
+      writes both fields on that record." is deleted.
+  - One statement of how it is read (:48). "The readers take the stamp from the first record in
+    file order carrying either field and carry no reading of" becomes "The readers carry no reading
+    of".
+  - :46-47. The parenthesis cites two links: Wiring, and the opencode capture's `#the-model`. The
+    second link and the `;` before it are deleted, since the claude model rule moves to Wiring.
+- **`PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md`**:
+  - :28-29. "No hook mends a store, since a repair that rewrites earlier writes from inside the
+    writer mixes the writer's concern with the reader's." becomes "No hook mends a store."
+  - After :31's "is recorded, computed or shown.", insert the claude model rule moved from the
+    opencode leaf, verbatim from "A claude session's model is" to "firing no `SessionStart`.".
+- **`PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md`**:
+  - :90-93. From "The capture appends each line as one write" to "are lines the reader skips."
+    becomes this whole sentence:
+    `The capture appends and mends nothing, as Wiring states for both captures ([Wiring](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)).`
+  - In *The model* (:97-103), delete from "No record carries a token count" to "firing no
+    `SessionStart`.". The section then opens "A non-dispatch opencode record's `model` names the".
+- **`PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md`** (:142): the parenthesis keeps its
+  `the-opencode-capture.md#the-model` link, for an opencode call's own model. A link to
+  `wiring.md#wiring` with the text "Wiring" is added before it, for a claude session's, separated
+  by `; `.
+- **`PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-code-belongs-to-devpro.md`** (:9-10): "the
+  moment, duration and count formats" becomes "the moment and duration formats".
+- **`PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md`** (:204): "`null` where a session
+  predates the stamp" becomes "`null` where the session's first stamped record holds none".
+
+Facts: `git grep -n 'opencode-capture.md#the-model' -- PROJECT_DOCS` answers `serving.md:142` and
+`the-operational-context-stamp.md:47` alone. After B5, `serving.md` keeps its link, and the
+anchor `#the-model` still stands in the opencode leaf.
+
+Done-line:
+
+- `just dev-check-links` (under 1s);
+- `just dev-check-design-deltas-applied` reports `pairs: 16, landed: 16` (under 1s);
+- the doc-set search
+  `git grep -n -i -E 'by the Python capture and|count format|predates the stamp|from inside the writer' -- PROJECT_DOCS`
+  answers nothing. At `f3bf528a` it answered one hit in each of the four leaves it covers.
+- `git diff --stat -- tests/ devtools/tests/` and `git status --porcelain -- tests/ devtools/tests/`,
+  both printing nothing.
