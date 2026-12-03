@@ -48,6 +48,12 @@ OpenAI-compatible HTTP server.
   nothing it writes is tested on native Windows.
 - Harness: claude, opencode, or mage; `--harness` takes these three names.
 - Homebrew or pipx to install
+- Python 3.11 or later: the interpreter devpro runs on; an older one is refused, naming the floor.
+- `just` 1.33.0 or later, where the project's runner is a justfile: the `import?` include line a
+  project install writes needs it — and so does the `kb` include line an install with the kbase
+  component writes; no install checks the version.
+- `perl` on `PATH` with core `JSON::PP`, for the claude guardrail hook: without them the install
+  skips the hook and its registration, says why in one line, and installs everything else.
 
 ## Quick Start Guide
 
@@ -113,10 +119,12 @@ one its last global install wrote. The wrapper's interpreter lookup and what the
 
 Each install replaces the plugin directory whole before it writes: renders, hand-written files and
 scratch copies alike go, and nothing in it is yours to keep. `devpro install . --dry-run` writes
-nothing and lists what the install would create, change and remove — a hand-written file or a safety
-copy inside the directory among the removals — so a file you mean to keep lives outside it. The
-`.devpro-temp/` stores beside the project, the agents file's backup and your runner file's include
-lines all sit outside it.
+nothing and lists what the install would create, change and remove — but its removals list is
+complete only where an install already stands: the first install's dry run does not name a
+hand-written file or safety copy inside the directory, and the run that follows deletes it without
+saying so. A file you mean to keep lives outside the directory, before the first install as after.
+The `.devpro-temp/` stores beside the project, the agents file's backup and your runner file's
+include lines all sit outside it.
 
 The install also writes the devpro block into the project's `AGENTS.md`, created with it where absent —
 unless `~/.claude/CLAUDE.md` or `~/.config/opencode/AGENTS.md` already holds an agents-file block,
@@ -175,9 +183,10 @@ devpro dashboard
 
 It serves the project the command runs in, up to the nearest directory holding a `.git` entry;
 `<project-dir>` names another directory inside the project to serve from anywhere. The port is
-loopback only, `127.0.0.1`, and is the one `--port` names; else the one the project's earlier
-dashboard held, where it comes free within a short wait after that dashboard is asked to stop; else
-a free one the system picks. The URL opens
+loopback only, `127.0.0.1`. Without `--port`, it is the one the project's earlier dashboard held,
+where that comes free within a short wait after that dashboard is asked to stop, and otherwise a
+free one the system picks. A `--port` that names a port that cannot be bound is refused with
+`error: cannot listen: ...` on stderr and exit 2. The URL opens
 on the board — its root answers a redirect to `/board/` — and the profiler view is the second view,
 at `/profiler/`. Its index lists the session records the activity profiler captured, one row per
 session, each linking to that session's page; the index shows or hides the sessions a session
@@ -210,8 +219,9 @@ its profiler view (The dashboard, above). What the install copies and registers 
 [SPEC Shipped files](PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md).
 
 Under mage, `profiler` ships with no launcher and no capture, so a mage session records nothing. A
-claude session on the web loads no plugin's hooks and records nothing there until `init` commits the
-hook; the skill names that `init`.
+claude session on the web loads no plugin's hooks and records nothing there until `init` writes and
+registers the hook set — the capture, the claude bridge and the dispatch gate; the skill names that
+`init`.
 
 ## Updating
 
@@ -224,8 +234,9 @@ nothing about them, so the project keeps the version its global install delivere
 
 The pipx install and update URLs carry no tag — pipx installs the repository's default branch, not a release; brew carries no tag — `brew upgrade` moves to the tapped formula's current release.
 
-Installed with pipx, update by reinstalling with `pipx install --force`, then `pipx
-ensurepath` and a new shell, then the same install line.
+Installed with pipx, update by reinstalling with the installation line's command and `--force`:
+`pipx install --force "git+https://github.com/benn-herrera/devpro"`, then `pipx ensurepath` and a
+new shell, then the same install line.
 
 A project installed by 0.17.x upgrades in one run: an install replaces the plugin directory whole,
 so the dicing snippets package's retired home, `skills/docdicer/dicing-snippets/`, and the `docdicer`

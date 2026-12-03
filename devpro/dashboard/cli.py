@@ -48,7 +48,7 @@ def add_verbs(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]")
         type=port,
         default=0,
         metavar="NUMBER",
-        help="the port to bind on 127.0.0.1, 0 to 65535; default %(default)s, a free port the system chooses",
+        help="the port to bind on 127.0.0.1, 0 to 65535; default %(default)s, and then the port an earlier stopped dashboard held where it comes free within a short wait, else a free port the system chooses",
     )
 
 
