@@ -55,7 +55,7 @@ from devpro.profiler.read import (
     dispatch_hues,
     dispatcher_of,
     dispatches,
-    joined_session,
+    joined_sessions,
     read_sessions,
     review_fanouts,
 )
@@ -234,7 +234,7 @@ class DashboardServer(ThreadingHTTPServer):
         dispatched = dispatches(sessions)
         hues = dispatch_hues(sessions)
         return profiler_page(
-            joined_session(session_record, sessions),
+            next(chosen for chosen in joined_sessions(sessions) if chosen["id"] == session_record["id"]),
             project=os.path.basename(self.root),
             return_to=PROFILER_PATH,
             dispatcher=dispatcher_of(session, sessions, contexts_of=contexts_of, hues=hues),

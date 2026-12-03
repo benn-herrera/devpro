@@ -298,6 +298,8 @@ def session_stamp(directory: Path) -> Json:
         print(f"cannot stamp the session at {directory}: {error!r}", file=sys.stderr)
         return {"plan": None, "directives": None}
     plan = stamp.get("plan")
+    # `plan` is free text — the active plan's title — so it takes the mask; `directives` is a sha256 of
+    # the per-file digests, matched by no credential pattern and corrupted by one, so it takes none.
     return {"plan": clip(mask(plan), NAME_LIMIT) if plan else None, "directives": stamp.get("directives")}
 
 

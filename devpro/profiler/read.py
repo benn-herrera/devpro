@@ -28,15 +28,18 @@ from .values import (
 
 
 def read_trace(file: Path) -> list[Json]:
-    """The records a trace holds: a torn line is skipped."""
+    """The records a trace holds: a torn line is skipped, and so is a line parsing to a non-dict — the
+    store's only writer appends objects, so either is a malformed write."""
     records = []
     for line in (read_text(file) or "").split("\n"):
         if not line.strip():
             continue
         try:
-            records.append(json.loads(line))
+            record = json.loads(line)
         except ValueError:
             continue
+        if isinstance(record, dict):
+            records.append(record)
     return records
 
 
@@ -452,7 +455,9 @@ def dispatcher_of(
     ones `contexts_of` draws the dispatcher's page from, so the child's record is the context whose id
     is the child's session id. That page's root hue is the dispatcher's own, read from the session
     that dispatched it up the chain — 0 where nothing did, and 0 at the session where the walk meets
-    one it has already visited. Nothing is written at capture: the chain is walked at each read.
+    one it has already visited. Nothing is written at capture: the chain is walked at each read, one
+    pass over `dispatches`' map the caller's sessions hold, so no step rebuilds the hierarchy and a
+    cycle ends at its first revisited session.
 
     `contexts_of` is the page's derivation of that page's contexts, which the read does not build: it
     is the caller's, so `pages` — which renders the dispatcher's page — passes it and the read stays
@@ -461,17 +466,21 @@ def dispatcher_of(
     on every other surface. A self-naming key — the record's `child_agent_id` the session it was
     dispatched by, `self_naming`'s — reads no hue: the context that carries it is the dispatcher's
     root, never a call's."""
-    found = dispatches([x for x in sessions if x["id"] != session]).get(session)
+    parents = dispatches(sessions)
+    found = parents.get(session)
     if not found or found[0] == session:
         return None
     parent, name, tool = found
     root_hue, upstream, visited = 0, parent, {session}
     while upstream not in visited:
         visited.add(upstream)
-        up = dispatcher_of(upstream, sessions, contexts_of=contexts_of, hues=hues)
-        if up is None:
+        up = parents.get(upstream)
+        if not up or up[0] == upstream:
             break
-        root_hue, upstream = up.hue, up.session
+        if up[0] in visited:
+            # A cycle: the step is taken and the pass ends, so the root hue is the step's own.
+            break
+        root_hue, upstream = hues.get(upstream, 0), up[0]
     contexts, _ = contexts_of(
         next(x["records"] for x in sessions if x["id"] == parent),
         root_hue=root_hue,
