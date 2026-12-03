@@ -17,7 +17,7 @@ for the seven harness strings, the `HarnessText` members, which every harness su
 name, project harness directory, display name — the harness's name in prose, which the `development`
 skill's attribution postscript names — user harness directory, MCP tool prefix, `scratch_rule`, the
 agents file's rule for where scratch goes, and `memory_file`, the agents file's name for the
-operator's own instructions file), and for the seven harness-specific
+operator's own instructions file), and for the nine harness-specific
 paragraphs, the `OptionalHarnessText` members, each
 a whole rule: `recipe_rule` (the rule a dispatched agent follows running recipes),
 `kbase_project_rule` (how a kbase session locates its project where the server serves many),
@@ -27,9 +27,13 @@ tools are not offered, in its own paragraph of the `kbase` skill entry file and 
 reference), `side_by_side_rule` (what to do where a claude install of any plugin the devpro project
 ships also reaches an opencode session, in its own paragraph of that reference), `agents_path` (where
 the plugin's agents files sit, under a project install and for the user, in the `development` skill's
-`Dispatch` section) and `cold_read_rule` (how a cold
+`Dispatch` section), `cold_read_rule` (how a cold
 reader is run, a whole bullet of the `development` skill's project-documents reference, naming
-the `development` skill's script), which a
+the `development` skill's script), `read_before_edit_rule` (that a file is read before it is
+edited, a paragraph of its own before the list of the coder and platform-expert groups' and
+`tech-writer`'s *Parallel Execution* section) and `dispatch_form_rule` (the dispatch form a
+dispatched brief and a follow-up take, a whole bullet of its own after the `development` skill's
+*Plan status* dispatch-note bullet), which a
 harness supplies as text or as the empty string, an empty one dropping the paragraph it stands in —
 and `@!fam-<anchor>!@` for an anchor, an `Anchor` member (`ask-vs-stipulate`, the one a definition
 exposes today).
@@ -41,8 +45,9 @@ root, of the wrapper the plugin's project install under the render's harness wri
 `.claude/skills/devpro/tools/devpro.sh`.
 The agents file alone also carries `@!agf-<key>!@` for its scope name and the package version. A
 body of any kind may carry `@!tun-<key>!@` for a derived value, one computed from the `Render`'s
-category map and harness rather than supplied by either: `TuningText`'s one member, `step_down_model`,
-which is `Render.step_down_model` (Harnesses and Families). A body or description may carry
+category map, the seated definition's pin and the harness rather than supplied by any of them:
+`TuningText`'s one member, `step_down_model`, which is `Render.step_down_model` (Harnesses and
+Families). A body or description may carry
 `@!ref-<name>!@`, spelled by `vocabulary.reference` and written in definitions as
 `clauses.ref(name=…)`, for a reference to another definition. Its closed set is the shipped set,
 the definitions the render's plugin carries, each filled with
@@ -56,8 +61,8 @@ An **optional reference**, `@!opt-<name>!@`, spelled by `vocabulary.optional_ref
 `clauses.optional_ref(name=…)`, fills exactly as a plain one does where the referent ships. Where it
 does not, it fills to nothing and its paragraph is dropped whole, with its blank line, as the
 `tun` rule below drops one: the site is explicit, so no paragraph vanishes because of a plain
-reference. It stands in a paragraph of its own, so the drop takes a bullet and not the heading
-beside it. No definition text contains `@!` except as a placeholder.
+reference. It stands in a paragraph of its own, or in a table's body row, so the drop takes a
+bullet or a row and not the heading or the table beside it. No definition text contains `@!` except as a placeholder.
 
 `render.filled_text` fills a body in one pass over its paragraphs and does not rescan what it
 filled, so a family's tuning text or a harness string cannot introduce a further placeholder;
@@ -67,13 +72,18 @@ description is filled in `agent_fields` and `_field_lines`). A placeholder-shape
 key, a reference to an undiscovered name included, is refused, naming the definition and the span.
 Each of four fills may leave nothing: an anchor the family does not fill, an `OptionalHarnessText`
 member the harness supplies as the empty string, a derived value that is empty
-(`step_down_model` where every mechanical member renders as the harness's inherit text), and an
+(`step_down_model` where every side of it is omitted, Harnesses and Families), and an
 optional
 reference to a definition the render does not ship. `filled_text`
 drops a paragraph that fills to nothing, with its blank line. It drops a paragraph whose source
 holds a `tun` placeholder that fills to nothing, an `OptionalHarnessText` placeholder that fills to
 the empty string, or an optional reference that fills to nothing,
-whatever else the paragraph says, so a sentence that cites the value goes with it. `Render.overlay` gives an anchor's text: the family's text for
-the definition's category-mapped member, else the family-wide text, else nothing (`family.py` states
+whatever else the paragraph says, so a sentence that cites the value goes with it. A table is the
+one unit finer than a paragraph, for every placeholder that drops its paragraph whole: a paragraph every line of
+which opens with `|` is a table, and where such a placeholder stands in a body row — a line below
+the delimiter row — that row alone is dropped and the table stands; one in the header or the
+delimiter row drops the table whole. `Render.overlay` gives an anchor's text: the family's text for
+the definition's effective member — its `primary` pin where one is set, the category-mapped member
+where none is — else the family-wide text, else nothing (`family.py` states
 the rules for authoring one).
 

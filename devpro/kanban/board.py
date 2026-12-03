@@ -14,19 +14,20 @@ import os
 import posixpath
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, TypeVar, cast
 from urllib.parse import quote
 
 from ..dicing.heads import CONTENTS, ENTRY_POINT, HEADS, INDEX, contents_cut, contents_line, section_head, volume_head
 from ..dicing.linkcheck import markdown_files, prose_links
-from ..dicing.linkrewrite import never_rebased, rel
-from ..dicing.linkscan import link_targets, scan
+from ..dicing.linkrewrite import never_rebased, rebase_links, rel
+from ..dicing.linkscan import link_targets
 from ..dicing.outline import contents_text, section_name, split_number
-from ..dicing.textfile import fence_flags, is_blank, read_text, replace_lines
+from ..dicing.textfile import is_blank, read_text, replace_lines
 from ..doccheck.planform import (
     ACTIVE_DESIGN,
     ACTIVE_PLAN,
+    ACTIVE_PLAN_STATUS,
     CATEGORY,
     DELTA,
     HEADING,
@@ -38,8 +39,10 @@ from ..doccheck.planform import (
     Breach,
     ParkedWork,
     Part,
+    Plan,
     WorkPackage,
     active_document,
+    active_plan_status,
     design_files,
     design_from_files,
     document_paths,
@@ -50,8 +53,14 @@ from ..doccheck.planform import (
     roadmap_from_file,
 )
 
-# The plan columns, left to right; a work package's card is in the column its state names.
+# The plan columns, left to right; a work package's card is in the column its state names. The board
+# draws the mode's words: planning carries the two a package is dispatched from, execution all four.
 PLAN_COLUMNS = STATE_WORDS
+PLANNING_COLUMNS = ("drafted", "dispatchable")
+PLANNING = "planning"
+EXECUTION = "execution"
+# The state words whose presence a plan's status table puts the board in execution.
+UNDER_WAY = ("in progress", "landed")
 INSTRUCTION = "complete and update this design"
 CREATED_DESIGN_HEADING = "# ACTIVE DESIGN"
 CREATED_ROADMAP_HEADING = "# ROADMAP"
@@ -96,10 +105,19 @@ class DesignCard:
 
 
 @dataclass
+class DispatchDot:
+    """A running dispatch's dot on the card of the package its target names."""
+
+    hue: int  # the dispatch's color, as its agents card wears it
+    name: str | None  # the dispatch's agent, as its agents card names it
+
+
+@dataclass
 class PackageCard(WorkPackage):
     """A work package's fields, flat, and its card's link."""
 
     href: str  # as RoadmapCard's, to its heading; untitled, the URL path of the file holding its row
+    dispatch_colors: list[DispatchDot] = field(default_factory=list)  # the running dispatches targeting it
 
 
 _Card = TypeVar("_Card", RoadmapCard, DesignCard)
@@ -126,6 +144,7 @@ class Board:
     packages: list[PackageCard]  # the active plan's work packages, each in the column its state names
     notices: list[Notice]  # the breaches of ROADMAP.md, then the layout breaches of the design
     sha256: dict[str, str | None]  # each file a move may write, relative to the root: its digest, None if absent
+    plan: Plan | None  # the active plan this board was read from; None where there is none
 
 
 class MoveRefused(Exception):
@@ -163,7 +182,7 @@ def read_board(root: str) -> Board:
     """The board of the project at root. Raises OSError where a file it reads cannot be read."""
     now = _read(root)
     plan_path = active_document(root, ACTIVE_PLAN)
-    plan = read_plan(plan_path) if plan_path else None
+    plan = read_plan(plan_path, status_document=active_plan_status(root)) if plan_path else None
     return Board(
         release=plan.release if plan else None,
         hardening=plan.hardening if plan else False,
@@ -173,20 +192,37 @@ def read_board(root: str) -> Board:
         packages=[_package_card(root, p) for p in plan.packages] if plan else [],
         notices=now.notices,
         sha256=now.sha256,
+        plan=plan,
     )
 
 
 def watched_files(root: str) -> list[str]:
     """Every file the board reads, or would read were it there, so that its creation is seen too;
-    each path normalized. A diced tree's leaves are watched where the tree is its document's active
-    form: only while the document's monolith is absent."""
-    paths = [os.path.join(root, name) for name in (ROADMAP, ACTIVE_DESIGN, ACTIVE_PLAN)]
+    each path normalized. A diced tree's leaves are
+    watched where the tree is its document's active form: only while the document's monolith is
+    absent. The status document is watched whether or not it exists: the plan is read by it where it
+    does, and the board's mode and its cards change when it appears."""
+    paths = [os.path.join(root, name) for name in (ROADMAP, ACTIVE_DESIGN, ACTIVE_PLAN, ACTIVE_PLAN_STATUS)]
     for monolith in (ACTIVE_DESIGN, ACTIVE_PLAN):
         tree = os.path.join(root, os.path.splitext(monolith)[0])
         if os.path.isdir(tree) and not os.path.exists(os.path.join(root, monolith)):
             paths.extend(markdown_files([tree]))
     paths.extend(f for work in parked_work(root) for f in work.files)
     return [os.path.normpath(p) for p in paths]
+
+
+def board_mode(plan: Plan | None) -> str:
+    """The board's mode: planning while no row of the plan's status table is under way, and with no plan
+    at all; execution otherwise. The status table is the one the plan was read by — the status
+    document's where it exists, the plan's own where not."""
+    if plan is None or not any(package.state in UNDER_WAY for package in plan.packages):
+        return PLANNING
+    return EXECUTION
+
+
+def plan_columns(mode: str) -> tuple[str, ...]:
+    """The plan columns the board of mode draws: planning's two state words, execution's four."""
+    return PLANNING_COLUMNS if mode == PLANNING else PLAN_COLUMNS
 
 
 def served_files(root: str) -> list[str]:
@@ -235,7 +271,7 @@ def move_to_design(root: str, card: dict[str, Any], *, read: dict[str, str | Non
             remaining = cast(ParkedCard, parked)
             return _link_ticket(remaining.title, remaining.paths, here)
         part = now.roadmap_parts[at]
-        return _rebased(now.roadmap[part.first : part.last + 1], "", here)
+        return rebase_links(now.roadmap[part.first : part.last + 1], "", here)
 
     drafts = f"## {DRAFTS}"
     head = next((k for k, p in enumerate(now.design_parts) if p.kind == CATEGORY and p.heading == DRAFTS), None)
@@ -286,7 +322,7 @@ def move_to_roadmap(
         )
     changes: list[_Change] = []
     if now.design_cards[at].parked is None:
-        ticket = _rebased(lines[part.first : part.last + 1], _directory(root, part.path), "")
+        ticket = rebase_links(lines[part.first : part.last + 1], _directory(root, part.path), "")
         heads = [k for k, c in enumerate(now.roadmap_cards) if c.kind == CATEGORY]
         if now.sha256[ROADMAP] is None:
             added = _appended([CREATED_ROADMAP_HEADING], GENERAL_HEADING, ticket)
@@ -578,23 +614,6 @@ def _listed(lines: list[str], leaf: str, text: str) -> list[str] | None:
 
 def _indent(line: str) -> int:
     return len(line) - len(line.lstrip(" "))
-
-
-def _rebased(lines: list[str], source: str, destination: str) -> list[str]:
-    """A ticket's lines moved from a file in directory source to one in destination, both relative
-    to the root: each relative link target in their prose resolved from source and made relative to
-    destination, its fragment kept; lines inside fenced code and code spans unchanged. Between equal
-    directories, lines as given."""
-    if source == destination:
-        return lines
-
-    def rebased(raw: str, text: str, target: str, after: str) -> str:
-        if never_rebased(target):
-            return raw
-        path, mark, fragment = target.partition("#")
-        return f"[{text}]({rel(destination, posixpath.normpath(posixpath.join(source, path)))}{mark}{fragment})"
-
-    return [line if fenced else scan(line, rebased) for line, fenced in zip(lines, fence_flags(lines))]
 
 
 def _category(parts: list[Part], head: int) -> list[Part]:

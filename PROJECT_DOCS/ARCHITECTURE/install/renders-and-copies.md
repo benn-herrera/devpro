@@ -49,8 +49,7 @@ the nearest ancestor holding `.claude-plugin/`; under opencode it finds the near
 matching the JSON text, and composes the run directory's agent file, `.opencode/agents/<plugin>-<name>.md`:
 frontmatter holding the record's description, its model where present, the mode and
 `permission: "*": deny`, then the body file with its banner lines stripped. It restates the two
-directory names and the instruction names; `tests/test_cold_read_tools.py` holds the names against
-`Harness.project_harness_dir` and every harness's `agents_file`. Mage's install of the devpro plugin ships the
+directory names and the instruction names. Mage's install of the devpro plugin ships the
 file too, since `development` ships there, and there it refuses.
 
 **The scratch directory.** A project install of a nested plugin — claude's, or opencode's — prepares
@@ -96,8 +95,8 @@ the file's own text. No harness's list reaches another harness's resources: open
 plugin's own, and `_CROSS_HARNESS_SOURCES` is gone with the profiler payload's cross-harness entry.
 A guardrail script is the exception to copying every file: it joins the
 copies only when the probe below passes; its registration joins the rendered definitions on every
-install. A
-user-level install's resource copies are the harness's entry (`Harness.entry_resource`,
+install, and the tuning table `tuning.md` is written at ROOT's root beside them. An
+opencode user-level install's resource copies are the harness's entry (`Harness.entry_resource`,
 opencode's `index.ts`) and the guardrail resource beside it: the plugin cannot register without the
 entry, and the entry imports the guardrail only where `guardrail.ts` stands beside it — the
 guardrail running at user level through the entry, as it does in a project. The harness resources join the same `copies` list as the packages', and the install report counts
@@ -109,8 +108,7 @@ the dry run is the enumeration surface.
 which runs the unchanged install into a scratch copy of the paths it manages and compares the
 scratch copy with the real paths (`devpro/preflight.py`). The install decides what is written,
 run where its writes cannot reach the real paths; `_install_managed_paths` is a hand-kept list of
-where it may write and remove, and the dry-run prediction tests (`_assert_dry_run_predicts`, which has a
-user-level case) hold that list against the install. Nothing recorded from an earlier install takes
+where it may write and remove. Nothing recorded from an earlier install takes
 part.
 
 - **The managed set** (`_install_managed_paths`) is named from what the install writes by, never from

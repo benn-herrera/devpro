@@ -117,7 +117,7 @@ contract — a capture exits 0 with nothing on the hook's stdout, the failure na
 unchanged. The page template `view.html` the render reads is the devpro wheel's
 package data (`devpro/profiler/view.html`, read by the rendering module), not an install resource;
 and the `profiler` skill, which renders a session's recorded activity — its skill, agent and tool calls
-with timings and token costs — as text, as a self-contained HTML page, or served over HTTP: the
+with timings — as text, as a self-contained HTML page, or served over HTTP: the
 dashboard, devpro's one loopback server for the web interface, renders the record files in memory
 as one panel of its site. The board is the landing surface: opening the dashboard's URL shows the
 kanban board — the project's actual current state — and the traces are the second view, reached
@@ -169,12 +169,18 @@ stay local: reachable only from the
 machine that runs the server. Every presentation of a recorded moment — the pages, the index and the
 text tree — reads in the reader's local time, and none shows UTC, a
 hover title included. UTC stays in what the records store and in markup no reader is shown, such
-as a `<time>` element's `datetime`. Six hook entries, one per
-event (`PostToolUse`, `PostToolUseFailure`, `PreCompact`, `PostCompact`, `SessionStart`,
-`SubagentStop`), are written into `hooks/hooks.json` on every claude project install; each runs the
-install directory's `tools/devpro.sh profiler capture claude`, appends one line to the project's
+as a `<time>` element's `datetime`. Eleven hook entries are written into `hooks/hooks.json` on every claude project install. Eight,
+one per event (`PostToolUse`, `PostToolUseFailure`, `PreCompact`, `PostCompact`, `SessionStart`,
+`Stop`, `SubagentStart`, `SubagentStop`), each run the install directory's
+`tools/devpro.sh profiler capture claude`, append one line to the project's
 `.devpro-temp/.profiler-claude/<session-id>.jsonl`, and a capture that fails exits 0 with nothing on
-the hook's stdout, the failure named on stderr. A claude session on the web loads no plugin's hooks
+the hook's stdout, the failure named on stderr. One, on `PreToolUse` for the `Agent` tool alone,
+runs the dispatch gate ([Plan Status Form](../plan-status-form.md#plan-status-form)),
+which refuses through the hook a dispatch out of form and any call its own failure leaves
+unjudged, and lets every other call through. Two, on
+`Stop` and `SubagentStop`, report the session's running work to the project's dashboard
+([the agents column](../dicing-and-checks/kanban/the-agents-column.md#the-agents-column))
+and exit 0 on every path, with nothing on the hook's stdout. A claude session on the web loads no plugin's hooks
 and records nothing there; the skill names the tool's `init` for committing the hook where a session
 needs one. A user-level install renders the profiler skill like any other definition; the activity
 capture is a project install's alone: it copies no claude resource, so no profiler hook and no
@@ -192,14 +198,20 @@ dispatch of the post-plan review's seat (`devpro-prompt-engineer`) at or before 
 each Agent row to the
 child's page and heads a child page with its dispatcher, and the stores stay flat — the child never
 knows its parent at write time, the hierarchy being metadata the parent side builds, and claude
-holding no child session records at all. Every session's records carry its operational context,
-taken once at its start: the plan it worked under and a digest of the directives in force. The index
-names both for every session, `null` where a session predates the stamp, and no association is
+holding no child session records at all. Every session's store carries its operational context,
+taken when the session starts: the plan it worked under and a digest of the directives in force;
+where the store holds several, the session's is the first it holds. The index
+names both for every session, `null` where the session's first stamped record holds none, and no association is
 inferred for a session the records stamp nothing onto. The color a dispatched page's own context wears is stated
-by the accent's rule, below.
-A call's record names the model that made it where its harness states it: the index names the models a session's
-calls recorded, and a session's page names them for the session, for each context and for each
-call, showing none where no record names one.
+by the accent's rule, below. The pages are a post-hoc view of the records: no page marks a dispatch
+running, and a dispatch whose records hold no end of its run ends, on its page, at its last
+recorded tool call.
+A session's records name its models where its harness states them. Under opencode each call names
+the model that made it. Under claude the session's start names the model the session started on,
+where claude states one, and a claude call names none; two models go unrecorded — a dispatched
+claude agent's, since it has no start of its own, and one switched to mid-session. The index names
+the models a session's records name, and a session's page names them for the session, for each
+context and for each call, showing none where no record names one.
 The index's rows alternate their tone — a zebra the eye reads across the
 columns — and each row's harness carries its own mark, a dot in the harness's brand colors:
 opencode's periwinkle, claude's coral. The index is a table the reader narrows and orders: a
@@ -209,7 +221,7 @@ count, record count, last moment or span, any order reversed, a session's page a
 the list keeping the list as the reader left it. A moment and a span read, wherever the view
 presents them, in the reader's local time; the span is one duration notation, reading as a duration
 whether it is under a second, a few seconds, a minute or hours. A dispatch row's agent names read
-without the `devpro-` prefix the delivered set gives them. A
+without the plugin's namespace ([Rendering](../../../PROJECT_DOCS/SPEC/rendering.md#rendering)). A
 fan-out that records no dispatch of the post-plan review's seat up to its first dispatch is marked
 as unreviewed, on the dispatcher's row and beside the dispatch that opened it on the session page.
 A feed the view cannot assemble is named in the index's own notice, never as a session. On the page of a session nothing dispatched, the session's
@@ -240,7 +252,7 @@ at the next opencode start. The plugin entry is written for opencode and is the
 same file for both plugins; ARCHITECTURE.md, Install, Opencode entry holds how it works. It
 requires an opencode that returns the `subagent` call at dispatch and declares the
 `SessionHooks` events it registers on — the `prompt` and `compaction` hooks for the reload and
-`experimental.idle` for the reminder — 2.3.0 or later, observed at 2.4.1. A resource
+`experimental.idle` for the reminder — the capture's floor or later. A resource
 may be conditional
 on the probe: claude's guardrail is
 delivered only when one run of the script on the installing machine succeeds within a few seconds,

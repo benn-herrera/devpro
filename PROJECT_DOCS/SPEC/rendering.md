@@ -9,7 +9,8 @@ technology, engineering, math) or `comm` (communication), joined with the diffic
 
 A definition's **base text** is its untuned text. An **anchor** is a named place in it where a
 model family may add **tuning text**. Family-wide tuning text applies at every category. Member-scoped
-tuning text applies only where the definition's category resolves to one named member.
+tuning text applies only where the definition's member is the one it names: the member its category
+resolves to, or a pinned agent's primary pin (below).
 
 Every rendering of the definitions in the deployed surfaces has five observable properties:
 
@@ -27,17 +28,21 @@ Every rendering of the definitions in the deployed surfaces has five observable 
 - **Additive-only tuning text.** A model family's tuning text may extend a definition's base text at
   anchors; it can never replace, suppress, or fork that text. A definition whose anchors the loaded
   family does not fill is byte-identical, below its banner, to its base text rendered under the same
-  harness and category map. Base text may itself carry the step-down model: for an agent, the model
-  its own discipline's mechanical category renders with — `stem-mechanical` for an agent whose
+  harness and category map. Base text may itself carry the step-down model: for an agent, its
+  `step-down` pin where one is set (below), else the model its own discipline's mechanical category
+  renders with — `stem-mechanical` for an agent whose
   category begins `stem-`, `comm-mechanical` for one whose category begins `comm-`; for a definition
   that declares no category, both disciplines' as `stem-mechanical=<model>, comm-mechanical=<model>`.
   A side whose member renders as the harness's **inherit text** — what the harness renders for
-  `inherit` or a synonym it declares (an **inherit word**), which tells the harness to use the
-  session's own model — is omitted, and where every side is, the step-down model appears nowhere. No
-  family tuning text reaches it.
-- **Tuning by category, recorded in the rendered definition.** Every agent definition declares a
-  category, and the effective category map, the one model source on every harness, resolves it: the
-  category's member is both what the definition is tuned against and the model it renders with. The
+  `inherit`, its one **inherit word**, which tells the harness to use the session's own model — is
+  omitted, and where every side is, the step-down model appears nowhere. No family tuning text
+  reaches it.
+- **Tuning by category, recorded once per install.** Every agent definition declares a
+  category, and the effective category map resolves it: the category's member is both what the
+  definition is tuned against and the model it renders with, except where an agent pin (below) sets
+  another. An agent no pin matches renders with that member, whatever the harness's pin tables
+  state: on a harness whose settings file carries no `[<harness>.agent-pins]` table, every
+  agent renders with its category map's member. The
   category map comes from one of: the family; a harness's default category spec where it declares
   one; or whole from the **devpro settings file**'s `[<harness>.model-map]` table for the harness
   being rendered — a **category spec**, the text form of a category map, written in that table
@@ -48,42 +53,68 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   entry matching no category is refused, and a table leaving a category unnamed at its end is
   refused, with no fallback to the family.
 
+  The settings file may also carry `[<harness>.agent-pins]` for the harness, the **agent pins**:
+  one `"<glob>" = "<value>"` entry, each glob matched against every agent definition's declared
+  name — the name it declares, with no plugin's namespace (`"*"` names every agent;
+  `"*-coder"` names every coder) — and its value assigned to every agent it matches, the last
+  entry matching an agent replacing every earlier one whole. The value is a model — the
+  **primary pin** — or a table naming `primary` or `step-down` or both; a string value is the
+  primary alone. A pinned agent's primary is the model it renders with and its member for tuning —
+  family-wide and member-scoped tuning text reach it exactly as if the category member had been set
+  to it. The
+  `step-down` value, where the entry names one, is the model the agent's base text names for its
+  discipline's mechanical category, in place of that category's member; a slot the entry names
+  nothing for falls back to the category map, never to an earlier entry, so a string value's step-down is the discipline's
+  mechanical member and a table naming only `step-down` leaves the primary the category member's.
+  `inherit` is legal in either slot and renders as the inherit text. An entry whose value is no
+  model and no such table is refused when the file is read, naming the table, the entry and what
+  makes it no pin: for a value that is neither a string nor a table, its type; for a table, its
+  emptiness, a key naming neither slot, or a slot holding no string. An entry matching no agent is
+  refused, naming the glob, and a pinned value outside the harness's model shape is refused as any
+  model outside it is (below). Agents
+  a pin matches that the render does not ship are untouched by that render, and the pins its
+  shipped agents carry are what the tuning table records.
+
   The devpro settings file is `~/.config/devpro/devpro.toml`, or the file `--config-file` names;
   the path is taken as given — there is no search, the default path or the one named — and the
   default file's absence is no config at all, while an explicitly named file that does not exist
   is refused, naming the path. Its tables are named per harness: `[<harness>]` carries the
   harness's settings, its `install` (SPEC.md, Install destination) and `components` (SPEC.md,
   Deployed Surfaces, Plugins) values among them;
-  `[<harness>.model-map]` carries its model map. A table that is neither a supported harness's
-  `[<harness>]` nor its `[<harness>.model-map]` is refused, naming the table and the supported
-  harnesses; a key in a settings table that is no setting of it is refused, naming the model-map
-  table it belongs in; a file that does not
+  `[<harness>.model-map]` carries its model map, and `[<harness>.agent-pins]` its agent pins. A
+  table that is neither a supported harness's `[<harness>]` nor one of those two subtables is
+  refused, naming the table and the supported harnesses; a key in a settings table that is no setting of it is refused, naming the model-map
+  and agent-pins tables an entry belongs in; a file that does not
   parse is refused before anything is written, naming the file and the line. A harness declares the
   model shape a rendered model must have — a model outside it fails rendering before anything is
-  written, naming the category, the value, and the settings-file entry, the harness default, or the
-  family that supplied it — and the text each of
-  its inherit words renders as, `inherit` among them; an empty rendering leaves the definition
-  without a model line. Every rendered definition's tuning line, its `!TUNING!` line, records the
-  family's name, the definition's category and that category's member (each `none` for a definition
-  that declares no category), the effective category map, the categories whose member the family has
-  no member-scoped tuning text for (as `stock=`), and the harness it was rendered for, so what it is
-  tuned for and what it dispatches on are readable from the definition alone. Documents, commands
+  written, naming the category, or the agent and the pin's slot (`primary` or `step-down`), the value, and the settings-file entry, the pin, the
+  harness default, or the family that supplied it — and the text `inherit` renders as; an empty
+  rendering leaves the definition without a model line. The rendered set's tuning table, one per install under the install directory, beside the rendered definitions, records the
+  family's name, the effective category map, the full category list in `CATEGORIES` order,
+  comma-joined, `none` when empty (as `stock=`), the pins the shipped agents carry — one line the
+  primary pins, as `pins=`, one the step-down pins, as `step-down-pins=`, each line its `name=model`
+  entries in the agents' name order, comma-joined, `none` when empty — and the harness it was rendered for, so
+  what the set is tuned for and what it dispatches on is readable from the set alone. A definition's category and
+  member appear nowhere in the rendered output: the member is the model the definition renders with,
+  which the dispatch fields the coordinator reads already carry, and the category map is recorded in
+  the tuning table, once per install, rather than in any definition. Documents, commands
   and skills declare no category and stand outside this resolution; family-wide tuning text still
-  fills their anchors. A family whose member-scoped tuning text names a member no category reaches
-  — in neither its own category map nor the effective category map — is refused before anything is
-  rendered.
+  fills their anchors. A family whose member-scoped tuning text names a member nothing reaches
+  — neither its own category map, the effective category map, nor a shipped agent's primary pin — is
+  refused before anything is rendered.
 
 A cross-definition reference renders with the plugin's namespace under the harness: under claude and
 mage `<plugin>:<name>` for an agent, a command or a skill, and under opencode `<plugin>-<name>`.
 Apart from the namespace, text differs between installs only
-by an optional reference's paragraph being present or absent.
+by an optional reference's paragraph, or table row, being present or absent.
 
 References close within the shipped set, the definitions the render carries — the plugin's set with
 its components on. A render in
 which a definition refers to one outside that set is refused,
 naming the definition that refers and the one it refers to, and nothing is written. An **optional
 reference** is the one exception: where its referent does not ship, the paragraph holding it is
-dropped whole, and the rest of the definition is unchanged.
+dropped whole — or, where it stands in a table's body row, that row alone — and the rest of the
+definition is unchanged.
 
 An install renders the definitions under the tuning arguments it was given and the devpro settings
 file, where it supplies entries; Generated files, below, holds whatever they are.

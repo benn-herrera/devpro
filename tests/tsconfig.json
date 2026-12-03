@@ -6,8 +6,8 @@
     "module": "Preserve",
     "moduleResolution": "bundler",
     "lib": ["ES2025"],
-    "types": ["node"],
+    "types": ["node", "bun"],
     "skipLibCheck": true
   },
-  "include": ["opencode_entry_runner.ts"]
+  "include": ["**/*.ts"]
 }

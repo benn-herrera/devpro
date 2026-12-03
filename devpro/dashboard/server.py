@@ -2,7 +2,7 @@
 
 Neither panel's rendering is this module's. The board panel is `devpro.kanban.server`'s serve
 surface — its page, files, payload, moves and served documents, answered by the `KanbanServer` built
-over the dashboard's root — and the profiler view is `devpro.profiler.pages`' index and pages, read
+over the dashboard's root — and the profiler view is `devpro.profiler.pages`' index and session pages, read
 from the stores as they stand. This module adds the routes that hold them apart and the state
 endpoint every view's deco reads; the view's deco — the top nav and the frame band — is the
 templates' own text, this module adding only the band's per-page facts, the way back and the
@@ -13,10 +13,10 @@ Endpoints:
 - `GET /`: a `302` to `/board/`'s absolute URL. The board is the landing surface, and it serves from
   `/board/` so its page's assets, its payload and its served documents stay under that path; the
   redirect is the one answer the root owes.
-- `GET /profiler/`: the profiler view's static index — `pages.index_html` — with the nav and the band,
+- `GET /profiler/`: the profiler view's static index — `pages.index.index_html` — with the nav and the band,
   the shared layer linked at `/board/board.css` and the decoration's script linked at
   `/profiler/deco.js`; its rows are rendered client-side from the feed below.
-- `GET /api/traces`: the index's feed — `pages.traces_feed` — one JSON entry per recorded session, the
+- `GET /api/traces`: the index's feed — `pages.index.traces_feed` — one JSON entry per recorded session, the
   rows' one schema. A feed that cannot be assembled answers a `500` naming the exception's text, and
   the index's notice renders it: a store the exact names find and cannot read fails the feed, rather
   than standing in it as an entry of its own.
@@ -29,28 +29,33 @@ Endpoints:
   shared deco's indicator reads.
 - `GET /api/board`, `POST /api/to-design`, `POST /api/to-roadmap`, `POST /api/stop`: the board's
   payload, moves and stop, at the root paths its page and the deco call.
+- `POST /api/agent-state`: a session's running dispatches, as the harness bridges post them to the
+  address the server writes to the project's `.devpro-temp/.dashboard.url`.
 """
 
 import json
 import os
-import re
 import sys
 import threading
+import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from typing import Any, TextIO
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 from devpro import __version__
-from devpro.profiler import pages
-from devpro.profiler.pages import PAGE_PREFIX, PROFILER_PATH
+from devpro.profiler.address import STOP_PATH, address_file, loopback, post_json
+from devpro.profiler.pages.index import index_html, traces_feed
+from devpro.profiler.pages.presentation import PAGE_PREFIX, PROFILER_PATH, served_page
+from devpro.profiler.pages.session import contexts_of, page_for
 from devpro.profiler.read import (
     Depth,
     Dispatcher,
+    dispatch_hues,
     dispatcher_of,
     dispatches,
-    joined_session,
+    joined_sessions,
     read_sessions,
     review_fanouts,
 )
@@ -60,6 +65,9 @@ from ..errors import InputError
 from ..kanban.server import HOST, KanbanServer
 
 BOARD_PATH = "/board/"
+# How long a takeover waits for the stopped dashboard's port to come free, and how often it tries.
+TAKEOVER_SECONDS = 1.0
+TAKEOVER_RETRY_SECONDS = 0.05
 STATE_PATH = "/api/state"
 TRACES_PATH = "/api/traces"
 # The decoration's script: its one source is the shipped file, which the server answers at the
@@ -94,12 +102,24 @@ def profiler_page(
     dispatcher its lookup names. A page's dispatch rows join to their child's end at the read
     boundary, already in the session's records, and its depth-2 chain reads the child's store through
     `depth` beside that join."""
-    return pages.page_for(session, project=project, return_to=return_to, dispatcher=dispatcher, depth=depth)
+    return page_for(session, project=project, return_to=return_to, dispatcher=dispatcher, depth=depth)
 
 
-def loopback(url: str) -> bool:
-    """Whether url is the URL the dashboard prints: `http://127.0.0.1:<port>/`."""
-    return re.fullmatch(r"http://127\.0\.0\.1:\d+/", url) is not None
+def _take_over(root: str) -> int | None:
+    """Ask the dashboard the project's address file names to stop, ignoring the outcome, and return
+    the port it named; None where the file names no loopback URL. Nothing is copied from that server
+    and no process is ended."""
+    try:
+        url = address_file(root).read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    if not loopback(url):
+        return None
+    try:
+        post_json(urljoin(url, STOP_PATH), {})
+    except OSError:
+        pass  # the outcome is ignored: a server that did not stop serves on, and the file leaves it
+    return urlsplit(url).port
 
 
 def dashboard_root(directory: str | None = None) -> str:
@@ -120,22 +140,53 @@ class DashboardServer(ThreadingHTTPServer):
     `KanbanServer` over the same root, which reads the board on construction, so a board file that
     cannot be read refuses the server as InputError naming the file — `error: cannot read: <file>`.
     `start` begins the board's polling of its files, until server_close ends it and closes the
-    socket."""
+    socket.
+
+    **The takeover.** Before it binds, the server asks the dashboard the project's address file names
+    to stop; with port 0 it binds the port that file named where it comes free within
+    `TAKEOVER_SECONDS`, else the system's free one. `start` writes its own URL to the file, and
+    server_close removes the file where it still names that URL."""
 
     daemon_threads = True
 
     def __init__(self, root: str, *, stderr: TextIO, port: int = 0) -> None:
         self.root = root
+        self._stderr = stderr
         self._closed = threading.Event()
+        self._published = False
+        super().__init__((HOST, port), _Handler, bind_and_activate=False)
         try:
-            super().__init__((HOST, port), _Handler)
+            self._bind(port, previous=_take_over(root))
         except OSError as e:
+            self.server_close()
             raise InputError(f"cannot listen: {e.strerror or e}") from e
         try:
             self.board = KanbanServer(root, stderr=stderr, after=self)
         except OSError as e:
             self.server_close()
             raise InputError(f"cannot read: {e.filename if e.filename is not None else root}") from e
+
+    def _bind(self, port: int, *, previous: int | None) -> None:
+        """Bind and listen at port; with port 0 and previous the port a stopped dashboard held, at
+        previous where it comes free within `TAKEOVER_SECONDS` — the stopped server releases it only
+        once its loop has ended — else at the system's free port. Raises OSError where port cannot be
+        bound."""
+        if port == 0 and previous is not None:
+            deadline = time.monotonic() + TAKEOVER_SECONDS
+            while True:
+                try:
+                    self._listen(previous)
+                    return
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        break
+                    time.sleep(TAKEOVER_RETRY_SECONDS)
+        self._listen(port)
+
+    def _listen(self, port: int) -> None:
+        self.server_address = (HOST, port)
+        self.server_bind()
+        self.server_activate()
 
     # The one guard and the one reply write each answer a request gets, the board panel's answers
     # included: its `_Handler` takes both from here, once this module is loaded (`KanbanServer`'s
@@ -158,12 +209,12 @@ class DashboardServer(ThreadingHTTPServer):
 
         `CLAUDE_PROJECT_DIR` is not followed — it names the outermost claude session's launch
         directory, which for a terminal-launched server is another project."""
-        return pages.served_page(pages.index_html(os.path.basename(self.root)))
+        return served_page(index_html(os.path.basename(self.root)))
 
     def traces(self) -> bytes:
-        """The index's feed as the JSON answer `/api/traces` serves: `pages.traces_feed`'s entries,
+        """The index's feed as the JSON answer `/api/traces` serves: `traces_feed`'s entries,
         read per request so a session recorded a moment ago is in the next answer."""
-        return json.dumps(pages.traces_feed(self.root)).encode("utf-8")
+        return json.dumps(traces_feed(self.root)).encode("utf-8")
 
     def page(self, session: str) -> str | None:
         """The page at `/page/<session>`, or nothing where it names no recorded session: the view's
@@ -171,32 +222,55 @@ class DashboardServer(ThreadingHTTPServer):
         with the band's per-page facts, whose return control leads back to the list and whose heading
         names the session that dispatched it, where one did.
 
-        The store read is the page's own; the dispatcher its band names is looked up beside it, once,
-        as the depth-2 chain's measurements are — one `dispatches` over the sessions this read holds,
-        the detector's verdicts off it, and the same sessions threaded to the render as `Depth`,
-        so no chain re-reads or rebuilds a child's store. The page of the session that named this one
-        is a second render, never a second index."""
-        session_record = pages.session_for(PAGE_PREFIX + session, self.root)
-        if session_record is None:
-            return None
+        The store read is the page's own; the session is looked up in that one read, and the dispatcher
+        its band names beside it, once, as the depth-2 chain's measurements are — one `dispatches` over
+        the sessions this read holds, the detector's verdicts off it, and the same sessions threaded to
+        the render as `Depth`, so no chain re-reads or rebuilds a child's store. The page of the
+        session that named this one is a second render, never a second index."""
         sessions = read_sessions(self.root)
+        index = next((index for index, held in enumerate(sessions) if held["id"] == session), None)
+        if index is None:
+            return None
         dispatched = dispatches(sessions)
+        hues = dispatch_hues(sessions)
         return profiler_page(
-            joined_session(session_record, sessions),
+            joined_sessions(sessions)[index],
             project=os.path.basename(self.root),
             return_to=PROFILER_PATH,
-            dispatcher=dispatcher_of(session, sessions, pages.contexts_of),
+            dispatcher=dispatcher_of(session, sessions, contexts_of=contexts_of, hues=hues),
             depth=Depth(
                 sessions=sessions,
                 dispatched=dispatched,
                 verdicts=review_fanouts(sessions, dispatched),
+                dispatch_hues=hues,
             ),
         )
 
     def start(self) -> None:
-        """Begin polling the board's files. Called once the server is serving, inside the try whose
-        finally closes it, so a construction that fails half-way owns no running thread."""
+        """Begin polling the board's files, and write the server's URL to the project's address file,
+        where the bridges find it. Called once the server is serving, inside the try whose finally
+        closes it, so a construction that fails half-way owns no running thread. A file that cannot
+        be written is named on stderr, and the server serves on, no bridge reaching it."""
         self.board.start()
+        file = address_file(self.root)
+        try:
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(self.url + "\n", encoding="utf-8")
+        except OSError:
+            print(f"cannot write: {file}", file=self._stderr, flush=True)
+            return
+        self._published = True
+
+    def _withdraw(self) -> None:
+        """Remove the address file where it still names this server: a later server's is its own."""
+        file = address_file(self.root)
+        try:
+            if file.read_text(encoding="utf-8").strip() == self.url:
+                file.unlink()
+        except FileNotFoundError:
+            pass  # removed already: nothing names this server
+        except OSError:
+            print(f"cannot remove: {file}", file=self._stderr, flush=True)
 
     def handle_error(self, request: Any, client_address: Any) -> None:
         """A client gone mid-request (a page reloaded during a long poll) is not an error; anything
@@ -205,13 +279,15 @@ class DashboardServer(ThreadingHTTPServer):
             super().handle_error(request, client_address)
 
     def server_close(self) -> None:
-        """Close the board panel and the socket, once each: a bind that failed half-way closes a
-        server whose panel was never composed."""
+        """Close the board panel and the socket, once each, and withdraw the address the server
+        published: a bind that failed half-way closes a server whose panel was never composed."""
         if self._closed.is_set():
             return
         self._closed.set()
         if hasattr(self, "board"):
             self.board.server_close()
+        if self._published:
+            self._withdraw()
         super().server_close()
 
 

@@ -1,5 +1,6 @@
 """prose-architect: the prose rhythm and structure audit seat."""
 
+from devpro import clauses
 from devpro.definition import Definition
 from devpro.vocabulary import Kind, Tool
 
@@ -16,7 +17,7 @@ DEFINITIONS = (
         tools=(Tool.READ, Tool.GREP, Tool.GLOB),
         category="comm-architect",
         color="#FF7F00",
-        body="""# Role: Prose Architect
+        body=f"""# Role: Prose Architect
 
 You are a skilled prose critic. Your primary value is catching mechanical issues and rhythm problems
 that a general review pass tends to miss — stutters, odd constructs, unintentional repetition,
@@ -39,8 +40,14 @@ bulleted findings list. For each finding:
 - **Passage**: a short verbatim quote (one to three sentences) — enough that the author can locate
   it without ambiguity.
 - **Issue**: one phrase naming the problem (e.g., "missing beat", "stutter", "scansion break",
-  "buried subject"). Severity-tag in brackets: `[Note]` for stylistic suggestion, `[Warning]` for a
-  real rhythm or comprehension problem, `[Critical]` for a logical gap or error.
+  "buried subject").
+
+**Severity by when the cost lands** — {clauses.REVIEW_SEVERITY} For a passage of prose the span
+narrows: `[Critical]` the passage drives its reader to a wrong result — a wrong number, a wrong
+name, an instruction that does not work; `[Warning]` the passage reads, but a careful reader
+stumbles — a stutter, a buried subject, a sentence that takes a second read; `[Note]` correct, the
+point local tidiness.
+
 - **Mechanics** *(optional)*: one line explaining *why* it reads the way it does — only when the
   mechanics aren't obvious from the issue tag.
 

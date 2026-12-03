@@ -1,7 +1,9 @@
 """The committed hook's wiring: the command string and `init`.
 
 `init` writes the profiler skill into a repository's `.claude/` and registers the capture on every
-event it records, for a session that loads no plugin's hooks. An install and an `init` both apply the
+event it records, the claude bridge on each event it reports on, and the dispatch gate on the `Agent`
+call's start, for a session that loads no
+plugin's hooks. An install and an `init` both apply the
 stores' rename: they move the `claude-profiler` and `opencode-profiler` stores under the project's
 `.devpro-temp/` to their `.profiler-*` names.
 
@@ -23,14 +25,16 @@ import json
 from pathlib import Path, PurePosixPath
 from typing import cast
 
-from devpro.errors import InputError
-from devpro.install_base import PACKAGE_ROOT
+from devpro.errors import InputError, UsageError
+from devpro.install.install_base import PACKAGE_ROOT
 
-from .pages import UsageError
 from .stores import rename_stores
 from .values import (
     CAPTURED_EVENTS,
+    GATE_EVENT,
+    GATE_TIMEOUT_S,
     PROFILER_SKILL,
+    REPORT_EVENTS,
     Json,
     git_root,
 )
@@ -42,8 +46,7 @@ INSTALL_WRAPPER = ".claude/skills/devpro/tools/devpro.sh"
 # Each harness's committed wrapper, the path its hook entry names: the claude install's beside the skill,
 # and the opencode install's plugin wrapper `init` recognizes to refuse rather than register a second
 # capture in it. Literals, not derived: `Harness.project_wrapper` renders the same paths, but importing a
-# profile here would put the definitions on the capture's import path, as `INSTALL_WRAPPER`'s comment
-# says of the claude one.
+# profile here would put the definitions on the capture's import path.
 PROJECT_WRAPPERS = {
     "claude": INSTALL_WRAPPER,
     "opencode": "devpro/plugins/devpro/tools/devpro.sh",
@@ -52,17 +55,35 @@ PROJECT_WRAPPERS = {
 USAGE = """Usage:
   devpro profiler tree [session-id-prefix] [--branch <name>] [--verbose] [--format text|html]
   devpro profiler init claude
-  devpro profiler capture <harness>  (run by the hook, not by hand)"""
+  devpro profiler capture <harness>  (run by the hook, not by hand)
+  devpro profiler gate claude  (run by the hook, not by hand)
+  devpro profiler report claude --pid <pid>  (run by the hook, not by hand)"""
 
 
-def _hook_command(wrapper: str) -> str:
+def capture_command(wrapper: str) -> str:
     """The command a hook runs: `wrapper`, then the capture's one shape."""
     return f"{wrapper} profiler capture claude"
 
 
+def report_command(wrapper: str) -> str:
+    """The claude bridge's command: `wrapper`, then the report's one shape, the claude process's pid
+    being the hook shell's parent."""
+    return f'{wrapper} profiler report claude --pid "$PPID"'
+
+
+def gate_command(wrapper: str) -> str:
+    """The dispatch gate's command: `wrapper`, then the gate's one shape."""
+    return f"{wrapper} profiler gate claude"
+
+
+def _wrapper(harness: str) -> str:
+    """The committed wrapper of `harness`, as a hook command names it from the project root."""
+    return f'"$CLAUDE_PROJECT_DIR/{PROJECT_WRAPPERS[harness]}"'
+
+
 # The committed hook's command: the project's committed wrapper, which `init` renders the skill beside,
 # named from the project root the hook is run from.
-HOOK_COMMAND = _hook_command(f'"$CLAUDE_PROJECT_DIR/{INSTALL_WRAPPER}"')
+HOOK_COMMAND = capture_command(f'"$CLAUDE_PROJECT_DIR/{INSTALL_WRAPPER}"')
 
 
 # The one harness `init` writes settings for: claude's hook is the only one `init` registers, and each
@@ -71,23 +92,36 @@ INIT_HARNESS = "claude"
 
 
 def hook_entry(harness: str) -> Json:
-    """One committed hook entry: the capture for `harness`, run out of band and bounded."""
+    """One committed capture entry: the capture for `harness`, run out of band and bounded."""
+    command = capture_command(_wrapper(harness))
     return {
         "matcher": "*",
-        "hooks": [
-            {
-                "type": "command",
-                "command": _hook_command(f'"$CLAUDE_PROJECT_DIR/{PROJECT_WRAPPERS[harness]}"'),
-                "timeout": HOOK_TIMEOUT_S,
-                "async": True,
-            }
-        ],
+        "hooks": [{"type": "command", "command": command, "timeout": HOOK_TIMEOUT_S, "async": True}],
+    }
+
+
+def gate_entry(harness: str) -> Json:
+    """The committed dispatch gate's entry on `GATE_EVENT`: on the `Agent` tool alone and in band, so
+    every dispatch waits on its judgment."""
+    command = gate_command(_wrapper(harness))
+    return {"matcher": "Agent", "hooks": [{"type": "command", "command": command, "timeout": GATE_TIMEOUT_S}]}
+
+
+def report_entry(harness: str) -> Json:
+    """The committed bridge entry each of `REPORT_EVENTS` carries after the capture's, run out of band
+    and bounded as the capture is."""
+    command = report_command(_wrapper(harness))
+    return {
+        "matcher": "*",
+        "hooks": [{"type": "command", "command": command, "timeout": HOOK_TIMEOUT_S, "async": True}],
     }
 
 
 def is_recognized_command(command: str | None, *, harness: str) -> bool:
-    """Whether `command` is a capture this tool wrote for `harness`, under the committed wrapper."""
-    return command == _hook_command(f'"$CLAUDE_PROJECT_DIR/{PROJECT_WRAPPERS[harness]}"')
+    """Whether `command` is a capture, a gate or a report this tool wrote for `harness`, under the
+    committed wrapper."""
+    wrapper = _wrapper(harness)
+    return command in (capture_command(wrapper), gate_command(wrapper), report_command(wrapper))
 
 
 def is_our_command(command: str | None) -> bool:
@@ -112,19 +146,24 @@ def foreign_hook_command(settings: Json) -> str | None:
 
 
 def merge_hooks(settings: Json, *, harness: str) -> Json:
-    """`settings` with this tool's entries for `harness` on every captured event, in the place of the
-    first one it wrote and appending nothing while another install's command stands in them."""
+    """`settings` with this tool's entries for `harness` on every captured event and the gate's, in the
+    place of the first one it wrote and appending nothing while another install's command stands in
+    them."""
     merged = {**settings, "hooks": {**(settings.get("hooks") or {})}}
     if foreign_hook_command(settings) is not None:
         return merged
-    for event in CAPTURED_EVENTS:
+    for event in (GATE_EVENT, *CAPTURED_EVENTS):
         entries = merged["hooks"].get(event) or []
         ours = [index for index, entry in enumerate(entries) if any_ours(entry, harness=harness)]
+        if event == GATE_EVENT:
+            committed = [gate_entry(harness)]
+        else:
+            committed = [hook_entry(harness), *([report_entry(harness)] if event in REPORT_EVENTS else [])]
         if not ours:
-            merged["hooks"][event] = [*entries, hook_entry(harness)]
+            merged["hooks"][event] = [*entries, *committed]
         else:
             rest = [entry for index, entry in enumerate(entries) if index not in ours]
-            merged["hooks"][event] = [*entries[: ours[0]], hook_entry(harness), *rest]
+            merged["hooks"][event] = [*entries[: ours[0]], *committed, *rest]
     return merged
 
 
@@ -138,8 +177,8 @@ def profiler_skill_text() -> str:
 
 
 def init(argv: list[str], cwd: Path | str) -> str:
-    """Commit the hook into the repository at `cwd`: the skill, and the six entries in its
-    `.claude/settings.json`, for a session that loads no plugin's hooks, run through the project's
+    """Commit the hook into the repository at `cwd`: the skill, and the capture's, the gate's and the
+    bridge's entries in its `.claude/settings.json`, for a session that loads no plugin's hooks, run through the project's
     committed wrapper. The repository's stores from before the `.profiler-*` rename are renamed here
     too, as an install renames them.
 

@@ -34,7 +34,7 @@ change goes.
 | starting a design | the `{clauses.ref(name="development")}` skill's *Design* | — |
 | how the development process runs, or where the user's work stands | this skill | `references/using.md` |
 | showing the project's board | the `{clauses.ref(name="docdicer")}` skill's `dashboard` | — |
-| what a session did: its profile, trace, call tree, or what its skills and agents cost | the `{clauses.ref(name="profiler")}` skill | — |
+| what a session did: its profile, trace, call tree, or how long its skills and agents took | the `{clauses.ref(name="profiler")}` skill | — |
 | installing, updating, inspecting or changing the installed set | this skill | `references/installing.md` |
 | the project's own design: what it does, how it is built, its house rules | the project's contract documents | its SPEC.md, ARCHITECTURE.md and CONVENTIONS.md, or their trees |
 
@@ -93,9 +93,6 @@ venv, `<dir>/bin/pip install "git+<repository>@v<version>"` with the next releas
 the same venv; for pipx, `pipx install --force "git+<repository>@v<version>"` likewise. Then preview
 with `devpro install … --dry-run` and rerun the same `devpro install`, each with the target and flags
 it already installs with. This holds under every harness, mage included.
-
-A project installed by 0.17.x upgrades by the walk the repository's README states under *Updating*
-({clauses.REPOSITORY_URL}).
 
 Where a project's `.devpro-temp/` holds a profiler store from before the `.profiler-*` rename —
 `claude-profiler/` or `opencode-profiler/` — the install renames it in place and prints
@@ -156,16 +153,26 @@ rendered files, so that install proceeds where the set was otherwise up to date.
 
 - What a rendering pins by default: a claude install pins its family's members; an opencode or mage
   install pins none — under opencode the definitions carry no model, under mage they carry
-  `model: inherit` — unless the devpro settings file carries entries for the harness.
+  `model: inherit` — unless the devpro settings file carries a model map or agent pins for the
+  harness.
 - The devpro settings file: `~/.config/devpro/devpro.toml`, or the file `--config-file` names. It is
   TOML, with each harness given a table named after it. `[<harness>]` holds that harness's settings:
   its `install` value — `always`, `detect` or `never` — settles whether an install into a target
   installs for it: `always` whatever the target holds, `detect` (the default) where the target holds
-  that harness's own harness directory, `never` not at all. Either of a harness's tables existing
+  that harness's own harness directory, `never` not at all. Any of a harness's three tables existing
   names it, and one install then installs for every harness the file names; `--harness` installs for
   that one harness alone. `[<harness>.model-map]` holds the harness's model map, one
   `"<glob>" = "<model>"` entry each: the `<model>` is assigned to every category the glob matches,
-  later entries overwriting earlier ones.
+  later entries overwriting earlier ones. `[<harness>.agent-pins]` holds its agent pins, applied over
+  the model map at each agent, one entry each: the glob is matched against agent names as their
+  definitions declare them, without the plugin's namespace (`"*-coder"` matches every coder), and the
+  last entry matching an agent replaces every earlier one whole. `"<glob>" = "<model>"` sets the
+  model the agent renders with; `"<glob>" = {{ primary = "<model>", step-down = "<model>" }}` names
+  either or both, `step-down` being the model the agent's text names for its mechanical work. A slot
+  the agent's entry leaves empty is never filled from an earlier entry: the model it renders with
+  falls back to its category's member, the step-down to its discipline's mechanical member, whether
+  the category map comes from the model-map table, the harness's default or the family. An entry
+  whose glob matches no agent is refused.
 
 ## Cold reads
 
@@ -286,8 +293,7 @@ mechanical members, from the family, or the devpro settings file's entries in fo
 The plan size limit (default {clauses.PLAN_SIZE_LIMIT_DEFAULT}) and `periodic review interval`
 (default {clauses.PERIODIC_REVIEW_INTERVAL_DEFAULT}), the number of landed plans between periodic
 reviews, are set the same way. The development skill says how the lands are counted: its
-*Periodic review* section names the runner target whose output is the count, read from the landing
-commits' messages.
+`references/periodic-review.md` reads the count from the landing commits' messages.
 
 ## A request becomes a design
 
@@ -318,16 +324,19 @@ commits' messages.
 *Plans*, *Plan status*, *Dispatchability*.
 
 - **Appearing:** `ACTIVE_PLAN.md`: a title; `Release: <version>` on the next line where the plan
-  serves a release; a `## Status` table, one row per package, with `Package`, `State` and `Rating`
-  columns; then each package under a heading opening with its ID (`P1`). Each package states its
-  scope in files and its done-line: the runner targets whose passing run shows it done. A plan with
-  shipped work ends in the *Post-plan review* package, then the `## Post-plan burndown` section
-  holding its drafting ticket. A plan longer
+  serves a release; then each package under a heading opening with its ID (`P1`). Each package
+  states its scope in files and its done-line: the runner targets whose passing run shows it done.
+  A plan with shipped work ends in the post-plan review package, then the `## Post-plan burndown`
+  section holding its drafting ticket. A plan longer
   than the plan size limit may be the `ACTIVE_PLAN/` tree read from its `entry-point.md`; the plan
-  under way is that tree or the document `ACTIVE_PLAN.md`.
-- **Lifetime**, stated per package: **shipped**, the whole process (the default); **exploratory**,
-  its done-line and the checkpoint gate, no post-plan review; **throwaway**, in the scratch directory
-  only and never committed.
+  under way is that tree or the document `ACTIVE_PLAN.md`. Beside it, the status document
+  `ACTIVE_PLAN_STATUS.md`: the status table, one row per package, with `Package`, `State`, `Rating`,
+  `Lifetime`, `Dispatch` and `Notes` columns, which the session writes through the
+  `edit-plan-ticket` verb.
+- **Lifetime**, stated per package: **shipped**, reaches a user — the whole process (the default);
+  **persistent**, tracked in the repository and reaching no user (tests, the project documents,
+  ROADMAP.md, CI, configuration) — its done-line and the checkpoint gate, no post-plan review;
+  **transient**, in the scratch directory only and never committed.
 - **Before it is offered**, every package has been reviewed for usability and revised, the plan
   passes `check-plan`, and anything that needs the user has been asked. Questions belong here.
 - **The user decides:** approve it, or say what to change. Say "The plan is approved. Run it." An
@@ -347,8 +356,8 @@ commits' messages.
   pull-request description carries a paragraph opening `ai assisted by [devpro]`, and no co-author
   trailer.
 - **When the session asks the user anything**, it is one of:
-  - a go for more than one agent at once on the most capable model the installed agents name. It
-    names the count; answer with the count: "Go, 3 agents."
+  - a go for a dispatch that would raise the count of `concurrent dispatches` past the cap the
+    development skill states (*Dispatch*). It names the count; answer with the count: "Go, 3 agents."
   - an escalation: a choice where two readings lead to materially different work and nothing written
     settles it. It states what it checked — the contract documents, the plan and design, the agents'
     definitions, the commit history. Answer with the decision.
@@ -366,7 +375,7 @@ commits' messages.
 
 ## The post-plan review, the burndown section and landing
 
-*Post-plan review*, *Plans*.
+*Post-plan review*, *Plans*; `references/post-plan-review.md`.
 
 - **Part of the approved plan.** After the last work package the session runs the review and the
   burndown section under the same approval; no new go is needed. A plan with no shipped package has neither.
@@ -376,15 +385,16 @@ commits' messages.
   given the project documents and the design, not the plan. Appearing: `ACTIVE_PLAN_REVIEW.md`,
   their findings, committed with the review's row `landed`.
 - **The burndown section:** a `## Post-plan burndown` section holding its drafting ticket; the session
-  drafts the burndown items from `ACTIVE_PLAN_REVIEW.md` into the section — one package per root-cause
-  group, each with its own row and rating — has the items reviewed as the
-  `{clauses.ref(name="development")}` skill's *Post-plan review* states, and runs them like any
+  dispatches the architect to draft the burndown items from `ACTIVE_PLAN_REVIEW.md` into the section — one package per root-cause
+  group, each with its own row and rating — has the items reviewed as
+  `references/post-plan-review.md` states, and runs them like any
   package.
   Every finding that cites a written rule is
   fixed, whatever its severity; one that needs a choice nothing written settles comes to the user.
 - **The user** may read `ACTIVE_PLAN_REVIEW.md` and answers what comes to them; nothing else.
-- **Landing:** one commit deletes `ACTIVE_PLAN.md` (or replaces it with the next plan), the design
-  (`ACTIVE_DESIGN.md` or its tree) and `ACTIVE_PLAN_REVIEW.md`; its message says it lands a plan.
+- **Landing:** one commit deletes `ACTIVE_PLAN.md` and `ACTIVE_PLAN_STATUS.md` (or replaces them
+  with the next plan's), the design (`ACTIVE_DESIGN.md` or its tree) and `ACTIVE_PLAN_REVIEW.md`;
+  its message says it lands a plan.
   **Next:** a new request or a roadmap ticket, or the periodic review where it is due.
 
 ## Lighter process
@@ -392,7 +402,7 @@ commits' messages.
 *Skipping a step*.
 
 - **Only the user drops a step.** "Skip the design; go straight to a plan." "Make this plan
-  exploratory." "Throwaway: don't commit it." "Just make the fix, no plan."
+  persistent." "Transient: don't commit it." "Just make the fix, no plan."
 - **The session may propose one**: going straight to the plan where the design is small and already
   settled in the conversation, or a lighter lifetime where the code's warrants it. The proposal names
   each step dropped and what is lost; it takes effect only when the user adopts it: "Yes, straight
@@ -406,7 +416,7 @@ commits' messages.
   fix, no plan." is no go for a commit; the session commits the change on words that name the
   commit: "Commit it."
 - A one-line fix still gets the whole process unless the user drops steps; short of no plan, the
-  lightest path is straight to an exploratory plan.
+  lightest path is straight to a persistent plan.
 
 ## The roadmap
 
@@ -443,21 +453,23 @@ commits' messages.
 
 ## The periodic review
 
-*Periodic review*; `references/project-documents.md`, *Full review*. Where the post-plan review
+*Periodic review*; `references/periodic-review.md`; `references/project-documents.md`, *Full
+review*. Where the post-plan review
 above follows one plan, this one looks at what many plans have left behind.
 
-- **Due** once the periodic review interval's count of plans (this page's *Getting started*) has
-  landed since the last periodic review, counted from the landing commits' messages. A review the
-  user directs over accumulated work is this same review.
-- **What it holds up:** when due, the next plan made active is the periodic review, before any
-  other. A request can still be designed; its plan waits.
+- **Due** when two conditions are met together: the periodic review interval's count of plans
+  (this page's *Getting started*) has landed since the last periodic review, counted from the
+  landing commits' messages, and the second condition the `development` skill's *Periodic review*
+  states. A review the user directs over accumulated work is this same review.
+- **What it holds up:** until both conditions hold, other plans run. A request can still be
+  designed; its plan waits.
 - **What it holds:** the full review of the project documents, skipped where none changed
   substantively: each changed document read whole against the documents above it and the code. By
   default eight seats staff it, two of each of four kinds — an architect, a prompt engineer, a
   technical writer and the project's coder: a conformance seat, which judges to that kind's own
   review criteria and owns no pair, and a consistency seat, which owns that kind's pair of texts.
   Each seat judges only what changed since the review last ran and reopens nothing settled; the
-  skill's *Periodic review* gives each pair's question and its two documents. The seat kinds are
+  skill's `references/periodic-review.md` gives each pair's question and its two documents. The seat kinds are
   fixed, where the post-plan review's reviewers follow the domains its plan changed. The user
   accepts the term list first where the review revises the set, and decides each contradiction and
   each piece pushed past its THESIS.md "it is not".
@@ -483,7 +495,8 @@ For a returning user, read the root and say what is next and what to say:
 - **`ACTIVE_DESIGN.md` with `## Drafts`:** a design in progress; its open questions wait on the user.
 - **`ACTIVE_DESIGN.md` in final form, no `ACTIVE_PLAN.md`:** offered for acceptance, or accepted
   and the plan not yet written.
-- **`ACTIVE_PLAN.md`:** its Status table. Nothing past `dispatchable`, and no package commit in
+- **`ACTIVE_PLAN.md`:** a plan under way; where it stands is its status document's to say.
+- **`ACTIVE_PLAN_STATUS.md`:** the plan's status table. Nothing past `dispatchable`, and no package commit in
   `git log`: awaiting approval, or approved and not started. A row `in progress`: the run is under
   way. Work packages `landed` and the review's row not: the review is next. `ACTIVE_PLAN_REVIEW.md`
   present: the burndown section is next or under way. Every row `landed`: the landing commit is next.
@@ -506,7 +519,7 @@ A project with code, SPEC.md and ARCHITECTURE.md, and no written process, devpro
 3. The session offers the final form: a `## SPEC delta` entry adding the export to SPEC.md's orders
    section, a `## ARCHITECTURE delta` entry describing the export code. "I accept the design. Write
    the plan."
-4. `ACTIVE_PLAN.md` appears: P1 applies the two entries, P2 writes the export and its tests, P3 the
+4. `ACTIVE_PLAN.md` and its `ACTIVE_PLAN_STATUS.md` appear: P1 applies the two entries, P2 writes the export and its tests, P3 the
    post-plan review, and a `## Post-plan burndown` section holding its drafting ticket P4.
    "The plan is approved. Run it."
 5. The session names one agent and its model for P1, checks the result, runs `just test`, and
@@ -516,7 +529,8 @@ A project with code, SPEC.md and ARCHITECTURE.md, and no written process, devpro
 6. P3: the coder for the app's language, an architect and a prompt engineer review, and
    `ACTIVE_PLAN_REVIEW.md` is committed; the drafting ticket drafts its items, each fixing its
    findings and committed in its own right.
-7. The landing commit deletes `ACTIVE_PLAN.md`, `ACTIVE_DESIGN.md` and `ACTIVE_PLAN_REVIEW.md` and
+7. The landing commit deletes `ACTIVE_PLAN.md`, `ACTIVE_PLAN_STATUS.md`, `ACTIVE_DESIGN.md` and
+   `ACTIVE_PLAN_REVIEW.md` and
    says it lands a plan. SPEC.md and ARCHITECTURE.md hold the accepted entries, the code has the
    export, and the root is ready for the next request.""",
             ),

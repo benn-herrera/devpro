@@ -17,6 +17,9 @@ from devpro.harness import (
     mcp_json,
     scratch_rule,
 )
+from devpro.install.install_base import WRAPPER
+from devpro.profiler.hooks import capture_command, gate_command, report_command
+from devpro.profiler.values import CAPTURED_EVENTS, GATE_EVENT, GATE_TIMEOUT_S, REPORT_EVENTS
 from devpro.vocabulary import Tool
 
 # Claude Code registers a freshly written plugin's components only after a restart or `/reload-plugins`.
@@ -32,14 +35,20 @@ _TOOLS_RELOAD_RULE = (
 )
 
 # The development skill's dispatches read the plugin's agent files from this directory, and the claude
-# session seat has no other statement of where they live, so the skill's body names it there. A literal:
-# the profiler's modules stay off the install's import path, so this path is not read from
-# `devpro/profiler/hooks.py`, as `INSTALL_WRAPPER` below is not. A user-level install is named by its
+# session seat has no other statement of where they live, so the skill's body names it there. A user-level
+# install is named by its
 # absolute path, not one relative to a location the session is never told.
 _AGENTS_PATH_RULE = (
     "The plugin's agents files sit in `.claude/skills/devpro/agents/` in a project install, or "
     "`~/.claude/skills/devpro/agents/` when the set is installed for the user."
 )
+
+_DISPATCH_FORM_RULE = """- Every dispatched brief opens with the header line, its target `no-doc-or-ticket`
+  where the brief works under no package and attends neither the whole active design nor the whole
+  active plan. Its description opens with the same target in brackets and a space: `[P2] fix the
+  parser`. A follow-up message carries no header line: a dispatch keeps the target it launched with
+  for its life, and work under another target is a new dispatch. A dispatch an agent makes from
+  inside its own dispatched work takes the target its own brief's header line names."""
 
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
@@ -74,34 +83,31 @@ _PLUGIN_GUARDRAIL_COMMAND = _hook_command(interpreter="perl", script=_GUARDRAIL_
 # The reminder is bash, as every other script in this repository is, so its command names bash rather
 # than the shell the command itself runs under.
 _PLUGIN_REMINDER_COMMAND = _hook_command(interpreter="bash", script=_REMINDER_SCRIPT, report=_MISSING_REMINDER_REPORT)
-# The wrapper a project install writes below the plugin's root, and the one the profiler's hook runs.
-# A literal: the profiler's modules stay off the install's import path, so `hooks.INSTALL_WRAPPER` is
-# not read here, and the claude harness profile's `project_wrapper` is the same path.
-INSTALL_WRAPPER = "skills/devpro/tools/devpro.sh"
 
 # The activity profiler's capture: one hook payload on stdin, one record appended to the project's
 # `.devpro-temp/.profiler-claude/` — claude's own capture, beside the opencode plugin's store. Its
 # command names the installed wrapper, resolved from the plugin's root: no launcher stands between the
-# hook and it. The capture runs out of band and short, and its subcommand exits 0 on every path, so
-# neither a failed capture nor a missing wrapper blocks the call that fired it.
-_PROFILER_COMMAND = f'"${{CLAUDE_PLUGIN_ROOT}}/{INSTALL_WRAPPER}" profiler capture claude'
+# hook and it. The capture runs out of band and short on every event it records. Its subcommand exits 0
+# on every path, so neither a failed capture nor a missing wrapper blocks the call that fired it.
+_PLUGIN_WRAPPER = f'"${{CLAUDE_PLUGIN_ROOT}}/{WRAPPER}"'
+_PROFILER_COMMAND = capture_command(_PLUGIN_WRAPPER)
+# The dispatch gate, on the `Agent` call's start and in band: the call waits on it, and its exit 2 refuses
+# the dispatch, its stderr reaching the dispatching agent.
+_GATE_COMMAND = gate_command(_PLUGIN_WRAPPER)
+# The claude bridge, on each turn's end: it posts the session's running set to the dashboard. `$PPID` is
+# expanded by the shell Claude Code spawns for the command, whose parent is the claude process, and the
+# bridge takes the session's pid from that argument alone. It exits 0 on every path, as the capture does.
+_REPORT_COMMAND = report_command(_PLUGIN_WRAPPER)
 _PROFILER_TIMEOUT = 5
-_PROFILER_EVENTS = (
-    "PostToolUse",
-    "PostToolUseFailure",
-    "PreCompact",
-    "PostCompact",
-    "SessionStart",
-    "SubagentStop",
-)
 # The registration's marker: the phrase both commands' reports write for a script they cannot open.
 # The reminder entry outlives a failed probe, so the file is written without the guardrail's report
 # in it, and a later install still has to read it as this repository's own.
 _REGISTRATION_MARKER = "no readable script at"
 _GUARDRAIL_MATCHER = "Bash|Read|Write|Edit|NotebookEdit|Grep|Glob"
-# A subagent is dispatched by the `Agent` tool, named that since v2.1.63. Its call's return is the one
-# parent-side moment: Claude Code names a `PostToolUse` hook on `Agent` as the way to inject context
-# into the parent session after a subagent returns.
+# A subagent is dispatched by the `Agent` tool, named that since v2.1.63. Its call has two parent-side
+# moments: its return, where Claude Code names a `PostToolUse` hook on `Agent` as the way to inject
+# context into the parent session after a subagent returns, and its start, where the dispatch gate's
+# synchronous `PreToolUse` entry judges the call before the child begins.
 _AGENT_MATCHER = "Agent"
 
 
@@ -121,8 +127,10 @@ def _profiler_entry(*, command: str) -> dict[str, object]:
 def _registration_hooks(*, with_guardrail: bool) -> dict[str, list[dict[str, object]]]:
     """The registration's `hooks` object: the guardrail's entry on every Bash and file-tool call
     where `with_guardrail` says the install-time probe leaves it, one plan-state reminder entry
-    on every install, at the `Agent` call's return, and the profiler's entry on each event it
-    captures.
+    on every install, at the `Agent` call's return, the profiler's entry on each event it
+    captures, the claude bridge's entry after it on each event it reports on, and the dispatch
+    gate's synchronous `PreToolUse` entry on `Agent`, run at the call's start, a matcher group of its
+    own after the guardrail's.
 
     That return is when the reminder is read: a foreground `Agent` call blocks its parent and Claude
     Code hands a hook's context to the parent's next request, so the sentence arrives at the
@@ -132,9 +140,17 @@ def _registration_hooks(*, with_guardrail: bool) -> dict[str, list[dict[str, obj
     hooks: dict[str, list[dict[str, object]]] = {}
     if with_guardrail:
         hooks["PreToolUse"] = [_hook_entry(matcher=_GUARDRAIL_MATCHER, command=_PLUGIN_GUARDRAIL_COMMAND)]
+    hooks.setdefault(GATE_EVENT, []).append(
+        {
+            "matcher": _AGENT_MATCHER,
+            "hooks": [{"type": "command", "command": _GATE_COMMAND, "timeout": GATE_TIMEOUT_S}],
+        }
+    )
     hooks["PostToolUse"] = [_hook_entry(matcher=_AGENT_MATCHER, command=_PLUGIN_REMINDER_COMMAND)]
-    for event in _PROFILER_EVENTS:
+    for event in CAPTURED_EVENTS:
         hooks.setdefault(event, []).append(_profiler_entry(command=_PROFILER_COMMAND))
+    for event in REPORT_EVENTS:
+        hooks[event].append(_profiler_entry(command=_REPORT_COMMAND))
     return hooks
 
 
@@ -170,6 +186,7 @@ HARNESS = Harness(
     tools_reload_rule=_TOOLS_RELOAD_RULE,
     agents_path=_AGENTS_PATH_RULE,
     cold_read_rule=COLD_READ_SCRIPT_RULE,
+    dispatch_form_rule=_DISPATCH_FORM_RULE,
     recipe_rule=FOREGROUND_RECIPE_RULE,
     kbase_project_rule="",
     tools={
@@ -186,7 +203,6 @@ HARNESS = Harness(
     model_pattern=re.compile(r"^(fable|opus|sonnet|haiku|inherit|claude-\S+)$"),
     model_shape="a Claude alias (fable, opus, sonnet, haiku), a full model id such as claude-opus-4-1, or inherit",
     inherit_text="inherit",
-    inherit_synonyms=(),
     bare_category_spec_is_all=False,
     definition_form=FrontmatterForm(agent=agent_frontmatter, document=()),
     rendered_files=(PLUGIN_MANIFEST, mcp_json(_mcp_entry)),

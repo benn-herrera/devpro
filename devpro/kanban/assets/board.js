@@ -15,6 +15,7 @@ const log = (level, message, context = {}) => console[level]({ level, message, .
 const DRAG_TYPE = "application/x-docdicer-card";
 const ROADMAP = "roadmap";
 const DESIGN = "design";
+const AGENTS = "agents";
 
 const $ = (id) => document.getElementById(id);
 const boardEl = $("board");
@@ -55,6 +56,10 @@ function el(tag, className, text) {
 }
 
 const columnLabel = (column) => column[0].toUpperCase() + column.slice(1);
+
+// A dispatch's color: its hue names the layer's own palette (board.css's --c0…--c15), so a dot and a
+// dispatch card wear the site's color and nothing restyles the board to draw one.
+const hueColor = (hue) => `var(--c${hue - 1})`;
 
 // A code span, a markdown link whose text is shown in its place, strong (**x**) or emphasis (*x*);
 // the leftmost match wins, so nothing inside a code span is touched, and at one position strong is
@@ -147,18 +152,24 @@ function render(payload) {
 }
 
 function renderColumns(payload) {
-  const { board, plan_columns } = payload;
+  const { board, plan_columns, agents } = payload;
   const scrolled = new Map();
   for (const section of boardEl.querySelectorAll(".column")) {
     scrolled.set(section.dataset.column, section.querySelector(".cards").scrollTop);
   }
-  const keys = [ROADMAP, DESIGN, ...plan_columns];
+  // The modes' columns, left to right: planning's Roadmap, Design, Drafted, Dispatchable, Agents;
+  // execution's Design, Drafted, Dispatchable, In progress, Landed, Agents. Drafted through Landed
+  // are the plan columns, read-only, and the agents column is last in both.
+  const keys = [...(payload.mode === "planning" ? [ROADMAP] : []), DESIGN, ...plan_columns, AGENTS];
+  const plan = new Set(plan_columns);
   const lists = new Map();
   const sections = keys.map((key) => {
-    const section = el("section", plan_columns.includes(key) ? "column plan" : "column");
+    const section = el("section", plan.has(key) ? "column plan" : "column");
     section.dataset.column = key;
     const head = el("div", "column-head");
     head.append(el("h2", "", columnLabel(key)));
+    const dots = headerDots(key, agents);
+    if (dots) head.append(dots);
     const list = el("div", "cards");
     section.append(head, list);
     lists.set(key, list);
@@ -174,17 +185,21 @@ function renderColumns(payload) {
   ]);
   for (const key of collapsed) if (!bands.has(key)) collapsed.delete(key);
   const roadmap = lists.get(ROADMAP);
-  for (const notice of board.notices) lists.get(notice.column).append(noticeEl(notice));
-  for (const card of showing(board.roadmap, ROADMAP)) roadmap.append(roadmapCard(card, ROADMAP));
-  if (board.parked.length) {
-    for (const card of showing([PARKED_BAND_CARD, ...board.parked], ROADMAP)) {
-      const element = isBand(card) ? separatorEl(card, ROADMAP) : parkedCard(card, { kind: "parked", card });
-      roadmap.append(element);
+  for (const notice of board.notices) lists.get(notice.column)?.append(noticeEl(notice));
+  // The roadmap column exists in planning mode only; execution's columns carry no roadmap to append to.
+  if (roadmap) {
+    for (const card of showing(board.roadmap, ROADMAP)) roadmap.append(roadmapCard(card, ROADMAP));
+    if (board.parked.length) {
+      for (const card of showing([PARKED_BAND_CARD, ...board.parked], ROADMAP)) {
+        const element = isBand(card) ? separatorEl(card, ROADMAP) : parkedCard(card, { kind: "parked", card });
+        roadmap.append(element);
+      }
     }
   }
   for (const card of showing(board.design, DESIGN)) lists.get(DESIGN).append(designCard(card, DESIGN));
   // A work package whose State cell opens with no state word names no column: the board draws no card.
   for (const pkg of board.packages) lists.get(pkg.state)?.append(packageCard(pkg));
+  for (const dispatch of agents) lists.get(AGENTS)?.append(dispatchCard(dispatch));
   boardEl.replaceChildren(...sections);
   for (const [key, list] of lists) list.scrollTop = scrolled.get(key) ?? 0;
 }
@@ -208,8 +223,8 @@ function draggable(element, info) {
 
 // A category or a delta: a separator band, a heading below the column's, not a card. The heading
 // stays in the outline and holds a native button for the cards below it: a double click, Enter or
-// Space collapses them and shows them again, and the marker after its text shows which state it is
-// in, a form and not a colour.
+// Space collapses them and shows them again — the button's own activation, a single click, does not
+// —, and the marker after its text shows which state it is in, a form and not a colour.
 function separatorEl(card, column) {
   const key = bandKey(column, card);
   const isCollapsed = collapsed.has(key);
@@ -299,13 +314,68 @@ function designCard(card, column) {
   return card.kind === "ticket" ? draggable(e, info) : e;
 }
 
-// A work package's card; not draggable, its state changing only by an edit to the plan.
+// A plan column header's dots: each running dispatch whose brief's header line names the column's
+// whole document — `design` the Design column's, `plan` the Drafted column's — one dot per
+// dispatch, in its color. A header dot names a dispatch attending the whole document, which joins
+// no row; a card's dot names a dispatch working under that one package, the Dispatch cell's
+// identifiers alone.
+const HEADER_TARGET = { design: "design", drafted: "plan" };
+
+function headerDots(key, agents) {
+  const target = HEADER_TARGET[key];
+  if (!target) return null;
+  const attending = agents.filter((dispatch) => dispatch.plan_target === target);
+  if (!attending.length) return null;
+  const dots = el("div", "dots");
+  for (const dispatch of attending) {
+    const dot = el("span", "dot");
+    dot.style.background = hueColor(dispatch.hue);
+    dot.title = dispatch.name ?? "agent";
+    dot.setAttribute("aria-hidden", "true");
+    dots.append(dot);
+  }
+  return dots;
+}
+
+// A work package's card; not draggable, its state changing only by an edit to the plan's status
+// document. A dot stands for each running dispatch whose identifier its row's Dispatch cell carries,
+// in that dispatch's color.
 function packageCard(pkg) {
   const e = el("div", "card");
   e.append(titleEl(`${pkg.id} ${pkg.title || "untitled"}`, pkg.href));
   const meta = [pkg.rating ?? "unrated"];
   if (pkg.lifetime) meta.push(`Lifetime: ${pkg.lifetime}`);
   e.append(el("div", "meta", meta.join(" · ")));
+  if (pkg.dispatch_colors.length) {
+    const dots = el("div", "dots");
+    dots.title = "running dispatches";
+    for (const dispatch of pkg.dispatch_colors) {
+      const dot = el("span", "dot");
+      dot.style.background = hueColor(dispatch.hue);
+      dot.title = dispatch.name ?? "agent";
+      dot.setAttribute("aria-hidden", "true");
+      dots.append(dot);
+    }
+    e.append(dots);
+  }
+  return e;
+}
+
+// A running dispatch's card: a dot in its color, the agent's name, the model the records name, and the
+// session that dispatched it, named as the dispatching session; the name links the child's page, the
+// one the dispatch record's id names.
+function dispatchCard(dispatch) {
+  const e = el("div", "card dispatch");
+  const dot = el("span", "dot");
+  dot.style.background = hueColor(dispatch.hue);
+  dot.setAttribute("aria-hidden", "true");
+  const a = linkEl(`/page/${encodeURIComponent(dispatch.session)}`);
+  a.append(dot, document.createTextNode(dispatch.name ?? "agent"));
+  const head = el("div", "title");
+  head.append(a);
+  e.append(head);
+  e.append(el("div", "meta", `dispatched by ${dispatch.session}`));
+  if (dispatch.model) e.append(el("div", "meta", dispatch.model));
   return e;
 }
 

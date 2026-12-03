@@ -75,7 +75,7 @@ const skillName = "devpro-development"
 // activation as a `SessionMessage.Skill` whose body is a plain `text` field
 // (`@opencode/schema/dist/session-message.d.ts:540-554`, no `content` part), but the messages a
 // compaction's hook gets are already provider request messages, and no skill message survives into
-// them as that kind: observed at 2.4.2, the activation arrives as a `skill` tool call and its
+// them as that kind: the activation arrives as a `skill` tool call and its
 // `tool-result`, whose `<skill_content name="…">` header carries the skill's name
 // (`.devpro-temp/b2-probe/README.md`).
 function holdsInvocation(text: string): boolean {
@@ -96,10 +96,7 @@ function textOf(message: SessionRequestMessage): string[] {
   })
 }
 
-// The reminder's sentence, byte for byte what claude's state-table-reminder.sh emits, and the gate
-// that opens it — the plan file or the diced tree, not a design or nothing — are both held to the
-// recorded injections in tests/test_opencode_entry.py. A synthetic message is context, as a hook's
-// additionalContext is, so it states the reminder as what it is.
+// The reminder's sentence is byte for byte what claude's state-table-reminder.sh emits.
 const reminder =
   "Automated reminder: keep the ACTIVE_PLAN state table up to date."
 
@@ -188,12 +185,12 @@ export default Plugin.define({
         log(`cannot remind the session ${sessionID}`, err)
       }
     }
-    // A subagent call returns as soon as its child session starts — always, from 2.3.0 — so a
+    // A subagent call returns as soon as its child session starts — always, from the capture's floor — so a
     // completed one is the dispatch moment, and the call's session is the parent that holds the
     // work; a failed or denied call dispatched nothing.
-    await ctx.tool.hook("execute.after", (call) => {
+    await ctx.tool.hook("execute.after", async (call) => {
       if (call.tool !== "subagent" || call.status !== "completed") return
-      return injectReminder(call.sessionID)
+      await injectReminder(call.sessionID)
     })
     // A session that has gone idle is a subagent's completion, and its parent is the one to remind —
     // unless work still runs on it: a shell or a grandchild it launched wakes it and fires this hook

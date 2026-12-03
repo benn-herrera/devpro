@@ -1,6 +1,7 @@
 """List each definition-body unit that joins a `clauses.*` interpolation to the module's own text.
 
-Each `body=` f-string of a definition module is composed as import composes it, with the characters
+Each body f-string of a definition module — a `body=` value, or a definition package's module-level
+body constant — is composed as import composes it, with the characters
 each `clauses.*` interpolation contributed marked. The composed text is split into units by
 `devtools.render_diff.line_kinds`. A unit is a paragraph or a list item; a heading, thematic break,
 table row or fence line is not a unit, so a clause there is never reported. A unit holding both
@@ -70,17 +71,31 @@ def _names_a_value_constant(expr: ast.expr) -> bool:
     )
 
 
+def _bodies(tree: ast.Module) -> Iterator[ast.JoinedStr]:
+    """Each `body=` f-string, and each module-level f-string constant that names `clauses`: a module
+    constant may name `clauses` only where it is a definition package's body."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.keyword) and node.arg == "body" and isinstance(node.value, ast.JoinedStr):
+            yield node.value
+    for statement in tree.body:
+        if (
+            isinstance(statement, ast.Assign)
+            and isinstance(statement.value, ast.JoinedStr)
+            and any(isinstance(name, ast.Name) and name.id == "clauses" for name in ast.walk(statement.value))
+        ):
+            yield statement.value
+
+
 def composed_bodies(
     source: str, *, namespace: dict[str, Any], filename: str
 ) -> Iterator[tuple[str, list[Clause | None]]]:
-    """Each `body=` f-string in `source`, composed against `namespace`, with the clause each character
-    came from, or None for the module's own text."""
-    for node in ast.walk(ast.parse(source)):
-        if not (isinstance(node, ast.keyword) and node.arg == "body" and isinstance(node.value, ast.JoinedStr)):
-            continue
+    """Each body f-string in `source` — a `body=` value, or a definition package's module-level constant
+    naming `clauses` — composed against `namespace`, with the clause each character came from, or None
+    for the module's own text."""
+    for body in _bodies(ast.parse(source)):
         text: str = ""
         mask: list[Clause | None] = []
-        for part in node.value.values:
+        for part in body.values:
             if isinstance(part, ast.Constant):
                 if not isinstance(part.value, str):
                     continue

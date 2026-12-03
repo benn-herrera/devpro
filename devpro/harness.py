@@ -8,8 +8,8 @@ lines it reads, or the registry it reads them all from — the rule a dispatched
 agent follows when running recipes in its shell, the files it renders beside the
 definitions, the resource that registers the plugin where one does, the prefix a
 definition's name takes where other definition text names it, the path below its
-harness directory the set is written into, the guardrail hook it registers, where
-it has one. It holds no category map, no family and no knowledge of any one
+harness directory the set is written into, the hooks it registers — the guardrail
+where it has one. It holds no category map, no family and no knowledge of any one
 definition. Its emitter only lays out lines; the renderer maps tools to spellings
 and computes the governed keys.
 
@@ -28,7 +28,7 @@ from typing import Protocol, cast
 
 from devpro import __version__, clauses
 from devpro.errors import InputError
-from devpro.install_base import WRAPPER
+from devpro.install.install_base import WRAPPER
 from devpro.vocabulary import IDENTIFIER, HarnessText, Kind, OptionalHarnessText, Tool
 
 KBASE_OWNER = "kbase"
@@ -121,10 +121,14 @@ COLD_READ_SCRIPT_RULE = (
 )
 """The development skill's cold-read bullet under each harness whose install runs `cold-read.sh`."""
 
-FOREGROUND_RECIPE_RULE = """A dispatched agent runs recipes in the foreground with the shell tool's timeout set to cover them.
-If a recipe times out, the agent hands back naming it instead of rerunning it in the background."""
+FOREGROUND_RECIPE_RULE = """Run recipes in the foreground with the shell tool's timeout set to cover them; a recipe that times out is reported by name, never rerun in the background."""
 """The recipe rule under each harness whose shell tool takes a per-command timeout and can run a command
 in the background."""
+
+READ_BEFORE_EDIT_PARAGRAPH = """**Read before touching**: read every file you will edit before making any changes."""
+"""The Parallel Execution paragraph before its list, under each harness whose edit tools let a
+session edit a file it has not read. A paragraph, not a bullet: an empty fill drops its whole
+paragraph, so as a bullet it would stand apart and leave the list loose."""
 
 
 def scratch_rule() -> str:
@@ -181,7 +185,6 @@ class Harness:
     model_pattern: re.Pattern[str]  # every category's rendered text must fullmatch it
     model_shape: str  # the pattern in words; the only form a refusal shows
     inherit_text: str  # what a category rendering "inherit" emits
-    inherit_synonyms: tuple[str, ...]  # further words emitting inherit_text; model_pattern accepts them
     bare_category_spec_is_all: bool  # a non-empty category spec holding neither `=` nor `,` is *=<value>
     # where each definition's metadata goes: frontmatter in its own file, or one registry file beside them all
     definition_form: FrontmatterForm | HarnessFile
@@ -202,6 +205,10 @@ class Harness:
     side_by_side_rule: str = ""  # what a session does where another harness's install also reaches it; "" for none
     agents_path: str = ""  # the development skill's sentence naming the plugin's agents directory; "" for none
     cold_read_rule: str = ""  # the development skill's bullet on how a cold reader is run; "" for none
+    read_before_edit_rule: str = ""  # the Parallel Execution paragraph on reading a file before editing it; "" for none
+    dispatch_form_rule: str = (
+        ""  # the development skill's bullet on the form a dispatched brief and a follow-up take under this harness; "" for none
+    )
 
     def __post_init__(self) -> None:
         """Refuse a non-IDENTIFIER name, an empty HarnessText field or

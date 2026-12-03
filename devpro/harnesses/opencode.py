@@ -12,6 +12,7 @@ from devpro.harness import (
     KBASE_NAME,
     KBASE_OWNER,
     KBASE_SERVER,
+    READ_BEFORE_EDIT_PARAGRAPH,
     AgentFields,
     Harness,
     HarnessFile,
@@ -23,6 +24,11 @@ from devpro.vocabulary import Kind, Tool
 _AGENTS_FILE = "AGENTS.md"
 _PROJECT_HARNESS_DIR = ".opencode"
 _USER_HARNESS_DIR = "~/.config/opencode"
+_DISPATCH_FORM_RULE = """- A follow-up message that resumes a dispatch to work under a package, the whole active design or
+  the whole active plan opens with the header line too; any other brief or follow-up message opens
+  with `devpro-dispatch: no-doc-or-ticket`, whether or not an active plan exists. A dispatch an
+  agent makes from inside its own dispatched work takes the target its own brief's header line
+  names."""
 
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
@@ -96,12 +102,14 @@ HARNESS = Harness(
     # the entry registers each definition under the plugin's prefix, which names it everywhere
     reference_prefix="{plugin}-",
     entry_resource="index.ts",
-    default_category_spec="default",
+    default_category_spec="inherit",
     mcp_tool_prefix="kbase_",
     scratch_rule=scratch_rule(),
     memory_file=f"`{_USER_HARNESS_DIR}/{_AGENTS_FILE}`",
     recipe_rule="",
     kbase_project_rule="",
+    read_before_edit_rule=READ_BEFORE_EDIT_PARAGRAPH,
+    dispatch_form_rule=_DISPATCH_FORM_RULE,
     cold_read_rule=(
         f"{COLD_READ_SCRIPT_RULE} Under opencode the script is not yet reliable: a provider plugin's models are "
         "unavailable in its fresh run directory."
@@ -128,13 +136,12 @@ HARNESS = Harness(
         Tool.WEBSEARCH: ("websearch",),
         Tool.AGENT: ("subagent",),
     },
-    model_pattern=re.compile(r"^(inherit|default|[^/\s]+/\S+)$"),
+    model_pattern=re.compile(r"^(inherit|[^/\s]+/\S+)$"),
     model_shape=(
         "provider/model with the provider named as your opencode config names it, "
-        "for example omlx/Qwen3.8-Flash-Next, or inherit, also spelled default"
+        "for example omlx/Qwen3.8-Flash-Next, or inherit"
     ),
     inherit_text="",
-    inherit_synonyms=("default",),
     bare_category_spec_is_all=True,
     definition_form=REGISTRY,
     # The plugin entry runs the guardrail.

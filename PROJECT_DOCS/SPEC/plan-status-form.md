@@ -10,13 +10,15 @@ Nothing inside fenced code is part of any form here, and no reader reads it.
 
 Where they are, all at the repository root: the roadmap's tickets at `ROADMAP.md`, the plan under
 way at `ACTIVE_PLAN.md` or, where the plan passed the plan size limit before approval and was diced,
-the tree `ACTIVE_PLAN/`, its post-plan review's findings at `ACTIVE_PLAN_REVIEW.md`, the design
-under way at `ACTIVE_DESIGN.md`, and plans and designs set aside in `ROADMAP_DESIGNS/`.
+the tree `ACTIVE_PLAN/`, the plan's status table at `ACTIVE_PLAN_STATUS.md`, its post-plan review's
+findings at `ACTIVE_PLAN_REVIEW.md`, the design under way at `ACTIVE_DESIGN.md`, and plans and
+designs set aside in `ROADMAP_DESIGNS/`.
 Setting work aside moves every `ACTIVE_*` file or diced tree at the root into `ROADMAP_DESIGNS/`,
 its `ACTIVE_` prefix replaced by `<topic>_`, all under one topic no file already there uses
-(`ACTIVE_DESIGN.md` becomes `<topic>_DESIGN.md`, a diced `ACTIVE_DESIGN/` becomes
-`<topic>_DESIGN/`); the plan drops its `Release:` line. A plan cites its design by the name the
-design has in the same place: `ACTIVE_DESIGN.md` at the root, `<topic>_DESIGN.md` set aside. A plan
+(`ACTIVE_DESIGN.md` becomes `<topic>_DESIGN.md`, `ACTIVE_PLAN_STATUS.md` becomes
+`<topic>_PLAN_STATUS.md`, a diced `ACTIVE_DESIGN/` becomes `<topic>_DESIGN/`); the plan drops its
+`Release:` line. A plan cites its design by the name the design has in the same place:
+`ACTIVE_DESIGN.md` at the root, `<topic>_DESIGN.md` set aside. A plan
 cites a diced design through its `entry-point.md`. Returning restores the `ACTIVE_` names and the
 citations; the plan names a release again once it is under way for one. Work set aside returns only
 once no `ACTIVE_*` file or diced tree is at the root.
@@ -37,8 +39,16 @@ Terms:
   `dispatchable`, `in progress` or `landed`.
 - **rating** — a work package's rating as its plan's status table records it: `mechanical`,
   `expert`, or unrated.
+- **status document** — the file beside a plan that holds its status table, named by the plan's
+  name with `_STATUS` appended: `ACTIVE_PLAN_STATUS.md` for the plan under way, monolith or tree,
+  and `<topic>_PLAN_STATUS.md` for a plan set aside as `<topic>_PLAN.md` or `<topic>_PLAN/`.
+- **status table** — the one table under the `## Status` heading of a plan's status document whose
+  headers include `Package` and `State`, one row per work package.
 - **plan size limit** — the length past which the `development` skill dices a plan before
   it is approved.
+
+**dispatch note** and **identifier** the `development` skill's *Plan status* section defines
+(`skills/development/SKILL.md` in the install); the other terms here are this form's.
 
 The form:
 
@@ -48,15 +58,58 @@ A plan states:
   spaces.
 - A work package's heading, at any heading level, opens with its row's ID and then its title, with
   any separator.
-- The status table sits under a `## Status` heading, and its headers include `Package`, `State` and
-  `Rating`. Other columns are free.
-- A state cell opens with one of four words: `drafted`, not yet ready to hand to an agent as it
-  stands; `dispatchable`, ready to hand to an agent as it stands; `in progress`, dispatched and not
-  yet landed; `landed`, accepted and committed. Anything after the word is a note. A state claims the row's
+- The status table sits in the status document under a `## Status` heading, and its headers include
+  `Package`, `State`, `Rating`, `Dispatch` and `Notes`. Other columns are free.
+- A state cell holds one of four words and nothing else: `drafted`, not yet ready to hand to an
+  agent as it stands; `dispatchable`, ready to hand to an agent as it stands; `in progress`,
+  dispatched and not yet landed; `landed`, accepted and committed. A state claims the row's
   present: it is set in the turn the act or condition that makes it true happens, and not before — a
   state set ahead of its condition is as false a claim about the present as one set after it.
-- A rating cell opens with one of two words: `mechanical`, every edit enumerated, no design choice
-  and no debugging; `expert`, anything else. Anything after the word is a note.
+- A rating cell holds one of two words and nothing else: `mechanical`, every edit enumerated, no
+  design choice and no debugging; `expert`, anything else.
+- A notes cell holds the row's note: any text, or none.
+- A brief dispatched under a work package, or attending the whole design or the whole plan under
+  way, opens with a **header line**: `devpro-dispatch: <target>` as the first line of the brief
+  holding a non-whitespace character, `<target>` the package's ID, `design`, `plan` or
+  `no-doc-or-ticket`. Under opencode a follow-up message that resumes a dispatch to work under a
+  work package, the whole design or the whole plan opens with a header line in the same form, and
+  any other brief or follow-up message opens with `devpro-dispatch: no-doc-or-ticket`. Under claude
+  every dispatched brief opens
+  with a header line — `no-doc-or-ticket` where it attends none of these — the dispatch's
+  description opens with the same target in brackets and a space, `[P2] fix the parser`, and a
+  follow-up message carries no header line. Under either harness, a dispatch an agent makes from
+  inside its own dispatched work takes the target its own brief's header line names.
+- A dispatch note is written once the capture holds the dispatch's record, by the activity
+  capture, into the row of the package the dispatched brief's header line names, once per
+  dispatch, at its launch, for a dispatch launched in the background alone — a call that waited
+  on its child writes none — and nothing is read from the brief beyond that line's declaration.
+  Under opencode a resuming follow-up's header line writes the resumed dispatch's note into the row
+  it names as well; under claude a follow-up writes none. The Dispatch cell is the capture's to
+  write, and no session edits it by hand; it records the dispatches that worked the package.
+- Under opencode, while the plan under way exists at the project root, the capture enforces the
+  header line at the dispatch itself: a subagent dispatch whose brief carries no header line, or whose target names no
+  row of the status table and is none of `design`, `plan` and `no-doc-or-ticket`, is refused at the
+  dispatching call, the refusal naming what was missing, the accepted form and the valid targets,
+  and the dispatcher corrects the brief and reissues; a resuming follow-up without its line is
+  refused the same way. Where the plan under way does not exist, nothing is refused: a dispatch
+  made then — one that writes the plan's or the design's first draft among them — opens with a header
+  line as any brief does, and no note is written for it. `no-doc-or-ticket` is one of the header line's targets, and
+  a dispatch the capture read as `no-doc-or-ticket` is the dispatcher's declaration: the dispatch is
+  recorded, and no note is written, the Dispatch cell left empty. What remains visible beside the
+  gate is what stderr already carries: a first line opening with the header word and not parsing as
+  the form is named there, as it is today.
+- Under claude the **dispatch gate**, a hook entry beside the capture's, enforces the dispatch's
+  form at every dispatching call, at every depth, whether or not the plan under way exists: a
+  dispatch is refused unless its brief opens with a header line whose target is a row of the
+  status table or one of `design`, `plan` and `no-doc-or-ticket`, and
+  its description opens with that target in brackets and a space. The refusal names what was
+  missing — for a description whose bracketed target differs from the header line's, both values —
+  the accepted form and the valid targets; it reaches the dispatching agent, no child starts, and
+  the dispatcher corrects the call and reissues. A failure of the gate's own refuses the call the
+  same way, naming the gate's failure. The one call that passes unjudged is one whose gate runs
+  past its hook's timeout, which the harness lets through. A follow-up is not judged: under claude
+  a dispatch keeps the target it launched with for its life, and work needing another target is a
+  new dispatch.
 - The post-plan review is a work package whose title opens with `Post-plan review`. The burndown
   section is a `## Post-plan burndown` section holding its drafting ticket, a work package whose
   title opens with `Post-plan burndown` — a heading opening with its ID and then that title; the
@@ -70,13 +123,17 @@ A reader of plans:
 
 - Ignores a row whose `Package` cell is empty; it is not a work package.
 - Matches a heading to a row by the row's ID, and takes only the title from the heading.
-- Takes the first table under a `## Status` heading whose headers include `Package` and `State` as
-  the status table.
-- Reads a row with no state word, or opening with any other word, as an error.
+- Takes the status document's table under a `## Status` heading whose headers include `Package` and
+  `State` as the status table; where no status document exists, the first such table in the plan
+  itself.
+- Reads a row with no state word, or opening with any other word, as an error, and a State or
+  Rating cell holding text after its word as an error.
 - Reads a work package as unrated where the table has no `Rating` column, or its rating cell opens
   with neither rating word.
 - Reads a plan as done only when its post-plan review row and its post-plan burndown row, each
   where it has one, are `landed`.
+- Reads the identifiers a row's Dispatch cell carries as the dispatch notes naming the dispatches
+  the package is under.
 - Reads only the `Release hardening` prefix of a hardening plan's H1 heading, nothing after it, and
   reads the release's version only from the `Release:` line.
 - Reads a plan held as a tree at `ACTIVE_PLAN/` through its `entry-point.md`; a leaf there is part of

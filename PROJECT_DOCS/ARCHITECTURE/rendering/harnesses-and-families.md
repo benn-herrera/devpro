@@ -6,7 +6,7 @@ them, `mcp__plugin_{plugin}_kbase__` under claude, `mcp_kbase_` under mage and `
 opencode, a server tool's offered name being that prefix plus the tool's own, `display_name`, the
 harness's name in prose, lowercase (`claude code`, `opencode`, `mage`) and refused otherwise, and
 `scratch_rule` and `memory_file`, the agents file's rule for where scratch goes and its name for the
-operator's own instructions file (Placeholders); the seven
+operator's own instructions file (Placeholders); the nine
 harness-specific paragraphs, typed `OptionalHarnessText` — `recipe_rule`, `kbase_project_rule`
 (supplied under mage alone, whose server is started `--project-dir-required`), `reload_rule`
 (supplied under claude alone: the sentence a claude install prints and the `guide` skill's
@@ -15,13 +15,18 @@ installation reference carries), `tools_reload_rule` (supplied under claude alon
 `side_by_side_rule` (supplied under opencode alone, in its own
 paragraph of that reference), `agents_path` (supplied under claude alone: the sentence the
 `development` skill's body carries naming the plugin's agents directory, `.claude/skills/devpro/agents/`
-under a project install and `~/.claude/skills/devpro/agents/` for a user-level one) and
-`cold_read_rule` (supplied under every harness: claude and opencode share
-`harness.COLD_READ_SCRIPT_RULE`, which runs `cold-read.sh`, opencode adding that the script is not yet
-reliable there, and mage, whose copy of the script refuses to run, says to start the reader by
-hand);
+under a project install and `~/.claude/skills/devpro/agents/` for a user-level one),
+`cold_read_rule` (the `development` skill's bullet on how a cold reader is run, supplied under every
+harness: claude's is `harness.COLD_READ_SCRIPT_RULE`, the bullet for a harness whose install runs
+`cold-read.sh`, opencode's that constant with a sentence of its own appended, and mage's its own
+value in `devpro/harnesses/mage.py`), `read_before_edit_rule` (the *Parallel Execution* paragraph
+before the section's list, supplied under opencode and mage, both as
+`harness.READ_BEFORE_EDIT_PARAGRAPH`; claude, whose edit tools refuse to edit a file the session has
+not read, supplies none) and `dispatch_form_rule` (the `development` skill's bullet on the form a
+dispatched brief and a follow-up take under that harness, supplied under every harness as its own
+module's `_DISPATCH_FORM_RULE`: `devpro/harnesses/claude.py`'s, `opencode.py`'s and `mage.py`'s);
 the tool spellings, the model shape it accepts, the text `inherit` renders as
-(`inherit_text`) with the further `inherit_synonyms` rendering that same text, whether a bare
+(`inherit_text`), whether a bare
 category spec is the whole map (`bare_category_spec_is_all`), and `definition_form`, where a
 definition's
 metadata goes. `definition_form` is exactly one of two values, so a harness with both or neither is
@@ -53,7 +58,7 @@ definition text names it (`{plugin}:` under claude and mage, `{plugin}-` under o
 `project_harness_dir` (`{plugin}` under mage); `entry_resource`, the resource that registers the plugin
 and is copied at user level too (opencode's `index.ts`; empty elsewhere); `user_plugin_shadows`,
 whether a user-level install's plugin loads in place of a project's of its name (claude alone); `default_category_spec`, the default category spec, used when the devpro settings file
-supplies none (`None`: the family's map; opencode's is `default` and mage's is `*=inherit`, read by
+supplies none (`None`: the family's map; opencode's is `inherit` and mage's is `*=inherit`, read by
 `build_render`); and
 `plugin_parent_dir`, a harness-directory plugin's trailing path of the directory its plugins sit in (`Mage/Skills`;
 empty otherwise), by which install target detection knows a target that is such a
@@ -71,9 +76,9 @@ and a reader that needs a bound value reads it there. Binding again starts from 
 bound harness never holds another binding's values. Harness detection
 (`install_target._detected_harness`) reads only plugin-independent values, so it runs before
 binding. The manifest's `name`, both prefixes, the install directory and the MCP prefix are each derived from the
-plugin's name. `inherit_synonyms` and `bare_category_spec_is_all` differ between claude and
-opencode, as the harness strings above do: opencode holds
-`("default",)` and `True`, with `inherit_text` empty; claude holds `()` and `False`,
+plugin's name. `bare_category_spec_is_all` differs between claude and
+opencode, as the harness strings above do: opencode holds `True`,
+with `inherit_text` empty; claude holds `False`,
 `inherit_text` `inherit`, and refuses a bare category spec as no `<glob>=<model>` entry. Mage reads the shared
 frontmatter emitter (`agent_frontmatter`) and recipe rule (`FOREGROUND_RECIPE_RULE`) from
 `harness.py`, and holds claude's other assumed values (model pattern, aliases, tool spellings) as
@@ -93,9 +98,11 @@ list to keep: a registry that could fall out of step with the modules is not rep
 `loading.load` reads the modules of a package in name order and
 keys each by its module name with `_` read as `-` (`gemma_4.py` is `gemma-4`). The constructor is
 the validator: an instance missing a field, or a family not staffing exactly the six categories,
-fails at import. The `Render` record (`devpro/context.py`) carries the harness, the selection, the family
-and the invocation's category map, and resolves a category to its rendered model text and an anchor
-to its tuning text: a category whose text is `inherit` or a synonym becomes `inherit_text`. The
+fails at import. The `Render` record (`devpro/context.py`) carries the harness, the selection, the family,
+the invocation's category map and the pins its shipped agents carry, and, seated for a definition,
+that definition's category and pin. It resolves a category to its rendered model text, the seated
+definition to its model and tuning member, and an anchor to its tuning text: a category whose text
+is `inherit` becomes `inherit_text`. The
 map's suppliers, in the order `build_render` applies them:
 
 1. the devpro settings file's `[<harness>.model-map]` table for the harness — its keys, one
@@ -106,6 +113,19 @@ map's suppliers, in the order `build_render` applies them:
    declares one.
 3. the family's own map.
 
+The read that validates the `[<harness>.model-map]` table also validates the harness's
+`[<harness>.agent-pins]` table, which supplies no map: each value a model string,
+promoted to `{ primary = <model> }`, or an inline table naming `primary` or `step-down` or both.
+The pins apply after the category map is resolved — from any of the three suppliers: each pin's
+glob is matched against the discovered agent definitions'
+names, and the values a render's agents carry are resolved per definition at the seat — the render
+seated for a definition holds that definition's pins, so its model is the `primary` pin's rendered
+text — the harness's inherit text where the pin is `inherit` — and its tuning member the
+`primary` pin's value, each falling back to the category map's member where the entry names none;
+its step-down model is `Render.step_down_model` (below). A `primary` pin counts as reachable
+for the family's member-scoped tuning: the reachability check's reachable set is the family's
+members, the category map's and the `primary` pins'.
+
 `Render` carries the selection — the plugin and the components turned on — and `Render.bound_harness`
 binds the harness to the plugin, so the bound values a render reads are always its own and no
 mismatch is representable. `build_render(…, components=)` validates
@@ -113,8 +133,9 @@ every member name against `discover()`, because a misspelled
 member would otherwise drop out of the contents SPEC states and nothing else would
 notice. The selection's `ships(name)` is the one filter.
 `Render.step_down_model` is the step-down model text: for a definition that declares a category, its
-own discipline's mechanical member's rendered text — `stem-mechanical` for a category beginning
-`stem-`, `comm-mechanical` for one beginning `comm-`; for a definition that declares none, both
-disciplines' as `stem-mechanical=<text>, comm-mechanical=<text>`. A side whose member renders as the
-harness's `inherit_text` is omitted, and the value is empty — the placeholder's paragraph drops —
+`step-down` pin's rendered text where its pin names one, else its own discipline's mechanical
+member's rendered text — `stem-mechanical` for a category beginning `stem-`, `comm-mechanical` for
+one beginning `comm-`; for a definition that declares none, both disciplines' as
+`stem-mechanical=<text>, comm-mechanical=<text>`. A side whose text is the harness's `inherit_text`
+— a `step-down` pin of `inherit` included — is omitted, and the value is empty — the placeholder's paragraph drops —
 where every side is. It is the one value behind the `tun` placeholder (Placeholders).

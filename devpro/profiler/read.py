@@ -1,14 +1,16 @@
 """The read boundary: the stores' sessions, the record joins, the dispatch hierarchy and the fan-out
 detector, and the depth-2 chain `Depth` threads to the render.
 
-Every read of a store is here; nothing in this module renders. `pages.py` renders the sessions these
+Every read of a store is here; nothing in this module renders. `pages/` renders the sessions these
 functions return, and the dashboard's server calls `dispatches`, `review_fanouts` and `Depth` directly,
 reading the stores once per request.
 """
 
 import json
 import math
+import re
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import quote
@@ -26,19 +28,26 @@ from .values import (
 
 
 def read_trace(file: Path) -> list[Json]:
-    """The records a trace holds: a torn line is skipped."""
+    """The records a trace holds: each line that parses to a dict is kept whatever it carries; a line
+    that does not, or parses to a non-dict, is skipped — the store's only writer appends objects, so
+    either is a malformed write."""
     records = []
     for line in (read_text(file) or "").split("\n"):
         if not line.strip():
             continue
         try:
-            records.append(json.loads(line))
+            record = json.loads(line)
         except ValueError:
             continue
+        if isinstance(record, dict):
+            records.append(record)
     return records
 
 
 IDLE = "experimental.idle"
+# The claude event the capture writes as a child begins, a resumed child's next run included: a
+# launch record of the dispatch its `child_agent_id` names.
+SUBAGENT_START = "SubagentStart"
 
 
 def child_episodes(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
@@ -49,60 +58,185 @@ def child_episodes(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
     opencode session idles each time an episode closes — the agent loop finished and nothing is
     queued — and a wake that follows its own background work, or a dispatcher's follow-up, opens
     another episode whose idle is later. An idle seen with background work listed is no episode's end,
-    so it is not kept; the latest kept one ends the child, and the span the join reads runs from the
-    dispatch to it — including, where the child opened background work of its own, the wait for it.
-    The `background` field is the capture's own: claude stamps a bool and opencode a count, and both
-    read as none held where falsy — `0`, `False` and a record naming neither alike."""
+    so it is not kept — unless the store holds no record after it: a session whose last record is an
+    idle has ended, the background it listed never woke, and that idle ends the child whatever it
+    listed. The `background` field is the capture's own: claude stamps a bool and opencode a count, and
+    both read as none held where falsy — `0`, `False` and a record naming neither alike.
+
+    Only an idle fills this map."""
     episodes: dict[tuple[str | None, str], Json] = {}
     for session in sessions:
         for record in session["records"]:
             if record.get("event") == IDLE and record.get("session") and not record.get("background"):
                 episodes[(record.get("harness"), str(record["session"]))] = record
+    for session in sessions:
+        records = session["records"]
+        if records:
+            last = records[-1]
+            if last.get("event") == IDLE and last.get("session"):
+                episodes[(last.get("harness"), str(last["session"]))] = last
     return episodes
 
 
 def joined_session(session: Json, sessions: list[Json]) -> Json:
-    """A session with each opencode dispatch row joined to its child's end: the child's agent, model
-    and end read from the child's own store rather than the dispatch's acknowledgment, the fill
-    `with_stop` once performed for the episode. `child_episodes` is built here, once, over every store
-    `sessions` holds — the read boundary — so the map is computed at the read and threaded through no
-    render signature, and its key carries the harness with the id so a cross-store join rides on
-    neither alone. A dispatch whose child's end never came keeps the acknowledgment as it was written."""
+    """A session with each opencode dispatch row joined to its child's end.
+
+    The join: the child's agent, model and end read from the child's own store rather than the
+    dispatch's acknowledgment, the fill `with_stop` once performed for the episode. The end is the
+    child's episode (`child_episodes`), and where no episode stands, the last call record its store
+    holds. Both maps are built here, once, over every store `sessions` holds — the read boundary — so
+    they are computed at the read and threaded through no render signature, and their key carries the
+    harness with the id so a cross-store join rides on neither alone. A dispatch whose child recorded
+    neither keeps the acknowledgment as it was written."""
+    return _joined(session, episodes=child_episodes(sessions), last_calls=_last_calls(sessions))
+
+
+def joined_sessions(sessions: list[Json]) -> list[Json]:
+    """Every session `sessions` holds, in its order, each joined as `joined_session` joins one, the
+    join's maps built once for all of them rather than once per session."""
     episodes = child_episodes(sessions)
+    last_calls = _last_calls(sessions)
+    return [_joined(session, episodes=episodes, last_calls=last_calls) for session in sessions]
+
+
+def _joined(
+    session: Json,
+    *,
+    episodes: dict[tuple[str | None, str], Json],
+    last_calls: dict[tuple[str | None, str], Json],
+) -> Json:
+    """`session` with each dispatch row joined to its child's end, read off the two maps."""
     records = []
     for record in session["records"]:
         child = record.get("child_agent_id")
-        episode = episodes.get((record.get("harness"), str(child)), None) if child else None
-        if episode is not None:
+        key = (record.get("harness"), str(child))
+        end = (episodes.get(key) or last_calls.get(key)) if child else None
+        if end is not None:
             record = {
                 **record,
-                "child_agent_type": episode.get("agent_type") or record.get("child_agent_type"),
-                "model": episode.get("model") or record.get("model"),
-                "duration_ms": max(0, (_epoch_ms(episode.get("at")) or 0) - (_epoch_ms(record.get("at")) or 0)),
+                "child_agent_type": end.get("agent_type") or record.get("child_agent_type"),
+                "model": end.get("model") or record.get("model"),
+                "duration_ms": max(0, (_epoch_ms(end.get("at")) or 0) - (_epoch_ms(record.get("at")) or 0)),
             }
         records.append(record)
     return {**session, "records": records}
 
 
+def _last_calls(sessions: list[Json]) -> dict[tuple[str | None, str], Json]:
+    """A session id -> the last call record its store holds, keyed as `child_episodes` keys its map."""
+    lasts: dict[tuple[str | None, str], Json] = {}
+    for session in sessions:
+        for record in session["records"]:
+            if record.get("tool"):
+                lasts[(record.get("harness"), session["id"])] = record
+    return lasts
+
+
+# The palette's size. A hue names the site's own color (`board.css`'s `--c0`…`--c15`, `view.html`'s
+# `hueColor`), so nothing restyles the board to draw one: the board's dots, the sequence diagram's
+# contexts and the pages' dispatch hues wear the same palette.
+DISPATCH_HUES = 16
+
+
+@dataclass
+class Dispatch:
+    """A dispatch as `dispatch_hues` ranks it: its identifier, its launch record's `at` and its store's
+    harness."""
+
+    id: str  # the dispatch's identifier: the child session's id under opencode, `child_agent_id`'s under claude
+    at: str  # the launch record's `at`
+    harness: str | None  # its store's harness, half its key in the collapse
+
+
+def dispatch_hues(sessions: list[Json]) -> dict[str, int]:
+    """Every dispatch's hue, keyed by the id the capture records for it: one plus its rank, modulo the
+    palette's size, in the order of each dispatch's launch record's `at` over every dispatch the stores
+    hold (`_history`). The pages' contexts a dispatching call opens read it through `Depth`, so the
+    dispatch wears one hue on every page it shows. A store that cannot be read raises out of this, as
+    it does from `read_sessions`."""
+    return {dispatch.id: rank % DISPATCH_HUES + 1 for rank, dispatch in enumerate(_history(sessions))}
+
+
+def _history(sessions: list[Json]) -> list[Dispatch]:
+    """Every dispatch the sessions' records launch, ordered by the launch record's `at`: a batch of
+    records written in one moment is ranked in that order rather than its store's, and two records of
+    one moment keep the read's order among the ties.
+
+    One dispatch per key: a child two records launch — under claude the `Agent` call and the child's
+    `SubagentStart`, under opencode a follow-up's second acknowledgment standing in a store written
+    before the resume-record capture — is one dispatch, its `at` the earliest launch's, ties kept in
+    the read's order. The collapse is keyed on the harness with the child id."""
+    opened: dict[tuple[str | None, str], Dispatch] = {}
+    for session in sessions:
+        for record in session["records"]:
+            dispatch = _dispatched(record)
+            if dispatch is None:
+                continue
+            key = (dispatch.harness, dispatch.id)
+            held = opened.get(key)
+            if held is None or _earlier(dispatch.at, held.at):
+                opened[key] = dispatch
+    return sorted(opened.values(), key=lambda dispatch: _epoch_ms(dispatch.at) or 0)
+
+
+def _earlier(at: str, than: str) -> bool:
+    """Whether one record's `at` stands before another's, a record whose `at` does not read as a moment
+    never standing earlier — the ties keep the read's order, and the first acknowledgment read wins."""
+    moment, other = _epoch_ms(at), _epoch_ms(than)
+    return moment is not None and other is not None and moment < other
+
+
+def self_naming(record: Json) -> bool:
+    """Whether a record's `child_agent_id` names the record's own `session`: no dispatch, under either
+    harness — a session is not its own child, and a mis-joined acknowledgment carries exactly that id.
+    The one predicate `dispatches`, `_dispatched` and `dispatcher_of` read, so the sites agree on a
+    record's self-naming whatever its harness: an acknowledgment whose child is the dispatching
+    session opens no dispatch, and a session's own record names no parent for it — a claude record's
+    `child_agent_id` is an agent id, and a self-naming one is no agent either."""
+    child = record.get("child_agent_id")
+    return bool(child) and str(child) == record.get("session")
+
+
+def _dispatched(record: Json) -> Dispatch | None:
+    """The dispatch a record launches, or nothing where it launches none: under opencode the
+    acknowledgment, under claude the `Agent` call naming the child or the child's `SubagentStart`.
+
+    A session's own records are not an agent: a record whose `child_agent_id` names its own
+    `session` launches nothing, the id a mis-joined acknowledgment carries like the session page's
+    `dispatch_child` refuses — under either harness, `self_naming`."""
+    child = record.get("child_agent_id")
+    harness = record.get("harness")
+    if not child or not isinstance(record.get("at"), str) or self_naming(record):
+        return None
+    if harness == "opencode" or (
+        harness == "claude" and (record.get("tool") == "Agent" or record.get("event") == SUBAGENT_START)
+    ):
+        return Dispatch(id=str(child), at=record["at"], harness=harness)
+    return None
+
+
 TOOL_WORDS = {"Skill": "skill", "Agent": "agent"}
 
-# The prefix an agent set's definitions carry their names under, dropped where a page renders one: the
-# stored records and the feed keep the name as recorded. It is the install's one name,
-# `components.NAME`; this module spells it rather than importing a module the capture path may not pay
-# for, and the lane test pins the spelling to `components.NAME`.
-AGENT_PREFIX = "devpro-"
+# The plugin's namespace an agent set's names carry, dropped where a page renders one: the stored
+# records and the feed keep the name as recorded. Both spellings the harnesses' reference prefixes give
+# it — opencode's `devpro-`, claude's `devpro:` — over the install's one name, `components.NAME`; this
+# module spells the name rather than importing a module the capture path may not pay for, and the lane
+# test pins the spelling to `components.NAME`. The pattern is also the pages' scripts' own
+# (`pages.presentation.AGENT_PREFIX_LINE`), so it stays one both regex engines read alike.
+AGENT_PLUGIN = "devpro"
+AGENT_PREFIX = re.compile(f"^{AGENT_PLUGIN}[-:]")
 
 
 def rendered_name(name: str | None, tool: str | None) -> str | None:
-    """An Agent call's name as a page renders it: the set's prefix dropped. Every other call's name is
-    as recorded — a Bash command's `devpro-check-plan` is that command, not the set's prefix."""
-    return name.removeprefix(AGENT_PREFIX) if name and tool == "Agent" else name
+    """An Agent call's name as a page renders it: the plugin's namespace dropped. Every other call's
+    name is as recorded — a Bash command's `devpro-check-plan` is that command, not the namespace."""
+    return AGENT_PREFIX.sub("", name, count=1) if name and tool == "Agent" else name
 
 
 def bare_agent_name(record: Json) -> str | None:
     """An opencode agent dispatch's agent by its bare name — the name the detector compares against
-    `REVIEW_SEAT`: the set's prefix dropped, as `rendered_name` drops it at the render. The host may
-    report the name either way; the record's `harness` is the tool here, an opencode agent call's
+    `REVIEW_SEAT`: the plugin's namespace dropped, as `rendered_name` drops it at the render. The host
+    may report the name either way; the record's `harness` is the tool here, an opencode agent call's
     `name` being the agent it loaded (`profiler.ts`'s `callRecord`)."""
     name = record.get("name")
     return rendered_name(str(name), "Agent") if name else None
@@ -137,11 +271,13 @@ class Depth(NamedTuple):
     `read_sessions` read, `dispatches`' map of their hierarchy, and `review_fanouts`' verdicts.
     Threading them as one value keeps the render signatures to the session and its dispatcher, and
     the reads stay the caller's — the chain rebuilds no store path and parses no store the read did
-    not, nothing being rebuilt per render."""
+    not, nothing being rebuilt per render. `dispatch_hues` is the dispatch color derivation's map,
+    `dispatch_hues`'s, the hues the page's contexts a dispatching call opens wear."""
 
     sessions: list[Json]
     dispatched: dict[str, tuple[str, str, str | None]]
     verdicts: dict[str, bool]
+    dispatch_hues: dict[str, int]
 
 
 def session_of(path: Path) -> Json:
@@ -211,9 +347,8 @@ def dispatches(sessions: list[Json]) -> dict[str, tuple[str, str, str | None]]:
     Only an opencode record names a session: its `child_agent_id` is a session id. A claude record's
     is an agent id, and claude records its subagents' calls in the parent's own file, so no claude
     session is ever a child here. A child two sessions name keeps the first in list order, and a
-    session naming itself is no child: it would be dropped from the index's top level and drawn as
-    its own child. The tool is the call's: a page rendering the dispatcher's name drops the set's
-    prefix on an Agent call and on no other."""
+    record naming its own session is no child (`self_naming`). The tool is the call's: a page
+    rendering the dispatcher's name drops the set's prefix on an Agent call and on no other."""
     found: dict[str, tuple[str, str, str | None]] = {}
     for session in sessions:
         for record in session["records"]:
@@ -225,12 +360,12 @@ def dispatches(sessions: list[Json]) -> dict[str, tuple[str, str, str | None]]:
 
 def dispatch_child(record: Json) -> str | None:
     """The session a record dispatched, where it is one `dispatches` makes a child of: an opencode
-    record naming a session, and never the session naming itself. A claude record's
+    record naming a session, and never the session naming itself (`self_naming`). A claude record's
     `child_agent_id` is an agent id."""
     child = record.get("child_agent_id")
-    if record.get("harness") != "opencode" or not child:
+    if record.get("harness") != "opencode" or not child or self_naming(record):
         return None
-    return None if str(child) == record.get("session") else str(child)
+    return str(child)
 
 
 def review_fanouts(sessions: list[Json], dispatched: dict[str, tuple[str, str, str | None]]) -> dict[str, bool]:
@@ -305,7 +440,11 @@ def depth_children(depth: Depth, session: Json, page_prefix: str) -> list[Json]:
 
 
 def dispatcher_of(
-    session: str, sessions: list[Json], contexts_of: Callable[..., tuple[list[Json], list[Json]]]
+    session: str,
+    sessions: list[Json],
+    *,
+    contexts_of: Callable[..., tuple[list[Json], list[Json]]],
+    hues: dict[str, int],
 ) -> Dispatcher | None:
     """The session that dispatched `session`, the call that did, the tool it ran as and the hue that
     call opened its context in — named by the stores' other sessions. The band's per-page fact and
@@ -316,22 +455,36 @@ def dispatcher_of(
     The child's records name no parent, so the hue is read off the dispatcher's records: they are the
     ones `contexts_of` draws the dispatcher's page from, so the child's record is the context whose id
     is the child's session id. That page's root hue is the dispatcher's own, read from the session
-    that dispatched it up the chain — 0 where nothing did, and 0 at the session where the walk meets
-    one it has already visited. Nothing is written at capture: the chain is walked at each read.
+    that dispatched it up the chain — 0 where nothing did, and the step's own hue where the walk meets
+    one it has already visited — the walk's initial 0 where that meeting is the first step. Nothing is
+    written at capture: the chain is walked at each read, one pass over `dispatches`' map the caller's
+    sessions hold, so no step rebuilds the hierarchy and a cycle ends at its first revisited session.
 
     `contexts_of` is the page's derivation of that page's contexts, which the read does not build: it
     is the caller's, so `pages` — which renders the dispatcher's page — passes it and the read stays
-    below the render."""
-    found = dispatches([x for x in sessions if x["id"] != session]).get(session)
-    if not found:
+    below the render. `hues` is `dispatch_hues` over `sessions`, built once by the caller and passed
+    beside the root's, so the context the dispatching call opened wears the dispatch's color here as
+    on every other surface. A self-naming key — the record's `child_agent_id` the session it was
+    dispatched by, `self_naming`'s — reads no hue: the context that carries it is the dispatcher's
+    root, never a call's."""
+    parents = dispatches(sessions)
+    found = parents.get(session)
+    if not found or found[0] == session:
         return None
     parent, name, tool = found
     root_hue, upstream, visited = 0, parent, {session}
     while upstream not in visited:
         visited.add(upstream)
-        up = dispatcher_of(upstream, sessions, contexts_of)
-        if up is None:
+        up = parents.get(upstream)
+        if not up or up[0] == upstream:
             break
-        root_hue, upstream = up.hue, up.session
-    contexts, _ = contexts_of(next(x["records"] for x in sessions if x["id"] == parent), root_hue=root_hue)
+        if up[0] in visited:
+            # A cycle: the step is taken and the pass ends, so the root hue is the step's own.
+            break
+        root_hue, upstream = hues.get(upstream, 0), up[0]
+    contexts, _ = contexts_of(
+        next(x["records"] for x in sessions if x["id"] == parent),
+        root_hue=root_hue,
+        hues_by_dispatch=hues,
+    )
     return Dispatcher(parent, name, tool, next(context["hue"] for context in contexts if context["id"] == session))

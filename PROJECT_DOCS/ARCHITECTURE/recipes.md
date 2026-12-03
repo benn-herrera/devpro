@@ -41,7 +41,7 @@ line the install writes into the consuming project's runner file, on every proje
 the `import?` it uses, the kb line with the kbase component riding the same floor (README.md, and
 SPEC.md, Guide and README). It runs its recipes under
 `bash`. The dicing and check verbs run through the `devpro` command — `python3 -m devpro` in the
-checkout's venv — so no import or snippet stands between this checkout and its `docs` surface:
+checkout's venv — so no import or snippet stands between this checkout and its link check:
 `just check-links` runs the absorbed verb directly. A design's delta application is verified by
 `check-design --deltas-applied`; this repository runs it as
 `just dev-check-design-deltas-applied`, over the absorbed verb. `dev-dashboard` runs the dashboard
@@ -52,11 +52,7 @@ dev-check recipes run the absorbed verbs. The `_venv`
 recipe creates `.venv`
 where its python is absent or older than the floor, from the first `python3` on `PATH`. It installs
 the `dev` dependency group `pyproject.toml` declares, with pip, so the first run needs the network.
-The suite needs `bun`, `perl` and `kbase` (at least `KBASE_MIN_VERSION`) on `PATH`, and `firefox`
-for the `slow` surface, whose screenshot test drives it.
-`tests/test_guardrail.py`, `tests/test_opencode_entry.py`, `tests/test_kbase_surface.py` and
-`devtools/tests/test_screenshot.py` fail rather than skip without the one they need, because a skip
-would hide drift. `just lint` needs `shellcheck` on
+`just lint` needs `shellcheck` on
 `PATH`, and where it is absent the recipe fails, naming it, rather than skip the shell check.
 `just lint` also type-checks what ships: the opencode harness's shipped TypeScript resources
 (`index.ts`, `guardrail.ts`, `profiler.ts`) through `bunx tsc --noEmit` under a `tsconfig`, checked
@@ -69,16 +65,16 @@ reads what ships: the host's transitive declarations are not this check's mandat
 keeping the program over the resources. The check settles the declared surface only: where the
 host's runtime reports something its declarations do not publish, the reads are observed, shipped
 behavior and the gap is the opencode doc's. The compiler rides unpinned — `bunx` takes the latest at
-run time. The check's mandate is what ships: the test runners' TypeScript is dev-time only and
-outside it. One more pass, `bunx tsc -p devtools/tsconfig.json --noEmit`, type-checks the
+run time. The check's mandate is what ships: the tests' TypeScript is dev-time only and
+outside it, and `lint` checks it in a pass of its own, `just lint-runner-typescript`, every `.ts`
+under `tests/` against `tests/tsconfig.json`'s program. One more pass, `bunx tsc -p devtools/tsconfig.json --noEmit`, type-checks the
 repository's own `devtools/screenshot.ts` under `devtools/tsconfig.json`: a dev tool, checked though
 it does not ship. One more still type-checks the Python: mypy in its strict mode over `devpro/` and
 `devtools/`, run through the venv's own interpreter, nothing bespoke built around it — the checker a
 `dev`-group dependency like the venv's other tools, its configuration `pyproject.toml`'s, a line
 with the compatible-release specifier the group's lines already take. The gate's paths are mypy's
 arguments — the package and the dev tool; the recipe's other checks' arguments are not the gate's,
-and `tests/` stays outside them until a test tree's signal proves worth the
-quieting its fixture indirection asks. A checker release changes what the gate reports only with a
+and `tests/` stays outside them. A checker release changes what the gate reports only with a
 change to the group line: the pin is the record, as the other tools' are.
 
 `just screenshot <page> [--base <url>] [--viewport <W>x<H>] [--color-scheme light|dark]

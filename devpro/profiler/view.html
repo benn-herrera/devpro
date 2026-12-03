@@ -20,13 +20,13 @@ h1 { font-size:18px; margin:0 0 2px; } h2 { font-size:14px; margin:22px 0 8px; }
 .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; overflow-x:auto; }
 svg { display:block; } svg text { font:12px var(--sans); fill:var(--fg); } svg .muted { fill:var(--muted); font-size:11px; }
 svg .head { fill:#fff; font-weight:600; } svg .head.on-accent { fill:var(--on-accent); } @media (prefers-color-scheme: dark) { svg .head.on-palette { fill:var(--on-accent); } } svg .head.sub { font-weight:400; font-size:11px; fill-opacity:.9; } svg .head.chip { font-size:11px; } svg .mono { font-family:var(--mono); } svg .failtext { fill:var(--c0); font-weight:600; }
-svg .kind { fill:var(--muted); font-weight:400; } svg .spent text { font-weight:600; } svg .spent text.kind { font-weight:400; }
+svg .kind { fill:var(--muted); font-weight:400; }
 svg .hit { cursor:pointer; } svg .hit:hover rect, svg .hit:hover path { stroke:var(--fg); stroke-width:1.5; }
 svg .flabel { font:11px var(--sans); fill:#fff; pointer-events:none; } svg .failed rect { fill-opacity:.4; } svg .failed .flabel { fill:var(--fg); }
 svg .spawn rect { stroke:var(--panel); stroke-width:1; }
 .toolbar { margin:0 0 8px; display:flex; align-items:center; gap:16px; font-size:13px; color:var(--muted); }
 .tree { font:13px/1.45 var(--mono); }
-.row, .thead { display:grid; grid-template-columns:8ch 7ch 66px 6.5ch 7.5ch 6.5ch minmax(0, 1fr); column-gap:10px; align-items:baseline; padding:3px 6px; border-radius:4px; }
+.row, .thead { display:grid; grid-template-columns:8ch 7ch 66px minmax(0, 1fr); column-gap:10px; align-items:baseline; padding:3px 6px; border-radius:4px; }
 .row { cursor:pointer; } .row.mark { cursor:default; } .tree .muted { color:var(--muted); } .thead { color:var(--muted); font-size:12px; border-bottom:1px solid var(--line); border-radius:0; margin-bottom:2px; }
 .num { text-align:right; color:var(--muted); } .bar { height:6px; align-self:center; display:flex; } .bar i { height:6px; border-radius:2px; }
 .call { display:flex; gap:8px; align-items:baseline; min-width:0; }
@@ -53,38 +53,26 @@ svg .spawn rect { stroke:var(--panel); stroke-width:1; }
 'use strict';
 (() => {
 const D = /*DATA*/null;
-const PALETTE = 8;
+const PALETTE = 16;
 const SEQ_GUTTER = 130, SEQ_RIGHT = 120, SEQ_COL = 230, SEQ_HEAD = 54, SEQ_ROW = 40, CHAR_W = 6.6;
-// A context's token counts take three text rows below its call (y to y + 40);
-// the next row's label starts 17 px above its line, so the row after such a
-// call moves down to y + 62 and nothing ever draws over the counts.
-const SEQ_SPENT_ROW = 62, LABEL_PAD = 12;
+const LABEL_PAD = 12;
 const esc = (t) => String(t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
 // The moments' and durations' one notation, the deco's global (`devproFormat`): this page carries no
 // formatter of its own.
-const { localDay, clock, dur, scaled } = globalThis.devproFormat;
+const { localDay, clock, dur } = globalThis.devproFormat;
 // A header item is a span of its own, so the line is read item by item and never joined into a single
 // string that could break inside one; the header keeps it on one line (`.sub`).
 const item = (text) => { const span = document.createElement('span'); span.textContent = text; return span; };
-// A background call with no end recorded yet has no duration to show.
-const took = (c) => (c.running ? 'running' : dur(c.dur));
-const tok = (n) => scaled(n) + ' tok';
-const count = scaled;
-// A session's or a context's models as its line words them: the id where its calls recorded one, their
+// A session's or a context's models as its line words them: the id where its records name one, their
 // count where several, and the empty string where none — every caller prefixes its own separator, so a
 // record that names no model shows no empty one.
 const modelPhrase = (models) => (!models || !models.length ? '' : models.length === 1 ? models[0] : `${models.length} models`);
-const modelCalls = (n) => `${n} model call${n === 1 ? '' : 's'}`;
-const spentTip = (c) => `${c.label}: ${modelCalls(c.spent.calls)}, each sending the context's whole history again.\n`
-  + `${c.spent.new} new input tokens (plain input and cache writes)\n${c.spent.cached} read from the prompt cache\n${c.spent.out} output tokens\n`
-  + 'A cache read reuses work the model already did for that prefix, so it costs less than new input; output costs the most.';
-const spentOf = (id) => (byId.get(id) || {}).spent;
 const KIND_WORDS = { Skill: 'skill', Agent: 'agent' };
 const kindWord = (tool) => KIND_WORDS[tool] || tool;
 // A call's name as the page renders it: an Agent call's set prefix dropped, every other name as
 // recorded — a Bash command's `devpro-check-plan` is that command. `AGENT_PREFIX` is the one line
-// `pages.AGENT_PREFIX_LINE` holds, filled here at the render.
+// `pages.presentation.AGENT_PREFIX_LINE` holds, filled here at the render.
 /*AGENT_PREFIX*/
 const shownName = (tool, n) => (n && tool === 'Agent' ? n.replace(AGENT_PREFIX, '') : n || '');
 // The way back carries the page's own query: the index's row links bring it here, and the list opened
@@ -100,13 +88,15 @@ const short = (id) => (id === 'main' ? byId.get('main').label : id.slice(0, 6));
 const callOf = new Map(D.calls.map((c, i) => [c.child, i]).filter(([child]) => child));
 const order = new Map(D.contexts.map((c, i) => [c.id, i]));
 // Hue 0 is the root context — a page nothing dispatched — and its copies: the accent, its labels in
-// the token that reads on it. Every other hue is the palette's own color, and no palette hue reads as
-// the accent in either mode. The root's own bar takes a stroke in the layer's `--line`, so it reads
-// as a surface against the panel in the light mode, where the accent is under 3:1 on white.
-const hueColor = (h) => (h === 0 ? 'var(--accent)' : `var(--c${h % PALETTE})`);
+// the token that reads on it. Every other hue wears `--c${h - 1}` — the board's own mapping, so a
+// dispatch's color is one hue on every surface it shows — wrapping past the palette's size, and no
+// palette hue reads as the accent in either mode. The root's own bar takes a stroke in the layer's
+// `--line`, so it reads as a surface against the panel in the light mode, where the accent is under
+// 3:1 on white.
+const hueColor = (h) => (h === 0 ? 'var(--accent)' : `var(--c${(h - 1) % PALETTE})`);
 const color = (id) => hueColor(byId.get(id) ? byId.get(id).hue : 0);
-// A header's labels read on its own fill: the dark token on the accent, and on every palette hue in
-// the dark mode, where each of the palette's colors is light enough that white text is unreadable.
+// A header's labels read on its own fill: the dark token on the accent and, in the dark mode, on every
+// palette hue; white on the light mode's palette. Each palette hue holds 4.5:1 under its mode's label.
 const headClass = (id) => (byId.get(id) ? byId.get(id).hue : 0) === 0 ? ' on-accent' : ' on-palette';
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const ROOT_BAR = `stroke="${css('--line')}" stroke-width="1"`;
@@ -152,7 +142,7 @@ function sequenceEvents(all) {
   D.calls.forEach((c, i) => {
     if (c.child && byId.has(c.child)) {
       ev.push({ t: c.start, k: 0, type: 'call', i, from: c.ctx, to: c.child });
-      if (!c.running) ev.push({ t: c.start + c.dur, k: 2, type: 'return', i, from: c.child, to: c.ctx });
+      ev.push({ t: c.start + c.dur, k: 2, type: 'return', i, from: c.child, to: c.ctx });
     } else if (c.tool === 'Skill' || all) {
       ev.push({ t: c.start, k: 1, type: 'self', i, at: c.ctx });
     }
@@ -216,12 +206,7 @@ function drawSequence() {
   const W = SEQ_GUTTER + colW * n + SEQ_RIGHT;
   const colX = (k) => SEQ_GUTTER + colW * k + colW / 2;
   const lx = new Map(D.contexts.map((c) => [c.id, colX(col.get(c.id))]));
-  const ys = [SEQ_HEAD + 18];
-  rows.forEach((e, r) => {
-    const spent = e.type === 'call' && (byId.get(e.to) || {}).spent;
-    ys.push(ys[r] + (spent ? SEQ_SPENT_ROW : SEQ_ROW));
-  });
-  const yOf = (r) => ys[r];
+  const yOf = (r) => SEQ_HEAD + 18 + r * SEQ_ROW;
   const height = yOf(rows.length) + 10;
   const fits = (px) => Math.max(4, Math.floor(px / CHAR_W));
 
@@ -281,17 +266,7 @@ function drawSequence() {
     const call = callOf.get(c.id);
     const y0 = c.id === 'main' ? SEQ_HEAD + 4 : yOf(rowOf.get(`call${call}`));
     const y1 = c.id === 'main' ? height - 6 : yOf(rowOf.get(`return${call}`) ?? rows.length);
-    s += `<rect x="${x - 5}" y="${y0}" width="10" height="${Math.max(4, y1 - y0)}" fill="${color(c.id)}" fill-opacity=".85" rx="2"${c.hue === 0 ? ` ${ROOT_BAR}` : ''}><title>${esc(tipOf(c) + (c.spent ? `\n${spentTip(c)}` : ''))}</title></rect>`;
-    // What the context spent sits next to the top of its bar: right of a
-    // subagent's, where the call message arrives from the left, and left of
-    // main's, which nothing else uses. Three rows, numbers right-aligned.
-    if (c.spent) {
-      const left = c.id === 'main';
-      const numX = left ? x - 64 : x + 58;
-      const parts = [['new', c.spent.new], ['cached', c.spent.cached], ['out', c.spent.out]];
-      s += `<g class="spent">${parts.map(([word, n], k) => `<text x="${numX}" y="${y0 + 10 + k * 13}" text-anchor="end">${esc(count(n))}</text>`
-        + `<text class="kind" x="${numX + 4}" y="${y0 + 10 + k * 13}">${word}</text>`).join('')}<title>${esc(spentTip(c))}</title></g>`;
-    }
+    s += `<rect x="${x - 5}" y="${y0}" width="10" height="${Math.max(4, y1 - y0)}" fill="${color(c.id)}" fill-opacity=".85" rx="2"${c.hue === 0 ? ` ${ROOT_BAR}` : ''}><title>${esc(tipOf(c))}</title></rect>`;
   }
   rows.forEach((e, r) => {
     const y = yOf(r);
@@ -313,7 +288,7 @@ function drawSequence() {
       return;
     }
     const c = D.calls[e.i];
-    const tip = `<title>${esc(`${label(c.tool, c.name)} · ${clock(new Date(c.start))} · ${took(c)}${c.ok ? '' : ' · failed'}${c.model ? ` · ${c.model}` : ''}${c.result ? `\n-> ${c.result}` : ''}`)}</title>`;
+    const tip = `<title>${esc(`${label(c.tool, c.name)} · ${clock(new Date(c.start))} · ${dur(c.dur)}${c.ok ? '' : ' · failed'}${c.model ? ` · ${c.model}` : ''}${c.result ? `\n-> ${c.result}` : ''}`)}</title>`;
     if (e.type === 'self') {
       const x = lx.get(e.at) + 5, inline = c.tool === 'Skill';
       const name = shownName(c.tool, c.name) || kindWord(c.tool), kind = ` (${kindWord(c.tool)})`;
@@ -345,18 +320,18 @@ function drawSequence() {
       ? `${esc(clip(name, room - kind.length))}<tspan class="kind">${esc(kind)}${esc(clip(args, Math.max(0, room - name.length - kind.length)))}</tspan>`
       : esc(clip(`${c.result ? c.result : 'done'} · ${dur(c.dur)}`, room));
     const toHue = child.hue;
-    const head = toHue === 0 ? 'main' : String(toHue % PALETTE);
+    const head = toHue === 0 ? 'main' : String((toHue - 1) % PALETTE);
     s += `<g class="hit" data-i="${e.i}"><line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="${stroke}" stroke-width="${isCall ? 2 : 1.5}"${isCall ? '' : ' stroke-dasharray="5 4"'} marker-end="url(#${isCall ? `head-${c.background ? 'open-' : ''}${head}` : 'head-return'})"/>`
       + `<text class="${isCall ? 'msg' : 'msg muted'}${c.ok || isCall ? '' : ' failtext'}" x="${lx0}" y="${y - 6}">${body}</text>`
-      + (isCall && (child.kind === 'copy' || c.background) ? `<text class="muted" x="${lx0}" y="${y + 14}">${esc(clip([child.kind === 'copy' && 'starts with a copy of this history', c.background && (c.running ? 'still running in the background' : 'runs in the background')].filter(Boolean).join(', '), room))}</text>` : '')
+      + (isCall && (child.kind === 'copy' || c.background) ? `<text class="muted" x="${lx0}" y="${y + 14}">${esc(clip([child.kind === 'copy' && 'starts with a copy of this history', c.background && 'runs in the background'].filter(Boolean).join(', '), room))}</text>` : '')
       + `${tip}</g>`;
   });
   // UML: a filled head is a synchronous call, an open one an asynchronous call
-  // the caller doesn't wait for. `head-main` is hue 0's — the accent — and every other head takes its
-  // hue's own `--c${h}` through the same `hueColor` the lifelines do, so a head never disagrees with
-  // the bar it points at.
-  const heads = Array.from({ length: PALETTE }, (_, h) => `<marker id="head-${h}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${hueColor(h)}"/></marker>`
-    + `<marker id="head-open-${h}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10" fill="none" stroke="${hueColor(h)}" stroke-width="1.8"/></marker>`).join('')
+  // the caller doesn't wait for. `head-main` is hue 0's — the accent — and `head-${k}` carries
+  // `--c${k}`, the color hue `k + 1`'s bar wears through the same `hueColor` the lifelines do, so a
+  // head never disagrees with the bar it points at.
+  const heads = Array.from({ length: PALETTE }, (_, h) => `<marker id="head-${h}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${hueColor(h + 1)}"/></marker>`
+    + `<marker id="head-open-${h}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10" fill="none" stroke="${hueColor(h + 1)}" stroke-width="1.8"/></marker>`).join('')
     + `<marker id="head-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${hueColor(0)}"/></marker>`
     + `<marker id="head-open-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10" fill="none" stroke="${hueColor(0)}" stroke-width="1.8"/></marker>`
     + `<marker id="head-return" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10" fill="none" stroke="${css('--muted')}" stroke-width="1.5"/></marker>`
@@ -383,7 +358,6 @@ const ctxName = (id) => (byId.get(id) ? `${byId.get(id).label}${id === 'main' ? 
 // An inline skill returns nothing: its text joins the caller's context, and
 // the calls that context makes next are its work, mixed with the caller's own.
 const resultText = (c) => (c.result ? c.result
-  : c.running ? 'none yet: it is still running'
   : c.tool === 'Skill' && !c.child ? `none of its own: it ran inline, so its work is the calls ${ctxName(c.ctx)} makes after it`
   : '(none recorded)');
 // The same square-root scale as the text tree: the longest call fills the bar.
@@ -410,33 +384,30 @@ function drawTree() {
   const fallback = !requested && drawn(asSkillAndAgent).length === 0;
   const shownCall = (c) => requested || fallback || asSkillAndAgent(c);
   const longest = Math.max(0, ...D.calls.filter(shownCall).map((c) => c.dur));
-  let h = '<div class="thead"><span>time</span><span class="num">duration</span><span></span><span class="num">new</span><span class="num">cached</span><span class="num">out</span><span>call</span></div>';
+  let h = '<div class="thead"><span>time</span><span class="num">duration</span><span></span><span>call</span></div>';
   const walk = (key, depth) => (kids.get(key) || []).forEach((it) => {
     const pad = depth * 22;
     if (it.type === 'compact') {
-      h += `<div class="row mark"><span>${clock(new Date(it.m.at))}</span><span></span><span></span><span></span><span></span><span></span>`
+      h += `<div class="row mark"><span>${clock(new Date(it.m.at))}</span><span></span><span></span>`
         + `<span class="call" style="padding-left:${pad}px">-- ${esc(short(it.ctx))} compacted (${esc(it.m.trigger || 'unknown trigger')})</span></div>`;
       return;
     }
     const c = D.calls[it.i];
     const shown = shownCall(c);
     if (shown) {
-      const spent = c.child && spentOf(c.child);
       const chipOf = c.child && byId.has(c.child) ? c.child : c.ctx;
       const hue = color(chipOf);
       // The dispatch links to the child session's page, where the record's harness names one; a page
       // the dashboard serves nothing at answers its 404 like any unrecorded session's.
       const name = `<b>${esc(shownName(c.tool, c.name) || kindWord(c.tool))}</b>`;
-      h += `<div class="row" id="r${it.i}" data-i="${it.i}"><span class="muted">${clock(new Date(c.start))}</span><span class="num">${esc(took(c))}</span>`
-        + `<span class="bar"><i style="width:${barWidth(c.running ? 0 : c.dur, longest)}px;background:${hue}"></i></span>`
-        + (spent ? [spent.new, spent.cached, spent.out].map((n) => `<span class="num" title="${n}">${count(n)}</span>`).join('') : '<span></span><span></span><span></span>')
+      h += `<div class="row" id="r${it.i}" data-i="${it.i}"><span class="muted">${clock(new Date(c.start))}</span><span class="num">${esc(dur(c.dur))}</span>`
+        + `<span class="bar"><i style="width:${barWidth(c.dur, longest)}px;background:${hue}"></i></span>`
         + `<span class="call" style="padding-left:${pad}px"><i class="chip" style="background:${hue}"></i>`
         + `<span>${c.childPage ? `<a href="${esc(c.childPage)}">${name}</a>` : name}${c.name ? ` (${esc(kindWord(c.tool))})` : ''}</span>`
         + `<span class="words">${esc(words(c))}</span>${c.ok ? '' : '<span class="fail">failed</span>'}<span class="gist">${esc(gist(c))}</span></span></div>`;
       h += `<div class="detail" id="d${it.i}" hidden style="margin-left:${pad + 20}px;border-color:${color(c.ctx)}">`
         + `<b>context</b>${esc(ctxName(c.ctx))}\n`
         + (c.model ? `<b>model</b>${esc(c.model)}\n` : '')
-        + (c.ctxTokens ? `<b>history</b>${esc(tok(c.ctxTokens))} in the context when it made this call\n` : '')
         + (c.args ? `<b>args</b>${esc(c.args)}\n` : '')
         + `<b>result</b>${esc(resultText(c))}</div>`;
     }
@@ -449,7 +420,7 @@ function drawTree() {
     // opened the fan-out, and in the index row's agents cell of the session that dispatched it.
     const downstream = c.child ? D.children.find((child) => child.id === c.child) : null;
     if (shown && downstream && downstream.agents.length) {
-      h += `<div class="row sub" style="padding-left:${pad + 22}px"><span></span><span></span><span></span><span></span><span></span><span></span>`
+      h += `<div class="row sub" style="padding-left:${pad + 22}px"><span></span><span></span><span></span>`
         + `<span class="call">${downstream.agents.map((a) => (a.childPage
           ? `<a href="${esc(a.childPage)}">${esc(shownName(a.tool, a.name) || kindWord(a.tool))}</a>`
           : esc(shownName(a.tool, a.name) || kindWord(a.tool)))).join(', ')}`

@@ -1,7 +1,8 @@
 """The layout, roadmap, plan-form and design-form reader: a document's categories and tickets in the
-ticket layout, a development plan's title, release and work packages as its status table and
-headings record them, a design's categories, deltas, tickets and entries, every breach of each form
-met on the way, and where a project keeps its roadmap, plan and design files.
+ticket layout, a development plan's title, release and work packages as its status document, or its
+own status table, and its headings record them, a design's categories, deltas, tickets and entries,
+every breach of each form met on the way, and where a project keeps its roadmap, plan and design
+files.
 
 A plan or design is a monolith, or a diced tree given by its `entry-point.md`; a tree's files are
 read as one document, the entry point first. Headings and tables inside fenced code are not part of
@@ -15,15 +16,18 @@ from enum import Enum
 from typing import cast
 
 from ..dicing.anchors import heading_anchor_list
+from ..dicing.dicedoc import placed_level
 from ..dicing.heads import ENTRY_POINT, HEADS
 from ..dicing.linkcheck import markdown_files
 from ..dicing.linkrewrite import URL_SCHEME, never_rebased
 from ..dicing.linkscan import link_targets, plain_text
-from ..dicing.reassemble import own_end
+from ..dicing.reassemble import own_end, top_is_rebased
 from ..dicing.textfile import fence_flags, is_blank, read_text, split_lines
 
 ACTIVE_DESIGN = "ACTIVE_DESIGN.md"
 ACTIVE_PLAN = "ACTIVE_PLAN.md"
+ACTIVE_PLAN_STATUS = "ACTIVE_PLAN_STATUS.md"  # at the project root, beside the active plan
+_STATUS_SUFFIX = "_STATUS.md"  # a plan's name with this appended names its status document
 PARKED_DESIGNS = "ROADMAP_DESIGNS"
 PROJECT_DOCS = "PROJECT_DOCS"
 SERVED_TREES = (PROJECT_DOCS, PARKED_DESIGNS)  # each of their `.md` files served, walked recursively
@@ -53,24 +57,27 @@ _RATING = re.compile("(" + "|".join(RATING_WORDS) + r")(?!\w)")
 _RATING_FORM = (
     "`mechanical` where the package's own text enumerates every edit and needs no design choice and no"
     " debugging, else `expert`, which is also the rating wherever its text does not settle it; lowercase and"
-    " without markup; any text after the word is a note"
+    " without markup, and nothing after the word: the row's note goes in its `Notes` cell"
 )
-# What may sit between an ID and its title, or a state or rating word and its note.
+# What may sit between an ID and its title.
 _SEPARATOR = re.compile(r"[\s:.,;|/)\]\-–—]*")
 # An ID ends where no word character, nor a `.` or `-` joined to one, follows it.
 _ID_END = r"(?!\w|[.-]\w)"
 _DELIMITER_ROW = re.compile(r"\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*")
 _CELL_BORDER = re.compile(r"(?<!\\)\|")
+_DISPATCH_IDS = re.compile(r"[\s,;]+")  # what separates a Dispatch cell's identifiers
 
 
 class BreachKind(Enum):
     ID_REPEATED = "id-repeated"
     ID_SPACE = "id-space"
     STATE_WORD = "state-word"
+    STATE_TEXT = "state-text"
     RELEASE_MISPLACED = "release-misplaced"
     RELEASE_EMPTY = "release-empty"
     RATING_MISSING = "rating-missing"
     RATING_WORD = "rating-word"
+    RATING_TEXT = "rating-text"
     HEADING_MISSING = "heading-missing"
     REVIEW_UNPAIRED = "review-unpaired"
     BURNDOWN_UNPAIRED = "burndown-unpaired"
@@ -112,10 +119,10 @@ class WorkPackage:
     id: str
     title: str  # from the heading opening with the ID; "" where none does
     state: str | None  # one of STATE_WORDS; None where the State cell opens with no word, a breach
-    note: str  # the State cell after its state word; the whole cell where it has none
+    note: str  # the Notes cell's text; "" where the table has no Notes column
     lifetime: str | None  # None where the status table has no Lifetime column
     rating: str | None  # one of RATING_WORDS; None where unrated
-    rating_note: str  # the Rating cell after its rating word; the whole cell where it has none
+    dispatch: str  # the Dispatch cell's text; "" where the table has no Dispatch column
     path: str  # the file holding the package's status row
     line: int
     heading: "Heading | None"  # the heading its title is read from; None where untitled
@@ -197,6 +204,9 @@ class PlanFile:
     text: str  # the file's text as read, from which lines are split
     lines: list[str]
     fenced: list[bool]  # per line: inside fenced code
+    # How many levels below its written level each heading of the file sits in the document it is read
+    # into: a diced section's re-based ladder put back at its place in the tree; 0 where read as written.
+    level_shift: int = 0
 
 
 def read_file(path: str) -> PlanFile:
@@ -271,17 +281,40 @@ def file_headings(f: PlanFile) -> list[Heading]:
     for no, (line, fenced) in enumerate(zip(f.lines, f.fenced), 1):
         m = HEADING.match(line)
         if m and not fenced:
-            found.append(Heading(f.path, no, len(m.group(1)), line[m.end() :].strip(), anchors[no].name))
+            level = len(m.group(1)) + f.level_shift
+            found.append(Heading(f.path, no, level, line[m.end() :].strip(), anchors[no].name))
     return found
 
 
+def _ladders_restored(files: list[PlanFile]) -> list[PlanFile]:
+    """files as design_files gives them, each section file the dicer wrote in the re-based form, its
+    top heading at level 1, shifted to the level its place below the entry point fixes, as undice
+    restores it; a monolith, the entry point and a file whose top reads any other level as written."""
+    if os.path.basename(files[0].path) != ENTRY_POINT:
+        return files
+    top = os.path.dirname(files[0].path)
+    restored = [files[0]]
+    for f in files[1:]:
+        level = placed_level(os.path.relpath(f.path, top).replace(os.sep, "/")) if top_is_rebased(f.lines) else None
+        restored.append(replace(f, level_shift=level - 1) if level is not None else f)
+    return restored
+
+
+def cell_spans(line: str) -> list[tuple[int, int]]:
+    """The (start, end) of each cell's raw text in line, a table row, in column order: the text
+    between two borders, an unescaped `|`, surrounding spaces included. A leading or trailing border
+    is optional."""
+    start, end = len(line) - len(line.lstrip()), len(line.rstrip())
+    if line.startswith("|", start, end):
+        start += 1
+    if line.endswith("|", start, end) and not line.endswith("\\|", start, end):
+        end -= 1
+    borders = [m.start() + start for m in _CELL_BORDER.finditer(line[start:end])]
+    return list(zip([start, *(b + 1 for b in borders)], [*borders, end]))
+
+
 def _cells(line: str) -> list[str]:
-    text = line.strip()
-    if text.startswith("|"):
-        text = text[1:]
-    if text.endswith("|") and not text.endswith("\\|"):
-        text = text[:-1]
-    return [cell.strip() for cell in _CELL_BORDER.split(text)]
+    return [line[start:end].strip() for start, end in cell_spans(line)]
 
 
 def _tables(f: PlanFile, first: int, last: int) -> list[tuple[int, list[str], list[tuple[int, list[str]]]]]:
@@ -305,17 +338,27 @@ def _tables(f: PlanFile, first: int, last: int) -> list[tuple[int, list[str], li
 
 
 @dataclass
-class _StatusTable:
+class StatusTable:
     path: str
     line: int  # the header's, 1-based
     text: str  # the header line as written
     header: list[str]  # lowercased
-    rows: list[tuple[int, list[str]]]
+    rows: list[tuple[int, list[str]]]  # (1-based line, cells)
 
 
-def _status_table(files: list[PlanFile], headings: list[Heading]) -> _StatusTable | None:
-    """The first table under a `## Status` heading whose headers include Package and State; None
-    where there is none."""
+def header_columns(header: list[str]) -> dict[str, int]:
+    """Each name in a status table's header, lowercased as StatusTable holds it, and the column it
+    names: the first where the name repeats."""
+    columns: dict[str, int] = {}
+    for k, name in enumerate(header):
+        columns.setdefault(name, k)
+    return columns
+
+
+def status_table(files: list[PlanFile], headings: list[Heading]) -> StatusTable | None:
+    """The status document's table under a `## Status` heading in files, whose headers include Package
+    and State; None where there is none. files is the status document alone where it exists, else the
+    plan, whose own first such table it takes."""
     for f in files:
         own = [h for h in headings if h.path == f.path]
         for k, h in enumerate(own):
@@ -325,7 +368,7 @@ def _status_table(files: list[PlanFile], headings: list[Heading]) -> _StatusTabl
             for line, header, rows in _tables(f, h.line, end - 1):
                 header = [cell.lower() for cell in header]
                 if "package" in header and "state" in header:
-                    return _StatusTable(f.path, line, f.lines[line - 1], header, rows)
+                    return StatusTable(f.path, line, f.lines[line - 1], header, rows)
     return None
 
 
@@ -411,20 +454,28 @@ def _after_separator(text: str) -> str:
 
 
 def _opening_word(words: re.Pattern[str], cell: str) -> tuple[str | None, str]:
-    """The word of words that cell opens with and the note after it; (None, cell) where it opens
-    with none."""
+    """The word of words that cell opens with and the text after it, a breach where any; (None, cell)
+    where it opens with none."""
     m = words.match(cell)
     if not m:
         return None, cell
-    return m.group(1), _after_separator(cell[m.end() :])
+    return m.group(1), cell[m.end() :]
 
 
-def read_plan(path: str) -> Plan:
+def dispatch_ids(cell: str) -> list[str]:
+    """The identifiers a Dispatch cell carries, in order: the cell split on whitespace, commas and
+    semicolons."""
+    return [token for token in _DISPATCH_IDS.split(cell) if token]
+
+
+def read_plan(path: str, *, status_document: str | None = None) -> Plan:
     """The plan at path, a monolith or a diced tree's entry point, read as the plan form directs.
 
-    Raises OSError where a file of the plan cannot be read. The breaches are in reading order: by
-    file in the plan's reading order, then by line, those on one line in the order found.
-    """
+    Where status_document names a file, the status table is read from it and the plan is read for
+    its headings and its release line; where it is None, the plan is read whole, its own status
+    table included. Raises OSError where a file of the plan, or the status document, cannot be read.
+    The breaches are in reading order: by file in the plan's reading order, then by line, those on
+    one line in the order found."""
     files = plan_files(path)
     opening = files[0]
     h1 = h1_line(opening.lines, opening.fenced)
@@ -435,23 +486,30 @@ def read_plan(path: str) -> Plan:
     for f in files[1:]:
         _release(f, h1_at, breaches)
     headings = [h for f in files for h in file_headings(f)]
-    table = _status_table(files, headings)
+    status = [read_file(status_document)] if status_document is not None else []
+    table = status_table(status or files, [h for f in status for h in file_headings(f)] if status else headings)
     packages = _packages(table, headings, breaches) if table is not None else []
     breaches += _unpaired_post_plan(packages)
-    order = {f.path: k for k, f in enumerate(files)}
-    breaches.sort(key=lambda b: (order[b.path], b.line))
+    plan_order = {f.path: k for k, f in enumerate(files)}
+    # The status document's rows are a breach's line where they are not the plan's own; the plan's
+    # breaches keep their reading order ahead of them, so no key compares two rows' lines across files.
+    order = {f.path: k for k, f in enumerate([*files, *status])}
+    breaches.sort(key=lambda b: (order[b.path], b.line if b.path in plan_order else 0))
     return Plan(title, release, title.startswith(HARDENING), packages, breaches)
 
 
-def _packages(table: _StatusTable, headings: list[Heading], breaches: list[Breach]) -> list[WorkPackage]:
+def _packages(table: StatusTable, headings: list[Heading], breaches: list[Breach]) -> list[WorkPackage]:
     """The work packages of the status table's rows, reporting the table's breaches."""
     table_path, header = table.path, table.header
-    if "rating" not in header:
+    columns = header_columns(header)
+    if "rating" not in columns:
         accepted = f"a `Rating` column in the status table's header; in each row, {_RATING_FORM}"
         breaches.append(Breach(BreachKind.RATING_MISSING, table_path, table.line, table.text, accepted))
-    package_col, state_col = header.index("package"), header.index("state")
-    lifetime_col = header.index("lifetime") if "lifetime" in header else None
-    rating_col = header.index("rating") if "rating" in header else None
+    package_col, state_col = columns["package"], columns["state"]
+    lifetime_col = columns.get("lifetime")
+    rating_col = columns.get("rating")
+    dispatch_col = columns.get("dispatch")
+    notes_col = columns.get("notes")
     first_rows: dict[str, int] = {}
     packages = []
     for no, cells in table.rows:
@@ -473,22 +531,28 @@ def _packages(table: _StatusTable, headings: list[Heading], breaches: list[Breac
                 " change the package's heading and each mention of the ID in the plan to match"
             )
             breaches.append(Breach(BreachKind.ID_SPACE, table_path, no, package_id, accepted))
-        word, note = _opening_word(_STATE, cell)
+        word, after = _opening_word(_STATE, cell)
         if word is None:
             accepted = (
-                "a State cell opening with the word its text means: `drafted` (not yet ready to hand to an"
-                " agent as it stands), `dispatchable` (ready to hand to an agent), `in progress` (dispatched,"
-                " not yet landed) or `landed` (accepted and committed), lowercase and without markup, any other"
-                " text kept after the word as a note"
+                "a State cell holding the word its text means: `drafted` (not yet ready to hand to an agent as"
+                " it stands), `dispatchable` (ready to hand to an agent), `in progress` (dispatched, not yet"
+                " landed) or `landed` (accepted and committed), lowercase and without markup, any other text"
+                " moved to the row's `Notes` cell"
             )
             breaches.append(Breach(BreachKind.STATE_WORD, table_path, no, cell, accepted))
+        elif after:
+            accepted = f"the State cell `{word}` alone, the text after it moved to the row's `Notes` cell"
+            breaches.append(Breach(BreachKind.STATE_TEXT, table_path, no, cell, accepted))
         lifetime = cells[lifetime_col] if lifetime_col is not None else None
-        rating, rating_note = None, ""
+        rating = None
         if rating_col is not None:
-            rating, rating_note = _opening_word(_RATING, cells[rating_col])
+            rating, after = _opening_word(_RATING, cells[rating_col])
             if rating is None:
-                accepted = f"a Rating cell opening with {_RATING_FORM}"
+                accepted = f"a Rating cell holding {_RATING_FORM}"
                 breaches.append(Breach(BreachKind.RATING_WORD, table_path, no, cells[rating_col], accepted))
+            elif after:
+                accepted = f"the Rating cell `{rating}` alone, the text after it moved to the row's `Notes` cell"
+                breaches.append(Breach(BreachKind.RATING_TEXT, table_path, no, cells[rating_col], accepted))
         title, heading = _title(package_id, headings)
         if heading is None:
             accepted = (
@@ -499,7 +563,18 @@ def _packages(table: _StatusTable, headings: list[Heading], breaches: list[Breac
             )
             breaches.append(Breach(BreachKind.HEADING_MISSING, table_path, no, package_id, accepted))
         packages.append(
-            WorkPackage(package_id, title, word, note, lifetime, rating, rating_note, table_path, no, heading)
+            WorkPackage(
+                package_id,
+                title,
+                word,
+                cells[notes_col] if notes_col is not None else "",
+                lifetime,
+                rating,
+                cells[dispatch_col] if dispatch_col is not None else "",
+                table_path,
+                no,
+                heading,
+            )
         )
     return packages
 
@@ -699,8 +774,9 @@ def design_from_files(files: list[PlanFile]) -> Design:
     """The design of files, already read, as design_files gives them (never empty), read as
     read_design reads one: read_layout's parts and breaches, a delta's category made a DELTA part and
     its tickets ENTRY parts, and the breaches of the delta rules. A diced design's head files are read
-    to their Contents cut. Nothing is read from disk."""
-    layout = read_layout(files, cut=os.path.basename(files[0].path) == ENTRY_POINT)
+    to their Contents cut, and its section files at the levels undice restores. Nothing is read from
+    disk."""
+    layout = read_layout(_ladders_restored(files), cut=os.path.basename(files[0].path) == ENTRY_POINT)
     design = Design(breaches=list(layout.breaches), files=[f.path for f in files])
     lines = {f.path: f.lines for f in files}
     fenced = {f.path: f.fenced for f in files}
@@ -782,6 +858,29 @@ def roadmap_file(root: str) -> str | None:
     """`ROADMAP.md` under root where it is a file; else None."""
     path = os.path.join(root, ROADMAP)
     return path if os.path.isfile(path) else None
+
+
+def plan_status(plan: str) -> str | None:
+    """The status document of the plan at plan, a monolith or a diced tree's entry point: the plan's
+    name with `_STATUS.md` appended, beside the monolith or the tree's directory, where an entry of
+    that name is there; else None. An entry no file can be read at, a dangling symbolic link among
+    them, is the status document too, and fails when it is read as any file of the plan does."""
+    if os.path.basename(plan) == ENTRY_POINT:
+        named = os.path.normpath(os.path.dirname(plan) or os.curdir)
+        if os.path.basename(named) in (os.curdir, os.pardir):  # the tree's name is only in its absolute path
+            named = os.path.abspath(named)
+    else:
+        named = os.path.splitext(plan)[0]
+    path = named + _STATUS_SUFFIX
+    return path if os.path.lexists(path) else None
+
+
+def active_plan_status(root: str) -> str | None:
+    """The status document the active plan under root is read by, as plan_status names it:
+    `ACTIVE_PLAN_STATUS.md` under the root for either form of the plan; None where there is no
+    active plan for it to belong to, or no such entry."""
+    plan = active_document(root, ACTIVE_PLAN)
+    return plan_status(plan) if plan is not None else None
 
 
 def parked_work(root: str) -> list[ParkedWork]:

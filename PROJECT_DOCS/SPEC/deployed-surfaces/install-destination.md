@@ -99,15 +99,16 @@ one the target holds, judged per harness; `never` installs nothing for it.
 
 With the file naming any harness, one invocation installs for every harness it names, in name
 order, each as its own install — the render built per harness from that harness's
-`[<harness>.model-map]` table, where the file has one — with this section's guarantees; a
+`[<harness>.model-map]` and `[<harness>.agent-pins]` tables, where the file has them (SPEC.md,
+Rendering) — with this section's guarantees; a
 harness it does not name is not installed. The loop stops at the first refusal, naming the
 harness that refused, and earlier harnesses' installs stand. A target that is not an existing
 directory, and a `--subdir` outside it, are refused before the harnesses the file names are
 judged. `--harness` given installs for that harness only, whatever the file's `install` setting
-says, its table's model map still applying. Without the file, or with `--harness` given, the
+says, its model map and agent pins still applying. Without the file, or with `--harness` given, the
 resolution is the one above. A file naming no harness installs nothing, and says so: the report
 names the settings file and the ways an install happens — pass `--harness=NAME`; or add the
-harness to the file, either table of it: `install = always` in `[<harness>]` installs whatever
+harness to the file, any table of it: `install = always` in `[<harness>]` installs whatever
 the target holds, and the `detect` default installs where the target holds the harness's own
 directory (create that directory where absent). The report is made on a dry run and on an
 up-to-date run as on a changing one. The refusal of a target that is not an existing directory,

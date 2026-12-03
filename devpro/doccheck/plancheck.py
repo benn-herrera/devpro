@@ -4,11 +4,13 @@ text found there and the form accepted in its place, so that the fix can be made
 """
 
 import os
+import posixpath
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol, TextIO, TypeVar
 
+from ..dicing.linkrewrite import rebase_links
 from ..dicing.textfile import read_text
 from .planform import (
     ACTIVE_DESIGN,
@@ -23,6 +25,7 @@ from .planform import (
     active_document,
     document_locations,
     find_project_root,
+    plan_status,
     read_design,
     read_plan,
     read_roadmap,
@@ -33,10 +36,12 @@ _PROBLEMS = {
     BreachKind.ID_REPEATED: "package ID repeated in the status table",
     BreachKind.ID_SPACE: "package ID holds a space",
     BreachKind.STATE_WORD: "State cell opens with no state word",
+    BreachKind.STATE_TEXT: "State cell holds more than its state word",
     BreachKind.RELEASE_MISPLACED: "`Release:` line is not the first non-blank line after the H1 heading",
     BreachKind.RELEASE_EMPTY: "`Release:` line names no version",
     BreachKind.RATING_MISSING: "status table has no Rating column",
     BreachKind.RATING_WORD: "Rating cell opens with no rating word",
+    BreachKind.RATING_TEXT: "Rating cell holds more than its rating word",
     BreachKind.HEADING_MISSING: "no heading opens with the package ID",
     BreachKind.REVIEW_UNPAIRED: "post-plan review has no post-plan burndown package",
     BreachKind.BURNDOWN_UNPAIRED: "post-plan burndown has no post-plan review package",
@@ -58,10 +63,12 @@ _PROBLEMS = {
     BreachKind.NO_CATEGORY: "roadmap has no category",
 }
 
-# Matching reads each run of whitespace on either side as one space, every other character exact.
+# Matching reads each run of whitespace on either side as one space and each relative link as the
+# file it names (_matchable), every other character exact, or, failing that, a passage as written
+# within the target as written.
 _WHITESPACE = re.compile(r"\s+")
 
-# The states a pair's target text gives it, as SPEC §8.7 names them.
+# The states a pair's target text gives it, as SPEC check-design, *The delta claims*, names them.
 PENDING = "pending"
 LANDED = "landed"
 DRIFTED = "drifted"
@@ -194,37 +201,63 @@ def _normalized(text: str) -> str:
     return _WHITESPACE.sub(" ", text)
 
 
+def _matchable(text: str, beside: str) -> str:
+    """Text in the form passages and targets are matched in: each relative link target read as the
+    absolute path it names from the directory of the file beside, then each run of whitespace read
+    as one space. The directory is made absolute so that it never equals rebase_links' "" and every
+    link, a `./` one included, takes the one form."""
+    directory = posixpath.dirname(os.path.abspath(beside))
+    return _normalized("\n".join(rebase_links(text.split("\n"), directory, "")))
+
+
 def _first_line(text: str) -> str:
     """The first line of text."""
     return text.split("\n", 1)[0]
 
 
-def _target_text(path: str, cache: dict[str, str | None]) -> str | None:
-    """The target's text, read once per path; None where it cannot be read."""
+@dataclass(frozen=True)
+class _Target:
+    """A target's text in the two forms a passage is matched in: resolved, as _matchable gives it,
+    and as written, each run of whitespace read as one space."""
+
+    resolved: str
+    written: str
+
+
+def _target(path: str, cache: dict[str, _Target | None]) -> _Target | None:
+    """The target's text in both forms, read once per path; None where it cannot be read."""
     if path not in cache:
         try:
-            cache[path] = read_text(path)
+            text = read_text(path)
         except OSError:
             cache[path] = None
+        else:
+            cache[path] = _Target(_matchable(text, path), _normalized(text))
     return cache[path]
 
 
-def _pair_state(pair: Pair, target: str | None) -> str:
+def _occurs(passage: str, beside: str, target: _Target) -> bool:
+    """Whether passage, quoted in the file beside, matches target: resolved within the resolved
+    target, or as written within the target as written. The second form matches a passage quoted
+    from inside a fenced block, whose links rebase_links leaves unresolved in the target."""
+    return _matchable(passage, beside) in target.resolved or _normalized(passage) in target.written
+
+
+def _pair_state(pair: Pair, target: _Target | None) -> str:
     """The pair's state against its target's text: pending, landed, drifted or conflicting; unreadable
     where the target cannot be read. A becomes text that contains its from text is an addition: its
     becomes' presence is the applied state, and its absence leaves the from pending while the from
     survives."""
     if target is None:
         return UNREADABLE
-    source = _normalized(pair.source)
-    becomes = _normalized(pair.becomes)
-    text = _normalized(target)
-    applied = becomes in text
+    source = _matchable(pair.source, pair.path)
+    becomes = _matchable(pair.becomes, pair.path)
+    applied = _occurs(pair.becomes, pair.path, target)
+    survives = bool(source) and _occurs(pair.source, pair.path, target)
     if source and source in becomes:
         if applied:
             return LANDED
-        return PENDING if source in text else DRIFTED
-    survives = bool(source) and source in text
+        return PENDING if survives else DRIFTED
     if survives:
         return CONFLICTING if applied else PENDING
     return LANDED if applied else DRIFTED
@@ -236,7 +269,7 @@ def _target_breach(pair: Pair) -> Breach:
 
 
 def _from_breach(pair: Pair) -> Breach:
-    """The breach a pair's from passage makes where it does not match its target."""
+    """The breach a pair makes where neither its from nor its becomes passage matches its target."""
     return Breach(
         BreachKind.FROM_NOT_FOUND, pair.path, pair.line, _first_line(pair.source), f"matching in {pair.target}"
     )
@@ -272,19 +305,19 @@ def _document_order(files: list[str]) -> Callable[[Breach], tuple[int, int]]:
 
 def _design_report(path: str, *, deltas_applied: bool) -> _Report:
     """The report read_design's design gives: without deltas_applied every pair's from must match its
-    target; with it every pair must have landed, its state printed in document order and its summary
-    counted. Targets are read, never written."""
+    target or, where it does not, its becomes must; with it every pair must have landed, its state
+    printed in document order and its summary counted. Targets are read, never written."""
     design = read_design(path)
     order = _document_order(design.files)
     pairs = [pair for part in design.parts if part.kind == ENTRY for pair in part.pairs]
-    targets: dict[str, str | None] = {}
+    targets: dict[str, _Target | None] = {}
     if not deltas_applied:
         breaches = list(design.breaches)
         for pair in pairs:
-            target = _target_text(pair.target, targets)
+            target = _target(pair.target, targets)
             if target is None:
                 breaches.append(_target_breach(pair))
-            elif _normalized(pair.source) not in _normalized(target):
+            elif not any(_occurs(passage, pair.path, target) for passage in (pair.source, pair.becomes)):
                 breaches.append(_from_breach(pair))
         breaches.sort(key=order)
         return _Report(
@@ -293,7 +326,7 @@ def _design_report(path: str, *, deltas_applied: bool) -> _Report:
             f" problems: {len(breaches)}",
             1 if breaches else 0,
         )
-    states = [(pair, _pair_state(pair, _target_text(pair.target, targets))) for pair in pairs]
+    states = [(pair, _pair_state(pair, _target(pair.target, targets))) for pair in pairs]
     breaches = _state_breaches(design.breaches, states)
     breaches.sort(key=order)
     counts = {state: sum(1 for _, s in states if s == state) for state in (PENDING, LANDED, DRIFTED, CONFLICTING)}
@@ -306,16 +339,26 @@ def _design_report(path: str, *, deltas_applied: bool) -> _Report:
     return _Report(breaches, summary, 0 if not breaches and counts[LANDED] == len(states) else 1, lines)
 
 
+def _read_plan_with_status(path: str) -> Plan:
+    """The plan at path, read by its status document where it has one. The status document is found
+    here rather than by read_plan's caller so that one that cannot be read is refused as a file of the
+    plan is."""
+    return read_plan(path, status_document=plan_status(path))
+
+
 def check_plan(plan: str | None, *, start: str, stdout: TextIO, stderr: TextIO) -> int:
     """Check the plan at plan, or with None the active plan of the project the directory start is
     in; 0 when it holds no breach or there is no active plan, 1 on any breach, 2 when the project
-    root is not found, both forms of the active plan exist, or a file of the plan cannot be read."""
+    root is not found, both forms of the active plan exist, a file of the plan cannot be read, or
+    the plan's status document cannot be read. The status table is taken from the plan's status
+    document, as plan_status names it, where that entry is there, and from the plan itself where it
+    is not."""
     return _check(
         plan,
         noun="plan",
         find=lambda root: active_document(root, ACTIVE_PLAN),
         absent="active plan",
-        read=lambda path: _report(path, reader=read_plan, summary=_plan_summary),
+        read=lambda path: _report(path, reader=_read_plan_with_status, summary=_plan_summary),
         empty="cell",
         start=start,
         stdout=stdout,
@@ -328,11 +371,12 @@ def check_design(
     design: str | None, *, start: str, stdout: TextIO, stderr: TextIO, deltas_applied: bool = False
 ) -> int:
     """Check the design at design, or with None the active design of the project the directory start
-    is in; without deltas_applied every pair's from must match its target, with it every pair must
-    have landed. The design's own breaches come from its reader, `read_design`; the breaches of a
-    pair's target come from this check, which reads every target's text and reports a target that
-    cannot be read, and, without deltas_applied, a from that matches none of it, with it a pair
-    drifted or conflicting. 0 when the design passes or there is no active design, 1 on any breach
+    is in; without deltas_applied every pair's from must match its target or, where it does not, its
+    becomes must, so a landed pair passes; with it every pair must have landed. The design's own
+    breaches come from its reader, `read_design`; the breaches of a pair's target come from this
+    check, which reads every target's text and reports a target that cannot be read, and, without
+    deltas_applied, a pair whose from and becomes both match none of it, with it a pair drifted or
+    conflicting. 0 when the design passes or there is no active design, 1 on any breach
     or a pair that has not landed, 2 when the project root is not found, both forms of the active
     design exist, or a file of the design cannot be read."""
     return _check(

@@ -28,11 +28,12 @@ devpro project root is the whole build configuration.
   the verbs themselves import nothing: `devpro.cli`, the dicing verbs' `dicing/cli.py`, the check
   verbs' `doccheck/cli.py`, `profiler/cli.py` and `dashboard/cli.py` import each verb's
   implementation where they dispatch it, which are their only function-level imports and the
-  module-level-import house rule's one exception, the five modules `tests/test_devpro.py` exempts by
-  name. `devpro/cli.py` composes the other four's `add_verbs`. The profiler's hook wiring carries the rule's second exception, which the same test names: the
-  hook-run capture imports `hooks.py`, so the renderer's import lives in `profiler_skill_text`, the
-  function that renders the skill a hook writes, and never at module scope — the hook-write path
-  imports only what it executes, as the capture path does.
+  module-level-import house rule's one exception.
+  `devpro/cli.py` composes the other four's `add_verbs`. The profiler's hook wiring carries the
+  rule's second exception: the hook-run capture imports `hooks.py`, so
+  the renderer's import lives in `profiler_skill_text`, the function that renders the skill a hook
+  writes, and never at module scope — the hook-write path imports only what it executes, as the
+  capture path does.
 - **Offline build.** `just build` runs `python -m build --no-isolation` in `.venv` and writes the
   wheel and sdist to `dist/`, so it uses the venv's own setuptools, not a downloaded one.
   The dev toolchain `.venv` runs — `setuptools` and `build` among it — is declared in
@@ -54,15 +55,15 @@ devpro project root is the whole build configuration.
   version, that the wheel's METADATA carries no `Requires-Dist` entry — the package declares no
   runtime dependency — that the wheel carries none of this repository's own project documents, that
   an install with the kbase component on into a scratch project equals
-  the wheel's own files byte for byte, and that a mage install writes `devpro/CLAUDE.md`. It is the `wheel`
-  test surface: `just test wheel`, and the last step of an unscoped `just test`. A change to
-  `pyproject.toml` or under `devpro/` selects it in `just test-changed`.
+  the wheel's own files byte for byte, and that a mage install writes `devpro/CLAUDE.md`. It is the last
+  step of `just test`.
 
 **The checkout premise.** devpro runs from a checkout when `PACKAGE_ROOT.parent` holds a `.git` entry: a directory in a
-clone, a file in a worktree. `install_base.checkout_root` tests for it without running a subprocess, and
-`REPO_ROOT` is that parent, or `None` outside a checkout. An editable install's `PACKAGE_ROOT` is
-inside the clone. A wheel's, in site-packages, is not, and `git` there would answer for the
-surrounding project. `PACKAGE_ROOT` and `REPO_ROOT` are defined in `install_base.py` alone.
+clone, a file in a worktree. `devpro/install/install_base.py`'s `checkout_root` tests for it
+without running a subprocess, and `REPO_ROOT` is that parent, or `None` outside a checkout.
+An editable install's `PACKAGE_ROOT` is inside the clone. A wheel's, in site-packages, is not,
+and `git` there would answer for the surrounding project. `PACKAGE_ROOT` and `REPO_ROOT` are
+defined in `devpro/install/install_base.py` alone.
 
 | check | in a checkout | outside |
 |---|---|---|

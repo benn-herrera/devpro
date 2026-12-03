@@ -35,8 +35,8 @@ from pathlib import Path
 from devpro.components import NAME, Components
 from devpro.errors import InputError
 from devpro.harness import Harness
-from devpro.install_base import untranslated_text
-from devpro.install_target import user_dir_harnesses
+from devpro.install.install_base import untranslated_text
+from devpro.install.install_target import user_dir_harnesses
 from devpro.preflight import run_preflighted
 from devpro.render import appended_paragraph, render_agents_file, write_text_verbatim
 

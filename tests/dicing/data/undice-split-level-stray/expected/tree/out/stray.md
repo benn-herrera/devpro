@@ -1,3 +1,0 @@
-### Stray
-
-Stray text.

@@ -5,6 +5,7 @@ what it filled, and writes the rendered definitions and harness files."""
 
 import dataclasses
 import functools
+import importlib.util
 import re
 from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
@@ -12,19 +13,18 @@ from typing import cast
 
 from devpro import __version__
 from devpro.components import Components
-from devpro.context import DEFAULT_FAMILY, Render, map_spec
+from devpro.context import DEFAULT_FAMILY, Render, map_spec, pins_spec
 from devpro.definition import Definition, SkillFile
 from devpro.definitions import discover
 from devpro.errors import InputError
 from devpro.family import Family
 from devpro.harness import AgentFields, FrontmatterForm, Harness, HarnessFile, ShippedDefinition, quoted
-from devpro.install_base import GENERATED_MARK
+from devpro.install.install_base import GENERATED_MARK
 from devpro.loading import load
 from devpro.vocabulary import (
     ALL,
     AgentsFileText,
     Anchor,
-    Category,
     HarnessText,
     Kind,
     OptionalHarnessText,
@@ -65,17 +65,23 @@ def definitions() -> tuple[tuple[str, Definition], ...]:
     )
 
 
+def seated(defn: Definition, ctx: Render) -> Render:
+    """`ctx` seated for `defn`: bound to its category and, where `ctx.agent_pins` holds one, its pin."""
+    return dataclasses.replace(ctx, category=defn.category, pin=ctx.agent_pins.get(defn.name))
+
+
 def agent_fields(defn: Definition, ctx: Render) -> AgentFields:
-    """Map an agent through ctx.harness: description filled as `filled_description` fills it; model via
-    ctx.model(defn.category); tools to spellings (None for ALL); governed as the de-duplicated image of
-    ctx.harness.tools in table order."""
+    """Map an agent through ctx.harness: description filled as `filled_description` fills it; model the
+    rendered text of the seat's member (`Render.member`); tools to spellings (None for ALL); governed as
+    the de-duplicated image of ctx.harness.tools in table order."""
     table = ctx.harness.tools
     # An agent's `tools` and `category` are non-None by `Definition.__post_init__`'s refusal.
     tools = cast(Tools, defn.tools)
+    seat = seated(defn, ctx)
     return AgentFields(
         name=defn.name,
         description=filled_description(defn, ctx),
-        model=ctx.model(cast(Category, defn.category)),
+        model=seat.rendered_model(seat.member),
         color=defn.color,
         tools=None if tools is ALL else tuple(spelling for tool in tools for spelling in table[tool]),
         governed=tuple(dict.fromkeys(spelling for spellings in table.values() for spelling in spellings)),
@@ -85,8 +91,10 @@ def agent_fields(defn: Definition, ctx: Render) -> AgentFields:
 def generated_text(module: str) -> str:
     """`!GENERATED! from <module path> — ` + GENERATED_NOTICE: the banner's payload, which each carrier
     surrounds its own way. The module path is repository-relative, built out of the dotted module name and
-    never out of __file__."""
-    return f"{GENERATED_MARK}{'/'.join(module.split('.'))}.py — {GENERATED_NOTICE}"
+    never out of __file__: a module's `.py` file, or a package's directory."""
+    spec = importlib.util.find_spec(module)
+    suffix = "/" if spec is not None and spec.submodule_search_locations is not None else ".py"
+    return f"{GENERATED_MARK}{'/'.join(module.split('.'))}{suffix} — {GENERATED_NOTICE}"
 
 
 def generated_line(module: str) -> str:
@@ -94,21 +102,20 @@ def generated_line(module: str) -> str:
     return f"# {generated_text(module)}"
 
 
-def tuning_text(ctx: Render, *, category: Category | None) -> str:
-    """`!TUNING! family=… category=… member=… category-map=… stock=… harness=…`. A definition declaring a
-    category renders it; one declaring none renders `category=none member=none`."""
-    member = "none" if category is None else ctx.category_map[category]
+def tuning_table(ctx: Render) -> str:
+    """The tuning table: the render's family, its effective category map, the stock list, the shipped
+    agents' primary and step-down pins as `name=model` lists in name order, and its harness, a key=value
+    line each. One per install, written at the install destination's root as `tuning.md`; no rendered
+    definition carries it."""
+    primary, step_down = pins_spec(ctx.agent_pins)
     return (
-        f"!TUNING! family={ctx.family.name} category={category or 'none'} member={member}"
-        f" category-map={map_spec(ctx.category_map)}"
-        f" stock={','.join(ctx.stock) or 'none'}"
-        f" harness={ctx.harness.name}"
+        f"- family={ctx.family.name}\n"
+        f"- category-map={map_spec(ctx.category_map)}\n"
+        f"- stock={','.join(ctx.stock) or 'none'}\n"
+        f"- pins={primary}\n"
+        f"- step-down-pins={step_down}\n"
+        f"- harness={ctx.harness.name}\n"
     )
-
-
-def tuning_line(ctx: Render, *, category: Category | None) -> str:
-    """`# ` and the tuning payload: the frontmatter and copied-file carrier's second line."""
-    return f"# {tuning_text(ctx, category=category)}"
 
 
 def _field_lines(defn: Definition, ctx: Render, *, form: FrontmatterForm) -> tuple[str, ...]:
@@ -122,17 +129,17 @@ def _field_lines(defn: Definition, ctx: Render, *, form: FrontmatterForm) -> tup
 
 
 def _frontmatter(defn: Definition, ctx: Render, *, module: str, form: FrontmatterForm) -> str:
-    """The opening fence, the two banner lines, the kind's field lines, the closing fence, then the
-    blank line before the body, which a command omits."""
+    """The opening fence, the banner line, the kind's field lines, the closing fence, then the blank line
+    before the body, which a command omits."""
     fields = "".join(line + "\n" for line in _field_lines(defn, ctx, form=form))
     gap = "" if defn.kind is Kind.COMMAND else "\n"
-    return f"---\n{generated_line(module)}\n{tuning_line(ctx, category=defn.category)}\n{fields}---\n{gap}"
+    return f"---\n{generated_line(module)}\n{fields}---\n{gap}"
 
 
-def _comment_banner(ctx: Render, *, module: str, category: Category | None) -> str:
-    """The two banner lines as HTML comments, then the blank line before the body: the carrier of a file
+def _comment_banner(*, module: str) -> str:
+    """The banner line as an HTML comment, then the blank line before the body: the carrier of a file
     holding no frontmatter."""
-    return f"<!-- {generated_text(module)} -->\n<!-- {tuning_text(ctx, category=category)} -->\n\n"
+    return f"<!-- {generated_text(module)} -->\n\n"
 
 
 @functools.cache
@@ -159,20 +166,22 @@ def _references(prefix: str, shipped: frozenset[str]) -> dict[str, str]:
 
 def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
     """`body` with every placeholder filled in one pass: a harness text from ctx.bound_harness, the
-    plugin's name from ctx.plugin and its project install's wrapper from ctx.bound_harness, an anchor from ctx.overlay for the definition's category ("" where the
-    family fills none), the step-down model from the render seated at the definition's category for every
-    kind, a reference to a definition
+    plugin's name from ctx.plugin and its project install's wrapper from ctx.bound_harness, an anchor from
+    the overlay of the render seated for the definition (`seated`; "" where the family fills none), the
+    step-down model from that seat for every kind, a reference to a definition
     the render ships as ctx.bound_harness.reference_prefix and its name, and for the agents file alone its
     scope name and the package version. A paragraph that fills to nothing is dropped with its blank
     line, so an unfilled anchor standing as its own paragraph leaves no empty one. A paragraph whose
     source holds a tuning hole or an optional harness text that fills to "", or an optional reference
-    to a definition the render does not ship, is dropped whole, whatever else it says. A plain reference to a definition the render does not ship is refused, naming `where` and the
+    to a definition the render does not ship, is dropped whole, whatever else it says — except in a table,
+    a paragraph every line of which opens with `|`, where such a placeholder in a body row below the
+    delimiter row drops that row alone; one in the header or delimiter row drops the table. A plain reference to a definition the render does not ship is refused, naming `where` and the
     definition; so is a placeholder-shaped span naming no key. Filled text is not rescanned."""
-    seated = dataclasses.replace(ctx, category=defn.category)
+    seat = seated(defn, ctx)
     shipped = frozenset(name for name in _referents().values() if ctx.plugin.ships(name))
     values = {hole(part): ctx.bound_harness.text(part) for part in (*HarnessText, *OptionalHarnessText)}
-    values.update({hole(anchor): seated.overlay(anchor) for anchor in Anchor})
-    values[hole(TuningText.STEP_DOWN_MODEL)] = seated.step_down_model
+    values.update({hole(anchor): seat.overlay(anchor) for anchor in Anchor})
+    values[hole(TuningText.STEP_DOWN_MODEL)] = seat.step_down_model
     values[hole(PluginText.NAME)] = ctx.plugin.name
     values[hole(PluginText.PROJECT_WRAPPER)] = ctx.bound_harness.project_wrapper
     references = _references(ctx.bound_harness.reference_prefix, shipped)
@@ -190,13 +199,18 @@ def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
             raise InputError(f"{where}: references '{_referents()[match[0]]}', which this render does not ship")
         raise InputError(f"{where}: unknown placeholder {match[0]}")
 
-    paragraphs = body.split("\n\n")
-    filled = [PLACEHOLDER.sub(value, paragraph) for paragraph in paragraphs]
-    return "\n\n".join(
-        text
-        for text, source in zip(filled, paragraphs)
-        if (text or not source) and drops_whole.isdisjoint(PLACEHOLDER.findall(source))
-    )
+    def drops(source: str) -> bool:
+        return not drops_whole.isdisjoint(PLACEHOLDER.findall(source))
+
+    def kept(paragraph: str) -> str | None:
+        lines = paragraph.split("\n")
+        if all(line.startswith("|") for line in lines) and not drops("\n".join(lines[:2])):
+            filled_lines = [PLACEHOLDER.sub(value, line) for line in lines]
+            return "\n".join(text for text, line in zip(filled_lines, lines) if not drops(line))
+        text = PLACEHOLDER.sub(value, paragraph)
+        return text if (text or not paragraph) and not drops(paragraph) else None
+
+    return "\n\n".join(text for text in map(kept, body.split("\n\n")) if text is not None)
 
 
 def filled_body(defn: Definition, ctx: Render) -> str:
@@ -218,7 +232,7 @@ def render_definition(defn: Definition, ctx: Render, *, module: str) -> str:
     if isinstance(form, FrontmatterForm):
         opening = _frontmatter(defn, ctx, module=module, form=form)
     else:
-        opening = _comment_banner(ctx, module=module, category=defn.category)
+        opening = _comment_banner(module=module)
     return f"{opening}{filled_body(defn, ctx)}\n"
 
 
@@ -226,7 +240,7 @@ def render_skill_file(defn: Definition, file: SkillFile, ctx: Render, *, module:
     """A skill's supporting file: the comment banner, the filled body, and one final newline. Nothing about
     how the file reads depends on the banner."""
     where = str(defn.file_output_path(file))
-    return f"{_comment_banner(ctx, module=module, category=defn.category)}{filled_text(file.body, defn, ctx, where=where)}\n"
+    return f"{_comment_banner(module=module)}{filled_text(file.body, defn, ctx, where=where)}\n"
 
 
 def rendered_definitions(ctx: Render) -> tuple[tuple[str, Definition], ...]:

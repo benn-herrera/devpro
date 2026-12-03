@@ -17,7 +17,7 @@ from .clustering import clusters
 from .constants import constant_candidates, constants
 from .definition_text import definition_text_units
 from .doc_sentences import doc_units
-from .python_corpus import CODE_PREFIXES, CODE_UNSWEPT, code_corpus
+from .python_corpus import CODE_PREFIXES, code_corpus
 from .report import render_clusters, render_constants, render_header
 from .shapes import shape_units
 
@@ -66,7 +66,7 @@ def python_pass(*, rev: str | None, settings: ClusteringSettings, out: TextIO) -
     shapes = shape_units(files)
     docs = doc_units(files) + definition_text_units(files)
     compared = ", ".join(f"{prefix}/" for prefix in CODE_PREFIXES)
-    scope = f"{compared} less {', '.join(CODE_UNSWEPT)}, the rendered-prose modules' literals among its sentence units"
+    scope = f"{compared}, the rendered-prose modules' literals among its sentence units"
     render_header("python", rev, scope, f"{len(shapes) + len(docs)} spans", out)
     render_clusters("one concept, two implementations", clusters(shapes, **settings), out=out)
     render_constants(constant_candidates(constants(files)), out=out)

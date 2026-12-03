@@ -10,7 +10,7 @@ from typing import NamedTuple
 
 from devpro import clauses
 from devpro.context import harnesses
-from devpro.install_base import report_left_alone, utf8_text
+from devpro.install.install_base import report_left_alone, utf8_text
 from devpro.render import appended_paragraph, write_text_verbatim
 
 JUSTFILE_NAMES = ("justfile", "Justfile", ".justfile")

@@ -38,21 +38,22 @@ I was able to stand up the kernel driver sandbox in a day to learn how to hand-c
 kernel device drivers. And the sandbox's learning harness was not sloppy garbage. It was designed
 to be efficient, reusable, and transferable. The go-inference-lab-bench project went from a cold
 start to a scratch inference engine in Go with proven llama.cpp equivalence and data-driven support
-for multiple architectures and multiple loading formats in a little over a month. It does all of that
-in just over 16K lines of runtime code, including vision tower support and an OpenAI-compatible HTTP server.
+for multiple architectures and multiple loading formats in a little over a month. As of November 2026
+it does all of that in just over 16K lines of runtime code, including vision tower support and an
+OpenAI-compatible HTTP server.
 
 ## Requirements and Supported Platforms
 
-- Platforms: macOS and Linux. Native Windows is unsupported; no install refuses it.
+- Platforms: macOS and Linux. devpro does not support native Windows: the install runs there, but
+  nothing it writes is tested on native Windows.
 - Harness: claude, opencode, or mage; `--harness` takes these three names.
-- Homebrew, or pipx on a machine without it, to install devpro.
-- Python 3.11 or later, which runs devpro and the wrapper each install writes into the project; the
-  wrapper runs under the install's own interpreter where it still exists, else the first `python3` on
-  `PATH`, and `devpro` exits non-zero, saying so, below the floor. A pip or pipx install is refused
-  before it starts: `Package 'devpro' requires a different Python: <version> not in '>=3.11'`. No
-  install checks the version.
-- `just` 1.33.0 or later, where the project's runner is a justfile: every project install of a nested plugin writes the devpro include line, an `import?`, which earlier `just` rejects; the `kb` include line an install with the kbase component also writes rides the same floor. No install checks the version.
-- `perl` with core `JSON::PP` for the claude guardrail: without them the install skips the hook, says so in one line, and installs everything else.
+- Homebrew or pipx to install
+- Python 3.11 or later: the interpreter devpro runs on; an older one is refused, naming the floor.
+- `just` 1.33.0 or later, where the project's runner is a justfile: the `import?` include line a
+  project install writes needs it — and so does the `kb` include line an install with the kbase
+  component writes; no install checks the version.
+- `perl` on `PATH` with core `JSON::PP`, for the claude guardrail hook: without them the install
+  skips the hook and its registration, says why in one line, and installs everything else.
 
 ## Quick Start Guide
 
@@ -104,9 +105,8 @@ A project install under claude or opencode adds the include lines to the project
 `Makefile` — an `import?` or an `-include` — for the runner snippets it installs, and a project
 with neither runner file gets a new `Makefile` holding them. One is the devpro tools package's,
 `devpro`, written on every project install of a nested plugin; another is the kb-tools package's,
-`kb`, written with `--components=kbase`. A line an earlier release wrote for the docdicer tools
-package — retired with the absorbed dicing verbs, and none of its snippet paths point at anything
-any more — is left where it stands: no install edits a line it did not write, so deleting it is yours.
+`kb`, written with `--components=kbase`. No install edits a line it did not write, so a line an
+earlier release wrote and this one no longer writes is yours to delete.
 
 The install gives the project its own copy of devpro, `tools/devpro/` in the install directory,
 and a wrapper, `tools/devpro.sh`, that runs it; the recipes, hooks and session commands run that
@@ -119,10 +119,11 @@ one its last global install wrote. The wrapper's interpreter lookup and what the
 
 Each install replaces the plugin directory whole before it writes: renders, hand-written files and
 scratch copies alike go, and nothing in it is yours to keep. `devpro install . --dry-run` writes
-nothing and lists what the install would create, change and remove — a hand-written file or a safety
-copy inside the directory among the removals — so a file you mean to keep lives outside it. The
-`.devpro-temp/` stores beside the project, the agents file's backup and your runner file's include
-lines all sit outside it.
+nothing and lists what the install would create, change and remove, a hand-written file or safety copy
+inside the directory among the removals — but the real run, which replaces the plugin directory whole
+before it writes, lists none of its removals, so a file you mean to keep lives outside the directory.
+The `.devpro-temp/` stores beside the project, the agents file's backup and your runner file's
+include lines all sit outside it.
 
 The install also writes the devpro block into the project's `AGENTS.md`, created with it where absent —
 unless `~/.claude/CLAUDE.md` or `~/.config/opencode/AGENTS.md` already holds an agents-file block,
@@ -147,10 +148,11 @@ reaches no project: a mage session works with the skills where Mage opens it. To
 a project, install into that project as above, under claude or opencode. The kbase component is
 optional: `--components=kbase` adds the `kbase` skill and the `.mcp.json` entry Mage starts the
 `kbase` executable from. No devpro install writes, copies, verifies or locates that executable:
-install it with `brew install benn-herrera/tap/kbase` (0.11.1 or later, on macOS or Linux; a native
-Windows install has none). kbase needs more than the executable: pandoc 3.12, git and a way to reach
-a model are kbase's own requirements, which the operator meets (SPEC.md, Deployed Surfaces,
-Plugins). Restart Mage after installing or upgrading kbase, so it starts the server.
+install it with `brew install benn-herrera/tap/kbase` (kbase's own requirements state its version
+and platforms; a native Windows install has none). kbase needs more than the executable — pandoc, git
+and a way to reach a model among them — and those are kbase's own requirements, which the operator
+meets (SPEC.md, Deployed Surfaces, Plugins). Restart Mage after installing or upgrading kbase, so it
+starts the server.
 
 ## Next: ask your agent
 
@@ -180,17 +182,22 @@ devpro dashboard
 
 It serves the project the command runs in, up to the nearest directory holding a `.git` entry;
 `<project-dir>` names another directory inside the project to serve from anywhere. The port is
-loopback only, `127.0.0.1`, and the system picks a free one unless `--port` names one. The URL opens
+loopback only, `127.0.0.1`. Without `--port`, it is the one the project's earlier dashboard held,
+where that comes free within a short wait after that dashboard is asked to stop, and otherwise a
+free one the system picks. A `--port` that names a port that cannot be bound is refused with
+`error: cannot listen: ...` on stderr and exit 2. The URL opens
 on the board — its root answers a redirect to `/board/` — and the profiler view is the second view,
 at `/profiler/`. Its index lists the session records the activity profiler captured, one row per
 session, each linking to that session's page; the index shows or hides the sessions a session
 dispatched and either harness's records, and sorts on the agent count, record count, last moment or
-span. A session that dispatched agents which ran without dispatching the post-plan review first is
-marked unreviewed, on its dispatcher's row and beside the dispatch on the session's page. Recorded
-moments and spans show in your own local time, never UTC, and the pages open only from the machine
-that runs the server — the URL is not one to share. A top nav switches between the two:
-its `kanban` link is the board panel at `/board/`, its `profiler` link the profiler view at
-`/profiler/`, and at the nav's right edge sit the server's live/idle indicator and its stop.
+span. A session that dispatched agents of its own is marked unreviewed when its records up to its
+first dispatch name no dispatch of the `prompt-engineer` agent: the mark reads the review before
+that dispatch, not the plan's post-plan review. The mark stands on its dispatcher's row and beside
+the dispatch on the session's page. Recorded moments and spans show in your own local time, never
+UTC, and the pages open only from the machine that runs the server — the URL is not one to share. A
+top nav switches between the two: its `kanban` link is the board panel at `/board/`, its `profiler`
+link the profiler view at `/profiler/`, and at the nav's right edge sit the server's live/idle
+indicator and its stop.
 
 The board is the project's roadmap, its active design and its active plan as a set of columns of
 cards, live: an edit to a watched file shows on the open page within about a second. Dropping a
@@ -211,8 +218,9 @@ its profiler view (The dashboard, above). What the install copies and registers 
 [SPEC Shipped files](PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md).
 
 Under mage, `profiler` ships with no launcher and no capture, so a mage session records nothing. A
-claude session on the web loads no plugin's hooks and records nothing there until `init` commits the
-hook; the skill names that `init`.
+claude session on the web loads no plugin's hooks and records nothing there until `init` writes and
+registers the hook set — the capture, the claude bridge and the dispatch gate; the skill names that
+`init`.
 
 ## Updating
 
@@ -223,8 +231,11 @@ install run from the project's own wrapper, `tools/devpro.sh install .`, writes 
 install writes except that copy and the wrapper that runs it: it passes both over, reporting
 nothing about them, so the project keeps the version its global install delivered.
 
-Installed with pipx, update with `pipx install --force` of the next release's tagged URL, then `pipx
-ensurepath` and a new shell, then the same install line.
+The pipx install and update URLs carry no tag — pipx installs the repository's default branch, not a release; brew carries no tag — `brew upgrade` moves to the tapped formula's current release.
+
+Installed with pipx, update by reinstalling with the installation line's command and `--force`:
+`pipx install --force "git+https://github.com/benn-herrera/devpro"`, then `pipx ensurepath` and a
+new shell, then the same install line.
 
 A project installed by 0.17.x upgrades in one run: an install replaces the plugin directory whole,
 so the dicing snippets package's retired home, `skills/docdicer/dicing-snippets/`, and the `docdicer`
@@ -237,12 +248,11 @@ place, not appended beside: the install rewrites only the snippets path that lin
 rest of it, an assignment's left-hand side and a trailing comment among them, and every line ending
 in the file.
 
-A project that recorded sessions before this release keeps them: the profiler's stores were named
-`claude-profiler/` and `opencode-profiler/` under `.devpro-temp/`, and the install renames each such
-store it finds to its `.profiler-claude/` or `.profiler-opencode/` in place, printing
-`renamed <old> → <new>`. An old
-store stands only where the new name already holds a store too, and the install names it instead of
-moving it: the two are never merged, and merging or deleting the old one is yours.
+A project that recorded sessions before this release keeps them: the install renames the profiler's
+stores from their former names to `.profiler-claude/` and `.profiler-opencode/` in place, and prints
+`renamed <old> → <new>` for each. An old store stands only where the new name already holds a store
+too, and the install leaves it instead of moving it: the two are never merged, and merging or deleting
+the old one is yours.
 
 Under Mage, an install from before the kbase component wrote a second plugin directory,
 `~/Mage/Skills/kbase/`, holding its own duplicate skills, agents file and `.mcp.json`. No install

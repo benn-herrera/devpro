@@ -30,7 +30,7 @@ def add_verbs(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]")
     profiler.add_argument(
         "arguments",
         nargs=argparse.REMAINDER,
-        help="tree | init <harness> | capture <harness>",
+        help="tree | init <harness> | capture <harness> | gate <harness> | report <harness> --pid <pid>",
     )
 
 
@@ -55,11 +55,11 @@ def silent_stdout() -> None:
 def run(args: argparse.Namespace) -> int:
     """Run the profiler subcommand `args.arguments` names, and return its exit status. A refusal is
     reported as `error: <message>` on stderr with status 2, as every verb's is."""
-    from devpro.errors import InputError
+    from devpro.errors import InputError, UsageError
 
     from .capture import capture
     from .hooks import USAGE, init
-    from .pages import UsageError, tree
+    from .pages.session import tree
     from .values import project_dir
 
     stdout = cast(TextIOWrapper, sys.stdout)
@@ -67,16 +67,48 @@ def run(args: argparse.Namespace) -> int:
     arguments = args.arguments
     command = arguments[0] if arguments else None
     rest = arguments[1:]
+    # The never-block contract, owned here for `capture` and `report` alike: a profiler must never break
+    # or slow down the session it watches, so the payload read is bounded, the child's stdout never
+    # reaches the hook's own — Claude Code reads hook JSON there — and no error leaves either.
     if command == "capture":
-        # The never-block contract, owned here: a profiler must never break or slow down the session it
-        # watches, so the payload read is bounded, the child's stdout never reaches the hook's own —
-        # Claude Code reads hook JSON there — and no error leaves capture.
         silent_stdout()
         try:
             capture(rest[0] if rest else "unknown", read_stdin())
         except Exception:
             pass
         return 0
+    if command == "report":
+        from datetime import datetime, timezone
+
+        taken_at = datetime.now(timezone.utc).isoformat()
+        silent_stdout()
+        try:
+            # Imported here alone: the bridge's HTTP client is no cost the capture, run on every call, pays.
+            from .report import report
+
+            report(rest, read_stdin(), stderr=sys.stderr, taken_at=taken_at)
+        except Exception as error:
+            print(f"report: {error!r}: nothing reported", file=sys.stderr)
+        return 0
+    # The dispatch gate holds the opposite contract: it runs in band, nothing reaches stdout, and a call
+    # it cannot judge is refused like one out of form — claude lets through only a call whose hook
+    # exits 0, or one whose hook runs past its timeout.
+    if command == "gate":
+        try:
+            from .gate import dispatch_refusal
+
+            refusal = dispatch_refusal(read_stdin())
+        except Exception as error:
+            print(
+                f"refused: the dispatch gate failed, not the brief: {error!r}. A reissued call is refused the"
+                " same way until the gate is fixed: report the failure rather than retry.",
+                file=sys.stderr,
+            )
+            return 2
+        if refusal is None:
+            return 0
+        print(refusal, file=sys.stderr)
+        return 2
     try:
         if command == "tree":
             color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")

@@ -17,10 +17,10 @@ profiler), to the install directory as a harness resource (Renders
 and copies); a user-level install copies the entry and the guardrail resource beside it.
 
 The entry's host requirement is SPEC's (SPEC.md, Deployed Surfaces, Shipped files). The floor is a
-behavioral one: the `subagent` tool defaults to the foreground below 2.3.0, so `execute.after`
-fires at the child's completion, behind the idle hook — a parent gets two completion nudges and
-none at the dispatch. From 2.3.0 the call returns at once and the child runs in the background,
-which makes the call's return the dispatch moment.
+behavioral one: from the capture's floor the `subagent` call returns at once and the child runs in
+the background, which makes the call's return the dispatch moment — below it the call fired at the
+child's completion, behind the idle hook, a parent getting two completion nudges and none at the
+dispatch.
 
 **The opencode API it uses.** It imports `Plugin` from `@opencode/plugin` and exports
 `Plugin.define({ id, setup })`. That is the entry's only package import, and it stays that way: the
@@ -45,8 +45,7 @@ would fail to resolve at load time, wherever the plugin is installed.
 - `setup` returns an async cleanup, which opencode calls when the plugin module goes.
 
 The entry declares the slice of the context it reads as local types. Nothing checks them against
-opencode itself: the tests run the entry under a stub of this surface
-(`tests/opencode_plugin_stub.ts`, `tests/opencode_entry_runner.ts`).
+opencode itself.
 
 **What it does.**
 

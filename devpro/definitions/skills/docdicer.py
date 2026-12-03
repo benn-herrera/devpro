@@ -83,9 +83,10 @@ Hierarchical subtopics sub-dice; lateral accumulation fissures.
 
 {clauses.WRAPPER}
 
-Dice, undice and check through the dicing verbs, run from the command line through `DP`: `DP dice`,
-`DP undice` and the check verbs (`check-links`, `check-tree`, `check-plan`, `check-design`,
-`check-roadmap`). The verbs' `--help` is the command list, and this skill does not restate it.
+Dice, undice, check and edit the active plan's status table through the dicing verbs, run from the
+command line through `DP`: `DP dice`, `DP undice`, the check verbs (`check-links`, `check-tree`,
+`check-plan`, `check-design`, `check-roadmap`) and `DP edit-plan-ticket`. The verbs' `--help` is
+the command list, and this skill does not restate it.
 
 Where the project's runner includes the `devpro` snippet set, the checks run through its recipes:
 `devpro-help`, and the four gates `devpro-check-plan`, `devpro-check-design`,

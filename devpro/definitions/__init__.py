@@ -26,6 +26,14 @@ A module is named from its output path below `agents/`, `commands/` or
 `skills/kbase/SKILL.md`. A module of a set is named for the set, not for one
 member's output path. The harness agents file, which has no output path, is
 `harness_agents_file.py`.
+
+A skill may instead be a definition package, a subpackage
+named as its module would be, which discovery takes as that one module.
+`skill.py` holds the `SKILL.md` body and the constants the skill's files share;
+one module per supporting file holds its body and is named for it (`design.py`
+for `references/design.md`), importing by name from `skill.py` alone; and
+`__init__.py` imports the bodies and assembles `DEFINITIONS`. A body there is a
+module constant, and it is the one constant that may name `clauses`.
 """
 
 import importlib
@@ -45,15 +53,22 @@ def definitions_of(module: str, found: object) -> tuple[Definition, ...]:
 
 def discover() -> tuple[tuple[str, tuple[Definition, ...]], ...]:
     """(dotted module name, its DEFINITIONS) for every module in this package or one of its
-    subpackages with no "_"-prefixed segment below this package, in name order. A subpackage that
-    does not import raises: a shorter set is never reported."""
-    discovered = []
-    names = sorted(
-        name
+    subpackages with no "_"-prefixed segment below this package, in name order. A definition
+    package — a subpackage whose `__init__` defines DEFINITIONS — is one such module, and the
+    modules inside it are not. A subpackage that does not import raises: a shorter set is never
+    reported."""
+    walked = sorted(
+        (name, is_pkg)
         for _, name, is_pkg in pkgutil.walk_packages(__path__, prefix=f"{__name__}.", onerror=_refuse)
-        if not is_pkg and not is_private(tuple(name.removeprefix(f"{__name__}.").split(".")))
+        if not is_private(tuple(name.removeprefix(f"{__name__}.").split(".")))
     )
-    for module in names:
+    packages = [
+        f"{name}." for name, is_pkg in walked if is_pkg and hasattr(importlib.import_module(name), "DEFINITIONS")
+    ]
+    discovered = []
+    for module, is_pkg in walked:
+        if module.startswith(tuple(packages)) or (is_pkg and f"{module}." not in packages):
+            continue
         found = getattr(importlib.import_module(module), "DEFINITIONS", None)
         discovered.append((module, definitions_of(module, found)))
     return tuple(discovered)

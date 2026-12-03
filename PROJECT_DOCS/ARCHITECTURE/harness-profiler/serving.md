@@ -4,8 +4,16 @@
 
 The dashboard renders in memory behind a local HTTP server: the
 `devpro dashboard [<project-dir>] [--port <number>]` verb binds `127.0.0.1` on a free port —
-`--port` pins one, 0 (its default) asking the system for a free one — and prints the served URL on
-stdout for cmd-clicking. The bind is the rule, not a detail: the server listens on loopback only —
+`--port` pins one, 0 (its default) asking for the port the takeover below names where it is free,
+else the system's free one — and prints the served URL on stdout for cmd-clicking. **The
+takeover.** Before it binds, the verb reads `.devpro-temp/.dashboard.url` under the project root;
+where it names a loopback URL, the verb posts `/api/stop` there with a one-second timeout, ignoring the
+outcome, copies nothing from that server and ends no process. Once listening it writes its own URL
+to the file, creating `.devpro-temp/` where it is absent: the file is the bridges' one source for
+the dashboard's address
+([the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
+On exit it removes the file where the file still names its own URL. An earlier server that ignored
+the stop receives no further agent state, the bridges following the file. The bind is the rule, not a detail: the server listens on loopback only —
 and loads nothing from the network — so the records it renders never leave the machine. The board
 is the dashboard's landing surface: its URL's root answers a `302` to `/board/`'s absolute URL —
 the one it
@@ -17,7 +25,7 @@ current state.
 The profiler view is the second view, at `/profiler/` (trailing slash, the board panel's convention):
 the index of record files, every store the readers read,
 one row per session — harness,
-session id, the models its calls recorded, record count, the count of the dispatched agents it
+session id, the models its records name, record count, the count of the dispatched agents it
 holds, first and last moments, the span between them, the plan's title and the directives digest —
 two columns more, `plan` and `directives`, after the span, and neither column head sorts —
 each linking to `/page/<session-id>`, which serves that session's page in
@@ -42,8 +50,8 @@ draws `dispatcher` in no column at all, as the
 child row under its dispatcher's row.
 The agents cell reads the count with the postscript `agents` — `1 agent`, `3 agents`. The index's row
 links and the session page's return link carry the query, so the controls' state and the sort in
-force survive the page's own navigation. An agent name a page renders drops the `devpro-` prefix: the
-reader knows the set's provenance already. A feed that reads every store it names and finds no
+force survive the page's own navigation. An agent name a page or the board renders drops the plugin's namespace, `devpro-` or
+`devpro:`, while the stores and the traces feed keep the name as recorded: the reader knows the set's provenance already. A feed that reads every store it names and finds no
 session in them is one `stores` entry naming how many stores the exact names read. A store an exact
 name finds but cannot read fails the feed: the handler answers a `500` whose error body names the
 raised exception's text — the dashboard is a `127.0.0.1` surface, so the text is the operator's. The
@@ -101,10 +109,13 @@ A session's page
 carries its dispatcher in the frame band, linked to that session's page, where one dispatched it, and
 then names its own root context — its id still `main` — for the dispatching call's agent, the
 prefix dropped, in the hue the context that call opened wears on the dispatcher's page:
-`pages.dispatcher_of` reads from the dispatcher's records at render both the dispatching call's
+`read.dispatcher_of` reads from the dispatcher's records at render both the dispatching call's
 agent and the hue, the dispatcher's own root hue from its own dispatcher's, up the chain, the
-child's own records naming no parent, and the page's other contexts take hues from 1 up, skipping
-the root's hue. A page nothing dispatched names
+child's own records naming no parent; the dispatch hue map it colors with is its caller's, built
+once per read. On a page, a context a dispatching call opens wears that dispatch's hue, a copy keeps
+its parent's, and the page's other contexts take the sequence hues from 1 up, skipping the root's
+hue and, while the palette has any other, every hue a dispatch context on the page wears
+(`pages.session.contexts_of`). A page nothing dispatched names
 its root `main`, in hue 0. A call row whose tool is `Agent` links to the child session's page where the record names one: a
 child's page the dashboard does not serve answers the 404 any unrecorded session's page answers.
 
@@ -126,12 +137,16 @@ panel's `/api/stop`. No file is written for the traces.
 
 ## The models in the page
 
-The page names the models its calls recorded: the session's in
-its header line, each context's in its lifeline's header where that header holds it alone, and each
-call's in its detail — a context or a call showing none where it recorded none, and a count where a
-context recorded several —
+The page names the models its records name — an opencode call's own, and a claude session's from
+its `SessionStart` records
+([Wiring](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring);
+[the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-model)):
+the session's in its header line, each context's in its lifeline's header where that header holds
+it alone, and each call's in its detail — a context or a call showing none where it recorded none,
+and a count where a context recorded several —
 and the header line names beside the session's models the plan's title and the directives digest,
-where the records carry them and nothing where they do not.
+where the store's first record in file order carrying either holds them, and nothing where no
+record carries either.
 The detail also shows a session's calls: a session of
 nothing but tool calls renders those calls as its calls content, never an empty tree under a calls
 header. The server runs until interrupted (Ctrl-C) or stopped from the page; either exits 0.
@@ -144,9 +159,10 @@ handler over the panel's routes, and answers it on its own connection, so the gu
 and the Content-Security-Policy the page is served under are the dashboard's one of each and travel
 with the panel's answers. A client gone mid-request — a page reloaded during a long poll — is not an
 error; anything else gets the default traceback. The panel serves the project's kanban board at
-`/board/` and, at the board's own root paths, its payload, its moves and its stop (SPEC.md, Dicing
-and Checks, Kanban): its two moves write the project's `ROADMAP.md` and the active design, and its
+`/board/` and, at the board's own root paths, its payload, its moves, its stop and, at
+`/api/agent-state`, the bridges' agent states of the sessions' running sets (SPEC.md, Dicing and Checks,
+Kanban; [the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)): its two moves write the project's `ROADMAP.md` and the active design, and its
 stop button ends the server as an interrupt does. Its payload carries `devpro_version`, the version
-the board's connection indicator names, beside its `version`, `board`, `plan_columns` and `project`
-keys. A board file that cannot be read, and a port that cannot be bound, refuse the verb before it
+the board's connection indicator names, beside its `version`, `board`, `plan_columns`, `mode`, `agents` and `project` keys — `project` the served project's name — and each
+package card's `dispatch_colors`. A board file that cannot be read, and a port that cannot be bound, refuse the verb before it
 prints the URL: exit 2, and `error: ` before the message on stderr.

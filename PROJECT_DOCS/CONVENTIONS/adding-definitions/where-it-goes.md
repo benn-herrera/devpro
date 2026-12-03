@@ -3,7 +3,7 @@
 One module in `devpro/definitions/`, `devpro/definitions/agents/` or `devpro/definitions/skills/`; its
 existence is its enrollment, and nothing imports it by name. A module is registered by existing under
 `devpro/definitions/`; discovery walks every subpackage there. Definitions that ship together share
-one group module.
+one group module. A skill may instead be a definition package (ARCHITECTURE.md, Rendering, Structural rules).
 
 A module sits in the folder of the kind its definitions render: an agent's in `agents/`, a skill's in
 `skills/`, the agents file's at the top beside the package's shared code. A module of any other kind

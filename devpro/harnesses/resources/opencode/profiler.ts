@@ -1,6 +1,6 @@
 // !INSTALLED! from devpro/harnesses/resources/opencode/profiler.ts — do not edit here: request changes from the devpro project; local needs belong in your CONVENTIONS.md.
 //
-// opencode plugin module (floor 2.3.0, the observation at lines 11-12 below)
+// opencode plugin module (the capture's floor, the observation at lines 11-12 below)
 // The activity capture: every tool call of a session, with its duration, arguments, result and
 // outcome, and the session's idle marks, appended to the project's
 // `.devpro-temp/.profiler-opencode/<session-id>.jsonl` — the store `devpro profiler tree` renders
@@ -8,36 +8,35 @@
 // because the same render reads both, and the masking is its masking: this file is that record rebuilt
 // against opencode's hook surface, which reports different things than claude's hooks do.
 // The floor is behavioral: the child's session id, which the dispatch's tie to its child is read from,
-// is `result.sessionID` on 2.4.1, `result.output.sessionID` on 2.3.2 and `result.metadata.sessionID` on
-// 2.3.0, and the read covers all three. These reads are observed, shipped behavior: the host's
+// is the result's top-level `sessionID`, or the id a background result's prose carries — both observed
+// live, and read under the host's own string guard and the `ses_`-prefixed token's shape. These reads
+// are observed, shipped behavior: the host's
 // published declarations are narrower than what its runtime reports, a gap in the opencode doc.
 //
 // `execute.before` carries no result, so it is where a call's start is taken; `execute.after` is where
-// the record is written. A capture that fails raises nothing out of a hook and says nothing, save the
-// store's own repair: an append onto a line a killed process left torn cuts that line off the file —
-// truncating to the newline before it — and renames the whole file aside where it holds no newline.
+// the record is written, and after it the dispatch note. A capture that fails raises nothing out of a
+// hook and says nothing, save the note's write, whose failure is named on stderr.
 import { Plugin } from "@opencode/plugin"
-import {
-  appendFileSync,
-  closeSync,
-  existsSync,
-  fstatSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readFileSync,
-  readSync,
-  renameSync,
-  statSync,
-  truncateSync,
-  writeFileSync,
-} from "node:fs"
+import { execFile } from "node:child_process"
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { createHash } from "node:crypto"
 import { basename, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
+
+import { create } from "./bridge"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const registryPath = join(here, "registry.json")
+// The wrapper the install writes into this file's own directory, which runs the installed devpro.
+const WRAPPER = join(here, "tools", "devpro.sh")
+// The note's run is awaited inside a hook, and a wrapper that never settles must not hold it.
+const NOTE_TIMEOUT_MS = 10_000
+const execFileAsync = promisify(execFile)
+
+function log(message: string): void {
+  console.error(`devpro: plugin ${basename(here)}: ${message}`)
+}
 
 // The plugin context is the host's own, as `index.ts` takes its own, and each hook's event is the
 // callback's parameter at that hook's name in the host's declarations: a field the host renames
@@ -50,6 +49,8 @@ type Started = Parameters<Parameters<typeof host.tool.hook<"execute.before">>[1]
 // `execute.before` carries no result and no status; `execute.after` carries one or the other, and
 // on a failed call its `error` is the host's `Tool.Error` object rather than a string.
 type Finished = Parameters<Parameters<typeof host.tool.hook<"execute.after">>[1]>[0]
+// The idle hook's event: the session that idled and the background work the host still held.
+type Idle = Parameters<Parameters<typeof host.session.hook<"experimental.idle">>[1]>[0]
 
 // The module's id, as `guardrail.ts` and this file take it: the plugin's, read synchronously from
 // `registry.json` because opencode takes an id before `setup` runs, and the install directory's name where
@@ -63,8 +64,23 @@ function pluginId(): string {
 }
 
 // `devpro/profiler/capture.py`'s limits and spellings, so a record from either harness renders the same way.
-const SCHEMA_VERSION = 4
+const SCHEMA_VERSION = 6
 const TRACE_DIR = join(".devpro-temp", ".profiler-opencode")
+const DEBUG_FILE = join(".devpro-temp", "capture-debug.jsonl")
+
+// debugSink is where the capture's diagnostics append, set at setup and never cleared: a step whose
+// failure the capture swallows is silent by design, and a silence nobody can read is indistinguishable
+// from a pass that never ran. It writes per observation: the setup's domain log, the child-id extraction's miss — `no-id`, `self-naming` or `prose-rescue`, with the result's
+// keys and head — and the idle reconciliation's catch. Outside the scanned store directory, so the
+// readers never take it for a store.
+let debugSink: string | null = null
+function debug(payload: Record<string, unknown>): void {
+  if (debugSink === null) return
+  try {
+    mkdirSync(dirname(debugSink), { recursive: true })
+    appendFileSync(debugSink, `${JSON.stringify({ at: new Date().toISOString(), ...payload })}\n`)
+  } catch {}
+}
 const NAME_LIMIT = 80
 const ARGS_LIMIT = 200
 const RESULT_LIMIT = 300
@@ -154,8 +170,8 @@ function errorText(error: unknown): string {
 const REMARKS = new Set(["todowrite"])
 // The tools that start a subagent context, and the tool the devpro profiler records them as: the tree draws claude's
 // `Agent` call by default, so opencode's subagent dispatch must carry that name to be drawn at all.
-// Both of the host's spellings are here: `task` is the name opencode 2.3.0's floor still uses, and
-// `subagent` the one it is renamed to later in the 2.3 line.
+// Both of the host's spellings are here: `task` the name the host used before the rename, `subagent`
+// the one the capture's floor names — both carried, so a host still accepting the old name captures too.
 const SUBAGENT_TOOLS: Record<string, string> = { task: "Agent", subagent: "Agent" }
 const KIND_ARGS: Record<string, string[]> = {
   task: ["subagent_type", "agent"],
@@ -232,17 +248,57 @@ function resultOf(call: Finished): string | undefined {
   return clip(mask(firstLine(textOf)), RESULT_LIMIT) || undefined
 }
 
-// childSessionOf is the session a subagent call dispatched: the host's `result.sessionID` (2.4.1)
-// first, then `result.output.sessionID` (2.3.2), then `result.metadata.sessionID` (2.3.0), each read
-// under the host's own string guard, so a non-string at one place falls through to the next. Each
-// opencode session owns its own trace file, so this id names the child's page and its row in the
-// index, never a context in the parent's file. A result carrying none of the three — a bare output
-// string among them, and a result with none — is a valid no-child state, and the record keeps `null`.
-function childSessionOf(result: unknown): string | undefined {
-  const carried = isRecord(result) ? result : {}
-  const output = isRecord(carried.output) ? carried.output : {}
-  const metadata = isRecord(carried.metadata) ? carried.metadata : {}
-  return [carried.sessionID, output.sessionID, metadata.sessionID].find((id): id is string => typeof id === "string")
+// The background result's prose: the host's launch acknowledgment, whose only word of the child is
+// `(sessionID: ses_…)`. The id is read by the pattern and held to the `ses_`-prefixed token's shape, so
+// prose naming no id yields none.
+const BACKGROUND_CHILD = /\(sessionID:\s*(ses_[A-Za-z0-9]+)\)/
+
+// The homes the host reports a dispatched child's session id in, newest first — the floor's read, as the
+// convention and the capture leaf state it: `metadata.sessionID`, then `output.sessionID`, then the
+// result's top-level `sessionID`. Each is read under the host's own string guard, so a non-string in a
+// home is no id there and the read goes on to the next.
+const CHILD_HOMES = ["metadata", "output", null] as const
+
+// The child's id in a home, refused where it is the dispatcher's: an id a home names that the call's own
+// `sessionID` equals is the dispatcher, naming itself and no child, and the read goes on to the home
+// below it. The refusal is a string's, never a non-string's: a home carrying `5` is not a self-naming
+// home, so the prose beneath it is still read.
+function homeChild(value: unknown, dispatcher: string): string | undefined {
+  return typeof value === "string" && value !== dispatcher ? value : undefined
+}
+
+// childSessionOf is the session a subagent call dispatched, read down the homes the host reports it in —
+// `CHILD_HOMES`' order, newest first — and, where none names one, the id a background result's prose
+// carries. Each opencode session owns its own trace file, so this id names the child's page and its row
+// in the index, never a context in the parent's file. A home naming the dispatcher itself is read past,
+// and the prose's id dropped where it is the dispatcher's. A result whose homes and prose all miss —
+// a result with none, an output string naming no id, and a result naming the dispatcher alone — is a
+// valid no-child state, and the record keeps `null`; the sink line names which miss it was. A home
+// naming the dispatcher *and* prose beneath it naming a real child is the host's shape surprise — one
+// result answering in two shapes at once — so the prose's child is returned and the sink line written,
+// `prose-rescue`, with the result's head: the rescue is observable, and the record still joins.
+function childSessionOf(result: unknown, dispatcher: string): string | undefined {
+  const homes = isRecord(result) ? result : {}
+  // A home's `sessionID` as the host reported it, and the child it names, the dispatcher's refused.
+  const namedAt = (home: (typeof CHILD_HOMES)[number]) => {
+    const holder = home === null ? homes : homes[home]
+    return isRecord(holder) ? holder.sessionID : undefined
+  }
+  const selfNaming = CHILD_HOMES.some((home) => namedAt(home) === dispatcher)
+  for (const home of CHILD_HOMES) {
+    const named = homeChild(namedAt(home), dispatcher)
+    if (named !== undefined) return named
+  }
+  const child = homeChild(BACKGROUND_CHILD.exec(resultText(result))?.[1], dispatcher)
+  const why = child !== undefined ? "prose-rescue" : selfNaming ? "self-naming" : "no-id"
+  debug({
+    probe: "childSessionOf",
+    why,
+    shape: typeof result,
+    keys: isRecord(result) ? Object.keys(result).slice(0, 20) : null,
+    head: resultText(result).slice(0, 140),
+  })
+  return child
 }
 
 // childAgentTypeOf is the kind of subagent a parent call started, the response's `agentType` first as
@@ -277,14 +333,11 @@ function childAgentTypeOf(tool: string, input: Record<string, unknown>, result: 
 type Reported = { model: string | null; agent: string | null }
 const models = new Map<string, Reported>()
 
-// The record's fields are `devpro/profiler/capture.py`'s `build_record` / `build_event_record` in their schema order, every
-// one present so a reader never meets a missing key. A field a hook supplies no value for takes the
-// field's empty rendering: `null` where the devpro profiler leaves the key out, `false` where the tree reads
-// truthiness, zero for a duration the tree formats as a number.
-//
-// The stamp's two fields, `plan` and `directives`, are on every record, `null` where the project gives the
-// capture nothing for one, as the signal's fields are.
-type Stamp = { plan: string | null; directives: string | null }
+// A call record carries `devpro/profiler/capture.py`'s `build_record` fields, every one present. A field
+// a hook supplies no value for takes the field's empty rendering: `null` where the devpro profiler leaves
+// the key out, `false` where the tree reads truthiness, zero for a duration the tree formats as a number.
+// The stamp's `plan` and `directives` are not among them: `append` adds both to a session's first record
+// alone.
 type CallRecord = {
   v: number
   harness: string
@@ -300,22 +353,17 @@ type CallRecord = {
   child_agent_id: string | null
   child_agent_type: string | null
   background: boolean
-  child_spend: null
-  tokens: number | null
-  context_tokens: null
   model: string | null
   branch: null
   args: string | null
   result: string | null
-  plan: string | null
-  directives: string | null
 }
 
-function callRecord(call: Finished, start: number, end: number, sessionStamp: Stamp): CallRecord {
+function callRecord(call: Finished, start: number, end: number): CallRecord {
   const raw = call.tool
   const input = isRecord(call.input) ? call.input : {}
   // A completed call carries its result; a failed one carries the error instead.
-  const result: unknown = call.status === "completed" ? call.result : undefined
+  const result = completedResult(call)
   const subagent = raw in SUBAGENT_TOOLS
   const tool = SUBAGENT_TOOLS[raw] ?? (raw === "skill" ? SKILL : raw)
   return {
@@ -333,27 +381,22 @@ function callRecord(call: Finished, start: number, end: number, sessionStamp: St
     duration_ms: end - start,
     ok: call.status === "completed",
     // A subagent call starts its child's context, and the host names that child's session in the
-    // result's output, or in 2.3.0's metadata: the id goes in the slot the render groups children by.
-    child_agent_id: subagent ? (childSessionOf(result) ?? null) : null,
+    // result — `childSessionOf` reads down the homes: the id goes in the slot the render groups
+    // children by.
+    child_agent_id: subagent ? (childSessionOf(result, call.sessionID) ?? null) : null,
     child_agent_type: subagent ? (childAgentTypeOf(raw, input, result) ?? DEFAULT_AGENT) : null,
     // A subagent call starts its child and returns at once — so from the floor it is a background run,
     // and the render's join reads that field against the child's own signals. Any other call is its
     // own run, in the foreground.
     background: subagent,
-    child_spend: null,
-    tokens: null,
-    context_tokens: null,
-    // The model the session's last reported request named: `providerID/id`, as the devpro profiler's
-    // claude record takes its own model from the transcript. `null` where the session has run none the
-    // hook reported — a host whose plugin surface offers no such hook records none.
+    // The model the session's last reported request named, as `providerID/id`. `null` where the session
+    // has run none the hook reported — a host whose plugin surface offers no such hook records none.
     model: models.get(call.sessionID)?.model ?? null,
     // A branch is the checkout's, which the devpro profiler reads beside the capture it runs; the capture here runs
     // in the host's process, and opencode's hooks report no branch.
     branch: null,
     args: argsOf(raw, input) ?? null,
     result: resultOf(call) ?? null,
-    plan: sessionStamp.plan,
-    directives: sessionStamp.directives,
   }
 }
 
@@ -365,16 +408,9 @@ function callRecord(call: Finished, start: number, end: number, sessionStamp: St
 type Signal = { background: number | null; agent_type: string | null; model: string | null }
 
 // eventRecord marks the session's lifecycle, as the devpro profiler's record for a SessionStart does: an event and
-// no tool, so the tree draws it as a marker. `transcript` names claude's transcript file, which opencode
-// has none of. The record carries the signal's fields on every record, absent ones as `null` — the
-// capture's own invariant, one shape for every record a reader meets — and no other does.
-function eventRecord(
-  session: string,
-  event: string,
-  at: number,
-  signal: Signal,
-  sessionStamp: Stamp,
-): Record<string, unknown> {
+// no tool, so the tree draws it as a marker. It carries the signal's fields, absent ones as `null`, and
+// no other record does; the stamp's two keys are `append`'s to add, on a session's first record alone.
+function eventRecord(session: string, event: string, at: number, signal: Signal): Record<string, unknown> {
   return {
     v: SCHEMA_VERSION,
     harness: "opencode",
@@ -383,13 +419,9 @@ function eventRecord(
     event,
     trigger: null,
     source: null,
-    context_tokens: null,
-    transcript: null,
     background: signal.background,
     agent_type: signal.agent_type,
     model: signal.model,
-    plan: sessionStamp.plan,
-    directives: sessionStamp.directives,
   }
 }
 
@@ -417,13 +449,10 @@ function sessionFile(root: string, session: string): string {
 
 // ---------- the operational-context stamp ----------
 
-// The stamp is two fields on every record a session writes, `plan` and `directives`, taken once per
-// session from the store the session writes: `devpro/profiler/directives.py` computed and hashed again in
-// TypeScript, so the two captures stamp one state alike. The plugin is long-lived in the host's process,
-// so a session's stamp stands in `stampOf` from its first record on; the store on disk is the read of
-// first resort, which is what a session whose records this process did not write — the host restarted
-// mid-session — still answers from, the same read the Python capture makes on every hook.
-const stampOf = new Map<string, Stamp>()
+// The stamp is two fields, `plan` and `directives`, on a session's first record alone:
+// `devpro/profiler/directives.py` computed and hashed again in TypeScript, so the two captures stamp one
+// state alike.
+type Stamp = { plan: string | null; directives: string | null }
 // The project harness directories whose installed files are directives, and the project's agents file.
 // The set is `devpro/profiler/directives.py`'s, but this module cannot import it: it ships into the host
 // and loads no devpro package. All three are walked whatever harness the session runs on, so a project's
@@ -438,24 +467,18 @@ const DICED_PLAN_FILE = join("ACTIVE_PLAN", "entry-point.md")
 const GENERATED_BANNER = "!GENERATED! from "
 const GENERATED_BANNER_HEAD = 2
 // A carried file's installed banner, on one of the first ten lines: `!INSTALLED!`, a word naming the
-// source, and the repository's name. `devpro/install_base.py` holds the same pattern as `INSTALLED_BANNER`.
+// source, and the repository's name. `devpro/install/install_base.py` holds the same pattern as `INSTALLED_BANNER`.
 const INSTALLED_BANNER = /!INSTALLED! .* devpro/
 const INSTALLED_BANNER_LINES = 10
 // A harness-rendered file's ownership marker, the leading quoted field of the marker `devpro/harness.py`
 // holds per file and fills with the plugin: `"name": "devpro"` in the plugin manifest, `"command": "kbase"`
 // in `.mcp.json`, `"plugin": "<name>"` in the registry, and `no readable script at` in `hooks/hooks.json`.
-// `HARNESS_OWNERSHIP_MARKERS` in `devpro/install_base.py` is the list, and `profiler_digest_runner.ts` fails
+// `HARNESS_OWNERSHIP_MARKERS` in `devpro/install/install_base.py` is the list, and `profiler_digest_runner.ts` fails
 // when the two diverge.
 const OWNERSHIP_MARKERS = ["no readable script at", '"name": "', '"command": "', '"plugin":']
 // A redirect's only non-blank line opens with this: `@AGENTS.md`, a harness reading the agents file under
 // another name. `devpro/agents_file.py` reads one the same way.
 const REDIRECT_PREFIX = "@"
-// The bytes a store's stamp is read from, and the record lines a window holds: a session's stamp is its
-// first record's, and a record is at most `LINE_LIMIT` bytes, so the store's first `STORE_HEAD_RECORDS`
-// records lie inside the `STORE_HEAD_BYTES` read, and one window decides both. The count is
-// `devpro/profiler/values.py`'s `STAMP_READ_RECORDS`, which the Python capture reads by.
-const STORE_HEAD_RECORDS = 64
-const STORE_HEAD_BYTES = STORE_HEAD_RECORDS * LINE_LIMIT
 // A directory deeper than this is not one an install writes below a harness directory, and is not walked.
 const WALK_DEPTH = 8
 
@@ -566,86 +589,135 @@ function readStamp(root: string): [Stamp, [string, string][]] {
   ]
 }
 
-// storeStamp is the stamp a session's store already holds, read off the record the store's earliest `at`
-// names that carries one, as the Python capture reads it: what the process did not write, a session's
-// store written before it started, or by a capture this one does not see. The read starts at the store's
-// beginning, where its earliest records sit, and holds its first `STORE_HEAD_BYTES`: a window ended with
-// no stamped record in it answers `null`, a store written before the stamp and never one to stamp fresh
-// beside its records.
-function storeStamp(root: string, session: string): Stamp | null {
-  let text: string
+// The header line a dispatched brief opens with: the brief's first line holding a non-whitespace
+// character, trimmed, reading `devpro-dispatch:`, optional whitespace, and the target as one word with
+// nothing after it. `devpro/profiler/capture.py` carries the same pattern.
+const DISPATCH_HEADER = /^devpro-dispatch:\s*(\S+)$/
+// The word a first line opens with where it was meant as a header line, matched or not.
+const HEADER_WORD = "devpro-dispatch"
+// The dispatch header line's targets that name no package, so no note is written for them,
+// `devpro/profiler/values.py`'s WHOLE_DOCUMENTS mirrored here. The gate passes them as they stand.
+const WHOLE_DOCUMENTS = ["design", "plan", "no-doc-or-ticket"]
+const NESTED_TARGET = "A dispatched agent's own dispatches take the target its own brief's header line names."
+
+// planTarget is the target a dispatched brief's header line names — a package id, or `design`, `plan`
+// or `no-doc-or-ticket` for a dispatch attending no row — and `null` where the brief's first non-blank
+// line, the one taken, is no such line.
+function planTarget(line: string): string | null {
+  return (line === "" ? undefined : DISPATCH_HEADER.exec(line)?.[1]) ?? null
+}
+
+// The gate's trigger is the plan under way, which stands at `PLAN_FILE` or `DICED_PLAN_FILE` — the pair
+// the stamp's title already reads, and the same two `devpro/profiler/directives.py`'s PLAN_FILES and
+// `devpro/doccheck/planform.py`'s `active_document` name. (The state-table reminder's file-or-directory
+// test beside them is looser: it asks whether the plan stands at all, never which file to read.)
+// The status document the active plan is read by, `planform.py`'s `plan_status`: `ACTIVE_PLAN_STATUS.md`
+// at the root, whether the plan is named or found. It is a file and never a tree.
+const STATUS_DOCUMENT = "ACTIVE_PLAN_STATUS.md"
+
+// The cells of a markdown table row, trimmed. A line that is no table row answers none: the status
+// document holds prose and headings beside its table.
+function cells(line: string): string[] | null {
+  const text = line.trim()
+  if (!text.startsWith("|") || !text.endsWith("|") || text.length < 2) return null
+  return text.slice(1, -1).split("|").map((cell) => cell.trim())
+}
+
+// The targets the status document's table names in its first cell, the cell the board reads a package
+// by: every row but its header and the dashes under it. A targeted scan, not a table parser — a row's
+// remaining cells may be anything, and a line outside the table is none.
+function packageIds(status: string): string[] {
+  const ids: string[] = []
+  for (const line of status.split(/\r?\n/)) {
+    const row = cells(line)
+    const target = row?.[0]
+    // The header row's word and the dashes under it are no package's ID; the table's later rows are.
+    if (row === null || target === undefined || target === "" || target === "Package" || /^[-: ]+$/.test(target)) continue
+    ids.push(target)
+  }
+  return ids
+}
+
+// The dispatch the gate refused, as the call's own error: what was missing, the accepted form and the
+// valid targets — the draft, error check and revise loop the dispatcher works.
+export class DispatchRefusal extends Error {}
+
+// dispatchCheck is the gate's judgment of a dispatched brief while the plan under way exists: the first
+// non-blank line's target where it names one the plan's table holds or one of the whole documents, and
+// the refusal otherwise. It reads the brief to that line and no further. Exported for the capture's bun
+// tests, which stage a project root and call it directly; the hook is otherwise its only caller.
+export function dispatchCheck(root: string, brief: unknown): string {
+  const line = firstLine(textFrom(brief))
+  const target = planTarget(line)
+  const status = join(root, STATUS_DOCUMENT)
+  let ids: string[] | null = null
   try {
-    const handle = openSync(sessionFile(root, session), "r")
-    try {
-      const size = fstatSync(handle).size
-      const length = Math.min(size, STORE_HEAD_BYTES)
-      const buffer = Buffer.alloc(length)
-      readSync(handle, buffer, 0, length, 0)
-      text = buffer.toString("utf8")
-    } finally {
-      closeSync(handle)
-    }
+    ids = packageIds(readFileSync(status, "utf8"))
   } catch {
-    return null
+    ids = existsSync(status) ? null : []
   }
-  let earliest: Record<string, unknown> | null = null
-  for (const [read, line] of text.split("\n").entries()) {
-    if (read >= STORE_HEAD_RECORDS) break
-    let record: unknown
-    try {
-      record = JSON.parse(line)
-    } catch {
-      continue
-    }
-    if (!isRecord(record) || typeof record.at !== "string" || !("plan" in record || "directives" in record)) continue
-    if (earliest === null || record.at < String(earliest.at)) earliest = record
+  const valid = [...WHOLE_DOCUMENTS, ...(ids ?? [])].join(", ")
+  const accepted = `accepted form: \`${HEADER_WORD}: <target>\` as the brief's first non-blank line, \`<target>\` one of ${valid}`
+  if (target === null) {
+    const missing = line.startsWith(HEADER_WORD)
+      ? `the brief's first non-blank line opens with the header word but is no header line: ${clip(line, ARGS_LIMIT)}`
+      : `the brief carries no header line: its first non-blank line is ${clip(line, ARGS_LIMIT)}`
+    throw new DispatchRefusal(`refused: ${missing}. ${NESTED_TARGET} ${accepted}.`)
   }
-  if (earliest === null) return null
-  return {
-    plan: typeof earliest.plan === "string" ? earliest.plan : null,
-    directives: typeof earliest.directives === "string" ? earliest.directives : null,
+  if (WHOLE_DOCUMENTS.includes(target) || ids?.includes(target)) return target
+  const missing =
+    ids === null
+      ? `the status document ${status} cannot be read`
+      : ids.length === 0 && !existsSync(status)
+        ? `the status document ${status} does not exist`
+        : `no row of ${STATUS_DOCUMENT} names the target ${target}`
+  throw new DispatchRefusal(`refused: ${missing}. ${NESTED_TARGET} ${accepted}.`)
+}
+
+// What a dispatch's note is written from: the target and the child the record write read off the call,
+// and the brief's first non-blank line, kept to name a header line that did not parse.
+type Note = { target: string | null; child: string; line: string }
+
+// writeNote adds the dispatched child's id to the row of the package the brief's header line names,
+// through the `edit-plan-ticket` verb, run in the project root as an awaited child process. A refusal or
+// a failed run is named on stderr with its reason and raises nothing, the note left absent; a first line
+// opening with the header's word that is no header line is named too, the dispatch left unjoined.
+async function writeNote(root: string, note: Note): Promise<void> {
+  const { target, child, line } = note
+  if (target === null) {
+    if (line.startsWith(HEADER_WORD)) log(`no header line, so no note for ${child}: ${line}`)
+    return
+  }
+  if (WHOLE_DOCUMENTS.includes(target)) return
+  try {
+    await execFileAsync("bash", [WRAPPER, "edit-plan-ticket", target, `--add-agent-id=${child}`], {
+      cwd: root,
+      timeout: NOTE_TIMEOUT_MS,
+    })
+  } catch (err) {
+    const reason = isRecord(err) && typeof err.stderr === "string" ? err.stderr.trim() : ""
+    log(`cannot write the note for ${target} ${child}: ${reason || String(err)}`)
   }
 }
 
-// writeManifest is the Python's `write_manifest`: the digest's manifest, holding its per-file digests,
-// recomputed from the files as they stand — a manifest written here may postdate the digest it is keyed
-// by and name files that have moved since. A digest copied off a store has no file list to recompute.
+// The lifecycle record the idle hook writes, which the page's join reads as an episode's end.
+const IDLE = "experimental.idle"
+
+// completedResult is the value a call carries: its result where it completed, and nothing where it
+// failed — a failed call carries the error instead.
+function completedResult(call: Finished): unknown {
+  return call.status === "completed" ? call.result : undefined
+}
+
+// writeManifest is the Python's `write_manifest`: the digest's manifest, holding the per-file digests the
+// stamp was computed from.
 function writeManifest(root: string, stamp: Stamp, pairs: [string, string][]): void {
-  if (stamp.directives === null || pairs.length === 0) return
+  if (stamp.directives === null) return
   const directory = join(root, ".devpro-temp", ".profiler-directives")
   const file = join(directory, `${stamp.directives}.json`)
   mkdirSync(directory, { recursive: true })
   writeFileSync(file, compact(Object.fromEntries(pairs)) + "\n", "utf8")
 }
-
-// sessionStamp is the stamp a record for `session` carries: the session's own where this process stamped
-// it, else the store's, else the state at `root` now — taken once per session, as the Python capture takes
-// it on the session's first record. A store holding records and no stamp was written before the stamp:
-// its stamp is the absent rendering, never a fresh one written beside its records. The stamp's manifest is
-// written on every path, from the per-file digests recomputed from the files as they stand, so a digest
-// copied off a store whose manifest is gone gains one; that manifest may postdate the digest it is keyed
-// by. The copy leaves the store's fields as the store stated them; only when the store holds no record is
-// the fresh stamp the one taken.
-function sessionStamp(root: string, session: string): Stamp {
-  const held = stampOf.get(session)
-  if (held !== undefined) return held
-  const stored = storeStamp(root, session)
-  const [fresh, pairs] = readStamp(root)
-  writeManifest(root, fresh, pairs)
-  let taken: Stamp
-  if (stored !== null) {
-    taken = stored
-  } else if (existsSync(sessionFile(root, session))) {
-    taken = UNSTAMPED
-  } else {
-    taken = fresh
-  }
-  stampOf.set(session, taken)
-  return taken
-}
-
-// The stamp of a session whose store holds records and no stamp: each field's absent rendering.
-const UNSTAMPED: Stamp = { plan: null, directives: null }
 
 // ---------- the capture ----------
 
@@ -667,48 +739,47 @@ function boundStarted(): void {
   }
 }
 
-// TORN_TAIL_BYTES bounds the read that finds a torn tail: a record is at most LINE_LIMIT bytes, so a
-// longer read cannot change what the last line is.
-const TORN_TAIL_BYTES = 64 * 1024
-
-// dropTornTail refuses to append onto a line a killed process left unusable, which would fuse two
-// records and lose both. The file is read from its tail, not whole: an append happens on every call.
-// The torn line moves aside and the file keeps the lines before it, or nothing at all happens where the
-// file ends clean. The devpro profiler has no such repair — it tolerates a torn line on read, and nothing repairs a
-// claude store on write.
-function dropTornTail(file: string): void {
-  let handle: number
-  try {
-    handle = openSync(file, "r")
-  } catch {
-    return
-  }
-  try {
-    const size = fstatSync(handle).size
-    if (size === 0) return
-    const length = Math.min(size, TORN_TAIL_BYTES)
-    const buffer = Buffer.alloc(length)
-    readSync(handle, buffer, 0, length, size - length)
-    // The last newline is found in the bytes, not in a decoded string: a character index in a multibyte
-    // tail is not a byte offset.
-    const last = buffer.lastIndexOf(0x0a)
-    const boundary = last >= 0 ? size - length + last + 1 : 0
-    if (boundary === size) return
-    if (boundary === 0) renameSync(file, `${file}.torn-${Date.now()}`)
-    else truncateSync(file, boundary)
-  } finally {
-    closeSync(handle)
-  }
-}
-
 // append writes one record as one line: one small append per record keeps concurrent hooks from
-// interleaving.
+// interleaving. The capture has no session-start hook, so a stat before the append decides which record
+// is the session's first: the one appended to a store that does not exist or holds no byte. That record
+// alone takes the stamp, computed from the project as it stands, and its manifest is written with it.
 function append(root: string, session: unknown, record: Record<string, unknown>): void {
   if (session === undefined || session === null || session === "") return
   const file = sessionFile(root, String(session))
   mkdirSync(dirname(file), { recursive: true })
-  dropTornTail(file)
-  appendFileSync(file, serialize(record) + "\n", "utf8")
+  const first = (statSync(file, { throwIfNoEntry: false })?.size ?? 0) === 0
+  appendFileSync(file, serialize(first ? { ...record, ...firstRecordStamp(root) } : record) + "\n", "utf8")
+}
+
+// firstRecordStamp is the stamp a session's first record carries, its manifest written beside it, and
+// its `plan` masked and clipped as a record's `name` is. A failure in either step leaves both fields
+// `null` and goes to the debug sink: the record is appended whatever the stamp step does.
+function firstRecordStamp(root: string): Stamp {
+  try {
+    const [stamp, pairs] = readStamp(root)
+    writeManifest(root, stamp, pairs)
+    return { ...stamp, plan: stamp.plan === null ? null : clip(mask(stamp.plan), NAME_LIMIT) }
+  } catch (error) {
+    debug({ probe: "stamp", result: "error", error: String(error) })
+    return { plan: null, directives: null }
+  }
+}
+
+// recordFinished appends a finished call's record and answers the note a dispatch's record calls for:
+// none for a call that dispatched no child, or one the capture does not record.
+function recordFinished(root: string, call: Finished): Note | undefined {
+  if (REMARKS.has(call.tool)) return undefined
+  const key = keyOf(call)
+  const end = Date.now()
+  // A call with no start recorded — one already running when the plugin loaded — is timed as its
+  // end alone rather than left out.
+  const start = started.get(key) ?? end
+  started.delete(key)
+  const input = isRecord(call.input) ? call.input : {}
+  const line = firstLine(textFrom(input.prompt))
+  const record = callRecord(call, start, end)
+  append(root, call.sessionID, record)
+  return record.child_agent_id === null ? undefined : { target: planTarget(line), child: record.child_agent_id, line }
 }
 
 // silently runs a capture step: a capture that fails raises nothing out of the hook it runs in.
@@ -723,28 +794,57 @@ export default Plugin.define({
   async setup(ctx: Context) {
     // The opened directory is not the project root: the store sits at the checkout root.
     const root = ctx.location.project.directory
+    // The bridge beside the capture, made once here and handed the `model.request` map: its `pairing`
+    // and `report` are fired from the two hooks below, and it registers no hook of its own.
+    const bridge = create(ctx, models)
+    debugSink = join(root, DEBUG_FILE)
+    // The context's domains, the one measurement the plugin makes of its own host: what a domain
+    // carries is read here before any code builds on it.
+    const domains = Object.keys(ctx ?? {})
+    const data = (ctx as unknown as Record<string, unknown>).data
+    debug({
+      probe: "setup",
+      domains,
+      dataKeys: data && typeof data === "object" ? Object.keys(data) : null,
+      dataSessionKeys:
+        data && typeof data === "object" && (data as Record<string, unknown>).session
+          ? Object.keys((data as Record<string, unknown>).session as object)
+          : null,
+    })
+    // The gate's judgment runs bare, outside `silently`'s step: a throw inside that step is swallowed,
+    // so a gate left in it would never refuse. A refused call throws before its start is stamped — the
+    // call never runs, so no start stands to be paired. The trigger is the plan under way's existence,
+    // read here as `directives.py` reads it; where it does not exist, nothing is judged. A pass, or a call
+    // that is no dispatch, is then stamped as before, its own step still swallowing its failures.
     await ctx.tool.hook("execute.before", (call) => {
+      // A brief the host sent as no object carries no header line, which the gate refuses as any other.
+      if (call.tool in SUBAGENT_TOOLS && (existsSync(join(root, PLAN_FILE)) || existsSync(join(root, DICED_PLAN_FILE)))) {
+        dispatchCheck(root, isRecord(call.input) ? call.input.prompt : undefined)
+      }
       silently(() => {
         if (REMARKS.has(call.tool)) return
         started.set(keyOf(call), Date.now())
         boundStarted()
       })
     })
-    await ctx.tool.hook("execute.after", (call) => {
-      silently(() => {
-        if (REMARKS.has(call.tool)) return
-        const key = keyOf(call)
-        const end = Date.now()
-        // A call with no start recorded — one already running when the plugin loaded — is timed as its
-        // end alone rather than left out.
-        const start = started.get(key) ?? end
-        started.delete(key)
-        append(root, call.sessionID, callRecord(call, start, end, sessionStamp(root, String(call.sessionID))))
-      })
+    // The record is appended before the note's run starts. The run is awaited outside the record's step,
+    // so the host's thread is not held while it runs. The bridge takes the dispatch's pairing after the
+    // note's write, not awaited: a report never raises, and the write has already answered what it could.
+    await ctx.tool.hook("execute.after", async (call) => {
+      let note: Note | undefined
+      try {
+        note = recordFinished(root, call)
+      } catch {}
+      if (note !== undefined) {
+        await writeNote(root, note)
+        silently(() => {
+          bridge.pairing(call.sessionID, note)
+        })
+      }
     })
     // The model a request goes to, as the ref's `providerID/id`, and the agent it runs as: the last
-    // one a session reports before the calls that turn makes. The hook is not on any surface opencode
-    // 2.3.0's floor guarantees, so a host offering none fails this registration, and `silently` keeps
+    // one a session reports before the calls that turn makes. The hook is not on any surface the
+    // capture's floor guarantees, so a host offering none fails this registration, and `silently` keeps
     // it from raising out of `setup`: there the map stays empty and every record names no model.
     silently(() => {
       void ctx.session.hook("model.request", (request) => {
@@ -766,34 +866,53 @@ export default Plugin.define({
     // The idle record is the join's end signal for a dispatch's child: stamped with what the child's
     // last primary request named and with how much work the host still held. An idle that still holds any
     // is no episode's end: it keeps the session's entry, since only the idle with none means the turn's
-    // model has stopped issuing requests.
+    // model has stopped issuing requests. The bridge's report fires beside the reconciliation, neither
+    // awaited: the host swallows a throw from an async idle hook, so both steps catch their own.
     await ctx.session.hook("experimental.idle", (idle) => {
       silently(() => {
-        const prefix = `${String(idle.sessionID)}.`
-        for (const key of started.keys()) {
-          if (key.startsWith(prefix)) started.delete(key)
-        }
-        const reported = models.get(String(idle.sessionID))
-        const background = idle.background ?? []
-        if (background.length === 0) models.delete(String(idle.sessionID))
-        append(
-          root,
-          idle.sessionID,
-          // A listing the idle carries is reported by its count; one it does not, as `null` — the
-          // field is on the record either way, and the join reads a count's zero and a `null` alike.
-          eventRecord(
-            idle.sessionID,
-            "experimental.idle",
-            Date.now(),
-            {
-              background: Array.isArray(idle.background) ? background.length : null,
-              agent_type: reported?.agent ?? null,
-              model: reported?.model ?? null,
-            },
-            sessionStamp(root, String(idle.sessionID)),
-          ),
-        )
+        void reconcileIdle(ctx, root, idle)
+        void bridge.report(idle)
       })
     })
   },
 })
+
+// reconcileIdle writes the idle record — the host's own event, captured as reported, and no inference
+// drawn from it. The host's idle admission awaits the hook's return, and a status read awaited inside it
+// would hold the session's own continuation open, so the hook starts this and returns; a failure raises
+// out of neither, and its sink line is the run's testimony.
+//
+// Nothing is written into a child's store: a child the idle's `background` array omits is not thereby
+// ended — the array is an account of the idling session's own outstanding work, not a census of its
+// children — so no close is inferred from it. The array's own length is what the record stamps, a count
+// the host reported; an idle carrying no array stamps `null`.
+// Exported for the capture's bun tests, which fire the idle's admission directly: the hook's own
+// reconciliation is otherwise unreachable from outside the plugin.
+export async function reconcileIdle(ctx: Context, root: string, idle: Idle): Promise<void> {
+  try {
+    await reconcile(ctx, root, idle)
+  } catch (error) {
+    debug({ probe: "reconcileIdle", result: "error", error: String(error) })
+  }
+}
+
+async function reconcile(ctx: Context, root: string, idle: Idle): Promise<void> {
+  const session = String(idle.sessionID)
+  for (const key of started.keys()) {
+    if (key.startsWith(`${session}.`)) started.delete(key)
+  }
+  const reported = models.get(session)
+  const background = Array.isArray(idle.background) ? idle.background : null
+  if (background?.length === 0) models.delete(session)
+  append(
+    root,
+    idle.sessionID,
+    // An array's length is reported; an idle carrying none, as `null` — the field is on the record either
+    // way, and the reader reads a count's zero and a `null` alike.
+    eventRecord(idle.sessionID, IDLE, Date.now(), {
+      background: background?.length ?? null,
+      agent_type: reported?.agent ?? null,
+      model: reported?.model ?? null,
+    }),
+  )
+}

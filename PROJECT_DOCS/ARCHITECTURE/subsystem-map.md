@@ -11,15 +11,15 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   A *group* is narrower than this list and is the defined term: the definitions whose own
   `Definition(...)` call names one membership clause (CONVENTIONS.md, Group membership). The coder and
   platform-expert groups carry the test-precondition clause, one constant in `clauses.py` beside
-  `clauses.TESTS_PROTECT_LOGIC`, which keeps defining the checksum the precondition forbids ordering:
-  a package that adds a test states the defect the test fails on before the change — the defect, and
-  the run that fails before the fix and passes after — and where the only failure the test can catch
-  is the artifact's own text or structure changing, the test is a checksum and is not written; a
-  property two renders are held to together is not such a pin.
+  `clauses.TESTS_PROTECT_LOGIC`, which defines the checksum a test must not be: a test the seat
+  adds names what it protects — a stated invariant or acceptance criterion no test exercises, or
+  the defect a fix closes, with the run that fails before the change — and the seat's report
+  names it under Verification.
 
   `clauses.DISSENT`, which nineteen definitions carry, directs the dispute its closing sentence
-  names: an order whose result satisfies every stated requirement but whose only possible variation
-  is form.
+  names: an order for a test or check that only a change to the artifact's own wording or
+  structure could fail, where that form is not itself a contract another program or reader
+  consumes.
 - **kbase component + kbase** — the `kbase` skill alone: the definition the kbase component adds to
   the devpro set, named among the component's contents in SPEC.md, Deployed Surfaces, Plugins
   (`devpro/components.py`). `kbase.py` owns a directory,
@@ -65,7 +65,7 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   It also carries a paragraph, an optional reference to `kbase` (Rendering, Placeholders), saying
   `kb-root/` belongs to kbase and docdicer leaves it alone unless the user directs otherwise; it
   renders only where kbase ships.
-- **Profile skill** — `profiler` (`definitions/profiler.py`): one `SKILL.md` with no
+- **Profile skill** — `profiler` (`definitions/skills/profiler.py`): one `SKILL.md` with no
   supporting files, delivered under every harness. It renders the newest session's trace — read from
   either `.profiler-claude/` or `.profiler-opencode/` under `.devpro-temp/`, the two stores
   `devpro profiler tree` walks — as text, as a self-contained HTML page, or
@@ -78,7 +78,7 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   The skill runs the profiler through that one wrapper, which dispatches the `profiler` verb and its
   `tree` subcommand
   (Harness profiler).
-- **Guide skill** — `guide` (`definitions/guide.py`): one `SKILL.md` and two supporting files,
+- **Guide skill** — `guide` (`definitions/skills/guide.py`): one `SKILL.md` and two supporting files,
   `references/installing.md` and `references/using.md`, carried as `SkillFile`s, delivered
   under every harness. Its board section routes the board to the `docdicer` skill and names no
   command and no recipe; its install, update and
@@ -98,27 +98,27 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
 
   The plugin is named through `clauses.PLUGIN_NAME`, and the repository through
   `clauses.REPOSITORY_URL`.
-- **Development skill** — `development` (`definitions/development.py`): one `SKILL.md` and seven
-  supporting files (`references/new-project.md`, `project-documents.md`, `project-setup.md`,
-  `adopting.md`, `release.md`, `design.md`, `intermittent-drives.md`), carried as `SkillFile`s, delivered under every
+- **Development skill** — `development` (`definitions/skills/development/`, a definition package
+  (Rendering, Structural rules)): one `SKILL.md` and the
+  supporting files under `references/` that its *Route* table names, carried as `SkillFile`s,
+  delivered under every
   harness, mage included. Beside them in the skill's directory sits the development scripts
   package, `scripts/cold-read.sh`, owned by `development`: a shipped package, not one of the
   `SkillFile`s (Install, Renders and copies). The skill states one development process for the main
-  session; the agents file's *Task management* points the session at it. `development.py` writes
+  session; the agents file's *Task management* points the session at it. `development/skill.py` writes
   the roadmap's tickets, plan, review document, design and set-aside locations and the forms stated
-  in SPEC.md, Plan Status Form, at seven sites: the *Terms* section's fixed table (the locations),
-  the entry body's `## Plan status`, `## Roadmap tickets` and `## Design` sections, its `## Plans`
-  section (the plan under way at `ACTIVE_PLAN.md`, or the tree `ACTIVE_PLAN/` where the plan was
-  diced, read through its `entry-point.md`; a design diced at its `##` and `###` headings only),
-  `references/design.md` (a
-  design's final form, its fixed line one constant) and `references/release.md`. The *Design*
+  in SPEC.md, Plan Status Form, at five sites: the *Terms* section's fixed table (the locations),
+  the entry body's `## Plan status`, `## Roadmap tickets` and `## Design` sections, and its
+  `## Plans` section (the plan under way at `ACTIVE_PLAN.md`, or the tree `ACTIVE_PLAN/` where the
+  plan was diced, read through its `entry-point.md`; a design diced at its `##` and `###` headings
+  only). `references/design.md` carries a
+  design's final form, its fixed line one constant, and `references/release.md` the release's
+  locations. The *Design*
   section has the session run `check-design` before a design is offered for acceptance and again
   on an entry added to an accepted design, and *Roadmap tickets* has it run `check-roadmap` after
   each edit to `ROADMAP.md`. Each term the process names (active plan, step-down model and the
-  rest), and a design's fixed summary line, is one module-level `*_TERM` constant that every mention
-  in `SKILL.md` and its six supporting files interpolates; a test reads `development.py` and fails
-  where a term's value is written literally in a body string, so no two mentions can name a term
-  differently. Its
+  rest), and a design's fixed summary line, is one `*_TERM` constant in `development/skill.py` that every mention
+  in `SKILL.md` and every supporting file interpolates. Its
   `docdicer` references are optional references (Rendering, Placeholders), and `docdicer` ships
   with every install, so each fills. The *Plan status* and *Roadmap tickets* sections render whole
   under every install; each one's `check-plan` or `check-roadmap` instruction is a paragraph of its
@@ -141,6 +141,6 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   install passes it, prepares the project's scratch directory and writes the `.gitignore` line for it;
   `preflight.py` runs that install into a scratch copy and compares (Install, Renders and copies);
   `agents_file.py` does the same for the agents file (Agents File). The imports layer: `install_base.py`
-  and `install_target.py` import no other install module; `preflight.py` imports `install_base.py`;
-  `runner_file.py` imports `install_base.py`; `agents_file.py` imports
-  `install_base.py`, `install_target.py` and `preflight.py`; `install.py` imports all of them.
+  imports no install module; `install_target.py` imports `install_base.py`; `preflight.py` imports no
+  install module; `runner_file.py` imports `install_base.py`; `agents_file.py` imports `install_base.py`,
+  `install_target.py` and `preflight.py`; `install.py` imports all of them.

@@ -1,8 +1,9 @@
 # check-design
 
 `devpro check-design [--deltas-applied] [<design>]` checks that a design is in its final form,
-ready to plan from: beside the form, every pair's from passage still matches its target, so a
-design is accepted only against the targets it changes. With `--deltas-applied` it instead checks
+ready to plan from: beside the form, every pair's from passage still matches its target, or its
+becomes passage does where its from does not — the pair landed — so a design is accepted only
+against the targets it changes, and still passes while its plan applies it. With `--deltas-applied` it instead checks
 that every pair has been applied: its target holds the becomes passage and no longer the from, an
 addition excepted. A design still being drafted fails it in either mode.
 
@@ -59,7 +60,7 @@ breach of the layout is a breach of the design form, reported as
 | an entry heading that carries more than one link and whose title is not empty once its links are reduced to their text | the heading | the heading line |
 | a pair label that opens no pair | the label line | the line |
 | a pair's target that cannot be read | the pair's `**As it stands:**` line | the target's path |
-| a pair whose from does not match | the pair's `**As it stands:**` line | the from passage's first line |
+| a pair whose from does not match and whose becomes does not either | the pair's `**As it stands:**` line | the from passage's first line |
 | a pair that has drifted | the pair's `**As it stands:**` line | the from passage's first line |
 | a pair that is conflicting | the pair's `**As it stands:**` line | the from passage's first line |
 
@@ -69,16 +70,24 @@ the delta claims give.
 Whether an entry's link resolves is not checked: [check-links](../../../PROJECT_DOCS/SPEC/dicing-and-checks/check-links.md#check-links) does that.
 
 **The delta claims.** The check reads each pair's target file and matches its passages against
-the target's text with each run of whitespace on either side read as one space, every other
-character exact. Without `--deltas-applied`, every pair's from must match; one that does not is
-a breach. With `--deltas-applied`, the matching of both passages classifies each pair: from
+the target's text with each run of whitespace on either side read as one space, and each relative
+link target on either side read as the file it names: a passage's link resolved from the directory
+of the design file the entry is in, and the target's own links from the target's directory. So a
+pair applied with its links rebased to the target leaf matches. An empty link target, a bare
+`#fragment`, a root-absolute path and a URL are read as written, a link's fragment is kept, and a
+link inside code is text, every other
+character exact. A passage also matches where it occurs as written in the target as written, as a
+passage quoted from inside a fenced block of its target does. Without `--deltas-applied`, every pair's from must match or, where it does not,
+its becomes must: a landed pair, as a running plan leaves it, passes. A pair where neither matches
+is a breach. A removal, a pair whose from passage contains its becomes passage, passes while its
+from matches, and once its from is gone it passes where
+its becomes matches, as an empty becomes always does. With `--deltas-applied`, the matching of both passages classifies each pair: from
 present and becomes absent, the pair is **pending**; from absent and becomes present, it is
 **landed**; both absent, it is **drifted**; both present, it is **conflicting**. A pair whose
 target cannot be read has no matching to classify and is **unreadable**. An addition is a pair
 whose from passage is not empty and whose becomes passage contains it: a present becomes means
-landed, a present from alone means pending, and an addition is never conflicting. A pair whose
-from passage contains its becomes passage is a removal: it is conflicting while its from is
-present, and landed only once its from is gone. Landed is the passing state, pending the expected
+landed, a present from alone means pending, and an addition is never conflicting. A removal is
+conflicting while its from is present, and landed only once its from is gone. Landed is the passing state, pending the expected
 mid-execution state; a drifted or conflicting pair is a breach. Each pair breach is reported at
 the pair's `**As it stands:**` line, its `accepted` text `matching in <target>`; a target that
 cannot be read is a breach reported there too, its `accepted` text `a readable target file`. Where
@@ -106,7 +115,7 @@ gives; where both exist as files, the verb exits 2 before reading either.
 | an entry heading that carries more than one link | `entry heading carries more than one link` |
 | a pair label that opens no pair | `pair is incomplete` |
 | a pair's target that cannot be read | `target cannot be read` |
-| a pair whose from does not match | `from not found` |
+| a pair whose from does not match and whose becomes does not either | `from not found` |
 | a pair that has drifted | `pair has drifted` |
 | a pair that is conflicting | `pair is conflicting` |
 

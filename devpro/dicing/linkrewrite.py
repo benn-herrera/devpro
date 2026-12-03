@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from .anchors import heading_anchor_list
 from .linkscan import OnLink, OnRef, scan
 from .outline import Outline
+from .textfile import fence_flags
 
 URL_SCHEME = re.compile(r"[a-z]+:")
 _SECTION_LINK_TEXT = re.compile(r"§[0-9]")
@@ -228,6 +229,24 @@ class Linker:
         checked: the tree's root where no volume stands below it."""
         here = posixpath.join(self.tree.outabs, self.tree.volume) if self.tree.volume else self.tree.outabs
         return posixpath.join(here, leaf_dir) if leaf_dir else here
+
+
+def rebase_links(lines: list[str], source: str, destination: str) -> list[str]:
+    """Lines moved from a file in directory source to one in destination, each directory relative to
+    the root or absolute: each relative link target in their prose resolved from source and made
+    relative to destination, its fragment kept; lines inside fenced code and code spans unchanged.
+    An absolute source with destination "" gives each target as the absolute path it names. Between
+    equal directories, lines as given."""
+    if source == destination:
+        return lines
+
+    def rebased(raw: str, text: str, target: str, after: str) -> str:
+        if never_rebased(target):
+            return raw
+        path, mark, fragment = target.partition("#")
+        return f"[{text}]({rel(destination, posixpath.normpath(posixpath.join(source, path)))}{mark}{fragment})"
+
+    return [line if fenced else scan(line, rebased) for line, fenced in zip(lines, fence_flags(lines))]
 
 
 def never_rebased(target: str) -> bool:

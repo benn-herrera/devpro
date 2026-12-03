@@ -184,30 +184,28 @@ check-links:
 # not be MADE is fatal — a missing slot, or a file that cannot be read.
 #
 # Files compare by text, not by bytes: a file whose first line is `---` and whose
-# next lines have exactly one of the two frontmatter banner shapes has those lines
-# replaced by the one constant line `# !BANNER!`; so does a skill's supporting file,
-# which has no frontmatter and carries the third shape, the two HTML comments
-# `<!-- !GENERATED! ... -->` and `<!-- !TUNING! ... -->` from its first line. Then,
-# outside fenced code, whitespace inside a paragraph collapses to one space, while
-# headings, thematic breaks, table rows, list items, fenced blocks and frontmatter stay exact
-# (devtools/render_diff.py states the rules). A copied file's `#`-comment `!INSTALLED!` banner
+# next line has the frontmatter banner shape has that line replaced by
+# the one constant line `# !BANNER!`; so does a skill's supporting file, which has
+# no frontmatter and carries the other shape, the HTML comment `<!-- !GENERATED!
+# ... -->` from its first line. Then, outside fenced code, whitespace inside a
+# paragraph collapses to one space, while headings, thematic breaks, table rows, list items,
+# fenced blocks and frontmatter stay exact (devtools/render_diff.py states the rules). A copied
+# file's `#`-comment `!INSTALLED!` banner
 # is replaced the same way. Two files are the same when that text is identical. The
 # output keeps `diff -rq`'s two line forms.
 [doc("[dev] diff two rendered slots by text")]
 render-diff a="reference-claude" b="latest":
     @PYTHONPATH="{{PROJECT_ROOT}}" RENDERED_DIR="{{RENDERED_DIR}}" python3 -m devtools.render_diff "{{a}}" "{{b}}"
 
-# No argument runs the pytest surfaces (devpro and dupe_sweep, the cold_read and slow markers excluded by
-# default — the shipped cold-read suite costs about a fifth of the run and no checkpoint work
-# touches it), then docs (just check-links with its defaults), then wheel (just check-wheel). A
-# surface argument (devpro, dupe_sweep, cold-read, slow, docs, wheel) runs only that one — cold-read and
-# slow each run their own marker as default -m, a caller's own -m wins everywhere. Further arguments, never
-# given to docs or wheel, forward to pytest: a
-# flag (-k, -x, -q, ...) keeps the surface directory, a file or file::test path narrows the run to
-# it, and a path outside the surface's directory is refused.
-[doc("[dev] run the tests, or one surface's")]
-test surface="" *pytest_args: _venv _js-deps
+# Runs pytest over tests/ and devtools/tests/, then bun, then just check-links, then just
+# check-wheel. Arguments forward to pytest.
+[doc("[dev] run the tests")]
+test *pytest_args: _venv _js-deps
     @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test.sh "$@"
+
+[doc("[dev] report the test run by file and by test, slowest first, naming each test over 100ms")]
+test-durations:
+    @PROJECT_ROOT="{{PROJECT_ROOT}}" JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test-durations.sh "$@"
 
 FLAKE8_IGNORE := "E122,E201,E202,E203,E225,E226,E228,E261,E265,E302,E303,E501,E704,E731,W291,W293,W391,W503"
 # Formats the generator (devpro), the tests and devtools, or the given path(s) in place of all of
@@ -218,23 +216,17 @@ format-python *paths: _venv
 
 # shellcheck over every tracked `*.sh` file, then the same three tools over the same paths as
 # `format-python`, checking and writing nothing, then the shipped TypeScript resources against the
-# host's published declarations, the version `package.json` pins, `@opencode/plugin`, then mypy in
+# host's published declarations, the version `package.json` pins, `@opencode/plugin`, then the tests'
+# TypeScript against `tests/tsconfig.json`'s program (`lint-runner-typescript`), then mypy in
 # its strict mode over the package and the dev tool. mypy writes its cache to `.mypy_cache/` at the
 # repository root — gitignored, a run artifact and never a check input. A reviewer runs this one,
 # and `format-python` is what fixes what it reports.
-[doc("[dev] check the shell, the python, the types and the shipped TypeScript are clean, writing nothing")]
-lint: _venv _lint-shell _lint-typescript
+[doc("[dev] check the shell, the python, the types, the shipped TypeScript and the tests' TypeScript are clean, writing nothing")]
+lint: _venv _lint-shell _lint-typescript lint-runner-typescript
     @{{VENV_PYTHON}} -m black --check --line-length=120 tests devpro devtools
     @{{VENV_PYTHON}} -m isort --profile black --check-only --line-length 120 tests devpro devtools
     @{{VENV_PYTHON}} -m flake8 --ignore="{{FLAKE8_IGNORE}}" devpro devtools tests
     @{{VENV_PYTHON}} -m mypy devpro devtools
-    @! grep '^def test_' tests/conftest.py tests/*/conftest.py
-
-# The last line of `lint` enforces that no function in any conftest.py starts with test_: pytest
-# collects no test function from a conftest.py in directory traversal, so a test_ prefix there is
-# either a helper hiding under a test's name or a test the gate never runs. grep exits 0 on a
-# match and 1 on none, so the inversion passes the check on no lines, and its failure prints the
-# offending lines.
 
 # A missing shellcheck fails the lint, never skips the step.
 _lint-shell:
@@ -244,19 +236,16 @@ _lint-shell:
 # A missing bun, or an install that cannot reach the registry, fails the recipe that needs it,
 # through `_js-deps`, never as a skip. The declarations the resources import arrive through
 # `package.json`'s lockfile, `bun.lock`, which is pinned to the version `package.json` names.
-# `tsconfig.json` scopes the program to what ships, the test runners' TypeScript being dev-time only,
-# and `devtools/tsconfig.json` is the repository's own TypeScript, a dev tool rather than a shipped
-# resource.
+# `tsconfig.json` scopes the program to what ships, and `devtools/tsconfig.json` is the repository's
+# own TypeScript, a dev tool rather than a shipped resource.
 _lint-typescript: _js-deps
     @cd "{{PROJECT_ROOT}}" && bunx tsc --noEmit
     @cd "{{PROJECT_ROOT}}" && bunx tsc -p devtools/tsconfig.json --noEmit
 
-# The opencode entry's runner against the host's declarations: `tests/tsconfig.json` takes
-# `tests/opencode_entry_runner.ts`, whose stand-in for the host's compaction and prompt messages is
-# then checked against `@opencode/plugin`'s and `@opencode/schema`'s own types. `tsconfig.json`'s
-# program is the shipped resources alone, so without this the runner's invented shapes compile
-# nowhere — a stand-in no program takes is checked against nothing.
-[doc("[dev] check the opencode entry's test runner against the host's declarations")]
+# The tests' TypeScript against Bun's declarations: `tests/tsconfig.json` takes every `.ts` under
+# `tests/`, so every `Bun` call is checked against `@types/bun`. `tsconfig.json`'s program is the
+# shipped resources alone, so without this the tests' TypeScript compiles nowhere.
+[doc("[dev] check the tests' TypeScript against Bun's declarations")]
 lint-runner-typescript: _js-deps
     @cd "{{PROJECT_ROOT}}" && bunx tsc -p tests/tsconfig.json --noEmit
 
@@ -299,47 +288,9 @@ screenshot *args: _js-deps
 sweep-python *args:
     @PYTHONPATH="{{PROJECT_ROOT}}" python3 -m devtools.dupe_sweep python "$@"
 
-# test-changed: run only the test surfaces a change touches.
-#
-# Changed paths are the uncommitted tree (`git status`: staged, unstaged and
-# untracked, both sides of a rename) plus, when <base> is given, everything
-# committed since it (`git diff base...HEAD`). Each path selects the surface
-# its prefix names in TEST_SURFACE_MAP below; a path matching no row
-# (ROADMAP_DESIGNS/, scratch) selects nothing. There are no cross-surface
-# "just in case" rows. The one exception is the runner itself: `justfile`
-# and `devtools/scripts/` — where every recipe body lives, inline or scripted — select
-# every surface, because a change to the `test` recipe, or to the script it
-# runs, cannot be validated by skipping it. With nothing selected, it says so
-# and exits zero without running tests. Git is only read.
-#
-# One row per line: "<path prefix, or exact file> <surface | ALL>". A prefix
-# ending in `/` matches everything under it; one starting `*` is a glob over
-# top-level file names. `docs` is the link check: the documents it reads
-# (PROJECT_DOCS/, top-level *.md, and images/, which README.md shows). `wheel` is
-# check-wheel: the build configuration it builds from, and the package tree
-# whose data it checks.
-TEST_SURFACE_MAP := "
-devpro/ devpro
-devpro/ wheel
-tests/ devpro
-devtools/render_diff.py devpro
-devtools/clause_join_sites.py devpro
-devtools/ dupe_sweep
-PROJECT_DOCS/ docs
-*.md docs
-images/ docs
-pyproject.toml wheel
-package.json dupe_sweep
-bun.lock dupe_sweep
-justfile ALL
-devtools/scripts/ ALL
-"
-
-# Prints each chosen surface and the paths that chose it, and runs none when nothing maps to a
-# surface.
-[doc("[dev] run only the tests a change touches")]
-test-changed base="":
-    @PROJECT_ROOT="{{PROJECT_ROOT}}" TEST_SURFACE_MAP="{{TEST_SURFACE_MAP}}" JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test-changed.sh "$@"
+# The full `test` run: there is no selection by changed path.
+[doc("[dev] run the tests (the full run)")]
+test-changed: test
 
 # Lists each definition-body unit that joins a clauses.* interpolation to the module's own text,
 # one line per unit naming its first clause's line, then the count; given paths, only those
@@ -432,40 +383,6 @@ test-undice-conventions:
 test-undice-spec:
   @command rm -rf .devpro-temp/undice-mono-spec
   @just dev-devpro undice PROJECT_DOCS/SPEC .devpro-temp/undice-mono-spec
-
-# The periodic review interval's count: the commits since the base `.devpro-temp/plan-count-base`
-# names, then the subjects that claim a plan's landing, then that claim count and the commit count.
-# The base is a file, never a literal here — the last periodic review's landing commit writes its own
-# hash there (CONVENTIONS, planning-and-execution/the-count-is-a-target). `plan-count lands` lists
-# the claiming subjects instead: candidates a reader judges, never a verdict. Git and that one file
-# are read; nothing is written.
-[doc("[dev] count the plans that have landed since the last periodic review")]
-plan-count mode="":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    base_file="{{PROJECT_ROOT}}/.devpro-temp/plan-count-base"
-    if [[ ! -f "${base_file}" ]]; then
-        printf '%s\n' "error: plan-count finds no base: ${base_file} must hold the last periodic review's landing commit" >&2
-        exit 1
-    fi
-    base="$(tr -d '[:space:]' < "${base_file}")"
-    if ! git -C "{{PROJECT_ROOT}}" cat-file -e "${base}^{commit}" 2>/dev/null; then
-        printf '%s\n' "error: plan-count's base names no commit: ${base_file} holds '${base}'" >&2
-        exit 1
-    fi
-    case "${1}" in
-    "")
-        git -C "{{PROJECT_ROOT}}" log --format=%s "${base}..HEAD" | { grep -icE "lands? (a |the )?plan|plan lands" || true; }
-        git -C "{{PROJECT_ROOT}}" log --format=%s "${base}..HEAD" | wc -l | tr -d ' '
-        ;;
-    lands | claims)
-        git -C "{{PROJECT_ROOT}}" log --format=%s "${base}..HEAD" | grep -iE "lands? (a |the )?plan|plan lands" || true
-        ;;
-    *)
-        printf '%s\n' "error: plan-count takes no argument, or 'lands'" >&2
-        exit 2
-        ;;
-    esac
 
 # optional place for local developer to put personalized recipes outside of tracking
 import? '.devpro-temp/.local-recipes/local-recipes.just'
