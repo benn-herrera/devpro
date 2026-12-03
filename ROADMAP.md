@@ -27,7 +27,9 @@ there: the design's links are written for their permanent path, no rebasing pass
 reviewer reads the file the owner accepts. Routing a would-be active design through scratch —
 even around a root conflict the session could sequence instead, such as parking a finished plan
 before the design lands — makes a second copy of a reviewed artifact and a rebase step that can
-only drift. The parking conflict is sequenced by the session, not suffered by the design.
+only drift. It also hides the work: the board reads the document set at the project root, so a
+design sitting under `.devpro-temp/` shows nowhere on the dashboard while it is the work under
+way. The parking conflict is sequenced by the session, not suffered by the design.
 
 ### Pi+Mage Harness Support
 
