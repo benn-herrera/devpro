@@ -11,8 +11,8 @@ from devpro.definition import Definition
 from devpro.vocabulary import Kind
 
 _DESCRIPTION = (
-    "Use when the user asks to see the profile, the trace, the call tree, or what this session's "
-    "skills and agents cost; NOT for reading or editing a trace by hand."
+    "Use when the user asks to see the profile, the trace, the call tree, or how long this session's "
+    "skills and agents took; NOT for reading or editing a trace by hand."
 )
 
 DEFINITIONS = (
@@ -65,7 +65,7 @@ Answer in two or three lines:
 list at `/profiler/`, whose row for the session states the count, is its source; never a count of
 lines you take yourself, where a record is a call or an event marker and a call the plugin and the
 committed hook both recorded appears twice;
-- for a claude session, the three most expensive contexts by duration, read from
+- for a claude session, the three longest-running contexts, read from
 `bash PROFILER tree --verbose`, which draws every node of the session; the plain tree draws the
 placeholder and marker nodes and the calls whose tool is in `PARENT_TOOLS` — the skills, agents and
 compactions — so a session of plain tool calls prints the column header alone on the plain tree;

@@ -163,7 +163,7 @@ def apply_edit(root: Path, package: str, edit: Edit) -> tuple[list[Applied], str
     """The edit applied to the status table of the project at root, its row of package edited, added
     or deleted: each change, and the file written, "" where nothing changed and so nothing was
     written. An added or deleted row is reported as a `row` change, an added row's filled cells after
-    it. The identifier is appended as given: the caller vouches that it names a dispatch.
+    it. The identifier is appended as given, whether or not any record names it.
 
     Raises EditError where the active plan has no status table, package names no row (or, adding,
     already names one), or an option names a cell the status table has no column for, or where a file
