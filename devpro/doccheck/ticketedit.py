@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import TypeVar
 
 from ..dicing.textfile import replace_lines
-from ..profiler.read import read_sessions
 from .cli import EDIT_PLAN_TICKET
 from .planform import (
     ACTIVE_PLAN,
@@ -107,8 +106,7 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
     """Edit the status table as the invocation asks and return its exit status: 0 on the edit, an
     edit that changed nothing included; 1 on a refusal; 2 on a usage error, no project root, or a
     file that cannot be read or written. parser reports the usage error, exiting 2. The state and
-    rating words are matched without regard to case; an identifier no dispatch the activity
-    capture's stores record is refused."""
+    rating words are matched without regard to case."""
     cell_options = (args.set_state, args.rating, args.lifetime, args.note, args.add_agent_id)
     if args.delete_row and (args.add_row or any(option is not None for option in cell_options)):
         parser.error("--delete-row takes no other option")
@@ -127,8 +125,6 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
         if root is None:
             print(f"no project root: run devpro {EDIT_PLAN_TICKET} inside a project", file=sys.stderr)
             return 2
-        if args.add_agent_id is not None:
-            _refuse_unknown_dispatch(Path(root), args.add_agent_id)
         edit = Edit(
             state=state.replace("-", " ") if state is not None else None,
             rating=rating,
@@ -279,21 +275,6 @@ def _is_file(descriptor: int, path: str) -> bool:
         return os.path.samestat(os.fstat(descriptor), os.stat(path))
     except FileNotFoundError:
         return False
-
-
-def _refuse_unknown_dispatch(root: Path, agent_id: str) -> None:
-    """Refuse agent_id where no record of the activity capture's stores under root names a dispatch by
-    it. A dispatch is an identifier the stores' records open as a child's dispatch or carry as a
-    child's own: the child session's id under opencode, the child agent's under claude."""
-    sessions = _read(lambda: read_sessions(root), str(root))
-    if not any(agent_id in _dispatch_ids(session["records"]) for session in sessions):
-        raise _Refused(f"no such dispatch: {agent_id}")
-
-
-def _dispatch_ids(records: list[dict[str, object]]) -> set[str]:
-    """The identifiers one session's records name dispatches by: each record's `child_agent_id`, the
-    child the launch acknowledgment opens and each close's opening record carries."""
-    return {child for record in records if isinstance(child := record.get("child_agent_id"), str) and child}
 
 
 def _changed(columns: dict[str, int], cells: list[str], edit: Edit) -> tuple[list[str], list[int], list[Applied]]:
