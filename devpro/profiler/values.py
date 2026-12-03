@@ -181,8 +181,7 @@ def earliest_stamp(records: list[Json]) -> Json:
     records carrying neither is unstamped and the read infers nothing — `{}`.
 
     A record with no `at` never governs the ordering: the earliest is the least `at` among the
-    records carrying one. The capture's copy off a store and the read side's page and feed select by
-    this one reader, so the stamp one states is the stamp the other copies."""
+    records carrying one. The capture's copy off a store selects by it."""
     stamped = [
         record for record in records if isinstance(record.get("at"), str) and ({"plan", "directives"} & set(record))
     ]
@@ -190,6 +189,14 @@ def earliest_stamp(records: list[Json]) -> Json:
         return {}
     earliest = min(stamped, key=lambda record: record["at"])
     return {key: earliest[key] for key in ("plan", "directives") if key in earliest}
+
+
+def first_stamp(records: list[Json]) -> Json:
+    """The operational-context stamp a session's records state: the first record in list order — the
+    store's file order — carrying `plan` or `directives`, whatever its `at`. Each field is that record's
+    where it holds one and is omitted where it is absent or `null`; `{}` where no record carries either."""
+    stamped = next((record for record in records if {"plan", "directives"} & set(record)), {})
+    return {key: stamped[key] for key in ("plan", "directives") if stamped.get(key) is not None}
 
 
 def _without_jsonl(path: Path | str) -> Path:

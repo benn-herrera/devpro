@@ -20,13 +20,13 @@ h1 { font-size:18px; margin:0 0 2px; } h2 { font-size:14px; margin:22px 0 8px; }
 .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; overflow-x:auto; }
 svg { display:block; } svg text { font:12px var(--sans); fill:var(--fg); } svg .muted { fill:var(--muted); font-size:11px; }
 svg .head { fill:#fff; font-weight:600; } svg .head.on-accent { fill:var(--on-accent); } @media (prefers-color-scheme: dark) { svg .head.on-palette { fill:var(--on-accent); } } svg .head.sub { font-weight:400; font-size:11px; fill-opacity:.9; } svg .head.chip { font-size:11px; } svg .mono { font-family:var(--mono); } svg .failtext { fill:var(--c0); font-weight:600; }
-svg .kind { fill:var(--muted); font-weight:400; } svg .spent text { font-weight:600; } svg .spent text.kind { font-weight:400; }
+svg .kind { fill:var(--muted); font-weight:400; }
 svg .hit { cursor:pointer; } svg .hit:hover rect, svg .hit:hover path { stroke:var(--fg); stroke-width:1.5; }
 svg .flabel { font:11px var(--sans); fill:#fff; pointer-events:none; } svg .failed rect { fill-opacity:.4; } svg .failed .flabel { fill:var(--fg); }
 svg .spawn rect { stroke:var(--panel); stroke-width:1; }
 .toolbar { margin:0 0 8px; display:flex; align-items:center; gap:16px; font-size:13px; color:var(--muted); }
 .tree { font:13px/1.45 var(--mono); }
-.row, .thead { display:grid; grid-template-columns:8ch 7ch 66px 6.5ch 7.5ch 6.5ch minmax(0, 1fr); column-gap:10px; align-items:baseline; padding:3px 6px; border-radius:4px; }
+.row, .thead { display:grid; grid-template-columns:8ch 7ch 66px minmax(0, 1fr); column-gap:10px; align-items:baseline; padding:3px 6px; border-radius:4px; }
 .row { cursor:pointer; } .row.mark { cursor:default; } .tree .muted { color:var(--muted); } .thead { color:var(--muted); font-size:12px; border-bottom:1px solid var(--line); border-radius:0; margin-bottom:2px; }
 .num { text-align:right; color:var(--muted); } .bar { height:6px; align-self:center; display:flex; } .bar i { height:6px; border-radius:2px; }
 .call { display:flex; gap:8px; align-items:baseline; min-width:0; }
@@ -55,29 +55,19 @@ svg .spawn rect { stroke:var(--panel); stroke-width:1; }
 const D = /*DATA*/null;
 const PALETTE = 16;
 const SEQ_GUTTER = 130, SEQ_RIGHT = 120, SEQ_COL = 230, SEQ_HEAD = 54, SEQ_ROW = 40, CHAR_W = 6.6;
-// A context's token counts take three text rows below its call (y to y + 40);
-// the next row's label starts 17 px above its line, so the row after such a
-// call moves down to y + 62 and nothing ever draws over the counts.
-const SEQ_SPENT_ROW = 62, LABEL_PAD = 12;
+const LABEL_PAD = 12;
 const esc = (t) => String(t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
 // The moments' and durations' one notation, the deco's global (`devproFormat`): this page carries no
 // formatter of its own.
-const { localDay, clock, dur, scaled } = globalThis.devproFormat;
+const { localDay, clock, dur } = globalThis.devproFormat;
 // A header item is a span of its own, so the line is read item by item and never joined into a single
 // string that could break inside one; the header keeps it on one line (`.sub`).
 const item = (text) => { const span = document.createElement('span'); span.textContent = text; return span; };
-const tok = (n) => scaled(n) + ' tok';
-const count = scaled;
 // A session's or a context's models as its line words them: the id where its calls recorded one, their
 // count where several, and the empty string where none — every caller prefixes its own separator, so a
 // record that names no model shows no empty one.
 const modelPhrase = (models) => (!models || !models.length ? '' : models.length === 1 ? models[0] : `${models.length} models`);
-const modelCalls = (n) => `${n} model call${n === 1 ? '' : 's'}`;
-const spentTip = (c) => `${c.label}: ${modelCalls(c.spent.calls)}, each sending the context's whole history again.\n`
-  + `${c.spent.new} new input tokens (plain input and cache writes)\n${c.spent.cached} read from the prompt cache\n${c.spent.out} output tokens\n`
-  + 'A cache read reuses work the model already did for that prefix, so it costs less than new input; output costs the most.';
-const spentOf = (id) => (byId.get(id) || {}).spent;
 const KIND_WORDS = { Skill: 'skill', Agent: 'agent' };
 const kindWord = (tool) => KIND_WORDS[tool] || tool;
 // A call's name as the page renders it: an Agent call's set prefix dropped, every other name as
@@ -216,12 +206,7 @@ function drawSequence() {
   const W = SEQ_GUTTER + colW * n + SEQ_RIGHT;
   const colX = (k) => SEQ_GUTTER + colW * k + colW / 2;
   const lx = new Map(D.contexts.map((c) => [c.id, colX(col.get(c.id))]));
-  const ys = [SEQ_HEAD + 18];
-  rows.forEach((e, r) => {
-    const spent = e.type === 'call' && (byId.get(e.to) || {}).spent;
-    ys.push(ys[r] + (spent ? SEQ_SPENT_ROW : SEQ_ROW));
-  });
-  const yOf = (r) => ys[r];
+  const yOf = (r) => SEQ_HEAD + 18 + r * SEQ_ROW;
   const height = yOf(rows.length) + 10;
   const fits = (px) => Math.max(4, Math.floor(px / CHAR_W));
 
@@ -281,17 +266,7 @@ function drawSequence() {
     const call = callOf.get(c.id);
     const y0 = c.id === 'main' ? SEQ_HEAD + 4 : yOf(rowOf.get(`call${call}`));
     const y1 = c.id === 'main' ? height - 6 : yOf(rowOf.get(`return${call}`) ?? rows.length);
-    s += `<rect x="${x - 5}" y="${y0}" width="10" height="${Math.max(4, y1 - y0)}" fill="${color(c.id)}" fill-opacity=".85" rx="2"${c.hue === 0 ? ` ${ROOT_BAR}` : ''}><title>${esc(tipOf(c) + (c.spent ? `\n${spentTip(c)}` : ''))}</title></rect>`;
-    // What the context spent sits next to the top of its bar: right of a
-    // subagent's, where the call message arrives from the left, and left of
-    // main's, which nothing else uses. Three rows, numbers right-aligned.
-    if (c.spent) {
-      const left = c.id === 'main';
-      const numX = left ? x - 64 : x + 58;
-      const parts = [['new', c.spent.new], ['cached', c.spent.cached], ['out', c.spent.out]];
-      s += `<g class="spent">${parts.map(([word, n], k) => `<text x="${numX}" y="${y0 + 10 + k * 13}" text-anchor="end">${esc(count(n))}</text>`
-        + `<text class="kind" x="${numX + 4}" y="${y0 + 10 + k * 13}">${word}</text>`).join('')}<title>${esc(spentTip(c))}</title></g>`;
-    }
+    s += `<rect x="${x - 5}" y="${y0}" width="10" height="${Math.max(4, y1 - y0)}" fill="${color(c.id)}" fill-opacity=".85" rx="2"${c.hue === 0 ? ` ${ROOT_BAR}` : ''}><title>${esc(tipOf(c))}</title></rect>`;
   }
   rows.forEach((e, r) => {
     const y = yOf(r);
@@ -409,18 +384,17 @@ function drawTree() {
   const fallback = !requested && drawn(asSkillAndAgent).length === 0;
   const shownCall = (c) => requested || fallback || asSkillAndAgent(c);
   const longest = Math.max(0, ...D.calls.filter(shownCall).map((c) => c.dur));
-  let h = '<div class="thead"><span>time</span><span class="num">duration</span><span></span><span class="num">new</span><span class="num">cached</span><span class="num">out</span><span>call</span></div>';
+  let h = '<div class="thead"><span>time</span><span class="num">duration</span><span></span><span>call</span></div>';
   const walk = (key, depth) => (kids.get(key) || []).forEach((it) => {
     const pad = depth * 22;
     if (it.type === 'compact') {
-      h += `<div class="row mark"><span>${clock(new Date(it.m.at))}</span><span></span><span></span><span></span><span></span><span></span>`
+      h += `<div class="row mark"><span>${clock(new Date(it.m.at))}</span><span></span><span></span>`
         + `<span class="call" style="padding-left:${pad}px">-- ${esc(short(it.ctx))} compacted (${esc(it.m.trigger || 'unknown trigger')})</span></div>`;
       return;
     }
     const c = D.calls[it.i];
     const shown = shownCall(c);
     if (shown) {
-      const spent = c.child && spentOf(c.child);
       const chipOf = c.child && byId.has(c.child) ? c.child : c.ctx;
       const hue = color(chipOf);
       // The dispatch links to the child session's page, where the record's harness names one; a page
@@ -428,14 +402,12 @@ function drawTree() {
       const name = `<b>${esc(shownName(c.tool, c.name) || kindWord(c.tool))}</b>`;
       h += `<div class="row" id="r${it.i}" data-i="${it.i}"><span class="muted">${clock(new Date(c.start))}</span><span class="num">${esc(dur(c.dur))}</span>`
         + `<span class="bar"><i style="width:${barWidth(c.dur, longest)}px;background:${hue}"></i></span>`
-        + (spent ? [spent.new, spent.cached, spent.out].map((n) => `<span class="num" title="${n}">${count(n)}</span>`).join('') : '<span></span><span></span><span></span>')
         + `<span class="call" style="padding-left:${pad}px"><i class="chip" style="background:${hue}"></i>`
         + `<span>${c.childPage ? `<a href="${esc(c.childPage)}">${name}</a>` : name}${c.name ? ` (${esc(kindWord(c.tool))})` : ''}</span>`
         + `<span class="words">${esc(words(c))}</span>${c.ok ? '' : '<span class="fail">failed</span>'}<span class="gist">${esc(gist(c))}</span></span></div>`;
       h += `<div class="detail" id="d${it.i}" hidden style="margin-left:${pad + 20}px;border-color:${color(c.ctx)}">`
         + `<b>context</b>${esc(ctxName(c.ctx))}\n`
         + (c.model ? `<b>model</b>${esc(c.model)}\n` : '')
-        + (c.ctxTokens ? `<b>history</b>${esc(tok(c.ctxTokens))} in the context when it made this call\n` : '')
         + (c.args ? `<b>args</b>${esc(c.args)}\n` : '')
         + `<b>result</b>${esc(resultText(c))}</div>`;
     }
@@ -448,7 +420,7 @@ function drawTree() {
     // opened the fan-out, and in the index row's agents cell of the session that dispatched it.
     const downstream = c.child ? D.children.find((child) => child.id === c.child) : null;
     if (shown && downstream && downstream.agents.length) {
-      h += `<div class="row sub" style="padding-left:${pad + 22}px"><span></span><span></span><span></span><span></span><span></span><span></span>`
+      h += `<div class="row sub" style="padding-left:${pad + 22}px"><span></span><span></span><span></span>`
         + `<span class="call">${downstream.agents.map((a) => (a.childPage
           ? `<a href="${esc(a.childPage)}">${esc(shownName(a.tool, a.name) || kindWord(a.tool))}</a>`
           : esc(shownName(a.tool, a.name) || kindWord(a.tool)))).join(', ')}`

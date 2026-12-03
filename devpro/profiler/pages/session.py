@@ -17,7 +17,6 @@ from urllib.parse import quote
 
 from devpro.errors import UsageError
 
-from ..capture import fill_context_tokens, spent_tokens, transcript_files
 from ..read import (
     DISPATCH_HUES,
     SUBAGENT_START,
@@ -51,8 +50,7 @@ from ..values import (
     _json,
     _round_half_up,
     clip,
-    earliest_stamp,
-    read_text,
+    first_stamp,
 )
 from .presentation import (
     AGENT_PREFIX_LINE,
@@ -66,7 +64,6 @@ from .presentation import (
     SHARED_CSS,
     band_fills,
     clock,
-    format_count,
     format_duration,
     models_in,
     project_fills,
@@ -418,9 +415,6 @@ COLUMNS = (
     ("time", 8, "left"),
     ("duration", 8, "right"),
     ("", BAR_CELLS, "left"),
-    ("new", 6, "right"),
-    ("cached", 7, "right"),
-    ("out", 6, "right"),
 )
 COLUMN_GAP = "  "
 
@@ -457,7 +451,6 @@ class TreeOptions(TypedDict):
     verbose: bool
     kinds: dict[str, str]
     colors: dict[str, str] | None
-    spend: dict[str, Json]
     longest: int | float
 
 
@@ -468,7 +461,6 @@ def format_line(
     verbose: bool,
     kinds: dict[str, str],
     colors: dict[str, str] | None,
-    spend: dict[str, Json],
     longest: int | float,
 ) -> str:
     """One tree line: its columns, its call with the words that place it, and its tail."""
@@ -487,16 +479,7 @@ def format_line(
         )
     record = node["record"]
     ms = record.get("duration_ms") or 0
-    spent = spend.get(record["child_agent_id"]) if record.get("child_agent_id") else None
-    spent_cells = [format_count(spent[key]) for key in ("new", "cached", "out")] if spent else []
-    prefix = columns(
-        [
-            clock(node["start"]),
-            format_duration(ms),
-            duration_bar(ms, longest),
-            *spent_cells,
-        ]
-    )
+    prefix = columns([clock(node["start"]), format_duration(ms), duration_bar(ms, longest)])
     words = " ".join(
         part for part in (context_words(record, kinds), "failed" if record.get("ok") is False else "") if part
     )
@@ -522,24 +505,6 @@ def ansi_colors(contexts: list[Json]) -> dict[str, str]:
     }
 
 
-def _context_spend(records: list[Json]) -> dict[str, Json]:
-    """context id -> {new, cached, out, calls}: from the transcripts while they exist, otherwise what
-    capture recorded for each subagent."""
-    spend: dict[str, Json] = {}
-    for record in unique_calls(records):
-        if record.get("child_agent_id") and record.get("child_spend"):
-            spend[record["child_agent_id"]] = record["child_spend"]
-    for stop in subagent_stops(records).values():
-        if stop.get("spend"):
-            spend[stop["agent_id"]] = stop["spend"]
-    for entry in transcript_files(records):
-        text = read_text(entry["file"])
-        spent = spent_tokens(text) if text is not None else None
-        if spent:
-            spend[entry["ctx"]] = spent
-    return spend
-
-
 def render_tree(records: list[Json], *, verbose: bool = False, color: bool = False) -> str:
     """The trace as the text tree. An opencode dispatch's join to its child's end is already in its
     record by the time it reaches here, drawn where the session has one."""
@@ -548,7 +513,6 @@ def render_tree(records: list[Json], *, verbose: bool = False, color: bool = Fal
         "verbose": verbose,
         "kinds": {context["id"]: context["kind"] for context in contexts},
         "colors": ansi_colors(contexts) if color else None,
-        "spend": _context_spend(records),
         "longest": 0,
     }
     shown: list[tuple[Json, int]] = []
@@ -576,13 +540,13 @@ def session_data(
 
     A dispatched session's root context — its id still `main` — is named and colored by the call
     `dispatcher` names, in the hue that call's own context wears on its dispatcher's page. The models
-    are the calls' own: the session's, and each context's of the calls it holds, in the order they
-    first appear. The calls are the merged list the page draws, which carries the tokens
-    `fill_context_tokens` fills at render where the capture left them out.
+    are those its `SessionStart` records and its calls name: the session's, and each context's of the
+    records it holds — a `SessionStart` record's context being main's — the starts' first, then the
+    calls' in the order they first appear. The calls are the merged list the page draws.
 
     An opencode dispatch's child ends in the child's own store, and the join to it is already in the
     session's records by the time they reach here (`joined_session`, at the read boundary). The stamp
-    is the session's, read off the same records (`earliest_stamp`), `None` for a session that carries
+    is the session's, read off the same records (`first_stamp`), `None` for a session that carries
     none.
 
     `children` is the depth-2 chain: beneath each dispatch the page draws the agents the child
@@ -590,30 +554,27 @@ def session_data(
     session's own verdict — the fan-out it is — the mark the page draws beside the dispatch that
     opened it. A page rendered without a read of the stores (`depth` is `None`) carries no children
     and no mark: the standalone text-less render and a test's own payload."""
-    calls = unique_calls(fill_context_tokens(session["records"]))
+    calls = unique_calls(session["records"])
     contexts, markers = contexts_of(
         session["records"],
         root_label=(rendered_name(dispatcher.name, dispatcher.tool) or MAIN) if dispatcher else MAIN,
         root_hue=dispatcher.hue if dispatcher else 0,
         hues_by_dispatch=depth.dispatch_hues if depth else {},
     )
-    spend = _context_spend(session["records"])
-    stamp = earliest_stamp(session["records"])
+    stamp = first_stamp(session["records"])
+    named = [record for record in session["records"] if record.get("event") == "SessionStart"] + calls
     by_context: dict[str, list[Json]] = {}
-    for record in calls:
+    for record in named:
         by_context.setdefault(context_of(record), []).append(record)
     return {
         "session": session["id"],
         "branch": next((record.get("branch") for record in calls if record.get("branch")), None),
-        "models": models_in(calls),
+        "models": models_in(named),
         "plan": stamp.get("plan"),
         "directives": stamp.get("directives"),
         "children": depth_children(depth, session, PAGE_PREFIX) if depth else [],
         "unreviewed": bool(depth and depth.verdicts.get(session["id"])),
-        "contexts": [
-            {**context, "spent": spend.get(context["id"]), "models": models_in(by_context.get(context["id"], []))}
-            for context in contexts
-        ],
+        "contexts": [{**context, "models": models_in(by_context.get(context["id"], []))} for context in contexts],
         "markers": markers,
         "calls": [
             {
@@ -623,7 +584,6 @@ def session_data(
                 "start": start_of(record),
                 "dur": record.get("duration_ms") or 0,
                 "ok": record.get("ok") is not False,
-                "ctxTokens": record.get("context_tokens"),
                 "model": record.get("model"),
                 "args": record.get("args"),
                 "result": record.get("result"),

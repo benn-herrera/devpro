@@ -17,7 +17,7 @@
 // The one notation the pages present moments and durations in, exposed as one deliberate global —
 // `devproFormat` in the page's scope, the `globalThis` assignment where this file may be pasted into
 // a script that lives in a function rather than a program: the local day and clock, 24-hour with
-// seconds, a duration's words, and a token count's figure. The session page and the index call it
+// seconds, and a duration's words. The session page and the index call it
 // rather than each carrying a formatter of its own, and the standalone render inlines this file's
 // text for the page that cannot link it.
 globalThis.devproFormat = (() => {
@@ -42,9 +42,7 @@ globalThis.devproFormat = (() => {
     const minutes = Math.round(seconds / 60) % 60;
     return minutes ? `${Math.floor(seconds / 3600)}h ${minutes}m` : `${Math.floor(seconds / 3600)}h`;
   };
-  // The figure a token count carries — `1.2M`, `3.4k`, or the count itself.
-  const scaled = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : `${n}`);
-  return { localDay, clock, dur, scaled };
+  return { localDay, clock, dur };
 })();
 
 // The nav's deco on every view.

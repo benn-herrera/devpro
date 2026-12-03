@@ -38,10 +38,8 @@ LEGEND = (
     "not to scale. To save width, a column holds one context at a time: when a context ends, a later "
     "one can reuse its column, so five runs of the same skill one after another sit in one column as "
     "five bars. Such a column's header is an outline with one chip per context, in time order and in "
-    "the color of its bar; a chip without a name repeats the name before it. Next to the top of a "
-    "context's bar are the tokens it spent over all its model calls, each of which sends the whole "
-    "history again: new input, input read from the prompt cache (far cheaper), and output. Hover for "
-    "the exact numbers. Click a message to see the call's arguments and result.</p>\n"
+    "the color of its bar; a chip without a name repeats the name before it. Click a message to see "
+    "the call's arguments and result.</p>\n"
     '<div class="symbols" style="margin-top:8px">\n'
     '  <span><svg width="34" height="12"><line x1="0" x2="26" y1="6" y2="6" stroke="var(--accent)" '
     'stroke-width="2"/><path d="M24 1 L34 6 L24 11 z" fill="var(--accent)"/></svg>call that starts a '
@@ -110,15 +108,6 @@ def format_duration(ms: int | float) -> str:
     return f"{tenths:.1f} s" if tenths < 10 else f"{_round_half_up(ms / 1000)} s"
 
 
-def format_count(n: int | float) -> str:
-    """A token count as a tree column shows it."""
-    if n >= 1e6:
-        return f"{n / 1e6:.1f}M"
-    if n >= 1e3:
-        return f"{n / 1e3:.1f}k"
-    return f"{n}"
-
-
 def clock(ms: int | float) -> str:
     """Epoch milliseconds as the tree's time column: local, to the second."""
     return _local(ms).strftime("%H:%M:%S")
@@ -158,12 +147,14 @@ def project_fills(project: str) -> dict[str, str]:
 
 
 def models_in(records: list[Json]) -> list[str]:
-    """The distinct models calls name, in the order they first appear, and none where no call names one.
-    An event record is no call, so a marker naming a model states none."""
+    """The distinct models the records name, in the order they first appear, and none where none names
+    one. A call names its model, and so does a `SessionStart` record — the model claude's session
+    started on. Any other event record states none, an opencode idle record's `model` included."""
     models: list[str] = []
     for record in records:
         model = record.get("model")
-        if record.get("tool") and isinstance(model, str) and model and model not in models:
+        names = record.get("tool") or record.get("event") == "SessionStart"
+        if names and isinstance(model, str) and model and model not in models:
             models.append(model)
     return models
 

@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from ..read import dispatches, read_sessions, review_fanouts, session_harness, store_directories
-from ..values import Json, _round_half_up, earliest_stamp
+from ..values import Json, _round_half_up, first_stamp
 from .presentation import AGENT_PREFIX_LINE, AGENT_PREFIX_MARK, band_fills, models_in, project_fills, strict_fill
 
 
@@ -11,7 +11,7 @@ def traces_feed(directory: Path | str) -> list[Json]:
     """The feed `/api/traces` answers, the index's rows' one source: one JSON entry per recorded
     session, in the order the index draws them.
 
-    A session's entry carries its harness, its id, the models its calls recorded, its record count, the
+    A session's entry carries its harness, its id, the models its records name, its record count, the
     count of the dispatched agents it holds, its first and last moments as epoch milliseconds and its
     span in seconds, and — where an opencode record names a dispatcher for it — that dispatcher's
     session id and the dispatching call's name, the two halves `dispatches` holds; an entry so
@@ -55,7 +55,7 @@ def _feed_entry(
     `unreviewed` where one of those children is a fan-out its trace records no review before its
     first dispatch for, and the stamp's `plan` and `directives`, `null` where the session's records
     carry none. The count is the count the index's column sorts on, the mark standing beside it."""
-    stamp = earliest_stamp(session["records"])
+    stamp = first_stamp(session["records"])
     entry = {
         "harness": session_harness(session),
         "id": session["id"],
@@ -200,7 +200,7 @@ const PAGE = '/page/';
 const AGENT_TOOL = 'Agent';
 // The moments' and durations' one notation, the deco's global (`devproFormat`): this page carries no
 // formatter of its own.
-const { localDay, clock, dur, scaled } = globalThis.devproFormat;
+const { localDay, clock, dur } = globalThis.devproFormat;
 // The harnesses the controls carry a box for, in the page's own order: a box's id is this name
 // behind `harness-`, and a row's dot classes it where the harness is one of these — the feed's name,
 // the controls' boxes and the style block's two rules changing together.
