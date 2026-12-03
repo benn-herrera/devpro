@@ -84,8 +84,24 @@ def joined_session(session: Json, sessions: list[Json]) -> Json:
     they are computed at the read and threaded through no render signature, and their key carries the
     harness with the id so a cross-store join rides on neither alone. A dispatch whose child recorded
     neither keeps the acknowledgment as it was written."""
+    return _joined(session, episodes=child_episodes(sessions), last_calls=_last_calls(sessions))
+
+
+def joined_sessions(sessions: list[Json]) -> list[Json]:
+    """Every session `sessions` holds, in its order, each joined as `joined_session` joins one, the
+    join's maps built once for all of them rather than once per session."""
     episodes = child_episodes(sessions)
     last_calls = _last_calls(sessions)
+    return [_joined(session, episodes=episodes, last_calls=last_calls) for session in sessions]
+
+
+def _joined(
+    session: Json,
+    *,
+    episodes: dict[tuple[str | None, str], Json],
+    last_calls: dict[tuple[str | None, str], Json],
+) -> Json:
+    """`session` with each dispatch row joined to its child's end, read off the two maps."""
     records = []
     for record in session["records"]:
         child = record.get("child_agent_id")

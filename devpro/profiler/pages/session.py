@@ -540,9 +540,10 @@ def session_data(
 
     A dispatched session's root context — its id still `main` — is named and colored by the call
     `dispatcher` names, in the hue that call's own context wears on its dispatcher's page. The models
-    are those its `SessionStart` records and its calls name: the session's, and each context's of the
-    records it holds — a `SessionStart` record's context being main's — the starts' first, then the
-    calls' in the order they first appear. The calls are the merged list the page draws.
+    are those its `SessionStart` records and its calls name. The session's are its records' in the
+    order they first appear, the list the index's entry carries (`traces_feed`). Each context's are
+    those of the records it holds — a `SessionStart` record's context being main's — the starts'
+    first, then the calls' in the order they first appear. The calls are the merged list the page draws.
 
     An opencode dispatch's child ends in the child's own store, and the join to it is already in the
     session's records by the time they reach here (`joined_session`, at the read boundary). The stamp
@@ -569,7 +570,7 @@ def session_data(
     return {
         "session": session["id"],
         "branch": next((record.get("branch") for record in calls if record.get("branch")), None),
-        "models": models_in(named),
+        "models": models_in(session["records"]),
         "plan": stamp.get("plan"),
         "directives": stamp.get("directives"),
         "children": depth_children(depth, session, PAGE_PREFIX) if depth else [],

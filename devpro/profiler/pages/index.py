@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from ..read import dispatches, read_sessions, review_fanouts, session_harness, store_directories
+from ..read import dispatches, joined_sessions, read_sessions, review_fanouts, session_harness, store_directories
 from ..values import Json, _round_half_up, first_stamp
 from .presentation import AGENT_PREFIX_LINE, AGENT_PREFIX_MARK, band_fills, models_in, project_fills, strict_fill
 
@@ -24,6 +24,7 @@ def traces_feed(directory: Path | str) -> list[Json]:
     sessions = read_sessions(directory)
     dispatched = dispatches(sessions)
     verdicts = review_fanouts(sessions, dispatched)
+    joined = {session["id"]: session for session in joined_sessions(sessions)}
     children: dict[str, list[Json]] = {}
     for session in sessions:
         if session["id"] in dispatched:
@@ -34,14 +35,14 @@ def traces_feed(directory: Path | str) -> list[Json]:
     ):
         entries.append(
             _feed_entry(
-                session,
+                joined[session["id"]],
                 dispatched.get(session["id"]),
                 len(children.get(session["id"], ())),
                 any(verdicts.get(child["id"]) for child in children.get(session["id"], ())),
             )
         )
         for child in sorted(children.get(session["id"], ()), key=lambda session: session["first"]):
-            entries.append(_feed_entry(child, dispatched.get(child["id"])))
+            entries.append(_feed_entry(joined[child["id"]], dispatched.get(child["id"])))
     if not entries:
         return [{"stores": len(store_directories(directory))}]
     return entries

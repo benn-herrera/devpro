@@ -64,7 +64,7 @@ const { localDay, clock, dur } = globalThis.devproFormat;
 // A header item is a span of its own, so the line is read item by item and never joined into a single
 // string that could break inside one; the header keeps it on one line (`.sub`).
 const item = (text) => { const span = document.createElement('span'); span.textContent = text; return span; };
-// A session's or a context's models as its line words them: the id where its calls recorded one, their
+// A session's or a context's models as its line words them: the id where its records name one, their
 // count where several, and the empty string where none — every caller prefixes its own separator, so a
 // record that names no model shows no empty one.
 const modelPhrase = (models) => (!models || !models.length ? '' : models.length === 1 ? models[0] : `${models.length} models`);
