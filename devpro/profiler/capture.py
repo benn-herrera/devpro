@@ -287,6 +287,20 @@ def session_file(directory: Path | str, session: object) -> Path:
     return Path(directory) / TRACE_DIR / f"{safe}.jsonl"
 
 
+def session_stamp(directory: Path) -> Json:
+    """A session-start record's stamp for the project at `directory`, its digest's manifest written:
+    both `plan` and `directives`, each `None` where the project gives none, so the record carrying them
+    governs the session's stamp. A failure is named on stderr and gives both `None`."""
+    try:
+        stamp, digests = read_stamp(directory)
+        write_manifest(directory, digests)
+    except Exception as error:  # the capture must never fail the call that fired it
+        print(f"cannot stamp the session at {directory}: {error!r}", file=sys.stderr)
+        return {"plan": None, "directives": None}
+    plan = stamp.get("plan")
+    return {"plan": clip(mask(plan), NAME_LIMIT) if plan else None, "directives": stamp.get("directives")}
+
+
 def capture(harness: str, text: str) -> Path | None:
     """Append one record for `text`, the hook payload, and return the file it landed in."""
     payload = json.loads(text)
@@ -302,9 +316,7 @@ def capture(harness: str, text: str) -> Path | None:
     file = session_file(directory, payload["session_id"])
     record = build_record(payload, harness) if is_tool else build_event_record(payload, harness)
     if event == "SessionStart":
-        stamp, digests = read_stamp(directory)
-        write_manifest(directory, digests)
-        record.update(stamp)
+        record.update(session_stamp(directory))
     # One small append per record keeps concurrent hooks from interleaving.
     with file.open("a", encoding="utf-8", errors="replace") as handle:
         handle.write(serialize(record) + "\n")
