@@ -20,6 +20,15 @@ are unenforced; whether reviewers stay read-only is to be tried first. `AGENTS.m
 imports and a 32 KiB cap; agents, skills, hooks and MCP live in separate places, MCP in a shared
 `config.toml`; agent bodies are TOML strings; one provider per session, Responses API only.
 
+### Active designs are drafted and reviewed in place
+
+An active design is drafted directly to `ACTIVE_DESIGN.md` (or its diced tree) and reviewed
+there: the design's links are written for their permanent path, no rebasing pass exists, and the
+reviewer reads the file the owner accepts. Routing a would-be active design through scratch —
+even around a root conflict the session could sequence instead, such as parking a finished plan
+before the design lands — makes a second copy of a reviewed artifact and a rebase step that can
+only drift. The parking conflict is sequenced by the session, not suffered by the design.
+
 ### Pi+Mage Harness Support
 
 Mage offers TUI support via integration with Pi. Make the installed process work with that integration.
