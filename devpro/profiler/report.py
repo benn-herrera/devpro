@@ -1,4 +1,4 @@
-"""The claude bridge: one hook payload in, one snapshot of the session's running dispatches posted to
+"""The claude bridge: one hook payload in, one agent state of the session's running dispatches posted to
 the dashboard's board panel.
 
 The claude hook runs this on `Stop` and `SubagentStop` through the installation's wrapper
@@ -24,7 +24,7 @@ SUBAGENT_STOP = "SubagentStop"
 
 
 def report(argv: list[str], text: str, *, stderr: TextIO, taken_at: str) -> None:
-    """Post one snapshot of the claude session the hook payload `text` names, stamped `taken_at`, to the
+    """Post one agent state of the claude session the hook payload `text` names, stamped `taken_at`, to the
     dashboard the project's address file names: the payload's `background_tasks` entries of `type` `subagent`,
     less the stopping agent's own, with `source.pid` from argv's `--pid`. Post nothing, naming the
     reason on stderr, where argv names no pid, the payload is no JSON object or carries no
@@ -37,7 +37,7 @@ def report(argv: list[str], text: str, *, stderr: TextIO, taken_at: str) -> None
     if not isinstance(payload, dict):
         print("report: the payload is not a JSON object: nothing reported", file=stderr)
         return
-    body = snapshot(payload, pid=pid, taken_at=taken_at)
+    body = agent_state(payload, pid=pid, taken_at=taken_at)
     if body is None:
         return
     file = address_file(body["project"])
@@ -52,11 +52,11 @@ def report(argv: list[str], text: str, *, stderr: TextIO, taken_at: str) -> None
     try:
         post_json(urljoin(url, SNAPSHOT_PATH), body)
     except OSError as error:
-        print(f"report: the dashboard at {url} took no snapshot: {error}", file=stderr)
+        print(f"report: the dashboard at {url} took no agent state: {error}", file=stderr)
 
 
-def snapshot(payload: Json, *, pid: int, taken_at: str) -> Json | None:
-    """The snapshot a claude hook payload reports for the claude process pid, stamped `taken_at`; None where the payload
+def agent_state(payload: Json, *, pid: int, taken_at: str) -> Json | None:
+    """The agent state a claude hook payload reports for the claude process pid, stamped `taken_at`; None where the payload
     carries no `background_tasks` list or names no session. Each agent is a `subagent` entry of the
     list — less, on `SubagentStop`, the stopping agent's own — with its id, its `agent_type` without
     the plugin's namespace as `name`, and the target its description's opening bracket holds; claude's
@@ -84,7 +84,7 @@ def snapshot(payload: Json, *, pid: int, taken_at: str) -> Json | None:
 
 
 def _agent(task: Json) -> Json:
-    """One `subagent` entry of `background_tasks` as the snapshot's agent: a field the entry does not
+    """One `subagent` entry of `background_tasks` as the agent state's agent: a field the entry does not
     name is absent."""
     agent: Json = {"id": task["id"]}
     agent_type = task.get("agent_type")

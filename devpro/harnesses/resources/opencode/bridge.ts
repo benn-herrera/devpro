@@ -19,7 +19,7 @@ const ADDRESS_FILE = join(".devpro-temp", ".dashboard.url")
 // `address.py`'s `loopback(url)`: `http://127.0.0.1:<port>/` and nothing else.
 const LOOPBACK = /^http:\/\/127\.0\.0\.1:\d+\/$/
 // `address.py`'s `SNAPSHOT_PATH`, which the board panel's `POST` route matches.
-const SNAPSHOT_PATH = "/api/snapshot"
+const SNAPSHOT_PATH = "/api/agent-state"
 // `address.py`'s `POST_TIMEOUT_S`: a report held open must not hold the session's continuation.
 const POST_TIMEOUT_MS = 1_000
 // `devpro/profiler/read.py`'s `AGENT_PREFIX`, the namespace the render drops from an agent's name.

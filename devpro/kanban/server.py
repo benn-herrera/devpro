@@ -1,5 +1,5 @@
 """The kanban server: the board of one project, kept live by polling the files it reads, with the moves
-between Roadmap and Design, and the agents column read from the sessions' snapshots of their running
+between Roadmap and Design, and the agents column read from the sessions' agent states of their running
 dispatches, held in memory alone. It keeps no UI state, and it binds no socket: the dashboard serves it
 as its board panel, and answers the routes below onto the dashboard's connection.
 
@@ -25,7 +25,7 @@ Endpoints, each answering JSON but the page's files and the served documents:
   the order written; 409 with `{"error": ...}` where refused, writing nothing; 500 with `{"error":
   "cannot write: <file>", "written": [...]}` where a write fails, and with `{"error": "cannot read:
   <file>"}` where a file the move reads cannot be read.
-- `POST /api/snapshot` `{"project", "source": {"harness", "session", "pid"}, "taken_at", "agents":
+- `POST /api/agent-state` `{"project", "source": {"harness", "session", "pid"}, "taken_at", "agents":
   [{"id", "name", "model", "parent", "target"}]}`: one session's running dispatches, as a harness
   bridge reports them; answers `{}` where held or dropped as older than the one held, 400 with
   `{"error": ...}` naming the field where the body is not of that shape, and 409 where its `project`
@@ -89,26 +89,26 @@ class BadRequest(Exception):
     """A request the server cannot act on; the message says why."""
 
 
-class SnapshotRefused(Exception):
-    """A snapshot of the right shape the board does not hold: another project's."""
+class AgentStateRefused(Exception):
+    """An agent state of the right shape the board does not hold: another project's."""
 
 
 @dataclass
 class _Report:
-    """One session's snapshot as the board holds it."""
+    """One session's agent state as the board holds it."""
 
-    pid: int  # the harness process the session runs in; the snapshot is dropped once it is gone
+    pid: int  # the harness process the session runs in; the agent state is dropped once it is gone
     taken_at: datetime  # when the bridge read the harness's account; a later one held drops this
     agents: list[dict[str, str]]  # each running dispatch's reported fields, `id` always among them
 
 
-# A snapshot agent's fields: `id` required, each other one text where present.
+# An agent state's agent's fields: `id` required, each other one text where present.
 _AGENT_FIELDS = ("id", "name", "model", "parent", "target")
 
 
 def _report_of(body: dict[str, Any]) -> tuple[str, str, str, _Report]:
-    """The project, harness and session a snapshot body names, and the report it holds. Raises
-    BadRequest naming the field where the body is not of the snapshot's shape."""
+    """The project, harness and session an agent state body names, and the report it holds. Raises
+    BadRequest naming the field where the body is not of the agent state's shape."""
     project = _text(body, "project", "project")
     source = _field(body, "source", dict)
     harness = _text(source, "harness", "source.harness")
@@ -152,7 +152,7 @@ def _unreadable(e: OSError, reading: str) -> str:
 class KanbanServer:
     """The board of the project at root, as the dashboard's board panel. Reads the board on
     construction, raising OSError where a file it reads cannot be read; `start` begins polling the
-    files, and sweeping out the held snapshots of sessions whose process has ended, every
+    files, and sweeping out the held agent states of sessions whose process has ended, every
     POLL_SECONDS, until server_close.
 
     The panel binds no socket of its own: its answers are written onto the dashboard's. The dashboard
@@ -171,7 +171,7 @@ class KanbanServer:
         self._reported: str | None = None  # the unreadable file last named on stderr
         self._digests = _file_digests(root)
         self._version = 1
-        # The sessions' snapshots, by harness and session, in the order each session first reported.
+        # The sessions' agent states, by harness and session, in the order each session first reported.
         self._held: dict[tuple[str, str], _Report] = {}
         # Each running agent's hue, by harness and agent id, in the order each first appeared.
         self._hues: dict[tuple[str, str], int] = {}
@@ -229,15 +229,15 @@ class KanbanServer:
         with self._lock:
             return self._moved(lambda: move_to_roadmap(self.root, card, target=target, read=self._board.sha256))
 
-    def snapshot(self, body: dict[str, Any]) -> dict[str, Any]:
-        """Hold body, one session's snapshot, in the place of the one held for its harness and
+    def agent_state(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Hold body, one session's agent state, in the place of the one held for its harness and
         session, unless that one was taken later, when body is dropped. The column is read again only
         where body's agents differ from the replaced one's. Raises BadRequest where body is not of the
-        snapshot's shape, SnapshotRefused where its project, resolved, is not the board's root
+        agent state's shape, AgentStateRefused where its project, resolved, is not the board's root
         resolved; neither changes anything held."""
         project, harness, session, report = _report_of(body)
         if os.path.realpath(project) != os.path.realpath(self.root):
-            raise SnapshotRefused(f"the snapshot is of {project}, not of the project this board serves")
+            raise AgentStateRefused(f"the agent state is of {project}, not of the project this board serves")
         with self._lock:
             held = self._held.get((harness, session))
             if held is None or held.taken_at <= report.taken_at:
@@ -285,7 +285,7 @@ class KanbanServer:
                 self._sweep()
 
     def _sweep(self) -> None:
-        """Drop every held snapshot whose session's process is gone."""
+        """Drop every held agent state whose session's process is gone."""
         gone = [key for key, report in self._held.items() if not _alive(report.pid)]
         for key in gone:
             del self._held[key]
@@ -344,7 +344,7 @@ class KanbanServer:
 
 
 def _card(agent: dict[str, str], *, session: str) -> dict[str, Any]:
-    """A snapshot's agent as the agents column draws it, hue apart: its id, name, model and target as
+    """An agent state's agent as the agents column draws it, hue apart: its id, name, model and target as
     reported, None where not, and the session that reported it, whose page the card links."""
     return {
         "id": agent["id"],
@@ -426,7 +426,7 @@ class _Handler(BaseHTTPRequestHandler):
     _ACTIONS = {
         "/api/to-design": KanbanServer.to_design,
         "/api/to-roadmap": KanbanServer.to_roadmap,
-        SNAPSHOT_PATH: KanbanServer.snapshot,
+        SNAPSHOT_PATH: KanbanServer.agent_state,
     }
     _STOP = STOP_PATH
 
@@ -474,7 +474,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_json(200, action(self.server, body))
         except (ValueError, BadRequest) as e:
             self._send_json(400, {"error": str(e)})
-        except (MoveRefused, SnapshotRefused) as e:
+        except (MoveRefused, AgentStateRefused) as e:
             self._send_json(409, {"error": str(e)})
         except MoveWriteFailed as e:
             self._send_json(500, {"error": str(e), "written": e.written})

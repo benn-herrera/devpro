@@ -13,7 +13,7 @@ to the file, creating `.devpro-temp/` where it is absent: the file is the bridge
 the dashboard's address
 ([the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
 On exit it removes the file where the file still names its own URL. An earlier server that ignored
-the stop receives no further snapshot, the bridges following the file. The bind is the rule, not a detail: the server listens on loopback only —
+the stop receives no further agent state, the bridges following the file. The bind is the rule, not a detail: the server listens on loopback only —
 and loads nothing from the network — so the records it renders never leave the machine. The board
 is the dashboard's landing surface: its URL's root answers a `302` to `/board/`'s absolute URL —
 the one it
@@ -160,7 +160,7 @@ and the Content-Security-Policy the page is served under are the dashboard's one
 with the panel's answers. A client gone mid-request — a page reloaded during a long poll — is not an
 error; anything else gets the default traceback. The panel serves the project's kanban board at
 `/board/` and, at the board's own root paths, its payload, its moves, its stop and, at
-`/api/snapshot`, the bridges' snapshots of the sessions' running sets (SPEC.md, Dicing and Checks,
+`/api/agent-state`, the bridges' agent states of the sessions' running sets (SPEC.md, Dicing and Checks,
 Kanban; [the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)): its two moves write the project's `ROADMAP.md` and the active design, and its
 stop button ends the server as an interrupt does. Its payload carries `devpro_version`, the version
 the board's connection indicator names, beside its `version`, `board`, `plan_columns`, `mode`

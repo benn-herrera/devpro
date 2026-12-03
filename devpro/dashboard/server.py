@@ -29,7 +29,7 @@ Endpoints:
   shared deco's indicator reads.
 - `GET /api/board`, `POST /api/to-design`, `POST /api/to-roadmap`, `POST /api/stop`: the board's
   payload, moves and stop, at the root paths its page and the deco call.
-- `POST /api/snapshot`: a session's running dispatches, as the harness bridges post them to the
+- `POST /api/agent-state`: a session's running dispatches, as the harness bridges post them to the
   address the server writes to the project's `.devpro-temp/.dashboard.url`.
 """
 
