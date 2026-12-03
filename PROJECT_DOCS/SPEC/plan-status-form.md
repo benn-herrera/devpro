@@ -100,7 +100,7 @@ A plan states:
 - Under claude the **dispatch gate**, a hook entry beside the capture's, enforces the dispatch's
   form at every dispatching call, at every depth, whether or not the plan under way exists: a
   dispatch is refused unless its brief opens with a header line whose target is a row of the
-  status table or one of `design`, `plan` and `no-doc-or-ticket`, it runs in the background, and
+  status table or one of `design`, `plan` and `no-doc-or-ticket`, and
   its description opens with that target in brackets and a space. The refusal names what was
   missing — for a description whose bracketed target differs from the header line's, both values —
   the accepted form and the valid targets; it reaches the dispatching agent, no child starts, and

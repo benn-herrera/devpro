@@ -35,9 +35,9 @@ def _package_ids(root: Path) -> tuple[list[str] | None, str | None]:
 
 def dispatch_refusal(text: str) -> str | None:
     """The refusal of the `Agent` call whose hook payload is `text`, None where the call is in form: its
-    brief opens with a header line naming a row of the plan's status table or a whole document, it
-    runs in the background, and its description opens with the header line's target in brackets and
-    a space. The refusal names each thing missing, the accepted form and the valid targets."""
+    brief opens with a header line naming a row of the plan's status table or a whole document, and
+    its description opens with the header line's target in brackets and a space. The refusal names
+    each thing missing, the accepted form and the valid targets."""
     payload: Json = json.loads(text)
     tool_input = payload.get("tool_input") or {}
     ids, unreadable = _package_ids(project_dir(payload.get("cwd") or os.getcwd()))
@@ -53,9 +53,6 @@ def dispatch_refusal(text: str) -> str | None:
         )
     elif target not in WHOLE_DOCUMENTS and target not in (ids or []):
         missing.append(unreadable or f"no row of the plan's status table names the target {target}")
-    background = tool_input.get("run_in_background")
-    if background is not True:
-        missing.append(f"the dispatch does not run in the background: `run_in_background` is {json.dumps(background)}")
     if target is not None:
         description = str(tool_input.get("description") or "")
         bracket = DESCRIPTION_TARGET.match(description)
@@ -68,6 +65,6 @@ def dispatch_refusal(text: str) -> str | None:
     valid = ", ".join([*WHOLE_DOCUMENTS, *(ids or [])])
     accepted = (
         f"accepted form: `{HEADER_WORD}: <target>` as the brief's first non-blank line, `<target>` one of"
-        f" {valid}; `run_in_background: true`; a description opening `[<target>] `"
+        f" {valid}; a description opening `[<target>] `"
     )
     return f"refused: {'; '.join(missing)}. {NESTED_TARGET} {accepted}."
