@@ -22,9 +22,9 @@ case, wherever that column stands, and a row's cells are the ones a reader of pl
 - `--lifetime=<text>`: the cell under a `Lifetime` header becomes the text.
 - `--note=<text>`: the Notes cell becomes the text; an empty text empties it.
 - `--add-agent-id=<id>`: where the row's `Dispatch` cell already carries `<id>`, the cell is
-  unchanged; where it does not, the id is appended, the cell's ids separated by single spaces. An
-  identifier no record of the activity capture's stores records is refused. A row's Dispatch cell
-  is written by the verb and by no session's hand.
+  unchanged; where it does not, the id is appended, the cell's ids separated by single spaces. The
+  verb reads none of the activity capture's stores, so an id is appended whether or not any record
+  names it. A row's Dispatch cell is written by the verb and by no session's hand.
 - `--add-row`: a row for `<package>` is added after the table's last row, its Package cell
   `<package>`. It takes `--set-state` and `--rating`, and any other option above, for the new row's
   cells; a cell no option names is left empty.
@@ -40,7 +40,6 @@ case, wherever that column stands, and a row's cells are the ones a reader of pl
 | with `--add-row`, `<package>` holds a space | stderr | `package ID holds a space: <package>` | 1 |
 | `<word>` is none of the four state words | stderr | `not a state: <word>` | 1 |
 | `<word>` is neither rating word | stderr | `not a rating: <word>` | 1 |
-| `<id>` names no dispatch the stores record | stderr | `no such dispatch: <id>` | 1 |
 | an option writes a column the status table has none of | stderr | `the status table has no <Column> column: the row holds no such cell` | 1 |
 | no option given, an unknown option, `--add-row` without both `--set-state` and `--rating`, or `--delete-row` with another option | stderr | the usage error | 2 |
 | no project root | stderr | `no project root: run devpro edit-plan-ticket inside a project` | 2 |

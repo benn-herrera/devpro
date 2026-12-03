@@ -19,7 +19,16 @@ entry is gated on the install-time probe. A capture appends one line to the proj
 `.devpro-temp/.profiler-claude/<session-id>.jsonl` — one of the per-harness stores under
 `.devpro-temp/`, the project's scratch directory, which a project install of a nested plugin prepares
 and gitignores (a mage or user-level install prepares neither; The scratch directory, Renders and
-copies). The
+copies). A capture hook runs on every tool call of every session and every dispatched agent, so its
+cost is paid at the harness's busiest rate and must not grow with the session. A capture hook only
+appends: claude's and opencode's alike write each record as one `write()` on the store opened for
+append, and read nothing of the store — no head, no tail, no repair — and none opens a transcript.
+The readers only read: they parse a store line by line and skip a line that does not parse, so a
+write a killed process left torn costs that line, and a record appended onto it, and nothing more.
+No hook mends a store, since a repair that rewrites earlier writes from inside the writer mixes the
+writer's concern with the reader's. No reader opens a transcript either: `tree` and the profiler's
+pages render from the stores' records alone, so no token count — a context's spend, a dispatched
+child's, or a call's `context_tokens` — is recorded, computed or shown. The
 wrapper's `capture` and `report` subcommands
 own the never-block contract: `cli.run` reads the hook payload bounded to `PAYLOAD_LIMIT` bytes,
 points stdout at the null device for the run's duration so no child line reaches the hook's

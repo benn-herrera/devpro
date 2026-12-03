@@ -12,10 +12,17 @@ hook appends a lifecycle record the tree does not draw — writing them to its o
 record read from its own `.profiler-*` store. A call that dispatches a child — a `subagent` or
 `task` call, which from the capture's floor returns at once — is recorded by the pair at its return, the launch
 acknowledgment, and carried to its child's end by the child's own signals (Dispatched children).
-Beside the hooks' payloads the capture reads the two facts the stamp records — the plan's title and
-the directives state ([The operational-context stamp](the-operational-context-stamp.md)) — and the
-digest's manifest is written under `.devpro-temp/.profiler-directives/`, which is not a store and
-no reader of the stores reads as one.
+On a session's first record, and on no later one, the capture reads beside the hooks' payloads the
+two facts the stamp records — the plan's title and the directives state
+([The operational-context stamp](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-operational-context-stamp.md#the-operational-context-stamp))
+— and writes the digest's manifest under `.devpro-temp/.profiler-directives/`, which is not a store
+and no reader of the stores reads as one. The capture registers no session-start hook — its hooks
+are `execute.before`, `execute.after`, `model.request` and `experimental.idle` — so it knows a
+record is the session's first by a stat of the store before the append: the record appended to a
+store that does not exist or holds no byte is the session's first. The stat reads no content, and
+the append reads nothing of the store. A record carries every key of its shape, `null` where
+the hook supplies no value, with one exception: a record appended to a store the stat finds holding
+bytes drops the `plan` and `directives` keys, neither of them written even as `null`.
 
 ## Dispatched children
 
@@ -75,23 +82,25 @@ the child's id only in its stored result text, and the pages group none of those
 The model's own `todowrite` notes are not recorded: they are not activity, so the store holds one
 record per tool call that did something. A capture that fails raises nothing out of the hook.
 
-## The line's limits and the torn line
+## The line's limits
 
 One line holds one record, and the limits that keep it so are `devpro/profiler/values.py`'s:
 `NAME_LIMIT`, `ARGS_LIMIT` and `RESULT_LIMIT` clip a field's text as the Python capture clips it, and
 `LINE_LIMIT` bounds the written line in bytes, `name` and `session` clipped at the root before
-`result` and `args` gives way. A line a killed process left torn would fuse the next record onto it,
-so an append finds the last newline in the file's tail and truncates to it, renaming the whole store
-aside where the file holds no newline at all. The Python capture has no such repair: it appends as it
-stands, and its reader skips the torn line.
+`result` and `args` gives way. The capture appends each line as one write and mends nothing it finds
+in the store, as the Python capture does
+([Wiring](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)): a line a killed process left
+torn, and a record appended onto it, are lines the reader skips.
 
-## Tokens and the model
+## The model
 
-An opencode record carries no token counts, so the tree's token columns are blank for
-its sessions; claude's counts and each claude call's `model` come from its own transcripts under
-`~/.claude/projects/`, which is claude's data, not a source the install configures — the model is
-that of the assistant message holding the call's tool use, the entry the capture reads the call's
-context tokens from, and is recorded at capture alone. A non-dispatch record's `model` names the
+No record carries a token count, opencode's or claude's, and no capture or reader opens claude's
+transcripts ([Wiring](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)). A claude
+session's model is the `model` its `SessionStart` payload names, kept on that event record where
+Claude Code sends one — the one claude hook payload that carries a model — so a claude call record
+names no model. Two limits are accepted: a dispatched claude agent, which gets no `SessionStart` of
+its own, has no model recorded, and a model switched to mid-session is not recorded, a switch
+firing no `SessionStart`. A non-dispatch opencode record's `model` names the
 model call that issued the tool call, as `providerID/modelID`, the last one the session's `model.request`
 hook reported when the record is written, and is recorded at capture alone: `null` where none has run
 — a host whose plugin surface offers no such hook records none. A dispatch record's `model` is the

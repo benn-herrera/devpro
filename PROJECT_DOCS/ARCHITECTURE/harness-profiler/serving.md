@@ -25,7 +25,7 @@ current state.
 The profiler view is the second view, at `/profiler/` (trailing slash, the board panel's convention):
 the index of record files, every store the readers read,
 one row per session — harness,
-session id, the models its calls recorded, record count, the count of the dispatched agents it
+session id, the models its records name, record count, the count of the dispatched agents it
 holds, first and last moments, the span between them, the plan's title and the directives digest —
 two columns more, `plan` and `directives`, after the span, and neither column head sorts —
 each linking to `/page/<session-id>`, which serves that session's page in
@@ -137,12 +137,15 @@ panel's `/api/stop`. No file is written for the traces.
 
 ## The models in the page
 
-The page names the models its calls recorded: the session's in
-its header line, each context's in its lifeline's header where that header holds it alone, and each
-call's in its detail — a context or a call showing none where it recorded none, and a count where a
-context recorded several —
+The page names the models its records name — an opencode call's own, and a claude session's from
+its `SessionStart` records
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-model)):
+the session's in its header line, each context's in its lifeline's header where that header holds
+it alone, and each call's in its detail — a context or a call showing none where it recorded none,
+and a count where a context recorded several —
 and the header line names beside the session's models the plan's title and the directives digest,
-where the records carry them and nothing where they do not.
+where the store's first record in file order carrying either holds them, and nothing where no
+record carries either.
 The detail also shows a session's calls: a session of
 nothing but tool calls renders those calls as its calls content, never an empty tree under a calls
 header. The server runs until interrupted (Ctrl-C) or stopped from the page; either exits 0.

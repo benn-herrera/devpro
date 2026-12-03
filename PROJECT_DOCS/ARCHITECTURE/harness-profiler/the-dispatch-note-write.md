@@ -5,7 +5,10 @@ call: where the brief's header line
 ([Plan Status Form](../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)) names a package, it
 adds the child's id to that package's row through `edit-plan-ticket`, once per record write — the
 opencode capture running the verb, the claude capture calling the verb's own edit in-process; where
-the line names `design`, `plan` or `no-doc-or-ticket`, nothing is written to the table. The verb judges the target: a target no row holds is its refusal. A failure —
+the line names `design`, `plan` or `no-doc-or-ticket`, nothing is written to the table. The note
+write reads no store, under either capture: the capture writing it has just appended a record
+naming the child, so nothing checks that the stores record the child. The verb judges the target:
+a target no row holds is its refusal. A failure —
 a refusal or a failed run — leaves the record standing and the note unwritten, names the reason on
 stderr, and raises nothing out of the hook; a note the capture cannot write is absent, never
 guessed. A brief whose first non-blank line opens with `devpro-dispatch` but does not parse as a
