@@ -204,6 +204,104 @@ recorded at its entry.
 - **G5** — *R4-F5.* `the-package-lifetime-scale.md` restates the skill's lifetime scale with no
   mechanical check holding it to the definitions. Make it a pointer or add the check.
 
+## The post-plan review of R10–R16 (synthesized at R17)
+
+The four post-plan reviewers (python-coder, architect, tech-writer, prompt-engineer) over the
+changes R10–R16 landed, `dd3f48c7^..7a3c6966`. One ID and one entry per defect, naming every seat
+that reported it; R18's packages cite these IDs, grouped by root cause.
+
+### H — the documents R10–R16's own fixes left
+
+- **H1** — *tech-writer, Critical.* R14's E3 replacement is false. `README.md:121-125` says the
+  first install's dry run "does not name a hand-written file or safety copy inside the directory" —
+  planted `MINE.txt`, `.bak`, a hand-written subdirectory, an updated install, no-`.git`: the dry
+  run names every one (`removed:  .claude/skills/devpro/MINE.txt`). The preflight diffs the
+  managed tree file by file before any install. The true gap is elsewhere: the real run lists none
+  of its removals — verified, it deletes silently. Smallest true sentence: "…lists what the
+  install would create, change and remove, a hand-written file or safety copy inside the directory
+  among the removals — but the real run lists none of its removals, so a file you mean to keep
+  lives outside the directory."
+- **H2** — *architect.* R13 missed a line. `the-agents-column.md:86` still says "so an opencode
+  agent carries no `parent`" against a shape R13 deleted (`server.py:106` lost `"parent"`; the
+  opencode bridge posts none, `bridge.ts:136-147`). Drop the clause.
+- **H3** — *architect.* R15's docstring contradicts R15's code. `read.py:457` claims the root hue
+  is "0 … at the session where the walk meets one it has already visited," but the cycle break
+  (`read.py:479-483`) fires before the hue read — a cycle keeps the last step's hue, as its own
+  comment (`:481`) says. True only for a cycle met on the first step. Amend the pre-existing
+  sentence to the step's-own-hue rule.
+- **H4** — *architect.* R12's clause went to one home only. `skill.py:253-255` defines the
+  dispatch note with no launch condition, while SPEC `plan-status-form.md:82-84` (C1's landed
+  clause), the code (`capture.py:334-341`) and `the-dispatch-note-write.md:19-23` all state
+  background-only. An agent reading the skill alone reads a foreground dispatch's empty cell as a
+  capture defect. Add the clause in the SPEC's wording.
+- **H5** — *prompt-engineer.* R16's G3 landing restates the trigger inside the sentence that
+  disclaims restating it. `the-gates.md:14-16`: "…the trigger the `development` skill's *Periodic
+  review* states: the periodic review interval's count of plans landed, and the user's judgment
+  that the project holds a coherent set of functionality. This leaf carries the why, not a second
+  statement:" — the conditions are restated. End the sentence at "states.", and fix or drop "The
+  count below…", whose referent is the fenced binding at `:6`.
+- **H6** — *prompt-engineer.* R16's G2 landing is a verbatim copy where a narrowing was wanted.
+  `prose_architect.py:44-46` "[Warning]: it reads, but the cost lands on the next change or
+  reader" extends `clauses.py:223`'s span word for word (the siblings `tech_writer.py:169`,
+  `security_reviewer.py:102` narrow it), and "When uncertain which a finding takes, name the one
+  whose cost lands sooner" is lifted verbatim. Two `[Critical]` boundaries now exist, and the
+  tech-writer relays prose per "the calibration above". Write the block as a narrowing of the
+  span, as the siblings do; drop the verbatim tail.
+- **H7** — *prompt-engineer (blocker for the SPEC item), tech-writer.* R14's E13 itemization is
+  incomplete: the README's Requirements section has no item (`guide-and-readme.md:109-122` — the
+  three R14 bullets name the Python floor, the `just` floor, `perl`), and the dashboard item's
+  "the port it serves" (`:114`) carries no `--port` rule, leaving the README's port sentence
+  nothing to be checked against. One item naming the floors and each consequence, and the
+  dashboard item names `--port` its help states.
+- **H8** — *prompt-engineer.* `guide-and-readme.md:119` "what an install run from the project's
+  own copy passes over" resolves to nothing; the referent lives in
+  `ARCHITECTURE/install/renders-and-copies.md:85-87,122-124`. Name the directory the install
+  replaces whole, or point.
+- **H9** — *prompt-engineer.* `the-agents-column.md:97` names the child's idle where `:77-78` says
+  the reporting session's. "keeps the child in the reporting session's next idle's account".
+- **H10** — *python-coder.* R10's A7 landing put the manifest-guard paragraph in the wrong
+  document: `directives.py:3-12` carries it; its home is
+  `the-operational-context-stamp.md`. Claims verified true (`:133-134`, `profiler.ts:715`,
+  `:587`).
+- **H11** — *python-coder, tech-writer.* R14's E6 help reads the fallback as the default's.
+  `dashboard/cli.py:51`: "default %(default)s, and then the port an earlier stopped dashboard
+  held…" — "default 0" renders as the takeover port, and an explicit `--port 0` is identical to
+  the default (`server.py:174`), which the help does not say. "…which asks for" restores the
+  meaning `serving.md` states.
+
+### I — the code R10–R16's own fixes left
+
+- **I1** — *python-coder, Warning.* R15's `read_trace` docstring overstates the format.
+  `read.py:31-32` "the store's only writer appends objects" states a line-per-record identity the
+  store lacks (claude's `calls` list; opencode's two agent ids per record). The drop rule works
+  (`r17-probe-trace.py`). "…appends objects, one per record and several calls or agent ids within
+  one."
+- **I2** — *python-coder.* `_AGENT_FIELDS` checks required-ness, not shape (`kanban/server.py:129-131`),
+  so the `parent` R13 dropped is still held when posted (probed). Refuse unknown keys, or state
+  the pass-through.
+- **I3** — *python-coder.* The endpoint's body description carries none of its refused cases
+  (`kanban/server.py:28-30`); one field table would bind prose and check.
+- **I4** — *python-coder, architect.* R15's F5 join is output-identical but joins every session to
+  render one (`dashboard/server.py:230-237`: each page request reads every store twice —
+  `session_for` then `read_sessions`, ~205–230 ms per miss), and the bare `next(...)` adds a
+  latent `StopIteration` where a store vanishes between reads. Join the one session from the list
+  already read, or give the `next(...)` a default.
+
+### Dropped as nits at synthesis
+
+The coder's capture.py note ("corrupted by one" defends a mask not applied — the comment's real
+reason is stated beside the code that reads the value); the coder's `--port 0`-is-a-nit observation
+(merged into H11); the architect's and coder's shared items are merged, not dropped (H11, I4).
+Nothing else was set aside.
+
+### Held out by the owner during R17's run
+
+The board-stop silence (a stopped dashboard exits with no line naming the takeover that asked it
+to stop) and the missing `do_POST` catch-all (`dashboard/server.py:338` closes the connection
+where `do_GET` answers a 500 with the error's text): diagnosed live when a `--port`-less dashboard
+start stopped the operator's board — the mechanism, not a crash. Offered for R18's drafting;
+declined ("that mishap is fine").
+
 ## Unsettled, for the architect (R3's one-liners, not investigated)
 
 1. `SPEC/package-and-command.md:4-5` claims a third install source "the README's line" —
