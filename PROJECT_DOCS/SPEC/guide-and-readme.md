@@ -97,6 +97,11 @@ The repository's `README.md` holds these things:
 - what devpro is, with a screenshot of the board;
 - what using devpro asks of the user;
 - what using devpro gets the user;
+- the requirements and supported platforms: the platforms and the harnesses devpro runs on, the
+  Python 3.11 floor an older interpreter is refused naming, the `just` 1.33.0 floor the include
+  lines need where no install checks the version, and `perl` on `PATH` with core `JSON::PP` for
+  the claude guardrail hook the install skips — with its registration and one line of why — where
+  they are missing;
 - a minimal installation path, with no runner recipe:
   - installing devpro with Homebrew, or with pipx where Homebrew is absent, and the new shell the
     pipx bin directory needs before the next command runs;
@@ -111,12 +116,13 @@ The repository's `README.md` holds these things:
   after a mage install alone, the claude or opencode install into the project first: the guide's
   getting-started step for a project with nothing yet creates the project documents in the directory
   the session runs in, and a mage session starts outside any project the install reached;
-- the dashboard: `devpro dashboard`, the project and the port it serves, its URL and its two
+- the dashboard: `devpro dashboard`, the project and `--port` its help states, its URL and its two
   views, and the stop in its nav;
 - the activity profiler: what a claude or opencode project install records and the store the
   records land in, and the mage and web-session states where nothing records;
 - updating: the brew and pipx update lines, the dry-run preview of an install, and what an
-  install run from the project's own copy passes over;
+  install run from the project's own copy passes over — the `tools/devpro/` copy and the
+  `tools/devpro.sh` wrapper, replaced only by an install run from the global devpro;
 - the third-party acknowledgments, a list of the packages the build runs, with the ideas and the
   ported source the project credits named above it.
 

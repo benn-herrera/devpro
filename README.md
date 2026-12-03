@@ -119,10 +119,9 @@ one its last global install wrote. The wrapper's interpreter lookup and what the
 
 Each install replaces the plugin directory whole before it writes: renders, hand-written files and
 scratch copies alike go, and nothing in it is yours to keep. `devpro install . --dry-run` writes
-nothing and lists what the install would create, change and remove — but its removals list is
-complete only where an install already stands: the first install's dry run does not name a
-hand-written file or safety copy inside the directory, and the run that follows deletes it without
-saying so. A file you mean to keep lives outside the directory, before the first install as after.
+nothing and lists what the install would create, change and remove, a hand-written file or safety copy
+inside the directory among the removals — but the real run, which replaces the plugin directory whole
+before it writes, lists none of its removals, so a file you mean to keep lives outside the directory.
 The `.devpro-temp/` stores beside the project, the agents file's backup and your runner file's
 include lines all sit outside it.
 

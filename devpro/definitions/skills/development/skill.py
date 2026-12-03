@@ -252,7 +252,8 @@ plan the same way.
   {STEP_DOWN_MODEL_TERM}.
 - **dispatch note** — the identifier of the dispatched agent run a package is under, as the
   activity capture records it, written into the package's row's `Dispatch` cell once the capture
-  holds the dispatch's record. A brief dispatched under a package, or attending the whole
+  holds the dispatch's record, for a dispatch launched in the background alone — a call that waited
+  on its child writes none. A brief dispatched under a package, or attending the whole
   {ACTIVE_DESIGN_TERM} or the whole {ACTIVE_PLAN_TERM}, opens with a header line:
   `devpro-dispatch: <target>` as the first line of the brief holding a non-whitespace character,
   where `<target>` is that package's ID, or `design`, `plan` or `no-doc-or-ticket`. The cell is

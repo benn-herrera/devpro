@@ -454,10 +454,10 @@ def dispatcher_of(
     The child's records name no parent, so the hue is read off the dispatcher's records: they are the
     ones `contexts_of` draws the dispatcher's page from, so the child's record is the context whose id
     is the child's session id. That page's root hue is the dispatcher's own, read from the session
-    that dispatched it up the chain — 0 where nothing did, and 0 at the session where the walk meets
-    one it has already visited. Nothing is written at capture: the chain is walked at each read, one
-    pass over `dispatches`' map the caller's sessions hold, so no step rebuilds the hierarchy and a
-    cycle ends at its first revisited session.
+    that dispatched it up the chain — 0 where nothing did, and the step's own hue where the walk meets
+    one it has already visited — the walk's initial 0 where that meeting is the first step. Nothing is
+    written at capture: the chain is walked at each read, one pass over `dispatches`' map the caller's
+    sessions hold, so no step rebuilds the hierarchy and a cycle ends at its first revisited session.
 
     `contexts_of` is the page's derivation of that page's contexts, which the read does not build: it
     is the caller's, so `pages` — which renders the dispatcher's page — passes it and the read stays

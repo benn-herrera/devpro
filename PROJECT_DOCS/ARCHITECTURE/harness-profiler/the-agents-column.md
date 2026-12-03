@@ -83,8 +83,7 @@ set, stamped `taken_at` the moment the report is made. Its `agents` are the idle
 `childSessionID`; its `name` the entry's `agent` — the host's field is `agent: Schema.String` —
 the agent's bare name, the plugin's namespace dropped; its `target` the pairing the bridge holds for that child under the reporting
 session, a follow-up's read leaving the held target where its own line names none. The account's
-parent is the reporting session itself, so an opencode agent carries no `parent`, and an entry
-whose `agent` names nothing reports no `name`.
+parent is the reporting session itself, and an entry whose `agent` names nothing reports no `name`.
 
 The model: the bridge reads the capture's one
 accumulation of `model.request` — the `models` map of `devpro/harnesses/resources/opencode/profiler.ts`, shared, not
@@ -94,8 +93,9 @@ memory clearing when the agent leaves a reported set. Where the host offered no 
 hook, that registration fails as the capture's does, the map stays empty and every agent reports no
 model, which the agent-state shape allows. An idle whose `background` array is present but empty
 posts `agents` empty, and the panel holds the session as running none; an idle that carries no
-array posts nothing, changing nothing held. A parent whose child died keeps the child in its own
-next idle's account and so in the column until then — the freshness the SPEC leaf states.
+array posts nothing, changing nothing held. A parent whose child died keeps the child in the
+reporting session's next idle's account and so in the column until then — the freshness the SPEC
+leaf states.
 
 `source`
 is the idling session, its harness `opencode`; `source.pid` is `process.pid`, which inside a hook

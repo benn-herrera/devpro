@@ -24,6 +24,13 @@ session-start event, it is the record whose append a stat finds the store absent
 No capture reads the store's content to learn whether its record is one. Under claude
 every `SessionStart` record carries a stamp — startup, resume and compaction alike — taken whatever
 the store holds, so a store may hold several.
+
+The manifest write each capture guards on its own side is one rule's two forms — no digest, no
+manifest: the Python capture's writes none where the stamp's per-file digests are empty
+(`devpro/profiler/directives.py:133-134`), the plugin's TypeScript's where the stamp's `directives`
+is null (`devpro/harnesses/resources/opencode/profiler.ts:715`) — a digest's absence the same `null`
+a session-start record carries under either capture.
+
 No other record carries or copies a stamp. A digest's per-file digests stand in
 `.devpro-temp/.profiler-directives/<digest>.json`, written with each stamped record from the files
 the digest was taken from and with no other record, so a digest's file list is recoverable and two
