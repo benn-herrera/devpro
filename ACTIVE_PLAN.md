@@ -571,9 +571,10 @@ The draft below is R18's product: packages R19–R20 fix the review's post-plan 
 by the review document's root-cause sections (H — the documents R10–R16's own fixes left; I — the
 code), one package per group. The dropped nits (none in H–I), the owner-held-out items and the
 unsettled R3 one-liners are not work here. One docketed item is held out of R19: the
-`shipped-files.md:185` one-word scope fix recorded as F7 in `.devpro-temp/r17-pe-review.md` —
-"An opencode user-level install" would attach the opencode scope to the sentence's rendering
-clause, which holds for claude too: the install renders definitions whatever its level
+`shipped-files.md:185` one-word scope fix — a review finding proposed spelling the sentence's
+head noun "An opencode user-level install"; that would attach the opencode scope to the
+sentence's rendering clause, which holds for claude too: the install renders definitions
+whatever its level
 (`devpro/install/install.py:541`, `renders = render_all(ctx)` unconditional;
 `devpro/render.py:287-298`, every definition the plugin ships rendered; `devpro/components.py:44-47`,
 the profiler skill named by no component and so shipped on every selection), and the sentence's
@@ -596,8 +597,8 @@ copies clause, not the head noun — held out for the owner's ruling.
     deletion is the *real run's*, which lists none of its removals. The two sentences become one:
     "`devpro install . --dry-run` writes nothing and lists what the install would create, change
     and remove, a hand-written file or safety copy inside the directory among the removals — but
-    the real run lists none of its removals, so a file you mean to keep lives outside the
-    directory."
+    the real run, which replaces the plugin directory whole before it writes, lists none of its
+    removals, so a file you mean to keep lives outside the directory."
   - **H2** — `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md:85-87`. Quoted:
     "The account's parent is the reporting session itself, so an opencode agent carries no
     `parent`, and an entry whose `agent` names nothing reports no `name`." R13 dropped `parent`
@@ -625,12 +626,19 @@ copies clause, not the head noun — held out for the owner's ruling.
     periodic review waits for the trigger the `development` skill's *Periodic review* states: the
     periodic review interval's count of plans landed, and the user's judgment that the project
     holds a coherent set of functionality. This leaf carries the why, not a second statement:" —
-    the conditions are restated inside the sentence that disclaims restating them. Two edits:
-    the first sentence ends at "states." — the colon and both conditions go; and the paragraph's
-    last sentence's dead referent is fixed. Quoted: "The count below says when the review is
-    *due*; this says when its result is worth anything." — the binding sits in the leaf's fenced
-    block at `:6`, above the paragraph, not below it. It becomes: "The `periodic review interval`
-    binding says when the review is *due*; this says when its result is worth anything."
+    the conditions are restated inside the sentence that disclaims restating them. Three parts:
+    the first sentence ends at "states." — the colon and both conditions go; the two sentences
+    closing the paragraph — "a full project review makes sense only when the project holds a
+    coherent set of functionality — because the review's purpose is high-level signal, and a
+    project mid-flight distracts it with undone work that is not signal." — stay unchanged; and
+    the paragraph's final sentence — "The count below says when the review is *due*; this says
+    when its result is worth anything." — is replaced, its referent dead: the binding sits in
+    the leaf's fenced block at `:6`, above the paragraph, not below it. It becomes: "The
+    `{PERIODIC_REVIEW_INTERVAL_TERM}` above says when the review is *due*; this says when its
+    result is worth anything." — the term the project's placeholder convention spells for the
+    development skill's own tuning table (`devpro/definitions/skills/development/skill.py:74`,
+    the row written from `{PERIODIC_REVIEW_INTERVAL_TERM}`; `:19` gives its fill), not a third
+    spelling beside the fenced block's key.
   - **H6** — `devpro/definitions/agents/prose_architect.py:44-46`. Quoted: "**Severity by when the
     cost lands** — `[Critical]`: the passage is wrong or misleading as it stands; `[Warning]`: it
     reads, but the cost lands on the next change or reader; `[Note]`: correct, the point local
@@ -662,9 +670,9 @@ copies clause, not the head noun — held out for the owner's ruling.
       gives the README owner nothing to check the flag against. It becomes: "- the dashboard:
       `devpro dashboard`, the project and `--port` its help states, its URL and its two views, and
       the stop in its nav;"
-    - After `:99` ("what using devpro gets the user"), before `:100` ("a minimal installation
-      path, with no runner recipe:" — the README's section order, Requirements
-      (`README.md:45-56`) before Quick Start Guide (`README.md:58`)), the list gains one item
+    - After the bullet ending "what using devpro gets the user", before the bullet opening "a
+      minimal installation path, with no runner recipe:" — the README's section order, Requirements
+      (`README.md:45-56`) before Quick Start Guide (`README.md:58`) — the list gains one item
       naming the floors and each consequence: "- the requirements and supported platforms: the
       platforms and the harnesses devpro runs on, the Python 3.11 floor an older interpreter is
       refused naming, the `just` 1.33.0 floor the include lines need where no install checks the
@@ -700,21 +708,28 @@ copies clause, not the head noun — held out for the owner's ruling.
       whatever stands at that moment" becomes "The set is whatever stands when the stamp is
       taken". The rest of the docstring is unchanged.
     - `the-operational-context-stamp.md`, after the sentence ending "so a store may hold
-      several." (`:26`) — beside the per-capture timing the leaf already states (`:21-26`), it
-      gains the guards, which it nowhere states: "The manifest write each capture guards on its
-      own side: this capture's on the per-file digests being empty (`devpro/profiler/directives.py:133-134`),
-      the plugin's TypeScript's on the stamp's `directives` being null (`devpro/harnesses/resources/opencode/profiler.ts:715`),
-      the same cases through each reader's null-where-none rule (`directives.py:122`,
-      `profiler.ts:587`)." The timing half of the moved sentence is not carried over — the leaf
-      states it already (`:21-26`).
+      several." (`:26`) — the guards, which it nowhere states, in the leaf's own words, each file
+      named once for attribution: "The manifest write each capture guards on its own side is one
+      rule's two forms — no digest, no manifest: the Python capture's writes none where the
+      stamp's per-file digests are empty (`devpro/profiler/directives.py:133-134`), the plugin's
+      TypeScript's where the stamp's `directives` is null
+      (`devpro/harnesses/resources/opencode/profiler.ts:715`) — a digest's absence the same
+      `null` a session-start record carries under either capture." The per-capture timing — the
+      record each capture stamps, claude's every `SessionStart` whatever the store holds,
+      opencode's the one a stat finds the store absent or empty for — is not carried over: the
+      leaf states it already (`:21-26`).
   - **H11** — `devpro/dashboard/cli.py:51`, the `--port` help. Quoted: "the port to bind on
     127.0.0.1, 0 to 65535; default %(default)s, and then the port an earlier stopped dashboard
     held where it comes free within a short wait, else a free port the system chooses" — "default
     0" renders as the takeover port itself, where the default *asks for* it, and an explicit
-    `--port 0` is identical to the default (`devpro/dashboard/server.py:174`). "and then the port"
-    becomes "which asks for the port", so the help reads: "the port to bind on 127.0.0.1, 0 to
-    65535; default %(default)s, which asks for the port an earlier stopped dashboard held where it
-    comes free within a short wait, else a free port the system chooses".
+    `--port 0` is identical to the default (`devpro/dashboard/server.py:174`; the ask is
+    `_bind`'s `previous` branch, taken where `previous` is not None — on a first start
+    `previous` is None and `0` binds the system's free port straight away,
+    `devpro/dashboard/server.py:170-184`). `0` becomes the subject that asks: from "; default
+    %(default)s, and then the port" to "; `0` is the default and asks for the port", so the help
+    reads: "the port to bind on 127.0.0.1, 0 to 65535; `0` is the default and asks for the port
+    an earlier stopped dashboard held where it comes free within a short wait, else a free port
+    the system chooses".
 
 - **Lifetime**: shipped — H1 reaches users through the README; H4 and H6 through the rendered
   definitions (the install re-renders them); H11 through the CLI's help; the rest tracked.
@@ -722,7 +737,12 @@ copies clause, not the head noun — held out for the owner's ruling.
 - **Done**: `just lint` (the two docstring modules, the two definition modules and the dashboard
   CLI are in its programs) and `just check-links` (`README.md`, the ARCHITECTURE leaves, the SPEC
   leaf and the CONVENTIONS leaf are in its scan), then `just dev-check-plan`, run once, at the
-  package's end.
+  package's end. `just test` is not named by decision: the package edits no code the suites read
+  — the dashboard, profiler and render suites are placeholders
+  (`tests/dashboard/test_dashboard.py:1-2`, `tests/profiler/test_profiler.py:1-2`,
+  `tests/render/test_render.py:1-2`) — and the checkpoint gates run over the plan's landing
+  commit, not over each package's
+  (`PROJECT_DOCS/CONVENTIONS/planning-and-execution/the-gates.md:9-12`), `just test` among them.
 
 ### R20 — group I: the code R10–R16's own fixes left
 
@@ -732,17 +752,24 @@ copies clause, not the head noun — held out for the owner's ruling.
   - **I1** — `devpro/profiler/read.py:31-32`, the `read_trace` docstring. Quoted: "The records a
     trace holds: a torn line is skipped, and so is a line parsing to a non-dict — the store's only
     writer appends objects, so either is a malformed write." The "line-per-record" identity
-    overstates the writer's shape: a record can carry several calls or agent ids, and the drop
-    rule works regardless (the review's probe `r17-probe-trace.py`). The docstring gains the
-    count: "...the store's only writer appends objects, one per record and several calls or agent
-    ids within one, so either is a malformed write."
+    overstates the writer's shape: a record can carry several calls or agent ids. The docstring
+    states the rule the code exercises (`read.py:33-43`) instead of a shape it follows: "The
+    records a trace holds: each line that parses to a dict is kept whatever it carries; a line
+    that does not, or parses to a non-dict, is skipped — the store's only writer appends objects,
+    so either is a malformed write."
   - **I2** — `_AGENT_FIELDS` checks required-ness, not shape (`devpro/kanban/server.py:129-131`,
     quoted: `for name in _AGENT_FIELDS: if name == "id" or name in agent: _text(agent, name,
     f"agents[].{name}")`) — a `parent` key R13 dropped from the shape is still held when posted.
     Either the validator refuses keys outside `_AGENT_FIELDS` — a `BadRequest` naming the key,
     beside the required-`id` check it already makes — or the endpoint's body description states
-    the pass-through: which one, the executor decides by the contract the body description states
-    (I3 enumerates it), not by what a bridge happens to send today. The opencode bridge posts
+    the pass-through. The criterion is the contract document's own field set, not the body
+    description I3 writes and not what a bridge happens to send today: the shape and the panel's
+    boundary rule the ARCHITECTURE leaf states
+    (`PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md:14-25` — the agent state's
+    shape `:14-21`, the `400` naming the field `:23-25`); the SPEC kanban leaves state the
+    outcomes, and no leaf beneath them carries the field set. I2 reads that file and decides by
+    what its shape covers. Order with I3: I3 first — I2 edits the docstring entry as I3 leaves
+    it, only where its decision is to state the pass-through there. The opencode bridge posts
     none (`devpro/harnesses/resources/opencode/bridge.ts:136-147`, quoted in
     `ACTIVE_PLAN_REVIEW.md` I4's neighborhood: agents built as `{id, name, target, model}`).
   - **I3** — the endpoint's body description carries none of its refused cases
@@ -752,9 +779,19 @@ copies clause, not the head noun — held out for the owner's ruling.
     or dropped as older than the one held, 400 with `{"error": ...}` naming the field where the
     body is not of that shape, and 409 where its `project` is not the board's.") — which fields
     are required, of what type, and the 400 text each refusal names live only in `_report_of`
-    (`:109-132`). One field table — each body field, its required-ness and type, and the refusal
-    text its check raises — binds the docstring's prose and the checks; the executor drafts the
-    table's rows from `_report_of`'s raises, which are already the wording the 400s carry.
+    (`:109-132`). One home, named: a module constant in `devpro/kanban/server.py`, a single table
+    literal named once — `_AGENT_STATE_FIELDS` — one row per body field, each row the field's
+    key, its required-ness as its check enforces it, its type, and the refusal text its check
+    raises. The key set, precisely, the dotted keys `_report_of`'s raises already name
+    (`:112-131`): `project`, `source`, `source.harness`, `source.session`, `source.pid`,
+    `taken_at`, `agents`, `agents[].id`, `agents[].name`, `agents[].model`, `agents[].target` —
+    `id` required, `name`, `model` and `target` where present, as `_AGENT_FIELDS` holds today,
+    whose names are the `agents[]` rows' and stand in the table alone. Both sides read that one
+    literal: `_report_of`'s checks apply the table — a row's refusal text is the 400 text its
+    check raises, the wording the 400s carry — and the docstring's `POST /api/agent-state` entry
+    names the constant for its shape instead of restating it. The observation: the checks are the
+    table's application, so the docstring's shape and the 400 texts are one artifact, and no
+    prose copy stands beside the code to drift.
   - **I4** — the page render joins every session to render one
     (`devpro/dashboard/server.py:230-237`, quoted: `session_record = session_for(PAGE_PREFIX +
     session, self.root)` ... `sessions = read_sessions(self.root)` ...
@@ -762,14 +799,20 @@ copies clause, not the head noun — held out for the owner's ruling.
     each page request reads every store twice — `session_for`'s own read, then `read_sessions` —
     ~205–230 ms per miss, where the one session could be joined from the list already read; and
     the bare `next(...)` raises a latent `StopIteration` where a store vanishes between the two
-    reads. Either the one session is joined from `read_sessions`' list — dropping `session_for`'s
-    separate read and the double pass — or the `next(...)` takes a default; the executor weighs
-    the shape against `Depth`'s threading (`:241-247`, which already carries `sessions`) and
-    picks, the double read being the cost the finding names.
+    reads. The criterion: the branch that drops the double read is preferred — one
+    `read_sessions` in `page`, the session looked up in that list, the join drawn from it,
+    `Depth` threading the same one list as before (`:241-247`, which already carries `sessions`)
+    — and it closes the vanish window by construction: `session_for` is itself a lookup over a
+    `read_sessions` list (`devpro/profiler/pages/session.py:741-742`), answering `None` where
+    the session is absent, and `joined_sessions` maps the list one to one
+    (`devpro/profiler/read.py:93-98`), so a session the lookup found cannot miss in the join.
+    The `next(..., None)` default is taken only where the executor names the failing case a
+    separate read answers that the list read cannot — and runs that case before choosing.
 
 - **Lifetime**: shipped — I2's validation and I4's join reach users through the served board and
   pages; I1 and I3 are docstrings, tracked.
 - **Rating**: expert — I2's refuse-or-state choice, I3's table and I4's join shape are the
   executor's to get right, not to type.
-- **Done**: `just lint` (mypy over the packages) and `just dev-check-plan`, run once, at the
-  package's end.
+- **Done**: `just lint` (mypy's program is `devpro devtools` — `justfile:229` — and the
+  package's three files, `profiler/read.py`, `kanban/server.py` and `dashboard/server.py`, are
+  inside it) and `just dev-check-plan`, run once, at the package's end.
