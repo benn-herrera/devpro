@@ -10,12 +10,12 @@ import os
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 Json = dict[str, Any]
 """A record as the capture writes it: a JSON object, its fields' values whatever the writer put there."""
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 # The store naming's prefix every name now carries; `stores` holds the naming before the rename, and the
 # two stores it renames.
 NEW_STORE_PREFIX = ".profiler-"
@@ -41,7 +41,6 @@ COPY_AGENT_TYPE = "fork"
 MAIN = "main"
 PROFILER_SKILL = Path("skills") / "profiler"
 DUPLICATE_EVENT_MS = 5000
-TRANSCRIPT_TAIL_BYTES = 512 * 1024
 PARENT_TOOLS = ("Skill", "Agent")
 HANDBACK = "SubagentHandback"
 DEFAULT_AGENT = "general-purpose"
@@ -49,12 +48,6 @@ NAME_LIMIT = 80
 ARGS_LIMIT = 200
 RESULT_LIMIT = 300
 LINE_LIMIT = 4096
-# A store's stamp is read from its first records: a session's stamp is its first record's, and the
-# opencode capture's window is the same `STAMP_READ_RECORDS` records inside the bytes a record's maximum
-# length times that count allows, so one store's stamp is read within one window by both. A store whose
-# first records hold no stamp is a store written before it, and is never stamped fresh beside them. The
-# byte count is the opencode capture's own `STORE_HEAD_BYTES`.
-STAMP_READ_RECORDS = 64
 TREE_WIDTH = 160
 CONTEXT_WIDTH = 6
 SESSION_WIDTH = 8
@@ -76,16 +69,6 @@ SECRET_KEY = re.compile(r"token|secret|password|api_?key|authorization|credentia
 
 
 # ---------- values ----------
-
-
-def _is_number(value: object) -> bool:
-    """Whether `value` is a number: a bool is not one, whatever its type says."""
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-def _number(value: object) -> float | int:
-    """`value` where it is a number, and zero otherwise: what an absent token count costs."""
-    return cast(float | int, value) if _is_number(value) else 0
 
 
 def _json(value: object, *, ensure_ascii: bool = True) -> str:
@@ -175,34 +158,12 @@ def read_json(file: Path) -> object:
         return None
 
 
-def earliest_stamp(records: list[Json]) -> Json:
-    """The operational-context stamp a session's records state: the earliest-`at` record carrying
-    either `plan` or `directives`, its two fields and nothing where a field is absent. A session of
-    records carrying neither is unstamped and the read infers nothing — `{}`.
-
-    A record with no `at` never governs the ordering: the earliest is the least `at` among the
-    records carrying one. The capture's copy off a store selects by it."""
-    stamped = [
-        record for record in records if isinstance(record.get("at"), str) and ({"plan", "directives"} & set(record))
-    ]
-    if not stamped:
-        return {}
-    earliest = min(stamped, key=lambda record: record["at"])
-    return {key: earliest[key] for key in ("plan", "directives") if key in earliest}
-
-
 def first_stamp(records: list[Json]) -> Json:
     """The operational-context stamp a session's records state: the first record in list order — the
     store's file order — carrying `plan` or `directives`, whatever its `at`. Each field is that record's
     where it holds one and is omitted where it is absent or `null`; `{}` where no record carries either."""
     stamped = next((record for record in records if {"plan", "directives"} & set(record)), {})
     return {key: stamped[key] for key in ("plan", "directives") if stamped.get(key) is not None}
-
-
-def _without_jsonl(path: Path | str) -> Path:
-    """`path` with a trailing `.jsonl` dropped: the directory a session's subagent transcripts sit in."""
-    text = str(path)
-    return Path(text[: -len(".jsonl")]) if text.endswith(".jsonl") else Path(text)
 
 
 # ---------- git, without spawning git ----------

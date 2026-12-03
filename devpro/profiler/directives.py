@@ -2,9 +2,10 @@
 directories that carries an installed banner or an ownership marker, and the project's `AGENTS.md`, each
 digested and the digests hashed into one.
 
-Read on a capture's first record of a session (`read_stamp`), and on the opencode capture's `execute`
-hook — the same set, walked the same way, hashed by the same construction, in the plugin's TypeScript.
-The set is whatever stands at that moment, so the digest fingerprints state and not install history. Standard library only.
+Read when a capture stamps a session-start record (`read_stamp`) — claude's on each `SessionStart`,
+and the opencode capture's on a session's first record, which walks the same set the same way and
+hashes it by the same construction in the plugin's TypeScript. The set is whatever stands at that
+moment, so the digest fingerprints state and not install history. Standard library only.
 """
 
 import hashlib
@@ -124,11 +125,9 @@ def read_stamp(root: Path) -> tuple[Json, Json]:
 
 def write_manifest(root: Path, digested: Json) -> None:
     """The digest's manifest, holding its per-file digests: a digest's file list is recoverable, and two
-    digests' difference answerable. The per-file digests are recomputed from the files as they stand, so
-    a manifest written here may postdate the digest it is keyed by and name files that have moved since.
-    What `digested` does not hold — a digest copied off a store, whose files it never recomputed — is
-    written nowhere: a manifest of nothing is no manifest. `.profiler-directives` is no store — a prefix
-    of `.profiler-` and none of the store names the readers read."""
+    digests' difference answerable. A `digested` that is empty is written nowhere: a manifest of nothing
+    is no manifest. `.profiler-directives` is no store — a prefix of `.profiler-` and none of the store
+    names the readers read."""
     if not digested:
         return
     path = Path(root) / ".devpro-temp" / ".profiler-directives" / f"{digest_of(digested)}.json"

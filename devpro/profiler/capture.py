@@ -12,7 +12,6 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import TypedDict, cast
 
 from devpro.doccheck.ticketedit import Edit, EditError, apply_edit
 
@@ -24,31 +23,23 @@ from .values import (
     HANDBACK,
     LAUNCHED,
     LINE_LIMIT,
-    MAIN,
     NAME_LIMIT,
     PARENT_TOOLS,
     RESULT_LIMIT,
     SCHEMA_VERSION,
     SECRET_KEY,
-    STAMP_READ_RECORDS,
     TOOL_EVENTS,
     TRACE_DIR,
-    TRANSCRIPT_TAIL_BYTES,
     WHOLE_DOCUMENTS,
     Json,
-    _is_number,
     _iso,
     _json,
-    _number,
-    _without_jsonl,
     branch_of,
     clip,
-    earliest_stamp,
     first_line,
     mask,
     one_line,
     project_dir,
-    read_text,
 )
 
 
@@ -134,173 +125,6 @@ def result_of(payload: Json) -> str | None:
     return text or None
 
 
-def usage_by_tool_use(message: Json) -> dict[str, int | float]:
-    """tool_use id -> context tokens, for one assistant message."""
-    found: dict[str, int | float] = {}
-    usage = message.get("usage")
-    if not usage or not isinstance(message.get("content"), list):
-        return found
-    total = (
-        _number(usage.get("input_tokens"))
-        + _number(usage.get("cache_read_input_tokens"))
-        + _number(usage.get("cache_creation_input_tokens"))
-    )
-    for part in message["content"]:
-        if isinstance(part, dict) and part.get("type") == "tool_use" and part.get("id"):
-            found[part["id"]] = total
-    return found
-
-
-def subagent_transcript(main: Path | str, agent_id: str) -> Path:
-    """A subagent's transcript, beside its session's: `<session>/subagents/agent-<id>.jsonl`."""
-    return _without_jsonl(main) / "subagents" / f"agent-{agent_id}.jsonl"
-
-
-def tool_use_facts(payload: Json) -> Json:
-    """What the assistant message holding this call's tool_use states: its `context_tokens` — how full
-    the calling context was when the model asked for the call — and its `model`, each present only
-    where that line states it.
-
-    The line is read from the tail of Claude Code's transcript, the subagent's where the call ran in
-    one, and parsed once: both facts come off the same message. The transcript format is Claude Code's
-    own and undocumented, so any miss leaves the keys out."""
-    try:
-        if not payload.get("transcript_path") or not payload.get("tool_use_id"):
-            return {}
-        file = (
-            subagent_transcript(payload["transcript_path"], payload["agent_id"])
-            if payload.get("agent_id")
-            else Path(payload["transcript_path"])
-        )
-        size = file.stat().st_size
-        length = min(size, TRANSCRIPT_TAIL_BYTES)
-        with file.open("rb") as handle:
-            handle.seek(size - length)
-            text = handle.read(length).decode("utf-8", "replace")
-    except (OSError, ValueError, TypeError):
-        return {}
-    for line in reversed(text.split("\n")):
-        if payload["tool_use_id"] not in line:
-            continue
-        message = _assistant_message(line)
-        if message is None:
-            continue
-        found = usage_by_tool_use(message).get(payload["tool_use_id"])
-        if found is not None:
-            return {"context_tokens": found, **_model_of(message)}
-    return {}
-
-
-def _assistant_message(line: str) -> Json | None:
-    """The `message` an assistant transcript line carries, or `None` where the line parses to none."""
-    try:
-        entry = json.loads(line)
-    except ValueError:
-        return None
-    message = entry.get("message") if isinstance(entry, dict) else None
-    return message if isinstance(message, dict) else None
-
-
-def _model_of(message: Json) -> Json:
-    """The model an assistant message names, masked and clipped as a record's name is, or no key where
-    the message names none."""
-    model = message.get("model")
-    return {"model": clip(mask(model), NAME_LIMIT)} if isinstance(model, str) and model else {}
-
-
-def transcript_files(records: list[Json]) -> list[Json]:
-    """Every transcript a trace names: main's, recorded on SessionStart, and each subagent's beside it."""
-    files = []
-    named: list[str] = []
-    for record in records:
-        name = record.get("transcript")
-        if name and name not in named:
-            named.append(name)
-    for main in named:
-        files.append({"ctx": MAIN, "file": Path(main)})
-        directory = _without_jsonl(main) / "subagents"
-        try:
-            names = sorted(path.name for path in directory.iterdir())
-        except OSError:
-            names = []
-        for name in names:
-            agent = re.match(r"^agent-(.+)\.jsonl$", name)
-            if agent:
-                files.append({"ctx": agent.group(1), "file": directory / name})
-    return files
-
-
-def fill_context_tokens(records: list[Json]) -> list[Json]:
-    """Calls recorded without `context_tokens` get them from the transcripts at render time, if those
-    files still exist: an async hook can run before Claude Code flushes the transcript."""
-    missing = [
-        record
-        for record in records
-        if record.get("tool") and record.get("tool_use_id") and record.get("context_tokens") is None
-    ]
-    if not missing:
-        return records
-    found: dict[str, int | float] = {}
-    for entry in transcript_files(records):
-        text = read_text(entry["file"])
-        if text is None:
-            continue
-        for line in text.split("\n"):
-            if '"tool_use"' not in line:
-                continue
-            message = _assistant_message(line)
-            if message is not None:
-                found.update(usage_by_tool_use(message))
-    return [
-        (
-            {**record, "context_tokens": found[record["tool_use_id"]]}
-            if record.get("tool") and record.get("context_tokens") is None and record.get("tool_use_id") in found
-            else record
-        )
-        for record in records
-    ]
-
-
-def spent_tokens(text: str) -> Json | None:
-    """What a context spent, summed over its model calls.
-
-    Each call sends the whole history again: what the prompt cache already held is `cached`, the rest
-    (plain input and cache writes) is `new`, and the reply is `out`. They cost different amounts, so
-    they stay apart. One response can span several transcript lines with the same message id."""
-    seen: set[str] = set()
-    spend: Json = {"new": 0, "cached": 0, "out": 0, "calls": 0}
-    for line in text.split("\n"):
-        if '"usage"' not in line:
-            continue
-        try:
-            entry = json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(entry, dict) or entry.get("type") != "assistant":
-            continue
-        message = entry.get("message")
-        if not isinstance(message, dict) or not message.get("usage"):
-            continue
-        if message.get("id"):
-            if message["id"] in seen:
-                continue
-            seen.add(message["id"])
-        usage = message["usage"]
-        spend["new"] += _number(usage.get("input_tokens")) + _number(usage.get("cache_creation_input_tokens"))
-        spend["cached"] += _number(usage.get("cache_read_input_tokens"))
-        spend["out"] += _number(usage.get("output_tokens"))
-        spend["calls"] += 1
-    return spend if spend["calls"] else None
-
-
-def spent_by_child(payload: Json, child_id: str | None) -> Json | None:
-    """What a subagent had spent when its parent's call came back, from the subagent's transcript."""
-    if not payload.get("transcript_path") or not child_id:
-        return None
-    text = read_text(subagent_transcript(payload["transcript_path"], child_id))
-    return None if text is None else spent_tokens(text)
-
-
 def _args_text(args: object) -> str:
     """`args` one-lined and clipped for a record: a string as it stands, anything else as JSON."""
     text = args if isinstance(args, str) else _json(args)
@@ -377,9 +201,8 @@ def build_record(payload: Json, harness: str) -> Json:
     args = args_of(payload)
     result = result_of(payload)
     child_id = response.get("agentId") if is_parent else None
-    # A background subagent is still at work: its end, result and spend come with its SubagentStop.
+    # A background subagent is still at work: its end and result come with its SubagentStop.
     background = is_background(response)
-    spent = None if background else spent_by_child(payload, child_id)
     record = {
         "v": SCHEMA_VERSION,
         "harness": harness,
@@ -395,9 +218,6 @@ def build_record(payload: Json, harness: str) -> Json:
         "child_agent_id": child_id,
         "child_agent_type": _child_agent_type(payload, response, child_id),
         "background": background or None,
-        "child_spend": spent,
-        "tokens": response.get("totalTokens") if _is_number(response.get("totalTokens")) else None,
-        **tool_use_facts(payload),
         "branch": branch_of(payload.get("cwd") or os.getcwd()),
         "args": _args_text(args) if args else None,
         "result": clip(mask(result), RESULT_LIMIT) if result else None,
@@ -437,9 +257,10 @@ def build_event_record(payload: Json, harness: str) -> Json:
         "event": payload.get("hook_event_name"),
         "trigger": payload.get("trigger"),
         "source": payload.get("source"),
-        "context_tokens": payload.get("context_tokens") if _is_number(payload.get("context_tokens")) else None,
-        "transcript": payload.get("transcript_path") if event == "SessionStart" else None,
     }
+    model = payload.get("model")
+    if event == "SessionStart" and isinstance(model, str) and model:
+        record["model"] = clip(mask(model), NAME_LIMIT)
     if event == "SubagentStart":
         record.update(
             {
@@ -448,13 +269,10 @@ def build_event_record(payload: Json, harness: str) -> Json:
             }
         )
     if event == "SubagentStop":
-        text = read_text(payload.get("agent_transcript_path"))
-        spent = spent_tokens(text) if text is not None else None
         result = first_line(TOOLS_USED.sub("", str(payload.get("last_assistant_message") or "")))
         record.update(
             {
                 "agent_type": payload.get("agent_type") or None,
-                "spend": spent,
                 "result": clip(mask(result), RESULT_LIMIT) if result else None,
             }
         )
@@ -467,64 +285,6 @@ def session_file(directory: Path | str, session: object) -> Path:
     The store the profiler's readers read: the claude capture's, the harness `capture` runs."""
     safe = re.sub(r"[^\w.-]", "_", str(session))
     return Path(directory) / TRACE_DIR / f"{safe}.jsonl"
-
-
-class CaptureStamp(TypedDict, total=False):
-    """A record's operational-context stamp: `plan` the plan it started under, `directives` the digest
-    of the directives in force, each left out where the project gave the capture nothing for it."""
-
-    plan: str
-    directives: str
-
-
-def stored_stamp(file: Path) -> CaptureStamp | None:
-    """The stamp the session's store already holds, read off its earliest-`at` record that carries one;
-    `None` where the store holds no stamped record.
-
-    The stamp is the whole of that record's two fields, `plan` and `directives` — a field it lacks is
-    absent from the copy, never filled in later — so the session's stamp is its first record's and
-    every later record copies it. A store holding records and no stamp is one written before the stamp,
-    and its records are read as unstamped, never freshly stamped beside them; a store whose first
-    `STAMP_READ_RECORDS` records hold no stamp carrying an `at` is read that way too, so the window
-    decides the answer and never fresh-stamps beside a store it could not read whole. The selection
-    is `values.earliest_stamp`'s, the one the page and the feed read a session's stamp by."""
-    text = read_text(file) or ""
-    window: list[Json] = []
-    for read, line in enumerate(text.split("\n")):
-        if read >= STAMP_READ_RECORDS:
-            break
-        try:
-            record = json.loads(line) if line else None
-        except ValueError:
-            continue
-        if isinstance(record, dict) and ({"plan", "directives"} & set(record)):
-            window.append(record)
-    found = earliest_stamp(window)
-    return cast(CaptureStamp, found) if found else None
-
-
-def session_stamp(file: Path, directory: Path) -> CaptureStamp:
-    """The stamp a record being written to `file` carries: the store's own where it holds a stamped
-    record, nothing where it holds records and no stamp — a store written before the stamp — and the
-    project's state at `directory` where it holds none yet: the session's first record.
-
-    The stamp's manifest is written on every path, from the per-file digests recomputed from the files as
-    they stand, so a digest copied off a store whose manifest is gone gains one; that manifest may
-    postdate the digest it is keyed by (The operational-context stamp). The copy leaves the store's
-    fields as the store stated them: the digest fresh today never displaces one taken at the session's
-    start. Taken once per session, so a plan that moves or a directive edited mid-session changes no
-    later record."""
-    held = stored_stamp(file) if file.exists() else None
-    fresh, digests = read_stamp(directory)
-    write_manifest(directory, digests)
-    if file.exists():
-        return held or {}
-    state: CaptureStamp = {}
-    if isinstance(fresh.get("plan"), str):
-        state["plan"] = fresh["plan"]
-    if isinstance(fresh.get("directives"), str):
-        state["directives"] = fresh["directives"]
-    return state
 
 
 def capture(harness: str, text: str) -> Path | None:
@@ -540,12 +300,14 @@ def capture(harness: str, text: str) -> Path | None:
     store = directory / TRACE_DIR
     store.mkdir(parents=True, exist_ok=True)
     file = session_file(directory, payload["session_id"])
-    stamp = session_stamp(file, directory)
     record = build_record(payload, harness) if is_tool else build_event_record(payload, harness)
+    if event == "SessionStart":
+        stamp, digests = read_stamp(directory)
+        write_manifest(directory, digests)
+        record.update(stamp)
     # One small append per record keeps concurrent hooks from interleaving.
     with file.open("a", encoding="utf-8", errors="replace") as handle:
-        handle.write(serialize({**record, **stamp}) + "\n")
-    # The verb refuses a child no store records, so the note follows the record's append.
+        handle.write(serialize(record) + "\n")
     child = launched_child(payload)
     target = header_target(payload) if child else None
     if child and target and target not in WHOLE_DOCUMENTS:
