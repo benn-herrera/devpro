@@ -16,7 +16,9 @@ to a user through the install except the two review packages, which are tracked 
 ## Order
 
 R10 → R11 → R13, last. R11 lands after R10: its `just lint` run type-checks R10's `bridge.ts`
-through the import R11 adds — and R13 is gated on both.
+through the import R11 adds — and R13 is gated on both. The burndown runs R16 → R17 → R18 → R19,
+R19 gated on R17: R19's edits quote the sentences R17 rewords and split the report paragraph R17
+edits.
 
 ## Packages
 
@@ -209,9 +211,12 @@ through the import R11 adds — and R13 is gated on both.
 
 ## Post-plan burndown
 
-### R15 — Post-plan burndown: draft R14's items
+Drafted from `ACTIVE_PLAN_REVIEW.md`, R14's post-plan review of R10–R13: the findings P1–P14,
+grouped by root cause — the pairing's account against the code (R16), the leaf claims the code
+resolves (R17), the SPEC contract's empty-idle sentence (R18), and the leaves' consistency and
+clarity (R19). Each package below cites the finding IDs it fixes and closes in one commit.
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+### R15 — Post-plan burndown: draft R14's items
 
 - **Seat**: `devpro-architect`, plan drafting. The work: draft the section's items from the review
   document — packages under this section, one per root-cause group, each with its own ID, status
@@ -223,3 +228,179 @@ Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
 - **Rating**: expert — the drafting decides the burndown's package boundaries, sequencing and
   one-commit closes from the review's findings; nothing in it is enumerated.
 - **Done**: the drafted items are in this plan and `just dev-check-plan` passes over it.
+
+### R16 — the pairing: the leaf's promise narrowed to the code, and the pairing call's guard named where it lives
+
+- **Findings**: P1 and P14 (`typescript-coder`) — the leaf promises a pairing for "each dispatch"
+  (its pairing sentence) and a held target drawn from it (its target clause), where the code pairs
+  only a dispatch whose child `childSessionOf` read (the note `profiler.ts`'s dispatch return
+  builds) and drops a held pairing when its reporting session's next idle omits the child, never
+  when the child idles under its own id (`bridge.ts`'s `state` held prune); P13
+  (`typescript-coder`) — the capture writes `void bridge.pairing(...)` where `pairing` returns
+  void, and the throw-guard the call relies on, the capture's `silently`, is named nowhere a
+  reader of `bridge.ts` can see.
+- **Scope**: `devpro/harnesses/resources/opencode/profiler.ts`,
+  `devpro/harnesses/resources/opencode/bridge.ts`, and the pairing sentences of
+  `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md` (*The opencode bridge*). Of
+  the review's two fixes — prune by child id across all held maps, or state the narrower truth —
+  the leaf's truth is taken: nothing wrong is posted, the held entry only decorates an agent still
+  in the parent's `background`, it leaves with the parent's own idle; the session map's
+  `MAX_PAIRINGS` eviction (`bridge.ts:113-114`) bounds reporting sessions, not one session's held
+  entries — the held map's own prune is `state`'s held loop (`bridge.ts:153-158`) — and a prune
+  would add behavior for a wart the column never shows. The edits, enumerated:
+  1. `profiler.ts:841` — `void bridge.pairing(call.sessionID, note)` becomes
+     `bridge.pairing(call.sessionID, note)`: the call returns void; the `void` reads as a
+     floating promise there is none.
+  2. `bridge.ts`, beside `pairing`'s definition (:106): a comment line stating the capture fires
+     the call inside its `silently` — that step is the throw-guard the call relies on.
+  3. The leaf's pairing sentence, placed by its quoted pre-image —
+     `git grep -nF 'the one read the note write already makes' -- PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md`
+     answers one line (the sentence's close) — "The capture's `execute.after` hands it each
+     dispatch's pairing — the reporting session, the child's id as `childSessionOf` read it, and
+     the target the brief's header line names, the one read the note write already makes —"
+     becomes "The capture's `execute.after` hands it each dispatch's pairing whose child
+     `childSessionOf` read — the reporting session, the child's id, and the target the brief's
+     header line names, the one read the note write already makes —".
+  4. The paragraph the pairing sentence closes gains the drop rule, placed by its anchor quote
+     "the capture-only-appends contract binds it as it binds the capture's hooks"
+     (`git grep -nF 'capture-only-appends contract binds it' -- PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md`
+     answers one line, the paragraph's end): after it, the sentence "A held pairing is dropped
+     when its reporting session's next idle omits the child, not when the child idles under its
+     own id." — `git grep -nF 'A held pairing is dropped' -- PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md`
+     answers no match (exit 1) before the edit, one line after it.
+- **Lifetime**: shipped — the wired capture and the leaf it accounts for reach users.
+- **Rating**: mechanical — every edit above is enumerated.
+- **Done**: `just lint` (~1.6 s — the type-check observes edit 1, the package's one code edit;
+  edits 2–4, a comment and two leaf sentences, are invisible to it) and `just check-links`
+  (~0.3 s — the agents-column leaf), run once, at the package's end. The comment's and the leaf
+  edits' only observation is the diff against their quoted pairs.
+
+### R17 — the leaf claims the code resolves: the namespace drop, the map's name, the stamp's moment, the project root
+
+- **Findings**: P2 (`typescript-coder`) — the leaf's stamp clause, "stamped `taken_at` the moment
+  the hook read the account", names a hook-time reading the code does not have: the bridge
+  receives the idle object and stamps inside `state()` (`bridge.ts`); P3 (`typescript-coder`,
+  `prompt-engineer`) — the leaf attributes the bridge's prefix drop to `rendered_name`, which
+  drops the prefix only for `tool == "Agent"` (`read.py`'s `rendered_name`) and spells the
+  namespace `devpro-` or `devpro:` (`read.py`'s `AGENT_PREFIX`), an equivalence asserted by
+  comment only; P4 (`prompt-engineer`) — `rendered_name` and "the capture's map" have no home a
+  reader can reach; P12 (`architect`) — the leaf's `project` sentence implies the value is the
+  capture's, where the bridge reports its realpath (`bridge.ts`'s `realRoot` and the `root` its
+  `create` derives).
+- **Scope**: `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md` and two comments in
+  `devpro/harnesses/resources/opencode/bridge.ts`, six edits enumerated:
+  1. The stamp (:77) — "stamped `taken_at` the moment the hook read the account" becomes "stamped
+     `taken_at` the moment the report is made".
+  2. The name clause (:80-81) — "the plugin's `devpro-` prefix dropped when present, as
+     `rendered_name` drops it at the render" becomes "the plugin's namespace dropped" — the
+     phrasing the SPEC leaf's card sentence puts it. The `rendered_name` citation leaves, which
+     closes P4's homeless-citation half with it: no home is named because none is cited.
+  3. The bridge comment (`bridge.ts:25-26`) — "`devpro/profiler/read.py`'s `AGENT_PREFIX`, the
+     namespace the render drops from an agent's name." becomes "The plugin's namespace,
+     `devpro-` or `devpro:`, dropped from an agent's name." — the bridge's own rule, the
+     equivalence claim gone rather than probed.
+  4. The map clause (:85) — "the map keyed by session that the capture keeps" becomes "the
+     `models` map of `devpro/harnesses/resources/opencode/profiler.ts`".
+  5. The `project` clause (:96-97) — "`project` is the project root the capture resolved,
+     `ctx.location.project.directory`, under which the bridge reads the address file" becomes
+     "`project` is the root the bridge resolves from `ctx.location.project.directory`, as the
+     panel resolves its own, under which the bridge reads the address file".
+  6. The address comment (`bridge.ts:13-16`) — its closing sentence "The two sides' agreement is
+     proven by the wiring package's probe and re-run at the rename's." becomes "The two sides'
+     agreement is verified by a throwaway probe under `.devpro-temp/`, not by a tracked test." —
+     the probe's role stated once, the execution history out, matching the sentence R19's P9 edit
+     leaves in the leaf.
+- **Lifetime**: shipped — a contract leaf and the bridge it describes.
+- **Rating**: mechanical — every edit above is enumerated.
+- **Done**: `just check-links` (~0.3 s — the agents-column leaf), run once, at the package's end:
+  the dangling-reference budget, the check that would catch the citation edit 2 drops left
+  dangling anywhere the leaf's links reach. `just lint` is not in the battery — every `bridge.ts`
+  edit is comment-only, invisible to the type-check. What places each edit is its quoted pair,
+  with a `git diff --stat` over the package's two files,
+  `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md` and
+  `devpro/harnesses/resources/opencode/bridge.ts`, showing both touched.
+
+### R18 — the SPEC contract's empty-idle sentence
+
+- **Findings**: P11 (`architect`) — SPEC's "an idle that names no background work reports nothing
+  and the column shows the last report that did" is falsified by the empty-`background`-array
+  idle the same documents contemplate: that idle **reports** (`bridge.ts`'s `state` returns only
+  on a missing array; an empty array builds an agent state with `agents: []` and posts) and the
+  column **clears** (`kanban/server.py`'s report hold, an accepted report replacing the held
+  one). The ARCHITECTURE leaf draws the distinction; read plainly, SPEC's sentence makes a
+  column-keeps-last-report implementation conforming.
+- **Scope**: `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md:21-22`, one
+  sentence — "an idle that names no background work reports nothing" becomes "an idle that
+  carries no background listing reports nothing" — the empty listing then reporting and clearing
+  as the code and the ARCHITECTURE leaf have it. The code already matches the ARCHITECTURE leaf:
+  the SPEC leaf's sentence is the whole change.
+- **Lifetime**: shipped — a contract leaf.
+- **Rating**: mechanical — one sentence, enumerated.
+- **Done**: `just check-links` (~0.3 s — the SPEC leaf), run once, at the package's end. The
+  behavioral observation runs with it, once, at the package's end: a throwaway two-idle probe
+  under `.devpro-temp/` — one idle carrying an empty `background` array, one carrying none —
+  asserting the first posts an agent state with `agents: []` and the second posts nothing (the
+  same probe R14's TypeScript seat ran as `.devpro-temp/R10-probe.ts`). A tracked test asserts
+  none of it: the throwaway probe is the named verification.
+
+### R19 — the leaves' consistency and clarity pass
+
+- **Findings**: P5 (`prompt-engineer`) — SPEC's "the line the dispatch gate holds valid" (the
+  SPEC leaf's target clause) presumes a standing gate check the opencode gate runs only where a
+  plan file stands (`profiler.ts`'s `execute.before` guard), and `the-dispatch-gate.md` states no
+  such scope for the line's validity; P6 (`prompt-engineer`) — "the board panel's payload" (the
+  ARCH leaf's opening sentence) names neither body: the board payload of `GET /api/board` carries
+  `agents` (`kanban/server.py`), and `/api/state` answers `{"state": "live"}`
+  (`dashboard/server.py`), carrying none; P7 (`prompt-engineer`) — the last-reported-model memory
+  (the ARCH leaf's memory clause) reads as a display-side fallback against SPEC's "that report's
+  answer and nothing else's"; P8 (`prompt-engineer`) — the address one-home rule is stated twice
+  (the claude section's closing sentence and the opencode section's report paragraph) with drift
+  ("the bridge"/"the bridges", "its URL form"/the path); P9 (`prompt-engineer`) — the
+  agreement-probe clause (the report paragraph's end) carries execution history: which landing
+  verified it, what it read; P10 (`prompt-engineer`) — the opencode section's report block (the
+  three-paragraph stretch the edits below split) carries three concerns in one block.
+- **Scope**: `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md` and
+  `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md`, six edits enumerated:
+  1. P5 — the SPEC sentence's trailing clause drops: "under opencode it is the one the dispatched
+     brief's header line names, the line the dispatch gate holds valid." becomes "under opencode
+     it is the one the dispatched brief's header line names."
+  2. P6 — the opening's "The board panel's payload carries `agents`" becomes "The board panel's
+     `GET /api/board` payload carries `agents`" — the body that carries the column's data, named
+     — and the opening paragraph closes with the shape it carries: "`agents` is the held cards in
+     hue order, one per agent (`kanban/server.py`'s `_agents` and its `_card`), not the
+     agent-state's `agents`; `/api/state`'s answer carries no board — its shape is `{"state":
+     ...}`." (`kanban/server.py:312` builds `_agents` in hue order, one per agent, each a
+     `_card`'s fields at `:346-355`, served as the board payload's `agents` at `:276`;
+     `dashboard/server.py:28` is `/api/state`'s `{"state": "live"}`.)
+  3. P7 — the memory clause (:86-88) — "and the model it last reported for that agent where the
+     map no longer holds one" becomes "and the model the bridge's own last report for that agent
+     carried where the map no longer holds one" — the memory's model is a report's answer. The
+     pick: the ARCH leaf's shape statement carries the fallback, and SPEC's "that report's answer
+     and nothing else's" is read at dispatch-run level — the owner may revisit SPEC separately.
+     This edit does not claim the concern is addressed, only that the shape text now states the
+     fallback.
+  4. P8 — the claude one-home sentence (:60-63) corrected to the opencode site's statement
+     (:107-110): "The address file's name (`ADDRESS_FILE`), the loopback form (`loopback(url)`)
+     and the path the bridges post to (`SNAPSHOT_PATH`) have one home in Python —
+     `devpro/profiler/address.py`, which the dashboard's server and the claude bridge both import
+     and which loads neither the server nor the board; the opencode bridge states the same three
+     beside its own, each naming the other."
+  5. P9 — the probe clause (:111-116): everything from "; the two languages' agreement is
+     verified at the wiring package's landing" to the paragraph's end becomes "; no tracked test
+     asserts the two sides' agreement; it holds by review."
+  6. P10 — the report block (:76-99) splits into three paragraphs at "The model:" and at
+     "`source` is the idling session" — the clause quoted, not the later `source.pid` one.
+- **Lifetime**: shipped — contract leaves.
+- **Rating**: mechanical — every edit above is enumerated, the two picks the review left open
+  (P6's payload, P7's shape) made here.
+- **Precondition**: R17 `landed` — this package's quotes assume the sentences R17 rewords, so
+  each pre-image is found by the `git grep` of its quote, not by the line numbers beside them.
+- **Done**: `just check-links` (~0.3 s — both leaves), run once, at the package's end. Placement:
+  every quoted pre-image `git grep`'d in its leaf, one match each, with each grep's answer as of
+  this revision (R17's landing moves them; the greps are re-run and must each answer one line) —
+  P5's "the line the dispatch gate holds valid" answers the SPEC leaf's :41; P6's "The board
+  panel" the ARCH leaf's :3; P7's "the model it last reported for that agent" the ARCH leaf's
+  :87; P8's "its URL form" the ARCH leaf's :60; P9's "agreement is verified at the wiring
+  package" the ARCH leaf's :111; P10's anchors "The model:" the ARCH leaf's :84 and "is the
+  idling session" its :94, where the clause "`source` is the idling session" opens. The diff of
+  the two leaves against the quoted pairs places each edit.
