@@ -18,7 +18,7 @@
 | R12 | landed | mechanical | persistent | ses_dc23e6730ffejQlBJzvMybC1wx |  |
 | R13 | landed | mechanical | persistent | ses_dc23d8810ffesK6OoNce63Ygdw |  |
 | R14 | landed | mechanical | persistent | ses_dc23c3eb6ffeMUJIwbiZlBU5I5 |  |
-| R15 | dispatchable | expert | persistent |  |  |
+| R15 | landed | expert | persistent | ses_dc23b2828ffeoItSgLuDByFBv5 |  |
 | R16 | dispatchable | mechanical | persistent |  |  |
 | R17 | drafted | expert | persistent |  |  |
 | R18 | drafted | expert | persistent |  |  |
