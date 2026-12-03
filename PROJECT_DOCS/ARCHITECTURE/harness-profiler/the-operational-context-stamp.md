@@ -15,16 +15,13 @@ bytes, every path project-relative; the pairs are hashed as compact JSON with th
 their paths and digests written as UTF-8 bytes, not escaped, so the two captures hash one byte string.
 A file link is followed — a symlink is hashed as the file it points at — and a directory link is not
 entered, so the walk cannot leave a harness directory or cycle. A field the project
-gives the capture nothing for — no active plan, no file carrying a banner or marker — is left out
-by the Python capture and `null` by the opencode's, the absent rendering each capture's records
-already take.
+gives the capture nothing for — no active plan, no file carrying a banner or marker — is `null` on a session-start record under either capture, as it is where the stamp step fails, so a
+session-start record always carries both fields and governs the reader's choice.
 
-The stamp is computed and written at each session start, on a session-start record: under claude a
-`SessionStart` record, and under opencode, whose capture has no session-start event, the record
-whose append a stat finds the store absent or empty for
+Under claude the session-start record is a `SessionStart` record; under opencode, whose capture has no
+session-start event, it is the record whose append a stat finds the store absent or empty for
 ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-capture-and-the-hook-surface)).
-The capture writing a session-start record takes the project's state, and writes both fields on
-that record. No capture reads the store's content to learn whether its record is one. Under claude
+No capture reads the store's content to learn whether its record is one. Under claude
 every `SessionStart` record carries a stamp — startup, resume and compaction alike — taken whatever
 the store holds, so a store may hold several.
 No other record carries or copies a stamp. A digest's per-file digests stand in
@@ -43,10 +40,8 @@ store's earliest `at` is the session's start, and the stamp gives it no second h
 The records are schema 6: `SCHEMA_VERSION` in `devpro/profiler/values.py` and the opencode
 capture's own constant move together. Schema 6 drops `child_spend`, `spend`, `tokens`, `context_tokens` and `transcript`
 from every record, `plan` and `directives` from every record but a session-start one, and `model`
-from a claude call record ([Wiring](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring);
-[the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-model)).
-The readers take the stamp from the first record in file order carrying either field and carry no reading of
-the form in which every record holds a copy of the stamp. No reader checks a record's `v`: a schema-5 store shows whatever the
+from a claude call record ([Wiring](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)).
+The readers carry no reading of the form in which every record holds a copy of the stamp. No reader checks a record's `v`: a schema-5 store shows whatever the
 schema-6 readers read from it, with no compatibility code and no refusal. A reader written before
 the change is owed no reading of a store written after it: nothing makes it fail, and where it does
 fail, no compatibility path answers that. The

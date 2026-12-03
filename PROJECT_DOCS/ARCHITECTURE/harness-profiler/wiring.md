@@ -25,10 +25,13 @@ appends: claude's and opencode's alike write each record as one `write()` on the
 append, and read nothing of the store — no head, no tail, no repair — and none opens a transcript.
 The readers only read: they parse a store line by line and skip a line that does not parse, so a
 write a killed process left torn costs that line, and a record appended onto it, and nothing more.
-No hook mends a store, since a repair that rewrites earlier writes from inside the writer mixes the
-writer's concern with the reader's. No reader opens a transcript either: `tree` and the profiler's
+No hook mends a store. No reader opens a transcript either: `tree` and the profiler's
 pages render from the stores' records alone, so no token count — a context's spend, a dispatched
-child's, or a call's `context_tokens` — is recorded, computed or shown. The
+child's, or a call's `context_tokens` — is recorded, computed or shown. A claude session's model is
+the `model` its `SessionStart` payload names, kept on that event record where Claude Code sends one —
+the one claude hook payload that carries a model — so a claude call record names no model. Two limits
+are accepted: a dispatched claude agent, which gets no `SessionStart` of its own, has no model
+recorded, and a model switched to mid-session is not recorded, a switch firing no `SessionStart`. The
 wrapper's `capture` and `report` subcommands
 own the never-block contract: `cli.run` reads the hook payload bounded to `PAYLOAD_LIMIT` bytes,
 points stdout at the null device for the run's duration so no child line reaches the hook's

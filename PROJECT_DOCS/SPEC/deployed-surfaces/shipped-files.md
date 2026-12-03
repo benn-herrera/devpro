@@ -201,7 +201,7 @@ knows its parent at write time, the hierarchy being metadata the parent side bui
 holding no child session records at all. Every session's store carries its operational context,
 taken when the session starts: the plan it worked under and a digest of the directives in force;
 where the store holds several, the session's is the first it holds. The index
-names both for every session, `null` where a session predates the stamp, and no association is
+names both for every session, `null` where the session's first stamped record holds none, and no association is
 inferred for a session the records stamp nothing onto. The color a dispatched page's own context wears is stated
 by the accent's rule, below. The pages are a post-hoc view of the records: no page marks a dispatch
 running, and a dispatch whose records hold no end of its run ends, on its page, at its last

@@ -87,20 +87,12 @@ record per tool call that did something. A capture that fails raises nothing out
 One line holds one record, and the limits that keep it so are `devpro/profiler/values.py`'s:
 `NAME_LIMIT`, `ARGS_LIMIT` and `RESULT_LIMIT` clip a field's text as the Python capture clips it, and
 `LINE_LIMIT` bounds the written line in bytes, `name` and `session` clipped at the root before
-`result` and `args` gives way. The capture appends each line as one write and mends nothing it finds
-in the store, as the Python capture does
-([Wiring](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)): a line a killed process left
-torn, and a record appended onto it, are lines the reader skips.
+`result` and `args` gives way. The capture appends and mends nothing, as Wiring states for both captures
+([Wiring](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)).
 
 ## The model
 
-No record carries a token count, opencode's or claude's, and no capture or reader opens claude's
-transcripts ([Wiring](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)). A claude
-session's model is the `model` its `SessionStart` payload names, kept on that event record where
-Claude Code sends one — the one claude hook payload that carries a model — so a claude call record
-names no model. Two limits are accepted: a dispatched claude agent, which gets no `SessionStart` of
-its own, has no model recorded, and a model switched to mid-session is not recorded, a switch
-firing no `SessionStart`. A non-dispatch opencode record's `model` names the
+A non-dispatch opencode record's `model` names the
 model call that issued the tool call, as `providerID/modelID`, the last one the session's `model.request`
 hook reported when the record is written, and is recorded at capture alone: `null` where none has run
 — a host whose plugin surface offers no such hook records none. A dispatch record's `model` is the

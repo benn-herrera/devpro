@@ -139,7 +139,8 @@ panel's `/api/stop`. No file is written for the traces.
 
 The page names the models its records name — an opencode call's own, and a claude session's from
 its `SessionStart` records
-([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-model)):
+([Wiring](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring);
+[the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-model)):
 the session's in its header line, each context's in its lifeline's header where that header holds
 it alone, and each call's in its detail — a context or a call showing none where it recorded none,
 and a count where a context recorded several —

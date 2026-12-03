@@ -140,10 +140,13 @@ appends: claude's and opencode's alike write each record as one `write()` on the
 append, and read nothing of the store — no head, no tail, no repair — and none opens a transcript.
 The readers only read: they parse a store line by line and skip a line that does not parse, so a
 write a killed process left torn costs that line, and a record appended onto it, and nothing more.
-No hook mends a store, since a repair that rewrites earlier writes from inside the writer mixes the
-writer's concern with the reader's. No reader opens a transcript either: `tree` and the profiler's
+No hook mends a store. No reader opens a transcript either: `tree` and the profiler's
 pages render from the stores' records alone, so no token count — a context's spend, a dispatched
-child's, or a call's `context_tokens` — is recorded, computed or shown. The
+child's, or a call's `context_tokens` — is recorded, computed or shown. A claude session's model is
+the `model` its `SessionStart` payload names, kept on that event record where Claude Code sends one —
+the one claude hook payload that carries a model — so a claude call record names no model. Two limits
+are accepted: a dispatched claude agent, which gets no `SessionStart` of its own, has no model
+recorded, and a model switched to mid-session is not recorded, a switch firing no `SessionStart`. The
 wrapper's `capture` and `report` subcommands
 ```
 
@@ -196,10 +199,8 @@ stands, and its reader skips the torn line.
 One line holds one record, and the limits that keep it so are `devpro/profiler/values.py`'s:
 `NAME_LIMIT`, `ARGS_LIMIT` and `RESULT_LIMIT` clip a field's text as the Python capture clips it, and
 `LINE_LIMIT` bounds the written line in bytes, `name` and `session` clipped at the root before
-`result` and `args` gives way. The capture appends each line as one write and mends nothing it finds
-in the store, as the Python capture does
-([Wiring](PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)): a line a killed process left
-torn, and a record appended onto it, are lines the reader skips.
+`result` and `args` gives way. The capture appends and mends nothing, as Wiring states for both captures
+([Wiring](PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)).
 ```
 
 **As it stands:**
@@ -219,13 +220,7 @@ context tokens from, and is recorded at capture alone. A non-dispatch record's `
 ```
 ## The model
 
-No record carries a token count, opencode's or claude's, and no capture or reader opens claude's
-transcripts ([Wiring](PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)). A claude
-session's model is the `model` its `SessionStart` payload names, kept on that event record where
-Claude Code sends one — the one claude hook payload that carries a model — so a claude call record
-names no model. Two limits are accepted: a dispatched claude agent, which gets no `SessionStart` of
-its own, has no model recorded, and a model switched to mid-session is not recorded, a switch
-firing no `SessionStart`. A non-dispatch opencode record's `model` names the
+A non-dispatch opencode record's `model` names the
 ```
 
 ### [Serving](PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md)
@@ -258,7 +253,8 @@ where the records carry them and nothing where they do not.
 ```
 The page names the models its records name — an opencode call's own, and a claude session's from
 its `SessionStart` records
-([the opencode capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-model)):
+([Wiring](PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring);
+[the opencode capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-model)):
 the session's in its header line, each context's in its lifeline's header where that header holds
 it alone, and each call's in its detail — a context or a call showing none where it recorded none,
 and a count where a context recorded several —
@@ -325,12 +321,10 @@ second home.
 **Becomes:**
 
 ```
-The stamp is computed and written at each session start, on a session-start record: under claude a
-`SessionStart` record, and under opencode, whose capture has no session-start event, the record
-whose append a stat finds the store absent or empty for
+Under claude the session-start record is a `SessionStart` record; under opencode, whose capture has no
+session-start event, it is the record whose append a stat finds the store absent or empty for
 ([the opencode capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-capture-and-the-hook-surface)).
-The capture writing a session-start record takes the project's state, and writes both fields on
-that record. No capture reads the store's content to learn whether its record is one. Under claude
+No capture reads the store's content to learn whether its record is one. Under claude
 every `SessionStart` record carries a stamp — startup, resume and compaction alike — taken whatever
 the store holds, so a store may hold several.
 No other record carries or copies a stamp. A digest's per-file digests stand in
@@ -363,9 +357,8 @@ same render that reads everything else: `tree --format html`'s page and the dash
 The records are schema 6: `SCHEMA_VERSION` in `devpro/profiler/values.py` and the opencode
 capture's own constant move together. Schema 6 drops `child_spend`, `spend`, `tokens`, `context_tokens` and `transcript`
 from every record, `plan` and `directives` from every record but a session-start one, and `model`
-from a claude call record ([Wiring](PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring);
-[the opencode capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-model)).
-The readers take the stamp from the first record in file order carrying either field and carry no reading of
+from a claude call record ([Wiring](PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)).
+The readers carry no reading of
 the form in which every record holds a copy of the stamp. No reader checks a record's `v`: a schema-5 store shows whatever the
 schema-6 readers read from it, with no compatibility code and no refusal. A reader written before
 the change is owed no reading of a store written after it: nothing makes it fail, and where it does
