@@ -1,8 +1,11 @@
-# The capture appends and never reads in full
+# The capture only appends
 
 Operators who run Claude Code or opencode with the devpro profiler get a capture whose cost per
-tool call stays flat however long the session runs: no capture hook reads a store in full or opens a
-transcript, and a session's operational-context stamp is written once, on its first record. The
+tool call stays flat however long the session runs: a capture hook appends each record and reads
+nothing of the store, the dispatch note it writes included, opens no transcript and mends no torn line, and a session's
+operational-context stamp is written at each session start — claude's every `SessionStart`,
+opencode's first record — and read from the first record in the store's file order that carries
+one. The
 profiler's text tree and pages render from the stores' records alone: no token count is recorded or
 shown, and a claude session names the model its start reported, a dispatched child's model and a
 mid-session model switch going unrecorded. The store's format changes permanently with it; a reader
@@ -40,7 +43,8 @@ taken once at its start: the plan it worked under and a digest of the directives
 
 ```
 holding no child session records at all. Every session's store carries its operational context,
-taken once at its start: the plan it worked under and a digest of the directives in force. The index
+taken when the session starts: the plan it worked under and a digest of the directives in force;
+where the store holds several, the session's is the first it holds. The index
 ```
 
 **As it stands:**
@@ -62,7 +66,59 @@ the models a session's records name, and a session's page names them for the ses
 context and for each call, showing none where no record names one.
 ```
 
+### [edit-plan-ticket](PROJECT_DOCS/SPEC/dicing-and-checks/edit-plan-ticket.md)
+
+**As it stands:**
+
+```
+- `--add-agent-id=<id>`: where the row's `Dispatch` cell already carries `<id>`, the cell is
+  unchanged; where it does not, the id is appended, the cell's ids separated by single spaces. An
+  identifier no record of the activity capture's stores records is refused. A row's Dispatch cell
+  is written by the verb and by no session's hand.
+```
+
+**Becomes:**
+
+```
+- `--add-agent-id=<id>`: where the row's `Dispatch` cell already carries `<id>`, the cell is
+  unchanged; where it does not, the id is appended, the cell's ids separated by single spaces. The
+  verb reads none of the activity capture's stores, so an id is appended whether or not any record
+  names it. A row's Dispatch cell is written by the verb and by no session's hand.
+```
+
+**As it stands:**
+
+```
+| `<word>` is neither rating word | stderr | `not a rating: <word>` | 1 |
+| `<id>` names no dispatch the stores record | stderr | `no such dispatch: <id>` | 1 |
+| an option writes a column the status table has none of | stderr | `the status table has no <Column> column: the row holds no such cell` | 1 |
+```
+
+**Becomes:**
+
+```
+| `<word>` is neither rating word | stderr | `not a rating: <word>` | 1 |
+| an option writes a column the status table has none of | stderr | `the status table has no <Column> column: the row holds no such cell` | 1 |
+```
+
 ## ARCHITECTURE delta
+
+### [The dispatch note write](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-dispatch-note-write.md)
+
+**As it stands:**
+
+```
+the line names `design`, `plan` or `no-doc-or-ticket`, nothing is written to the table. The verb judges the target: a target no row holds is its refusal. A failure —
+```
+
+**Becomes:**
+
+```
+the line names `design`, `plan` or `no-doc-or-ticket`, nothing is written to the table. The note
+write reads no store, under either capture: the capture writing it has just appended a record
+naming the child, so nothing checks that the stores record the child. The verb judges the target:
+a target no row holds is its refusal. A failure —
+```
 
 ### [Wiring](PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md)
 
@@ -79,13 +135,15 @@ wrapper's `capture` and `report` subcommands
 ```
 and gitignores (a mage or user-level install prepares neither; The scratch directory, Renders and
 copies). A capture hook runs on every tool call of every session and every dispatched agent, so its
-cost is paid at the harness's busiest rate and must not grow with the session: no capture hook,
-claude's or opencode's, reads a store in full, and none opens a transcript. Where a hook reads a
-store at all, it reads at most one line, the store's last, seeking back from the end — opencode's
-torn-tail repair is the one such read — and no hook reads further to find a fact. No reader opens a
-transcript either: `tree` and the profiler's pages render from the stores' records alone, so no
-token count — a context's spend, a dispatched child's, or the history a call was made with — is
-recorded, computed or shown. The
+cost is paid at the harness's busiest rate and must not grow with the session. A capture hook only
+appends: claude's and opencode's alike write each record as one `write()` on the store opened for
+append, and read nothing of the store — no head, no tail, no repair — and none opens a transcript.
+The readers only read: they parse a store line by line and skip a line that does not parse, so a
+write a killed process left torn costs that line, and a record appended onto it, and nothing more.
+No hook mends a store, since a repair that rewrites earlier writes from inside the writer mixes the
+writer's concern with the reader's. No reader opens a transcript either: `tree` and the profiler's
+pages render from the stores' records alone, so no token count — a context's spend, a dispatched
+child's, or a call's `context_tokens` — is recorded, computed or shown. The
 wrapper's `capture` and `report` subcommands
 ```
 
@@ -107,27 +165,41 @@ On a session's first record, and on no later one, the capture reads beside the h
 two facts the stamp records — the plan's title and the directives state
 ([The operational-context stamp](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-operational-context-stamp.md#the-operational-context-stamp))
 — and writes the digest's manifest under `.devpro-temp/.profiler-directives/`, which is not a store
-and no reader of the stores reads as one. A record carries every key it writes, `null` where the
-hook supplies no value, with one exception: a record appended to a store that already holds one
-drops the `plan` and `directives` keys, neither of them written even as `null`. An append reads no
-record of the store for the stamp; the one-line torn-tail read below is the only read it makes.
+and no reader of the stores reads as one. The capture registers no session-start hook — its hooks
+are `execute.before`, `execute.after`, `model.request` and `experimental.idle` — so it knows a
+record is the session's first by a stat of the store before the append: the record appended to a
+store that does not exist or holds no byte is the session's first. The stat reads no content, and
+the append reads nothing of the store. A record carries every key of its shape, `null` where
+the hook supplies no value, with one exception: a record appended to a store the stat finds holding
+bytes drops the `plan` and `directives` keys, neither of them written even as `null`.
 ```
 
 **As it stands:**
 
 ```
+## The line's limits and the torn line
+
+One line holds one record, and the limits that keep it so are `devpro/profiler/values.py`'s:
+`NAME_LIMIT`, `ARGS_LIMIT` and `RESULT_LIMIT` clip a field's text as the Python capture clips it, and
+`LINE_LIMIT` bounds the written line in bytes, `name` and `session` clipped at the root before
 `result` and `args` gives way. A line a killed process left torn would fuse the next record onto it,
 so an append finds the last newline in the file's tail and truncates to it, renaming the whole store
 aside where the file holds no newline at all. The Python capture has no such repair: it appends as it
+stands, and its reader skips the torn line.
 ```
 
 **Becomes:**
 
 ```
-`result` and `args` gives way. A line a killed process left torn would fuse the next record onto it,
-so an append reads the file's last line alone, seeking back from the end no further than
-`LINE_LIMIT` bytes and its newline, and truncates to the newline before a torn one, renaming the
-whole store aside where that read holds no newline at all. The Python capture has no such repair: it appends as it
+## The line's limits
+
+One line holds one record, and the limits that keep it so are `devpro/profiler/values.py`'s:
+`NAME_LIMIT`, `ARGS_LIMIT` and `RESULT_LIMIT` clip a field's text as the Python capture clips it, and
+`LINE_LIMIT` bounds the written line in bytes, `name` and `session` clipped at the root before
+`result` and `args` gives way. The capture appends each line as one write and mends nothing it finds
+in the store, as the Python capture does
+([Wiring](PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)): a line a killed process left
+torn, and a record appended onto it, are lines the reader skips.
 ```
 
 **As it stands:**
@@ -191,7 +263,8 @@ the session's in its header line, each context's in its lifeline's header where 
 it alone, and each call's in its detail — a context or a call showing none where it recorded none,
 and a count where a context recorded several —
 and the header line names beside the session's models the plan's title and the directives digest,
-where the store's first record carries them and nothing where it does not.
+where the store's first record in file order carrying either holds them, and nothing where no
+record carries either.
 ```
 
 ### [The operational-context stamp](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-operational-context-stamp.md)
@@ -202,6 +275,7 @@ where the store's first record carries them and nothing where it does not.
 Every record a capture writes carries the session's operational context, so the render can answer
 what happened under what plan and which directives — the before-and-after comparison an agent or
 skill tuning is judged by. The stamp is two fields on the record, `plan` and `directives`, taken
+once per session: `plan` the active plan's title, the first level-1 heading of the project's
 ```
 
 **Becomes:**
@@ -209,7 +283,20 @@ skill tuning is judged by. The stamp is two fields on the record, `plan` and `di
 ```
 A session's store carries the session's operational context, so the render can answer what
 happened under what plan and which directives — the before-and-after comparison an agent or skill
-tuning is judged by. The stamp is two fields on the session's first record, `plan` and `directives`, taken
+tuning is judged by. The stamp is two fields on a session-start record, `plan` and `directives`, taken
+at each session start: `plan` the active plan's title, the first level-1 heading of the project's
+```
+
+**As it stands:**
+
+```
+set whatever stands at the session's start, so the digest fingerprints state and not install history. A
+```
+
+**Becomes:**
+
+```
+set whatever stands when the stamp is taken, so the digest fingerprints state and not install history. A
 ```
 
 **As it stands:**
@@ -238,18 +325,26 @@ second home.
 **Becomes:**
 
 ```
-The stamp is computed and written once, on the session's first record: only the capture writing a
-store's first record takes the project's state, and writes both fields on that record. Later records
-neither carry nor copy it, and an append reads no record of the store for the stamp — under
-opencode, the one-line torn-tail read is the only read an append makes. A plan that arrives
-mid-session, or a directive edited mid-session, therefore reaches no record. A digest's per-file
-digests stand in `.devpro-temp/.profiler-directives/<digest>.json`, written with the session's
-first record from the files the digest was taken from and on no later record, so a digest's file
-list is recoverable and two digests' difference is answerable. The directory is not a store, and no
-reader of the stores reads it as one. A reader takes a session's stamp from its store's first
-parsed record and from no later one: a field that record leaves out, or holds as `null`, is a field
-the session has no stamp for. The session's start binds no field of its own: the store's earliest
-`at` is the session's start, and the stamp gives it no second home.
+The stamp is computed and written at each session start, on a session-start record: under claude a
+`SessionStart` record, and under opencode, whose capture has no session-start event, the record
+whose append a stat finds the store absent or empty for
+([the opencode capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-capture-and-the-hook-surface)).
+The capture writing a session-start record takes the project's state, and writes both fields on
+that record. No capture reads the store's content to learn whether its record is one. Under claude
+every `SessionStart` record carries a stamp — startup, resume and compaction alike — taken whatever
+the store holds, so a store may hold several.
+No other record carries or copies a stamp. A digest's per-file digests stand in
+`.devpro-temp/.profiler-directives/<digest>.json`, written with each stamped record from the files
+the digest was taken from and with no other record, so a digest's file list is recoverable and two
+digests' difference is answerable. The directory is not a store, and no reader of the stores reads
+it as one. A reader takes a session's stamp from the first record in the store's file order that
+carries `plan` or `directives`, and from no later one: a stamp a resume or compaction wrote, and a
+plan or directive changed mid-session, therefore reach no reader where an earlier stamped record
+stands, and a claude tool-call record
+that an async hook lands before its session's `SessionStart` record leaves the stamp unchanged. A
+field that record leaves out, or holds as `null`, is a field the session has no stamp for; a store
+with no such record is a session with no stamp. The session's start binds no field of its own: the
+store's earliest `at` is the session's start, and the stamp gives it no second home.
 ```
 
 **As it stands:**
@@ -267,13 +362,15 @@ same render that reads everything else: `tree --format html`'s page and the dash
 ```
 The records are schema 6: `SCHEMA_VERSION` in `devpro/profiler/values.py` and the opencode
 capture's own constant move together. Schema 6 drops `child_spend`, `spend`, `tokens`, `context_tokens` and `transcript`
-from every record, `plan` and `directives` from every record after a session's first, and `model`
+from every record, `plan` and `directives` from every record but a session-start one, and `model`
 from a claude call record ([Wiring](PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring);
 [the opencode capture](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-model)).
-The readers read only stores stamped once and carry no reading of the form in which every record
-holds a copy of the stamp. A reader written before the change is owed no reading of a store written
-after it: nothing makes it fail, and where it does fail, no compatibility path answers that. The
-stamp rides the page data both carriers render, read off the store's first line at
+The readers take the stamp from the first record in file order carrying either field and carry no reading of
+the form in which every record holds a copy of the stamp. No reader checks a record's `v`: a schema-5 store shows whatever the
+schema-6 readers read from it, with no compatibility code and no refusal. A reader written before
+the change is owed no reading of a store written after it: nothing makes it fail, and where it does
+fail, no compatibility path answers that. The
+stamp rides the page data both carriers render, read off that first stamped record at
 the same render that reads everything else: `tree --format html`'s page and the dashboard's session
 ```
 
