@@ -4,8 +4,9 @@ The board's columns depend on its mode. In **planning** mode, left to right: Roa
 Drafted, Dispatchable, Agents. In **execution** mode: Design, Drafted, Dispatchable, In progress,
 Landed, Agents. Drafted through Landed are the **plan columns**, which are read-only
 ([the plan columns are read-only](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-plan-columns-are-read-only.md#the-plan-columns-are-read-only)).
-The board is in planning mode while the active plan's status table holds no `in progress` and no
-`landed` row, and in execution mode otherwise; a project with no active plan is in planning mode.
+The board is in planning mode while the active plan's status document's status table holds no
+`in progress` and no `landed` row, and in execution mode otherwise; a project with no active plan is
+in planning mode.
 The last column in both modes is the agents column
 ([the agents column](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-agents-column.md#the-agents-column)).
 
