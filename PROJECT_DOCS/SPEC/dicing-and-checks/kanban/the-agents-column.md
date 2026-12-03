@@ -18,7 +18,7 @@ Under opencode a session reports as each of its turns ends — the idle its host
 agent's idle included, the account being the background work the host still listed: a dispatch
 shows once the idle after its launch carries it; a dispatch that stopped or was cancelled leaves at
 the next idle that does not; a parent whose account still lists a child that died keeps the child
-until its own next idle; an idle that names no background work reports nothing and the column shows
+until its own next idle; an idle that carries no background listing reports nothing and the column shows
 the last report that did; and after the dashboard starts, the column fills as each session's next
 idle is reported. The column shows only the dispatches of harnesses whose sessions report. A report
 surfaces on the open page as [live following](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/live-following.md#live-following)
