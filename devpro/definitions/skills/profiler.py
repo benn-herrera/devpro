@@ -65,11 +65,10 @@ Answer in two or three lines:
 list at `/profiler/`, whose row for the session states the count, is its source; never a count of
 lines you take yourself, where a record is a call or an event marker and a call the plugin and the
 committed hook both recorded appears twice;
-- for a claude session, the three most expensive contexts by duration with their tokens, read from
+- for a claude session, the three most expensive contexts by duration, read from
 `bash PROFILER tree --verbose`, which draws every node of the session; the plain tree draws the
 placeholder and marker nodes and the calls whose tool is in `PARENT_TOOLS` — the skills, agents and
 compactions — so a session of plain tool calls prints the column header alone on the plain tree;
-- an opencode session records no token counts, so say so where those columns are blank;
 - then the URL the dashboard printed.
 
 Do not paste the tree.
