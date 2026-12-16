@@ -91,7 +91,8 @@ The code packages share one build: `just lint` runs black, isort, flake8 and str
 of `devpro/`, and `just test` builds the wheel. They therefore run serially, one at a time, in this
 order:
 
-**A1 → A2 → A4 → A5 → A6 → A7 → A8 → A9 → A10 → A11 → A12 → A13 → (burndown items) → A14.**
+**A1 → A2 → A4 → A5 → A6 → A7 → A8 → A9 → A10 → A11 → A12 → A13 → A15 → A16 → A17 → A18 → A19 → A20 →
+A21 → A14.**
 
 A3 edits only `PROJECT_DOCS/ARCHITECTURE/repo-layout.md`. It runs after A1 lands, so its done-line
 can find all three design pairs landed. It may run concurrently with A2, because A2 edits neither
@@ -116,6 +117,13 @@ A14, the version bump, runs last, after A13's burndown items have all landed.
 | A11 | Profiler session: one derivation per value, and the self-link fix | shipped | expert | after A10 |
 | A12 | Post-plan review of A1–A11 | persistent | expert | after A1–A11 land |
 | A13 | Post-plan burndown: draft A12's items | persistent | expert | after A12 |
+| A15 | check-tree: a root typed with trailing slashes checks as the bare root | shipped | mechanical | after A13 |
+| A16 | Dashboard: SIGTERM and SIGHUP end the server as an interrupt does | shipped | expert | after A15 |
+| A17 | Preflight: a renamed store's dry-run lines described as printed | shipped | mechanical | after A16 |
+| A18 | Profiler session: the dispatch map is built once per page | shipped | mechanical | after A17 |
+| A19 | Install: `install_for_harness` alone chooses the store-rename default | shipped | mechanical | after A18 |
+| A20 | Install entry leaf: the step named, its handoff to `preflighted_install` | persistent | expert | after A19 |
+| A21 | Repo Layout: the dependency paragraph states the import rule alone | persistent | expert | after A20 |
 | A14 | Patch version bump, 0.19.0 to 0.19.1 | shipped | mechanical | last, after every burndown item lands |
 
 ## Packages
@@ -741,11 +749,429 @@ A14, the version bump, runs last, after A13's burndown items have all landed.
 
 ## Post-plan burndown
 
-A13 drafts this section's items from the post-plan review. Its lifetime is persistent and its
-rating expert. Its work is a `devpro:architect` drafting dispatch, one `devpro:prompt-engineer`
-usability review over the drafted items together, the revision applied, and each item's row set
-by its state.
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, the synthesis of A12's reviews. Each
+covers one of the review's root-cause groups, named on its **Covers** line. They run serially, in
+the Order section's sequence, and A14 runs after the last of them.
+
+- **Base.** Every `file:line` in this section is at `56e9fba1`. At drafting, `git status --porcelain
+  -- devpro devtools PROJECT_DOCS justfile` returned nothing.
+- **Kickoff rules.** The Kickoff's rules hold here as for A1–A11. Every test and probe is a one-off
+  under `.devpro-temp/<ID>/`. A pin is taken before the package's first edit. `just test` is a smoke
+  check. No package edits `ACTIVE_PLAN_STATUS.md`.
+- **Expected first runs.** In A16 and A18, the before-edit result of the defect probe is what the
+  code reading predicts; no run has confirmed it yet. That run is the package's first step. A
+  different result goes to the session before any edit.
+
+**Not carried.** Some of the review's items get no package:
+
+- **R4's `unique_calls` item.** `session_data` runs `unique_calls` three times: at `session.py:571`,
+  and through `contexts_of` (`:232`) and `markers_of` (`:307`). The design entry
+  [Serving](ACTIVE_DESIGN/code-delta/serving.md), item 1, gives the marker derivation a function
+  that takes the records. Running it once would change the parameters of `contexts_of`,
+  `markers_of`, `build_forest` and the context derivation `read.dispatcher_of` is handed. That saves
+  one linear pass per page, and no requirement states a page's render cost.
+- **R8's `_base_difference` item.** Its docstring states the empty `reports` (`preflight.py:196-197`).
+  A return type of its own would be a second home for five of `Difference`'s fields.
+- **R8's `shift_back` item.** The review dismisses it for every tree `dice` writes.
+- **R7's import-graph check.** A21 cuts the edge list to the rule instead.
+
+R8's `contexts_of` docstring line is carried, in A18, which edits that file.
 
 ### A13 — Post-plan burndown: draft A12's items
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+- **Work**: a `devpro:architect` dispatch drafts this section's items, A15–A21. One
+  `devpro:prompt-engineer` usability review then reads the drafted items together. The revision
+  applies that review, and the session sets each item's row by its state.
+- **Lifetime**: persistent. **Rating**: expert.
+
+### A15 — check-tree: a root typed with trailing slashes checks as the bare root
+
+- **Covers**: R1. **Agent**: `devpro:python-coder`.
+- **Scope**: `devpro/dicing/treecheck.py`, `check_tree`.
+- **Facts** (each from `devpro/dicing/treecheck.py`):
+  - `:74-77` builds `entry` from `root` as typed. Where it is not a file, the check refuses, naming
+    the root as typed.
+  - `:78-79`: `files = markdown_files([root])` keeps the walk's spelling, and `real_path` is keyed by
+    it. Under the root `x//`, a file is `x//a.md`.
+  - `:86` and `:89-90`: `directory = os.path.dirname(f)` drops the separator run, so `own_head` is
+    `x/entry-point.md`. `real_path` does not hold that key, and `real_path[own_head]` raises
+    `KeyError`. The review reproduced the crash on `56e9fba1` and on `39ea0656`.
+  - `:87` and `:105` read `real_path[entry]`, so `entry` must be spelled the way the walk spells the
+    files.
+  - Incumbent search: `git grep -n -E "rstrip\((os\.sep|\"/\"|'/')" -- devpro`. It returns nothing
+    (exit 1): no code under `devpro/` strips trailing separators alone. The `normpath` calls
+    elsewhere in `devpro/` also rewrite `./` and `..`, so none of them fits here.
+  - Run by the session at `56e9fba1`, over a fixture `.devpro-temp/A15-evidence/tree/` whose
+    `entry-point.md` lists `a.md`:
+
+    | Command | Result |
+    | --- | --- |
+    | `just dev-devpro check-tree .devpro-temp/A15-evidence/tree` | exit 0, `documents checked: 2, problems: 0` |
+    | the same with `tree/` | the same |
+    | the same with `tree//` | a traceback ending `KeyError: '.devpro-temp/A15-evidence/tree/entry-point.md'`, recipe exit 1 |
+- **Edit**: directly after the missing-entry refusal (`:75-77`), make two changes:
+  - Rebind `root` to its spelling with the trailing separators removed. A root made only of
+    separators stays `os.sep`.
+  - Rebuild `entry` from the rebound `root`.
+
+  Change nothing else. `os.path.normpath` would also rewrite `./` and `..`, and so would change the
+  path every problem message prints.
+- **Referencing files**: the signatures of `check_tree` and `check_trees` are unchanged. `git grep
+  -n -w -E "check_tree|check_trees" -- devpro` returns `dicing/cli.py:143` (the import) and `:149`,
+  beside `treecheck.py` itself.
+- **Verification**, transient, under `.devpro-temp/A15/`:
+  1. Before the first edit, build `.devpro-temp/A15/tree/`. It holds `entry-point.md`, which links
+     `a.md` and `sub/index.md`; those two files; and an unlinked `b.md`, which gives one
+     `not linked` problem and one `not reachable` problem.
+  2. Take three captures, of stdout, stderr and the exit status: `just dev-devpro check-tree
+     .devpro-temp/A15/tree`, the same with `tree/`, and the same with `tree//`. Take them before the
+     first edit and again after the change.
+  3. **Defect probe.** The `tree//` capture. Before the change, it ends in a `KeyError` traceback,
+     as the session's run in Facts did. After the change, its three files are byte-identical to the
+     `tree/` capture's.
+  4. The `tree` and `tree/` captures are byte-identical before and after the change.
+- **Done**: `just lint`, then `just dev-check-links`, once at the package's end. The
+  `dev-check-links` recipe runs `check-tree PROJECT_DOCS`, which is the real-tree case.
+- **Lifetime**: shipped. **Rating**: mechanical. **Commit**: `devpro/dicing/treecheck.py`.
+
+### A16 — Dashboard: SIGTERM and SIGHUP end the server as an interrupt does
+
+- **Covers**: R2. **Agent**: `devpro:python-coder`.
+- **Scope**:
+  - `devpro/dashboard/server.py`: `serve`.
+  - `PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md:138`: one sentence.
+- **Facts**:
+  - `serve` (`server.py:391-403`) runs `serve_forever` in a `try` whose `except KeyboardInterrupt`
+    passes and whose `finally` calls `server.server_close()`.
+  - `server_close` (`:266-276`) withdraws the address file through `_withdraw` (`:249-258`) where
+    the server published it.
+  - No Python code handles a signal. `git grep -n -E "signal\.|SIGTERM|SIGHUP" -- devpro devtools`
+    matches only definition prose and `harnesses/resources/opencode/profiler.ts`:
+    - `clauses.py:198` and `:245`;
+    - `definitions/agents/linux_app_expert.py:49` and `definitions/agents/typescript_coder.py:108`;
+    - `definitions/skills/development/skill.py:395`.
+
+    So SIGTERM or SIGHUP ends the process by its default action, the `finally` never runs, and
+    `.devpro-temp/.dashboard.url` keeps naming a dead address.
+  - The page's stop (`kanban/server.py:537-542`) calls `self.server.shutdown()` from a request
+    thread. `shutdown` returns only once `serve_forever` has ended.
+  - `serve` has one caller, `dashboard/cli.py:60`, on the main thread. `run` returns 0 after it
+    (`:61`).
+  - SPEC already states the outcome: `PROJECT_DOCS/SPEC/package-and-command.md:21-22`, "the
+    `dashboard` verb exits 0 whenever it ends a server that was serving". No SPEC leaf changes.
+- **Edits**:
+  1. In `serve`, inside the `try` and before `server.start()` publishes the address, install a
+     handler that raises `KeyboardInterrupt`. Install it for SIGTERM, and for SIGHUP where `signal`
+     defines it. Native Windows does not define SIGHUP, and README.md:47 says the install runs
+     there. Both signals then take the existing `except` and `finally`.
+     - The handler never calls `server.shutdown()`. The handler runs on the thread `serve_forever`
+       runs on, and `shutdown` waits for that loop to end, so the call would never return.
+  2. In `serving.md:138`, replace "The server runs until interrupted (Ctrl-C) or stopped from the
+     page; either exits 0." with "The server runs until interrupted — Ctrl-C, or SIGTERM, or SIGHUP
+     where the platform defines it, each of which `serve` handles as it does Ctrl-C — or stopped
+     from the page; each exits 0."
+- **Referencing files**: `serve`'s signature is unchanged. `git grep -n -w serve --
+  devpro/dashboard` returns `dashboard/cli.py:57` (the import) and `:60` (the call), beside
+  docstrings.
+- **Doc-set search**, after the change: `git grep -n -i -E "interrupted|on exit|SIGTERM|SIGHUP" --
+  PROJECT_DOCS`. At drafting it returns `ARCHITECTURE/harness-profiler/serving.md:13` and `:138`,
+  and `SPEC/dicing-and-checks/kanban/index.md:47`. Read each hit, and report to the session any
+  statement the change left false.
+- **Verification**, transient, under `.devpro-temp/A16/`. A bash probe, `.devpro-temp/A16/signal.sh`,
+  runs once for `TERM` and once for `HUP`, before the first edit and again after the change. Each
+  run:
+  1. Makes `.devpro-temp/A16/proj/` afresh, holding an empty `.git` directory. `dashboard_root`
+     (`server.py:116-121`) stops there, so the address file is
+     `proj/.devpro-temp/.dashboard.url`.
+  2. Starts `just dev-devpro dashboard .devpro-temp/A16/proj --port 0` in the background, with its
+     stdout and its stderr each written to a file.
+  3. Waits up to 10 seconds for the address file, then reads the port from the URL in it. It finds
+     the server's pid with `command lsof -t -iTCP:<port> -sTCP:LISTEN`. That pid is the python
+     process, not `just`.
+  4. Sends the signal with `command kill -<SIG> <pid>`, waits for the background job, and records
+     the job's exit status and whether the address file exists.
+
+  The probe sends no SIGINT. A background job of a non-interactive shell starts with SIGINT
+  ignored, and Python then installs no `KeyboardInterrupt` handler for it.
+
+  **Defect probe.** The probe's first step is its run before the first edit, and that run is
+  expected to leave the address file in place after each signal, with a nonzero exit status. A
+  different result goes to the session before any edit. After the change, the file is gone and the
+  status is 0.
+- **Done**: `just lint`, then `just dev-check-links`, once at the package's end. The probe fails
+  before the change and passes after it.
+- **Lifetime**: shipped. **Rating**: expert. **Commit**: `devpro/dashboard/server.py`,
+  `PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md`.
+
+### A17 — Preflight: a renamed store's dry-run lines described as printed
+
+- **Covers**: R3. **Agent**: `devpro:python-coder`.
+- **Scope**:
+  - `devpro/preflight.py`: the comment at `:200-201`.
+  - `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md:159-160`.
+
+  No code changes.
+- **Facts** (each from `devpro/preflight.py`, `_base_difference`):
+  - **The old directory is removed and its files are not.** `:211`'s `moved_away` holds each moved
+    directory and every file under it. `:222` reads `removed_at = (prior - after - moved_away) |
+    (prior_directories - after_directories)`.
+  - **Every file of the new store is created, and the new directory never is.** `:224` makes
+    `created` from `after - prior - set(moves.values()) | left_empty`, and `after` holds files.
+    `left_empty` (`:217-221`) leaves out `moves.values()`.
+  - **The comment as it stands.** `:200-201` reads "A directory the install moved reads as one path
+    removed and one created, its files the same bytes under new names, rather than every file in it
+    listed on both sides."
+  - **The leaf as it stands.** `renders-and-copies.md:159-160` reads "and a store the install
+    renamed reads as one path removed and the directory and file created in its place."
+- **Edits**, verbatim:
+  1. `preflight.py:200-201` becomes:
+
+     ```
+     # A directory the install moved reads as the old directory removed and each of its files created
+     # under the new name, rather than each old file also listed as removed.
+     ```
+  2. In `renders-and-copies.md:159-160`, "a store the install renamed reads as one path removed and
+     the directory and file created in its place." becomes "a store the install renamed reads as
+     its old directory removed and each of its files created under the new name, the new directory
+     named by its files alone." The new text holds no link.
+- **Output the edits describe**, run by the session at `56e9fba1`:
+  - The setup was a fresh `HOME` at `.devpro-temp/A17-evidence/home`, and a project
+    `.devpro-temp/A17-evidence/proj` holding an empty `.git` and
+    `.devpro-temp/claude-profiler/s.jsonl`.
+  - The command was `HOME=$PWD/.devpro-temp/A17-evidence/home just dev-devpro install
+    .devpro-temp/A17-evidence/proj --harness=claude --dry-run`, and it exits 0.
+  - Under `created:` it lists `.devpro-temp/.profiler-claude/s.jsonl`. Under `removed:` it lists
+    `.devpro-temp/claude-profiler/`. It prints no line for `.devpro-temp/.profiler-claude/` as a
+    directory.
+
+  The package changes no code, so it needs no capture of its own.
+- **Done**: `just lint`, then `just dev-check-links`, once at the package's end.
+- **Lifetime**: shipped. **Rating**: mechanical. **Commit**: `devpro/preflight.py`,
+  `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`.
+
+### A18 — Profiler session: the dispatch map is built once per page
+
+- **Covers**: R4, its dispatch-map item; R8, its `contexts_of` docstring line.
+  **Agent**: `devpro:python-coder`.
+- **Scope**:
+  - `devpro/profiler/read.py`: `dispatcher_of`.
+  - `devpro/profiler/pages/session.py`: `dispatcher_and_depth`, and `contexts_of`'s docstring.
+- **Facts**:
+  - `session.py:711-725`: `dispatcher_and_depth`'s docstring says "the dispatch map, its hues and
+    the fan-out verdicts are each built once". It builds `dispatched = dispatches(sessions)` at
+    `:715`, then calls `dispatcher_of(session, sessions, contexts_of=contexts_of, hues=hues)` at
+    `:718`.
+  - `read.py:470`, `parents = dispatches(sessions)`, builds the map a second time inside
+    `dispatcher_of`. `read.py:460-461` reads "one pass over `dispatches`' map the caller's sessions
+    hold".
+  - `session.py:225-227`: the docstring line "    keeps the id `main`," stands short between two
+    full lines.
+- **Edits**:
+  1. `dispatcher_of` takes the map as a keyword parameter, `dispatched: dict[str, tuple[str, str,
+     str | None]]`, which is the type `dispatches` returns (`read.py:344`).
+     - `:470`'s build goes, and the function reads `dispatched` where it read `parents`.
+     - In its docstring, "one pass over `dispatches`' map the caller's sessions hold" becomes "one
+       pass over `dispatched`, `dispatches`' map, which the caller builds once".
+  2. `dispatcher_and_depth` passes `dispatched=dispatched` at `:718`. Its docstring is true after
+     the change and stays as it is.
+  3. Reflow `session.py:225-227` so that no line stands short mid-paragraph. The words stay.
+- **Referencing files**: `git grep -l -w dispatcher_of` returns these files:
+  - `ACTIVE_DESIGN/code-delta/serving.md`, `ACTIVE_DESIGN/code-delta/shipped-files.md`,
+    `ACTIVE_PLAN.md` and `ACTIVE_PLAN_REVIEW.md`. None of these is edited.
+  - `PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md`. Its `:102-105` says the hue map "is its
+    caller's, built once per read", which stays true. Read it after the change.
+  - `devpro/profiler/pages/session.py`, whose `:718` is the one call.
+  - `devpro/profiler/read.py`.
+- **Verification**, transient, under `.devpro-temp/A18/`. A probe, `probe.py`, runs before the
+  first edit and again after the change, under the venv interpreter with `PYTHONPATH=.` (Kickoff,
+  *Probes*). It works over synthetic opencode sessions shaped as `read_sessions` returns them, in
+  which `p` dispatches `c` and `c` dispatches `g`. Give the records the fields these functions
+  read: `dispatches`, `dispatch_hues`, `review_fanouts` and `dispatcher_of` (`read.py`), and
+  `contexts_of` (`session.py:214`). The probe:
+  1. wraps both `devpro.profiler.read.dispatches` and `devpro.profiler.pages.session.dispatches` in
+     one counter (`session.py:29` imports the name);
+  2. calls `dispatcher_and_depth("g", sessions)`;
+  3. writes the count and the result's `repr` to a file.
+
+  **Defect probe.** The probe's first step is its run before the first edit, and that run is
+  expected to count 2. A different count goes to the session before any edit. After the change the
+  count is 1, and the `repr` lines are identical.
+- **Done**: `just lint`, once at the package's end. Its strict mypy checks the new parameter at its
+  one call. The defect probe gives 2 before the change and 1 after it.
+- **Lifetime**: shipped. **Rating**: mechanical. **Commit**: `devpro/profiler/read.py`,
+  `devpro/profiler/pages/session.py`.
+
+### A19 — Install: `install_for_harness` alone chooses the store-rename default
+
+- **Covers**: R6. **Agent**: `devpro:python-coder`.
+- **Scope**: `devpro/install/install.py`: `preflighted_install` and `install_for_harness`.
+- **Facts** (each from `devpro/install/install.py`):
+  - **`preflighted_install` chooses a default.**
+    - `:750` declares `store_migration: Callable[[Path], list[str]] | None = None`.
+    - `:765` reads `migration = store_migration or _one_project_renamed_once(project)`, under the
+      comment at `:764`.
+    - `:779` passes `store_migration=migration`.
+  - **`install_for_harness` chooses one too.** `:857-861` sets `migration` to `None` where
+    `store_migrations is None`, and otherwise to `store_migrations.setdefault(resolved.project_root,
+    _one_project_renamed_once(resolved.project_root))`. `:869` passes it.
+  - **`install_for_harness` is the only caller.** `git grep -n -w preflighted_install -- devpro`
+    returns `install.py:742` (the definition) and `:862` (the call).
+  - **Either spelling of the root renames the same stores.**
+    - `preflighted_install`'s `project` is `_lexical(project_root)` (`:795`).
+    - `resolved.project_root` is already built from the lexical path (ARCHITECTURE
+      `install/install-entry.md:9-13`).
+    - `_one_project_renamed_once` compares `.resolve()`d paths (`:807`).
+- **Edits**:
+  1. At `:857-861`, `migration` is `_one_project_renamed_once(resolved.project_root)` where
+     `store_migrations` is `None`. Otherwise it is the `setdefault` it is now.
+  2. `preflighted_install`'s `store_migration` becomes required, as `Callable[[Path], list[str]]`
+     with no default.
+     - `:765` goes.
+     - The lambda passes `store_migration=store_migration`.
+     - The comment at `:764` moves to stand above that argument.
+  3. In the docstring at `:757-759`, the clause "defaulting to the project's stores renamed once"
+     goes. The docstring then reads "`store_migration` is `install`'s; a run installing for several
+     harnesses passes one shared across them, so the real project is renamed by its first real run
+     alone."
+  4. `install_for_harness`'s docstring (`:853-854`) stays as it is. It now states the one default.
+- **Referencing files**: `git grep -l preflighted_install` returns eight files.
+  - Five are plan text, not references to update: `ACTIVE_DESIGN/architecture-delta/install-entry.md`,
+    `ACTIVE_DESIGN/code-delta/install-entry.md`, `ACTIVE_DESIGN/code-delta/renders-and-copies.md`,
+    `ACTIVE_PLAN.md` and `ACTIVE_PLAN_REVIEW.md`. None of them is edited.
+  - `PROJECT_DOCS/ARCHITECTURE/install/install-entry.md` and
+    `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md` name the function, not its default.
+    A20 rewrites the sentences in both that name it.
+  - `devpro/install/install.py`.
+- **Verification**, transient, under `.devpro-temp/A19/`. This package changes no behavior, so it
+  has no defect probe; the pins are its verification.
+  - Before the first edit, take each capture below. Take it again after the change.
+  - Each capture runs as `HOME=$PWD/.devpro-temp/A19/home-<run> just dev-devpro install …`, with a
+    new, empty `HOME` for each run.
+  - It installs into `.devpro-temp/A19/proj/`, built afresh for each run. The project holds an
+    empty `.git` and `.devpro-temp/claude-profiler/s.jsonl`.
+  - Each capture records three things:
+    - stdout;
+    - stderr;
+    - the resulting tree, as `command find .devpro-temp/A19/proj -type f | sort`, kept as a copy of
+      the project under `.devpro-temp/A19/tree-<run>-<capture>/`.
+
+    The before and after trees are compared with `command diff -r`.
+
+  The captures:
+  - a `--harness=claude` install, which takes the default without a shared map;
+  - `--config-file .devpro-temp/A19/devpro.toml`, which takes the shared map. The file holds
+    exactly:
+
+    ```toml
+    [claude]
+    install = "always"
+
+    [opencode]
+    install = "always"
+    ```
+
+  Each pair is identical except under the installed copy of `devpro/`:
+  `proj/.claude/skills/devpro/tools/devpro/` and `proj/.opencode/plugins/devpro/tools/devpro/`. That
+  subtree is the install's copy of the package source, so it carries this package's edit.
+- **Done**: `just lint`, then `just test`, once at the package's end. The comparisons are empty
+  outside the two installed `tools/devpro/` subtrees.
+- **Lifetime**: shipped. **Rating**: mechanical. **Commit**: `devpro/install/install.py`.
+
+### A20 — Install entry leaf: the step named, its handoff to `preflighted_install`
+
+- **Covers**: R5. **Agent**: `devpro:prompt-engineer`, which writes the wording.
+- **Runs after**: A17, which edits `renders-and-copies.md`, and A19, which leaves the store-rename
+  default in the step.
+- **Scope**:
+  - `PROJECT_DOCS/ARCHITECTURE/install/install-entry.md:27-39`, the passage on the per-harness step.
+  - `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md:107-108`, the Preflight paragraph's
+    opening sentence.
+- **The cited `install.py` lines.** They are at `56e9fba1`, before A19 edits the same file, so the
+  line numbers have moved by the time A20 runs. Find each by the symbol and quoted text given here,
+  or read the base with `git show 56e9fba1:devpro/install/install.py`.
+- **Outcomes the text reaches.** Every other claim in both passages stays.
+  1. **The step is named `install_for_harness`**: `def install_for_harness(` (`install.py:836`).
+  2. **The step hands the harness directory to `preflighted_install`, not to `install`.**
+     - **The handoff.** In `install_for_harness`, `preflighted_install(` takes
+       `resolved.harness_dir,` as its first argument (`:862-863`).
+     - **The scratch run.** In `preflighted_install`, `install=lambda bases: install(` runs
+       `install` into the scratch copy, passing `real_harness_dir=harness_dir,` (`:770-776`).
+     - **ROOT.** In `install`, `root = harness_dir / ctx.bound_harness.plugin_dir` (`:527`) builds
+       ROOT from the directory written.
+     - **User-level.** In `install`, `real_dir = harness_dir if real_harness_dir is None else
+       real_harness_dir` and `_project_and_user_level(..., user_level_dir=real_dir)` (`:528-531`)
+       decide user-level from the real harness directory.
+
+     `install-entry.md:36-39` says instead that the step passes the harness directory to `install`.
+  3. **The leaf drops its restatement of the step's parameters.** That is `install-entry.md:29-33`,
+     from "The step is given" to "which `cli.py` holds." `install_for_harness`'s signature and
+     docstring state those parameters. Keep why the render builder is the caller's: the render is
+     tuned from the command's own arguments.
+  4. **`renders-and-copies.md:107` names both routes.** It reads "The CLI reaches `install` through
+     `install.preflighted_install`," and it comes to state that both routes, `install_selected`'s
+     loop and the single-harness path, reach `preflighted_install` through `install_for_harness`.
+- **Doc-set search**, after the edit: `git grep -n -E
+  "install_for_harness|preflighted_install|passes the harness directory" -- PROJECT_DOCS`. At
+  drafting it returns `install-entry.md:34`, `install-entry.md:36` and `renders-and-copies.md:107`.
+  Read each hit, and report to the session any statement left false.
+- **Defect probe**: three searches, each run before the edit and again after it.
+
+  | Search | Before (at drafting) | After |
+  | --- | --- | --- |
+  | ``git grep -n -F '`install`, which computes' -- PROJECT_DOCS`` | `install-entry.md:37` | nothing, exit 1 |
+  | ``git grep -n -F 'The CLI reaches `install` through' -- PROJECT_DOCS`` | `renders-and-copies.md:107` | nothing, exit 1 |
+  | `git grep -l -w install_for_harness -- PROJECT_DOCS` | nothing, exit 1 | both leaves |
+- **Done**: `just dev-check-links`, once at the package's end. The defect probe's after column
+  holds.
+- **Lifetime**: persistent. **Rating**: expert. **Commit**:
+  `PROJECT_DOCS/ARCHITECTURE/install/install-entry.md`,
+  `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`.
+
+### A21 — Repo Layout: the dependency paragraph states the import rule alone
+
+- **Covers**: R7. **Agent**: `devpro:prompt-engineer`, which writes the wording.
+- **Scope**: `PROJECT_DOCS/ARCHITECTURE/repo-layout.md`:
+  - `:54-58`, the dependency paragraph;
+  - `:15`'s clause on `address.py`, "which the harness bridges and the dashboard's server both
+    import".
+- **Outcomes the text reaches**:
+  1. **`:54-58` states the rule once.** It states it as an import rule: no package under `devpro/`
+     imports a package that imports it. It names no import edge, because no check holds an edge list
+     to the code.
+  2. **The paragraph keeps `:58`'s fact.** `profiler/` reads `kanban/`'s stylesheet as package data
+     and imports none of `kanban/`'s modules. An import rule does not cover that dependency.
+  3. **`:15` names no importer of `address.py`.** Its list today is incomplete:
+     `git grep -n -E "address import|profiler\.address|from \.address" -- devpro` returns
+     `dashboard/server.py:48`, `kanban/server.py:49` and `profiler/report.py:17`, and the clause
+     omits `kanban/server.py`.
+- **Facts**: the rule holds at `56e9fba1`. The cross-package imports among `dashboard/`, `kanban/`,
+  `profiler/`, `doccheck/` and `dicing/` are:
+  - `dashboard/` imports `profiler/` and `kanban/`;
+  - `kanban/` imports `dicing/`, `doccheck/` and `profiler/`;
+  - `profiler/` imports `doccheck/`;
+  - `doccheck/` imports `dicing/`;
+  - `dicing/` imports none of the others.
+
+  No two packages import each other. Three queries settle it, each run from the repository root
+  at `56e9fba1`:
+
+  1. **Cross-package imports.** The query covers `from devpro.<pkg>`, a relative import of two
+     or more dots (`from ..<pkg>`, `from ...<pkg>`) and `import devpro.<pkg>`. It returns 31 lines,
+     and the list above is exactly their packages:
+
+     ```
+     command git grep -n -E "^[[:space:]]*(from[[:space:]]+(devpro\.|\.\.+)(profiler|kanban|doccheck|dicing|dashboard)[. ]|import[[:space:]]+devpro\.(profiler|kanban|doccheck|dicing|dashboard))" -- devpro/kanban devpro/profiler devpro/doccheck devpro/dicing devpro/dashboard | command grep -v -E "^devpro/([a-z_]+)/[^:]*:[0-9]+:[[:space:]]*(from|import)[[:space:]]+(devpro\.|\.\.)\1[. ]"
+     ```
+  2. **Imports of the package itself.**
+     `command git grep -n -E "^[[:space:]]*from[[:space:]]+(devpro|\.+)[[:space:]]+import" -- devpro/kanban devpro/profiler devpro/doccheck devpro/dicing devpro/dashboard`
+     returns two lines: `dashboard/server.py:47` and `kanban/server.py:46`. Both import
+     `__version__` from `devpro` itself, and neither names one of the five packages.
+  3. **Three-dot relative imports and `import devpro` forms anywhere.** These two searches each
+     return nothing (exit 1):
+     - `command git grep -n -E "^[[:space:]]*from[[:space:]]+\.\.\." -- devpro`
+     - `command git grep -n -E "^[[:space:]]*import[[:space:]]+devpro" -- devpro`
+- **Doc-set search**, after the edit: ``git grep -n -E "imports? \`?(devpro/)?(doccheck|dicing|profiler|kanban|dashboard)/" -- PROJECT_DOCS``.
+  At drafting it returns only `repo-layout.md:54`, `:55` and `:56`, the paragraph this package
+  rewrites. After the edit it returns nothing. Report any hit to the session.
+- **Done**: `just dev-check-links`, once at the package's end.
+- **Lifetime**: persistent. **Rating**: expert. **Commit**: `PROJECT_DOCS/ARCHITECTURE/repo-layout.md`.
