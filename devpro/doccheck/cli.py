@@ -23,7 +23,7 @@ VERBS = (CHECK_PLAN, CHECK_DESIGN, CHECK_ROADMAP, EDIT_PLAN_TICKET)
 
 
 def add_verbs(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    """Add the three check verbs to subparsers, each refusing abbreviations."""
+    """Add the four verbs — the three checks and edit-plan-ticket — to subparsers, each refusing abbreviations."""
     plan = subparsers.add_parser(
         CHECK_PLAN, help="check a plan's status form, as the board reads it", allow_abbrev=False
     )

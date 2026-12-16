@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import TypeVar
 
 from ..dicing.textfile import replace_lines
-from .cli import EDIT_PLAN_TICKET
 from .planform import (
     ACTIVE_PLAN,
     RATING_WORDS,
@@ -123,7 +122,7 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
             raise _Refused(f"package ID holds a space: {args.package}")
         root = find_project_root(os.getcwd())
         if root is None:
-            print(f"no project root: run devpro {EDIT_PLAN_TICKET} inside a project", file=sys.stderr)
+            print(f"no project root: run devpro {args.verb} inside a project", file=sys.stderr)
             return 2
         edit = Edit(
             state=state.replace("-", " ") if state is not None else None,
