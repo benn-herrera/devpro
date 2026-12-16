@@ -197,8 +197,8 @@ def _base_difference(base: Path, *, scratch_base: Path, before: tuple[set[Path],
     whole run's, not one base's."""
     prior, prior_directories = before
     after, after_directories = _tree(scratch_base)
-    # A directory the install moved reads as one path removed and one created, its files the same
-    # bytes under new names, rather than every file in it listed on both sides.
+    # A directory the install moved reads as the old directory removed and each of its files created
+    # under the new name, rather than each old file also listed as removed.
     moves = _moves(
         base,
         prior=prior,

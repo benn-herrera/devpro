@@ -156,8 +156,7 @@ part.
   `filecmp.cmp(shallow=False)` is false or `stat.S_IMODE` differs. A directory the run made and left
   holding nothing is created — the project's scratch directory is one — while a directory made to hold
   a file the run wrote is that file's, named by the file alone. One in the scratch copy before the run
-  and gone after it is removed, and a store the install renamed reads as one path removed and the
-  directory and file created in its place. The scratch
+  and gone after it is removed, and a store the install renamed reads as its old directory removed and each of its files created under the new name, the new directory named by its files alone. The scratch
   copy never creates a directory the real tree does not hold: the run makes it, and that is what the
   comparison reads.
 - **The outcome** (`run_preflighted`): with no difference it returns before the real install, and
