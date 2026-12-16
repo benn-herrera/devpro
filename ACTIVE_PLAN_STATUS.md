@@ -2,7 +2,7 @@
 
 | Package | State | Rating | Lifetime | Dispatch | Notes |
 | --- | --- | --- | --- | --- | --- |
-| A1 | dispatchable | expert | shipped |  |  |
+| A1 | landed | expert | shipped | aef3782c3078c0726 |  |
 | A2 | dispatchable | expert | shipped |  |  |
 | A3 | dispatchable | mechanical | persistent |  |  |
 | A4 | dispatchable | mechanical | shipped |  |  |

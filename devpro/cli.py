@@ -183,35 +183,31 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
         for path in write_renders(args.out, renders):
             print(f"wrote {path}")
     elif args.verb == "install":
-        from devpro.install.install import components_value, install_selected, preflighted_install, uncommitted_sources
-        from devpro.install.install_target import resolve_install_target
+        from devpro.install.install import install_for_harness, install_selected, uncommitted_sources
 
         settings, settings_path = read_settings(args.config_file)
-        # One iteration of `install_selected`'s loop, minus the harness prefix: the two paths install the
-        # same way, so a change to either belongs in both.
+
+        def tuned(harness: str, entry: HarnessSettings | None, components: str) -> Render:
+            return _tuned(args, harness=harness, entry=entry, components=components)
+
         if args.harness is not None or settings is None:
-            target = resolve_install_target(args.target, harness=args.harness, plugin=NAME, subdir=args.subdir)
-            preflighted_install(
-                target.harness_dir,
-                _tuned(
-                    args,
-                    harness=target.harness,
-                    entry=_settings_entry(settings, target.harness),
-                    components=components_value(args.components, settings, target.harness),
-                ),
+            install_for_harness(
+                args.target,
+                harness=args.harness,
+                entry=None if args.harness is None else _settings_entry(settings, args.harness),
+                tuned=tuned,
+                components=args.components,
+                subdir=args.subdir,
                 verbose=args.verbose,
-                project_root=target.project_root,
-                uncommitted=uncommitted_sources,
                 dry_run=args.dry_run,
+                uncommitted=uncommitted_sources,
             )
         else:
             install_selected(
                 args.target,
                 settings,
                 path=settings_path,
-                tuned=lambda harness, entry, components: _tuned(
-                    args, harness=harness, entry=entry, components=components
-                ),
+                tuned=tuned,
                 components=args.components,
                 subdir=args.subdir,
                 verbose=args.verbose,
