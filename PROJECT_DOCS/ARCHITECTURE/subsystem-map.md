@@ -135,12 +135,12 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   `clauses.REPOSITORY_URL`. The *Dispatchability* section requires what the coding seats' bullet
   states: a package that adds a test names the defect it fails on.
 - **Install machinery** — the one entry not rendered from a definition: `install.py` renders, copies
-  and replaces the install directory wholesale; `install_base.py` holds what the install modules share (the package and checkout
-  paths, the kb-tools package paths, the path checks, UTF-8 text reading and the report of what an
+  and replaces the install directory wholesale; `install_base.py` holds what the install modules share and nothing outside them
+  reads (the kb-tools package paths, UTF-8 text reading and the report of what an
   install left alone); `runner_file.py` writes the runner include lines, one per `SnippetSet` the
   install passes it, prepares the project's scratch directory and writes the `.gitignore` line for it;
   `preflight.py` runs that install into a scratch copy and compares (Install, Renders and copies);
   `agents_file.py` does the same for the agents file (Agents File). The imports layer: `install_base.py`
-  imports no install module; `install_target.py` imports `install_base.py`; `preflight.py` imports no
+  and `install_target.py` import no install module; `preflight.py` imports no
   install module; `runner_file.py` imports `install_base.py`; `agents_file.py` imports `install_base.py`,
   `install_target.py` and `preflight.py`; `install.py` imports all of them.

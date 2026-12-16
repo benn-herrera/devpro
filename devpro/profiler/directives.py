@@ -12,7 +12,7 @@ import hashlib
 import os
 from pathlib import Path
 
-from devpro.install.install_base import GENERATED_MARK, HARNESS_OWNERSHIP_MARKERS, INSTALLED_BANNER
+from devpro.identity import GENERATED_MARK, HARNESS_OWNERSHIP_MARKERS, INSTALLED_BANNER
 
 from .values import Json, _json, read_text
 

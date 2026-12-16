@@ -55,6 +55,7 @@ from devpro.components import NAME
 from devpro.context import HarnessSettings, Render, harness_named
 from devpro.errors import InputError
 from devpro.harness import KBASE_OWNER, GuardrailHook, Harness, HarnessFile
+from devpro.identity import INSTALLED_MARK, PACKAGE_ROOT, REPO_ROOT, TOOLS_DIR, WRAPPER
 from devpro.preflight import run_preflighted
 from devpro.profiler.stores import OLD_STORE_SUFFIX, OLD_STORES
 from devpro.profiler.stores import rename_stores as migrate_stores
@@ -76,15 +77,7 @@ from devpro.runner_file import (
     prepare_scratch_directory,
 )
 
-from .install_base import (
-    INSTALLED_MARK,
-    KB_TOOLS_DIR,
-    PACKAGE_ROOT,
-    REPO_ROOT,
-    TOOLS_DIR,
-    WRAPPER,
-    report_left_alone,
-)
+from .install_base import KB_TOOLS_DIR, report_left_alone
 from .install_target import (
     require_existing_target,
     require_outside_package_source,

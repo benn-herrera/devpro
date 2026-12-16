@@ -18,7 +18,7 @@ entry appended there would register a second capture in one settings file.
 The renderer is imported where it is used, in `profiler_skill_text`: the hook-run capture reaches this
 module for `init`, and the install for `rename_stores` — from `stores`, which imports the store facts
 alone — and none of those reads a rendered definition. The package's root is imported at module scope
-from `install_base`, which imports nothing of the renderer's.
+from `devpro.identity`, which imports nothing of the renderer's.
 """
 
 import json
@@ -26,7 +26,7 @@ from pathlib import Path, PurePosixPath
 from typing import cast
 
 from devpro.errors import InputError, UsageError
-from devpro.install.install_base import PACKAGE_ROOT
+from devpro.identity import PACKAGE_ROOT
 
 from .stores import rename_stores
 from .values import (

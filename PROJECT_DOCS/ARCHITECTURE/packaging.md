@@ -59,11 +59,11 @@ devpro project root is the whole build configuration.
   step of `just test`.
 
 **The checkout premise.** devpro runs from a checkout when `PACKAGE_ROOT.parent` holds a `.git` entry: a directory in a
-clone, a file in a worktree. `devpro/install/install_base.py`'s `checkout_root` tests for it
+clone, a file in a worktree. `devpro/identity.py`'s `checkout_root` tests for it
 without running a subprocess, and `REPO_ROOT` is that parent, or `None` outside a checkout.
 An editable install's `PACKAGE_ROOT` is inside the clone. A wheel's, in site-packages, is not,
 and `git` there would answer for the surrounding project. `PACKAGE_ROOT` and `REPO_ROOT` are
-defined in `devpro/install/install_base.py` alone.
+defined in `devpro/identity.py` alone.
 
 | check | in a checkout | outside |
 |---|---|---|
