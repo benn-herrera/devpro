@@ -42,11 +42,11 @@ def _rebased_level(line: str, *, delta: int, top: int | None = None) -> int:
     return cast(re.Match[str], _HEADING.match(line)).end() - 1 + delta
 
 
-def _placed(line: str, *, s: Section, top: int | None = None) -> int:
-    """The level a heading line of section s writes at: `top` where the caller names it, else the
-    heading's own level moved by the section's shift. One home for the arithmetic, so the test that
-    a section fits and the write of it cannot disagree."""
-    return _rebased_level(line, delta=_shift(s), top=top)
+def _placed(line: str, *, s: Section, k: int) -> int:
+    """The level the heading line at 0-based monolith index k of section s writes at: level 1 for
+    the section's top, else the heading's own level moved by the section's shift. One home for the
+    arithmetic, so the test that a section fits and the write of it cannot disagree."""
+    return _rebased_level(line, delta=_shift(s), top=1 if k == s.first - 1 else None)
 
 
 def _shifted(line: str, level: int) -> str:
@@ -67,7 +67,7 @@ def _overflow(lines: list[str], s: Section, fenced: list[bool]) -> list[int]:
     levels = []
     for k in range(s.first - 1, s.last):
         if not fenced[k] and _HEADING.match(lines[k]):
-            levels.append((k + 1, _placed(lines[k], s=s, top=1 if k == s.first - 1 else None)))
+            levels.append((k + 1, _placed(lines[k], s=s, k=k)))
     return [no for no, level in levels if level > LAST_LEVEL]
 
 
@@ -77,7 +77,7 @@ def _above_level_one(lines: list[str], s: Section, fenced: list[bool]) -> bool:
     The ladder then has no re-based form, and the section is written at its source levels — no
     failure, the kept heading reported where planning found it."""
     return any(
-        _placed(lines[k], s=s, top=1 if k == s.first - 1 else None) < 1
+        _placed(lines[k], s=s, k=k) < 1
         for k in range(s.first - 1, s.last)
         if not fenced[k] and _HEADING.match(lines[k])
     )
@@ -110,7 +110,7 @@ def write_tree(sections: list[Section], lines: list[str], tree: Tree, *, err: Te
             next_line = lines[k + 1] if k + 1 < len(lines) else ""
             line = lines[k] if fenced[k] else linker.forward(lines[k], leaf_dir, next_line)
             if rebases and not fenced[k] and _HEADING.match(line):
-                line = _rebased(line, delta=_shift(s), top=1 if k == s.first - 1 else None)
+                line = _shifted(line, _placed(line, s=s, k=k))
             body.append(line)
         if s.kind != "L":
             body += contents_block(outline, s)

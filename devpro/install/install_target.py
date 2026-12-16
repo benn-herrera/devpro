@@ -11,7 +11,7 @@ holds its harness directory (`target_holds_harness_dir`), the `detect` install s
 directory name is read from the harnesses' own values, so none is spelled here. The target is normalized
 lexically, for that matching and for the harness directory and project root built from it; it is resolved
 only where it is compared with the home directory, so two spellings of home compare equal. A target that
-resolves into the running devpro package's own source — `install_base.PACKAGE_ROOT`, the directory the
+resolves into the running devpro package's own source — `devpro.identity.PACKAGE_ROOT`, the directory the
 package was imported from — is refused: an install there writes the set into the package it is reading,
 and an editable install then serves that set as the package's own.
 """
@@ -23,8 +23,7 @@ from pathlib import Path, PurePosixPath
 from devpro.context import harness_named, harnesses
 from devpro.errors import InputError
 from devpro.harness import Harness
-
-from .install_base import PACKAGE_ROOT
+from devpro.identity import PACKAGE_ROOT
 
 _HOME_PREFIX = "~/"
 

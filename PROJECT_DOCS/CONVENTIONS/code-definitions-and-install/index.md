@@ -15,7 +15,7 @@ Contents:
 - [Runner include line is exact](runner-include-line-is-exact.md)
 - [Harness resources are copied verbatim](harness-resources-are-copied-verbatim.md)
 - [Guardrails change together](guardrails-change-together.md)
-- [The build is the install's one filter](the-build-is-the-installs-one-filter.md)
+- [The build is the installs' one filter](the-build-is-the-installs-one-filter.md)
 - [Install parameters ship with their flags](install-parameters-ship-with-their-flags.md)
 - [Agents file changes explicitly](agents-file-changes-explicitly.md)
 - [Version has one home](version-has-one-home.md)

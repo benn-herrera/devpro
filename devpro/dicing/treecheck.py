@@ -56,24 +56,40 @@ def _links_to(path: str) -> set[str]:
     return found
 
 
+def _reachable(links: dict[str, set[str]], *, entry: str, entry_real: str, real: dict[str, str]) -> set[str]:
+    """The real paths reachable by links from entry, entry_real among them: a breadth-first walk over
+    links, each real path that names a document in real followed once."""
+    seen = {entry_real}
+    queue = deque([entry])
+    while queue:
+        for dest in links[queue.popleft()]:
+            if dest in real and dest not in seen:
+                seen.add(dest)
+                queue.append(real[dest])
+    return seen
+
+
 def check_tree(root: str, *, err: TextIO) -> tuple[int, int]:
     """(documents checked, problems) for one tree, each problem reported on err."""
     entry = os.path.join(root, ENTRY_POINT)
     if not os.path.isfile(entry):
         print(f"{root}: no {ENTRY_POINT}", file=err)
         return 0, 1
+    root = root.rstrip(os.sep) or os.sep
+    entry = os.path.join(root, ENTRY_POINT)
     files = markdown_files([root])
-    real = {os.path.realpath(f): f for f in files}
+    real_path = {f: os.path.realpath(f) for f in files}
+    real = {path: f for f, path in real_path.items()}
     links = {f: _links_to(f) for f in files}
     misplaced = _misplaced_head(root)
     problems = 0
     root_real = os.path.realpath(root)
     for f in files:
         directory = os.path.dirname(f)
-        if os.path.realpath(f) == os.path.realpath(entry):
+        if real_path[f] == real_path[entry]:
             continue
         own_head = _head(directory)
-        is_head = own_head is not None and os.path.realpath(own_head) == os.path.realpath(f)
+        is_head = own_head is not None and real_path[own_head] == real_path[f]
         if is_head and os.path.realpath(directory) in misplaced:
             print(
                 f"{f}: a volume directory of this tree opens at {ENTRY_POINT}, not {INDEX}: a volume's sections sit below it",
@@ -85,18 +101,12 @@ def check_tree(root: str, *, err: TextIO) -> tuple[int, int]:
             print(f"{f}: no parent document (an {INDEX} or {ENTRY_POINT} beside it or above it)", file=err)
             problems += 1
             continue
-        if os.path.realpath(f) not in links[parent]:
+        if real_path[f] not in links[parent]:
             print(f"{f}: not linked from its parent {parent}", file=err)
             problems += 1
-    seen = {os.path.realpath(entry)}
-    queue = deque([entry])
-    while queue:
-        for dest in links[queue.popleft()]:
-            if dest in real and dest not in seen:
-                seen.add(dest)
-                queue.append(real[dest])
+    reachable = _reachable(links, entry=entry, entry_real=real_path[entry], real=real)
     for f in files:
-        if os.path.realpath(f) not in seen:
+        if real_path[f] not in reachable:
             print(f"{f}: not reachable from {entry}", file=err)
             problems += 1
     return len(files), problems

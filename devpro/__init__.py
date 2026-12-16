@@ -15,6 +15,8 @@ or a family overlay anchor, filled once by `render.filled_body`.
     harness.py       the harness dataclass, its `{plugin}` templates and their binding
     harnesses/       one module per harness, each defining HARNESS
     components.py    the one name every install takes and each optional component's member list
+    identity.py      where the package and its checkout sit, the installed wrapper's path and the marks devpro
+                     recognizes its own text by; it imports nothing from the package
     family.py        the family dataclass and its overlays, and how to author one
     families/        one module per family, each defining FAMILY
     context.py       Render, the devpro settings file and the map's grammar
@@ -22,10 +24,10 @@ or a family overlay anchor, filled once by `render.filled_body`.
                      agents and skills sit in agents/ and skills/, the agents file's at the top
     render.py        definition to file text, the banner, the writer, and the agents file's text
     install/         the install modules: install_target.py, where an install lands; install_base.py,
-                     what they share; install.py, the install itself
+                     what they share; install.py, the install itself; runner_file.py, the runner
+                     include lines, one per snippet set the install passes in; agents_file.py, the
+                     agents-file install: the marker span, redirects, and the rolling backup
     preflight.py     the install run into a scratch copy first: up to date, --dry-run, or the real run
-    runner_file.py   the runner include lines, one per snippet set the install passes in
-    agents_file.py   the agents-file install: the marker span, redirects, and the rolling backup
     profiler/        the absorbed activity profiler: the capture, tree and page render, its hook wiring
     dashboard/       the dashboard verb's loopback server: the board and profiler views
     kanban/          the board panel the dashboard serves
@@ -69,4 +71,4 @@ if getattr(sys, "version_info") < (3, 11):
     sys.stderr.write("error: devpro needs Python 3.11 or later, running under %s (%s)\n" % (_running, sys.executable))
     sys.exit(1)
 
-__version__ = "0.19.0"
+__version__ = "0.19.1"

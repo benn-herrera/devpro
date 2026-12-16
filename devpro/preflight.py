@@ -2,12 +2,10 @@
 run into a scratch copy of the paths it manages, and that copy compared with the target. The result
 decides the run: the target is up to date and untouched, or `--dry-run` prints what would change, or
 the real install runs. The install itself decides what is written, run where its writes cannot reach
-the target; `install._install_managed_paths` names where it may write, and the tests'
-`_assert_dry_run_predicts` holds the two together."""
+the target; `install._install_managed_paths` names where it may write."""
 
 import contextlib
 import filecmp
-import glob
 import io
 import os
 import shutil
@@ -72,9 +70,8 @@ def _copy_managed(managed: Sequence[tuple[Path, Sequence[str]]], *, scratch_base
     directory a managed path sits in is
     created where the real one exists, since an install's checks read whether it does; where a regular
     file stands in its place instead, or in a base's, the outermost such file is copied, so the install
-    meets the same obstacle. A relative naming a wildcard stands for every path it matches, as the
-    install's own glob reads it, and nothing where it matches none. A directory the real tree does not
-    hold is never created: the run makes it, and that is what the comparison reads."""
+    meets the same obstacle. A directory the real tree does not hold is never created: the run makes
+    it, and that is what the comparison reads."""
     for (base, paths), scratch_base in zip(managed, scratch_bases):
         if base.is_dir():
             scratch_base.mkdir(parents=True, exist_ok=True)
@@ -84,32 +81,11 @@ def _copy_managed(managed: Sequence[tuple[Path, Sequence[str]]], *, scratch_base
             continue
         for relative in paths:
             real, copy = base / relative, scratch_base / relative
-            if glob.has_magic(relative):
-                for match in sorted(base.glob(relative)):
-                    at = Path(match.relative_to(base))
-                    if match.is_dir():
-                        shutil.copytree(
-                            match,
-                            scratch_base / at,
-                            symlinks=True,
-                            dirs_exist_ok=True,
-                        )
-                    elif match.is_file():
-                        (scratch_base / at).parent.mkdir(parents=True, exist_ok=True)
-                        shutil.copy2(match, scratch_base / at)
-                continue
             if real.parent.is_dir():
                 (scratch_base / real.parent.relative_to(base)).mkdir(parents=True, exist_ok=True)
             else:
-                obstacle = next(
-                    (
-                        parent
-                        for parent in reversed(tuple(Path(relative).parents)[:-1])
-                        if (base / parent).exists() and not (base / parent).is_dir()
-                    ),
-                    None,
-                )
-                if obstacle is not None and (base / obstacle).is_file():
+                obstacle = _outermost_file_in_place_of_a_parent(base, relative)
+                if obstacle is not None:
                     (scratch_base / obstacle).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(base / obstacle, scratch_base / obstacle)
             if real.is_symlink():
@@ -118,6 +94,20 @@ def _copy_managed(managed: Sequence[tuple[Path, Sequence[str]]], *, scratch_base
                 shutil.copytree(real, copy, symlinks=True, dirs_exist_ok=True)
             elif real.is_file():
                 shutil.copy2(real, copy)
+
+
+def _outermost_file_in_place_of_a_parent(base: Path, relative: str) -> Path | None:
+    """The outermost parent directory of `relative`, below `base`, where something other than a
+    directory stands instead, when that is a regular file; otherwise None."""
+    obstacle = next(
+        (
+            parent
+            for parent in reversed(tuple(Path(relative).parents)[:-1])
+            if (base / parent).exists() and not (base / parent).is_dir()
+        ),
+        None,
+    )
+    return obstacle if obstacle is not None and (base / obstacle).is_file() else None
 
 
 def _tree(base: Path) -> tuple[set[Path], set[Path]]:
@@ -187,59 +177,65 @@ def preflight(
         reports = tuple(
             _in_real_terms(line, scratch_bases=scratch_bases, bases=bases) for line in stderr.getvalue().splitlines()
         )
-        created: list[Path] = []
-        created_directories: list[Path] = []
-        changed: list[Path] = []
-        removed: list[Path] = []
-        removed_directories: list[Path] = []
-        for (base, scratch_base), (prior, prior_directories) in zip(outer, before):
-            after, after_directories = _tree(scratch_base)
-            # A directory the install moved reads as one path removed and one created, its files the same
-            # bytes under new names, rather than every file in it listed on both sides.
-            moves = _moves(
-                base,
-                prior=prior,
-                prior_directories=prior_directories,
-                after=after | after_directories,
-                scratch_base=scratch_base,
-            )
-            # The directories the moved stores left: removed as directories, and named so a store's files
-            # do not read as a second set of removals beside the directory that held them.
-            left = set(moves) | {path for old in moves for path in prior if path.is_relative_to(old)}
-            # What the run wrote: each file under its own name, and each directory it made and left
-            # holding nothing — the scratch directory among them — which is the install's own write.
-            # A directory made to hold a file the run wrote is that file's, and the dry run names the
-            # file, as it always has.
-            made = after_directories - prior_directories
-            left_empty = {
-                relative
-                for relative in made - set(moves.values())
-                if not any(other != relative and other.is_relative_to(relative) for other in after | after_directories)
-            }
-            created += [base / relative for relative in sorted(after - prior - set(moves.values()) | left_empty)]
-            created_directories += [base / relative for relative in sorted(left_empty)]
-            removed_at = (prior - after - left) | (prior_directories - after_directories)
-            removed += [base / relative for relative in sorted(removed_at)]
-            # A path the run no longer holds as a directory reads as one where it stood as a directory:
-            # a directory link is a file to the comparison — never followed — and the directory it was
-            # to the operator, which a created one reads as too.
-            removed_directories += [
-                base / relative
-                for relative in sorted(removed_at)
-                if relative in prior_directories or (base / relative).is_symlink() and relative not in left
-            ]
-            changed += [
-                base / relative
-                for relative in sorted(after & prior)
-                if _differs(scratch_base / relative, base / relative)
-            ]
+        parts = [
+            _base_difference(base, scratch_base=scratch_base, before=entry)
+            for (base, scratch_base), entry in zip(outer, before)
+        ]
     return Difference(
-        created=tuple(created),
-        changed=tuple(changed),
-        removed=tuple(removed),
+        created=tuple(path for part in parts for path in part.created),
+        changed=tuple(path for part in parts for path in part.changed),
+        removed=tuple(path for part in parts for path in part.removed),
         reports=reports,
-        created_directories=tuple(created_directories),
-        removed_directories=tuple(removed_directories),
+        created_directories=tuple(path for part in parts for path in part.created_directories),
+        removed_directories=tuple(path for part in parts for path in part.removed_directories),
+    )
+
+
+def _base_difference(base: Path, *, scratch_base: Path, before: tuple[set[Path], set[Path]]) -> Difference:
+    """What the run did below one outermost base: `scratch_base` as the run left it compared with `base`,
+    `before` the files and directories the copy held before the run. Its reports are empty: they are the
+    whole run's, not one base's."""
+    prior, prior_directories = before
+    after, after_directories = _tree(scratch_base)
+    # A directory the install moved reads as the old directory removed and each of its files created
+    # under the new name, rather than each old file also listed as removed.
+    moves = _moves(
+        base,
+        prior=prior,
+        prior_directories=prior_directories,
+        after=after | after_directories,
+        scratch_base=scratch_base,
+    )
+    # Named so a moved store's files do not read as a second set of removals beside the directory that
+    # held them.
+    moved_away = set(moves) | {path for old in moves for path in prior if path.is_relative_to(old)}
+    # What the run wrote: each file under its own name, and each directory it made and left
+    # holding nothing — the scratch directory among them — which is the install's own write.
+    # A directory made to hold a file the run wrote is that file's, and the dry run names the
+    # file, as it always has.
+    made = after_directories - prior_directories
+    left_empty = {
+        relative
+        for relative in made - set(moves.values())
+        if not any(other != relative and other.is_relative_to(relative) for other in after | after_directories)
+    }
+    removed_at = (prior - after - moved_away) | (prior_directories - after_directories)
+    return Difference(
+        created=tuple(base / relative for relative in sorted(after - prior - set(moves.values()) | left_empty)),
+        changed=tuple(
+            base / relative for relative in sorted(after & prior) if _differs(scratch_base / relative, base / relative)
+        ),
+        removed=tuple(base / relative for relative in sorted(removed_at)),
+        reports=(),
+        created_directories=tuple(base / relative for relative in sorted(left_empty)),
+        # A path the run no longer holds as a directory reads as one where it stood as a directory:
+        # a directory link is a file to the comparison — never followed — and the directory it was
+        # to the operator, which a created one reads as too.
+        removed_directories=tuple(
+            base / relative
+            for relative in sorted(removed_at)
+            if relative in prior_directories or (base / relative).is_symlink() and relative not in moved_away
+        ),
     )
 
 

@@ -13,7 +13,6 @@ import re
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, TypedDict
-from urllib.parse import quote
 
 from devpro.errors import UsageError
 
@@ -23,6 +22,7 @@ from ..read import (
     Depth,
     Dispatcher,
     call_label,
+    child_page,
     depth_children,
     dispatch_hues,
     dispatcher_of,
@@ -217,17 +217,18 @@ def contexts_of(
     root_label: str = MAIN,
     root_hue: int = 0,
     hues_by_dispatch: dict[str, int],
-) -> tuple[list[Json], list[Json]]:
-    """The trace's contexts and markers.
+) -> list[Json]:
+    """The trace's contexts.
 
     A context is one conversation history: main, or a subagent started by a forked Skill or an Agent
-    call. Inline skills and compactions are markers in one. A `fork` subagent starts with a copy of its
-    parent's history; every other subagent starts with its prompt only. The root keeps the id `main`,
-    and takes the label and hue a child's page names it by — the call that dispatched the session,
-    in the color that call's own context wears on its dispatcher's page. A context a dispatching call
-    opens wears that dispatch's color, `hues_by_dispatch`'s hue for it — `dispatch_hues`', so the color
-    is one on every page the dispatch shows — and where the map names it nothing, the sequence's.
-    An opencode dispatch's child end is already joined into its record at the read boundary."""
+    call. Inline skills and compactions are markers in one (`markers_of`). A `fork` subagent starts
+    with a copy of its parent's history; every other subagent starts with its prompt only. The root
+    keeps the id `main`, and takes the label and hue a child's page names it by — the call that
+    dispatched the session, in the color that call's own context wears on its dispatcher's page. A
+    context a dispatching call opens wears that dispatch's color, `hues_by_dispatch`'s hue for it —
+    `dispatch_hues`', so the color is one on every page the dispatch shows — and where the map names
+    it nothing, the sequence's. An opencode dispatch's child end is already joined into its record at
+    the read boundary."""
     calls = unique_calls(records)
     contexts: list[Json] = [{"id": MAIN, "parent": None, "kind": "root", "label": root_label}]
     known = {MAIN}
@@ -268,11 +269,15 @@ def contexts_of(
     # Calls are recorded when they end, so order by start: a caller's lifeline stays left of the
     # contexts it starts. Unrecorded parents go last.
     contexts[1:] = sorted(contexts[1:], key=lambda context: context.get("start", math.inf))
+    assign_context_hues(contexts, root_hue=root_hue, hues_by_dispatch=hues_by_dispatch)
+    return contexts
 
-    # Color follows history: a copy keeps its parent's hue, a context a dispatching call opens wears
-    # that dispatch's color from the derivation, and a remaining context gets the next sequence hue —
-    # never the root's, which a page's root holds whether or not a remaining context counted past it,
-    # nor, while the palette has any other, one a dispatch context on the page wears.
+
+def assign_context_hues(contexts: list[Json], *, root_hue: int, hues_by_dispatch: dict[str, int]) -> None:
+    """Color follows history: a copy keeps its parent's hue, a context a dispatching call opens wears
+    that dispatch's color from the derivation, and a remaining context gets the next sequence hue —
+    never the root's, which a page's root holds whether or not a remaining context counted past it,
+    nor, while the palette has any other, one a dispatch context on the page wears."""
     hues: dict[str, int] = {}
     worn = hues_by_dispatch
     avoided = {root_hue} | {worn[context["id"]] for context in contexts[1:] if worn.get(context["id"]) is not None}
@@ -293,23 +298,32 @@ def contexts_of(
             next_hue += 1
         hues[context["id"]] = context["hue"]
 
+
+def markers_of(records: list[Json]) -> list[Json]:
+    """The trace's markers in time order: each inline skill — a Skill call that started no context —
+    and each compaction, a `PreCompact` or a `PostCompact` no `PreCompact` opened."""
     markers = [
         {"kind": "inline", "ctx": context_of(record), "at": start_of(record), "name": record.get("name")}
-        for record in calls
+        for record in unique_calls(records)
         if record.get("tool") == "Skill" and not record.get("child_agent_id")
     ]
-    open_compact: Json | None = None
+    compacting = False
     for event in unique_events(records):
-        at = _epoch_ms(event.get("at")) or 0
-        if event.get("event") == "PreCompact":
-            open_compact = {"kind": "compact", "ctx": context_of(event), "at": at, "trigger": event.get("trigger")}
-            markers.append(open_compact)
-        elif event.get("event") == "PostCompact":
-            if not open_compact:
-                markers.append({"kind": "compact", "ctx": context_of(event), "at": at, "trigger": event.get("trigger")})
-            open_compact = None
+        kind = event.get("event")
+        if kind not in ("PreCompact", "PostCompact"):
+            continue
+        if kind == "PreCompact" or not compacting:
+            markers.append(
+                {
+                    "kind": "compact",
+                    "ctx": context_of(event),
+                    "at": _epoch_ms(event.get("at")) or 0,
+                    "trigger": event.get("trigger"),
+                }
+            )
+        compacting = kind == "PreCompact"
     markers.sort(key=moment)
-    return contexts, markers
+    return markers
 
 
 def build_forest(records: list[Json], markers: list[Json] | None = None) -> list[Json]:
@@ -375,10 +389,10 @@ def visible(node: Json, *, verbose: bool) -> bool:
     return (node.get("record") or {}).get("tool") in PARENT_TOOLS
 
 
-def context_words(record: Json, kinds: dict[str, str]) -> str:
-    """How the call relates to contexts: `inline` for a skill that ran in its caller's context, `new
-    context <id>` for one that started a subagent, plus `copy of <parent>` where that subagent began
-    with the caller's history."""
+def context_words(record: Json, kinds: dict[str, str]) -> list[str]:
+    """How the call relates to contexts, a part each: `inline` for a skill that ran in its caller's
+    context; for one that started a subagent, `new context <id>` first, then `copy of <parent>` where
+    that subagent began with the caller's history and `background` where it ran in the background."""
     child = record.get("child_agent_id")
     if child:
         words = [f"new context {short_id(child)}"]
@@ -386,8 +400,8 @@ def context_words(record: Json, kinds: dict[str, str]) -> str:
             words.append(f"copy of {short_id(context_of(record))}")
         if record.get("background"):
             words.append("background")
-        return ", ".join(words)
-    return "inline" if record.get("tool") == "Skill" else ""
+        return words
+    return ["inline"] if record.get("tool") == "Skill" else []
 
 
 def detail(record: Json, budget: int | None) -> str:
@@ -480,17 +494,16 @@ def format_line(
     record = node["record"]
     ms = record.get("duration_ms") or 0
     prefix = columns([clock(node["start"]), format_duration(ms), duration_bar(ms, longest)])
-    words = " ".join(
-        part for part in (context_words(record, kinds), "failed" if record.get("ok") is False else "") if part
-    )
+    parts = context_words(record, kinds)
+    # Each part but the last carries its separating comma, which the colored `new context` part keeps.
+    tokens = [f"{part}," for part in parts[:-1]] + parts[-1:] + (["failed"] if record.get("ok") is False else [])
+    words = " ".join(tokens)
     head = f"{indent}{call_label(record.get('tool'), record.get('name'))}"
     plain_head = f"{head} {words}" if words else head
     budget = None if verbose else TREE_WIDTH - len(prefix) - len(plain_head) - 2
-    shown_words = words
-    if words and record.get("child_agent_id"):
-        shown_words = re.sub(
-            r"^new context \S+", lambda found: paint(found.group(0), record["child_agent_id"], colors), words
-        )
+    if record.get("child_agent_id"):
+        tokens[0] = paint(tokens[0], record["child_agent_id"], colors)
+    shown_words = " ".join(tokens)
     tail = detail(record, budget)
     return prefix + " ".join(part for part in (paint(head, context_of(record), colors), shown_words, tail) if part)
 
@@ -508,7 +521,7 @@ def ansi_colors(contexts: list[Json]) -> dict[str, str]:
 def render_tree(records: list[Json], *, verbose: bool = False, color: bool = False) -> str:
     """The trace as the text tree. An opencode dispatch's join to its child's end is already in its
     record by the time it reaches here, drawn where the session has one."""
-    contexts, markers = contexts_of(records, hues_by_dispatch={})
+    contexts = contexts_of(records, hues_by_dispatch={})
     options: TreeOptions = {
         "verbose": verbose,
         "kinds": {context["id"]: context["kind"] for context in contexts},
@@ -524,7 +537,7 @@ def render_tree(records: list[Json], *, verbose: bool = False, color: bool = Fal
             shown.append((node, depth))
             walk(node["children"], depth + 1)
 
-    walk(build_forest(records, [marker for marker in markers if marker["kind"] == "compact"]), 0)
+    walk(build_forest(records, [marker for marker in markers_of(records) if marker["kind"] == "compact"]), 0)
     options["longest"] = max([0] + [(node.get("record") or {}).get("duration_ms") or 0 for node, _ in shown])
     return "\n".join([tree_header()] + [format_line(node, depth, **options) for node, depth in shown])
 
@@ -556,7 +569,7 @@ def session_data(
     opened it. A page rendered without a read of the stores (`depth` is `None`) carries no children
     and no mark: the standalone text-less render and a test's own payload."""
     calls = unique_calls(session["records"])
-    contexts, markers = contexts_of(
+    contexts = contexts_of(
         session["records"],
         root_label=(rendered_name(dispatcher.name, dispatcher.tool) or MAIN) if dispatcher else MAIN,
         root_hue=dispatcher.hue if dispatcher else 0,
@@ -576,7 +589,7 @@ def session_data(
         "children": depth_children(depth, session, PAGE_PREFIX) if depth else [],
         "unreviewed": bool(depth and depth.verdicts.get(session["id"])),
         "contexts": [{**context, "models": models_in(by_context.get(context["id"], []))} for context in contexts],
-        "markers": markers,
+        "markers": markers_of(session["records"]),
         "calls": [
             {
                 "ctx": context_of(record),
@@ -589,13 +602,7 @@ def session_data(
                 "args": record.get("args"),
                 "result": record.get("result"),
                 "child": record.get("child_agent_id"),
-                # A child's page exists only where the record's harness names a session: claude's
-                # `child_agent_id` is an agent id.
-                "childPage": (
-                    f"/page/{quote(str(record['child_agent_id']))}"
-                    if record.get("child_agent_id") and record.get("harness") == "opencode"
-                    else None
-                ),
+                "childPage": child_page(record, PAGE_PREFIX),
                 "background": record.get("background"),
             }
             for record in calls
@@ -679,6 +686,45 @@ def parse_tree_args(argv: list[str]) -> Json:
     return options
 
 
+def selected_sessions(sessions: list[Json], *, branch: str | None, prefix: str | None) -> list[Json]:
+    """The sessions `tree` shows: every one recorded on `branch`, oldest first; else the one whose id
+    starts with `prefix`; else the newest. Refuses a branch no session names and a prefix that names
+    no session or more than one."""
+    if branch:
+        chosen = sorted(
+            [session for session in sessions if any(record.get("branch") == branch for record in session["records"])],
+            key=lambda session: session["first"],
+        )
+        if not chosen:
+            raise UsageError(f"No session recorded on branch {branch}.")
+        return chosen
+    if prefix:
+        chosen = [session for session in sessions if str(session["id"]).startswith(prefix)]
+        if len(chosen) != 1:
+            raise UsageError(
+                f"Session prefix {prefix} is ambiguous." if chosen else f"No session starts with {prefix}."
+            )
+        return chosen
+    return [max(sessions, key=lambda session: session["last"])]
+
+
+def dispatcher_and_depth(session: str, sessions: list[Json]) -> tuple[Dispatcher | None, Depth]:
+    """A page's dispatcher and its `Depth`, from one read of the stores' `sessions`: the dispatch map,
+    its hues and the fan-out verdicts are each built once, and the dispatcher's lookup is handed this
+    module's context derivation, which `read` does not build."""
+    dispatched = dispatches(sessions)
+    hues = dispatch_hues(sessions)
+    return (
+        dispatcher_of(session, sessions, contexts_of=contexts_of, dispatched=dispatched, hues=hues),
+        Depth(
+            sessions=sessions,
+            dispatched=dispatched,
+            verdicts=review_fanouts(sessions, dispatched),
+            dispatch_hues=hues,
+        ),
+    )
+
+
 def tree(argv: list[str], directory: Path | str, *, color: bool = False) -> str:
     """The session the arguments choose, as the text tree or as the html page — the page's nav naming
     the project `directory` is in, as the board's title names one served project."""
@@ -691,38 +737,17 @@ def tree(argv: list[str], directory: Path | str, *, color: bool = False) -> str:
             "Run a session with the hook installed first."
         )
     branch = options.get("branch")
-    prefix = options.get("prefix")
-    if branch:
-        chosen = sorted(
-            [session for session in sessions if any(record.get("branch") == branch for record in session["records"])],
-            key=lambda session: session["first"],
-        )
-        if not chosen:
-            raise UsageError(f"No session recorded on branch {branch}.")
-    elif prefix:
-        chosen = [session for session in sessions if str(session["id"]).startswith(prefix)]
-        if len(chosen) != 1:
-            raise UsageError(
-                f"Session prefix {prefix} is ambiguous." if chosen else f"No session starts with {prefix}."
-            )
-    else:
-        chosen = [max(sessions, key=lambda session: session["last"])]
+    chosen = selected_sessions(sessions, branch=branch, prefix=options.get("prefix"))
     if options["format"] == "html":
         if len(chosen) > 1:
             listing = "\n".join(f"  {session['id'][:SESSION_WIDTH]}  {stamp(session['first'])}" for session in chosen)
             raise UsageError(f"The html page shows one session. Pick one by id prefix:\n{listing}")
-        dispatched = dispatches(sessions)
-        hues = dispatch_hues(sessions)
+        dispatcher, depth = dispatcher_and_depth(chosen[0]["id"], sessions)
         return render_html(
             joined_session(chosen[0], sessions),
             project=os.path.basename(directory),
-            dispatcher=dispatcher_of(chosen[0]["id"], sessions, contexts_of=contexts_of, hues=hues),
-            depth=Depth(
-                sessions=sessions,
-                dispatched=dispatched,
-                verdicts=review_fanouts(sessions, dispatched),
-                dispatch_hues=hues,
-            ),
+            dispatcher=dispatcher,
+            depth=depth,
         )
     if not branch:
         return render_tree(joined_session(chosen[0], sessions)["records"], verbose=options["verbose"], color=color)

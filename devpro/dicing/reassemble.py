@@ -29,6 +29,21 @@ def top_is_rebased(leaf: list[str]) -> bool:
     return match is not None and match.end() == 2
 
 
+def shift_back(lines: list[str], level: int) -> list[str]:
+    """A re-based file's lines with its heading ladder put back where its top sits at `level`: the
+    writer moved the ladder up by 1 - level, so the top lands at `level` and every other unfenced
+    heading gains level - 1; fenced lines as they stand."""
+    fence = FenceTracker()
+    return [
+        (
+            _rebased(line, delta=level - 1, top=level if no == 0 else None)
+            if not fence.inside(line) and _HEADING.match(line)
+            else line
+        )
+        for no, line in enumerate(lines)
+    ]
+
+
 def check_reassembly(
     sections: list[Section],
     lines: list[str],
@@ -58,15 +73,12 @@ def check_reassembly(
             leaf = leaf[:cut]
         leaf_dir = parent_dir(s.path)
         fence = FenceTracker()
+        canonical = [line if fence.inside(line) else linker.canonical(line, leaf_dir) for line in leaf]
         # a leaf in the re-based form has its ladder shifted back for the compare; one in the
         # pre-change form is already at the monolith's levels and compares as it stands
-        rebased = s.id > 0 and top_is_rebased(leaf)
-        for index, line in enumerate(leaf):
-            inside = fence.inside(line)
-            got = line if inside else linker.canonical(line, leaf_dir)
-            if rebased and not inside and _HEADING.match(got):
-                # the writer moved the ladder up by 1 - s.level; the compare moves it back down
-                got = _rebased(got, delta=s.level - 1, top=s.level if index == 0 else None)
+        if s.id > 0 and top_is_rebased(leaf):
+            canonical = shift_back(canonical, s.level)
+        for got in canonical:
             want = ""
             if k < len(lines):
                 next_line = lines[k + 1] if k + 1 < len(lines) else ""

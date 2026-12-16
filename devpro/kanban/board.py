@@ -353,6 +353,9 @@ def _directory(root: str, path: str) -> str:
 
 
 def _read(root: str) -> _Read:
+    """One read of the project at root: `ROADMAP.md` where it exists, the parked work, and the
+    active design where there is one, its monolith or its diced tree. Raises OSError where a file
+    cannot be read."""
     digests: dict[str, str | None] = {ROADMAP: None}
     notices: list[Notice] = []
     roadmap_path = roadmap_file(root)
@@ -371,17 +374,20 @@ def _read(root: str) -> _Read:
     unlinked = [w for w in work if not linked.intersection(w.files)]
 
     design = active_document(root, ACTIVE_DESIGN)
-    files = design_files(design) if design else []
-    if not files:
-        digests[ACTIVE_DESIGN] = None
-    for f in files:
-        digests[root_relative(root, f.path)] = sha256(f.text)
-    lines = {f.path: f.lines for f in files}
+    lines: dict[str, list[str]] = {}
     design_parts: list[Part] = []
-    if files:
+    if design is None:
+        digests[ACTIVE_DESIGN] = None
+        diced = False
+    else:
+        files = design_files(design)
+        for f in files:
+            digests[root_relative(root, f.path)] = sha256(f.text)
+        lines = {f.path: f.lines for f in files}
         read = design_from_files(files)
         design_parts = read.parts
         notices += [_notice(root, b, "design") for b in read.breaches if b.kind in LAYOUT_BREACHES]
+        diced = os.path.basename(design) == ENTRY_POINT
     design_cards = _told_apart([_design_card(root, part, lines[part.path], unlinked) for part in design_parts])
     in_design = [card.parked for card in design_cards]
     return _Read(
@@ -390,7 +396,7 @@ def _read(root: str) -> _Read:
         roadmap_cards=roadmap_cards,
         parked=[ParkedCard(w.name, w.files, _file_hrefs(root, w.files)) for w in unlinked if w.files not in in_design],
         design=design,
-        diced=design is not None and os.path.basename(design) == ENTRY_POINT,
+        diced=diced,
         lines=lines,
         design_parts=design_parts,
         design_cards=design_cards,
@@ -536,7 +542,7 @@ def _ticket_removed(root: str, now: _Read, part: Part) -> list[_Change]:
         return [(part.path, _removed(lines, part))]
     head_lines = now.lines[head]
     leaf = os.path.basename(part.path)
-    line = next((k for k in range(*_listing(head_lines)) if _links(head_lines[k], leaf)), None)
+    line = _listing_line(head_lines, leaf)
     if line is None:
         raise MoveRefused(
             f"{root_relative(root, head)} has no Contents line linking {root_relative(root, part.path)}: the leaf"
@@ -546,9 +552,7 @@ def _ticket_removed(root: str, now: _Read, part: Part) -> list[_Change]:
     entry = now.design
     if entry is not None and head != entry:
         entry_lines = now.lines[entry]
-        first, end = _listing(entry_lines)
-        from_top = root_relative(os.path.dirname(entry), part.path)
-        listed = next((k for k in range(first, end) if _links(entry_lines[k], from_top)), None)
+        listed = _listing_line(entry_lines, root_relative(os.path.dirname(entry), part.path))
         if listed is not None:
             changes.append((entry, _without(entry_lines, listed)))
     changes.append((part.path, None))
@@ -575,6 +579,12 @@ def _listing(lines: list[str]) -> tuple[int, int]:
     first = next((k for k in range(cut + 1, len(lines)) if not is_blank(lines[k])), len(lines))
     end = next((k for k in range(first, len(lines)) if not _ITEM.match(lines[k])), len(lines))
     return first, end
+
+
+def _listing_line(lines: list[str], path: str) -> int | None:
+    """The index of the first line of a head file's _listing that links path, as _links reads a
+    link; None where none does."""
+    return next((k for k in range(*_listing(lines)) if _links(lines[k], path)), None)
 
 
 def _items_added(lines: list[str], items: list[str]) -> list[str]:
@@ -604,7 +614,7 @@ def _listed(lines: list[str], leaf: str, text: str) -> list[str] | None:
         return None
     directory = posixpath.dirname(leaf)
     index = posixpath.join(directory, INDEX)
-    at = next((k for k in range(first, end) if directory and _links(lines[k], index)), None)
+    at = _listing_line(lines, index) if directory else None
     if at is None:
         return [*lines[:end], contents_line("  ", text=text, path=leaf), *lines[end:]]
     depth = _indent(lines[at])

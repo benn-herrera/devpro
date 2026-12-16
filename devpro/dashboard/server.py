@@ -35,12 +35,14 @@ Endpoints:
 
 import json
 import os
+import signal
 import sys
 import threading
 import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
+from types import FrameType
 from typing import Any, TextIO
 from urllib.parse import unquote, urljoin, urlsplit
 
@@ -48,17 +50,8 @@ from devpro import __version__
 from devpro.profiler.address import STOP_PATH, address_file, loopback, post_json
 from devpro.profiler.pages.index import index_html, traces_feed
 from devpro.profiler.pages.presentation import PAGE_PREFIX, PROFILER_PATH, served_page
-from devpro.profiler.pages.session import contexts_of, page_for
-from devpro.profiler.read import (
-    Depth,
-    Dispatcher,
-    dispatch_hues,
-    dispatcher_of,
-    dispatches,
-    joined_sessions,
-    read_sessions,
-    review_fanouts,
-)
+from devpro.profiler.pages.session import dispatcher_and_depth, page_for
+from devpro.profiler.read import Depth, Dispatcher, joined_sessions, read_sessions
 from devpro.profiler.values import Json, git_root
 
 from ..errors import InputError
@@ -231,19 +224,13 @@ class DashboardServer(ThreadingHTTPServer):
         index = next((index for index, held in enumerate(sessions) if held["id"] == session), None)
         if index is None:
             return None
-        dispatched = dispatches(sessions)
-        hues = dispatch_hues(sessions)
+        dispatcher, depth = dispatcher_and_depth(session, sessions)
         return profiler_page(
             joined_sessions(sessions)[index],
             project=os.path.basename(self.root),
             return_to=PROFILER_PATH,
-            dispatcher=dispatcher_of(session, sessions, contexts_of=contexts_of, hues=hues),
-            depth=Depth(
-                sessions=sessions,
-                dispatched=dispatched,
-                verdicts=review_fanouts(sessions, dispatched),
-                dispatch_hues=hues,
-            ),
+            dispatcher=dispatcher,
+            depth=depth,
         )
 
     def start(self) -> None:
@@ -403,12 +390,21 @@ class _Handler(BaseHTTPRequestHandler):
 DashboardServer.handler = _Handler
 
 
+def _interrupt(signum: int, frame: FrameType | None) -> None:
+    """End the server as Ctrl-C does. It never calls `server.shutdown()`: the handler runs on the
+    thread `serve_forever` loops on, and `shutdown` waits for that loop to end."""
+    raise KeyboardInterrupt
+
+
 def serve(directory: str | None, port: int) -> None:
     """Serve the dashboard of the project directory is in, or with None the project the current
     directory is in, until interrupted or stopped, the URL printed once on stdout. A port that
     cannot be bound and a board file that cannot be read refuse as InputError, before the URL."""
     server = DashboardServer(dashboard_root(directory), stderr=sys.stderr, port=port)
     try:
+        signal.signal(signal.SIGTERM, _interrupt)
+        if hasattr(signal, "SIGHUP"):  # native Windows defines no SIGHUP
+            signal.signal(signal.SIGHUP, _interrupt)
         print(server.url, flush=True)
         server.start()
         server.serve_forever()

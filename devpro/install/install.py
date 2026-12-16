@@ -43,18 +43,11 @@ from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
 from devpro import __version__, clauses
-from devpro.agents_file import (
-    AgentsFileWrite,
-    FollowedAgentsFile,
-    checked_agents_file,
-    checked_followed_agents_file,
-    write_agents_file,
-    write_followed_agents_file,
-)
 from devpro.components import NAME
 from devpro.context import HarnessSettings, Render, harness_named
 from devpro.errors import InputError
 from devpro.harness import KBASE_OWNER, GuardrailHook, Harness, HarnessFile
+from devpro.identity import INSTALLED_MARK, PACKAGE_ROOT, REPO_ROOT, TOOLS_DIR, WRAPPER
 from devpro.preflight import run_preflighted
 from devpro.profiler.stores import OLD_STORE_SUFFIX, OLD_STORES
 from devpro.profiler.stores import rename_stores as migrate_stores
@@ -67,24 +60,16 @@ from devpro.render import (
     tuning_table,
     write_renders,
 )
-from devpro.runner_file import (
-    JUSTFILE_NAMES,
-    MAKEFILE_NAMES,
-    SnippetSet,
-    check_runner,
-    install_include_lines,
-    prepare_scratch_directory,
-)
 
-from .install_base import (
-    INSTALLED_MARK,
-    KB_TOOLS_DIR,
-    PACKAGE_ROOT,
-    REPO_ROOT,
-    TOOLS_DIR,
-    WRAPPER,
-    report_left_alone,
+from .agents_file import (
+    AgentsFileWrite,
+    FollowedAgentsFile,
+    checked_agents_file,
+    checked_followed_agents_file,
+    write_agents_file,
+    write_followed_agents_file,
 )
+from .install_base import KB_TOOLS_DIR, report_left_alone
 from .install_target import (
     require_existing_target,
     require_outside_package_source,
@@ -92,6 +77,14 @@ from .install_target import (
     resolve_install_target,
     target_holds_harness_dir,
     user_dir_harnesses,
+)
+from .runner_file import (
+    JUSTFILE_NAMES,
+    MAKEFILE_NAMES,
+    SnippetSet,
+    check_runner,
+    install_include_lines,
+    prepare_scratch_directory,
 )
 
 
@@ -511,7 +504,7 @@ def install(
     real_harness_dir: Path | None = None,
     real_project: Path | None = None,
     global_dir: Path | None = None,
-    store_migration: Callable[[Path], list[str]] | None = None,
+    store_migration: Callable[[Path], list[str]],
 ) -> None:
     """Install the set `ctx` renders into ROOT, `harness_dir / ctx.bound_harness.plugin_dir`. Every
     check runs first, so a refusal writes nothing; then the writes; then the removals.
@@ -523,18 +516,18 @@ def install(
     them, each defaulting to the path written. `global_dir` is the harness's user harness directory, or a
     scratch copy of it, defaulting to the directory itself. `store_migration` renames a project's
     `claude-profiler` and `opencode-profiler` stores to their `.profiler-*` names, called for the project
-    written and returning the lines the report names; where not given it is the project's stores renamed
-    once (`_one_project_renamed_once`), so a run's preflight scratch copy is renamed and no second call
-    renames what the report already named."""
+    written and returning the lines the report names."""
     root = harness_dir / ctx.bound_harness.plugin_dir
-    project = _lexical(harness_dir if project_root is None else Path(project_root))
-    user_level = ctx.harness.name in user_dir_harnesses(harness_dir if real_harness_dir is None else real_harness_dir)
+    real_dir = harness_dir if real_harness_dir is None else real_harness_dir
+    project, user_level = _project_and_user_level(
+        ctx.harness, harness_dir=harness_dir, project_root=project_root, user_level_dir=real_dir
+    )
     harness_relpath = _harness_relpath(root, project)
     # Every check runs before the replacement and the first write: a symlinked copy destination and a
     # symlinked install directory, the running copy's own installation, the render, the guardrail probe
     # that decides whether its script is a copy, the runner file where a shipped package carries runner
     # snippets, and the agents file's. ROOT itself is created only after all of them.
-    real_root = (harness_dir if real_harness_dir is None else real_harness_dir) / ctx.bound_harness.plugin_dir
+    real_root = real_dir / ctx.bound_harness.plugin_dir
     _refuse_symlinked_copy(real_root)
     _refuse_symlinked_install_directory(real_root)
     re_entry = is_the_running_copy(real_root)
@@ -552,7 +545,6 @@ def install(
         (package, source, target) for package in packages for source, target in package_copies(root, package)
     ]
     resource_files = _resource_copies(root, harness=ctx.harness, user_level=user_level)
-    guardrail = _guardrail_in_play(ctx.bound_harness, user_level=user_level)
     snippet_sets = [snippets for package in packages if (snippets := package.installed_snippets()) is not None]
     # A project install of a nested plugin touches the project's runner file: it writes each shipped
     # set's include line, whichever shipped packages it carries. Its scratch directory and `.gitignore`
@@ -575,7 +567,6 @@ def install(
     # The tuning table sits at ROOT's own root, written with the renders and removed with them by the
     # replacement: it is in neither pass-over, so an earlier install's copy never stands beside this one.
     renders = (*renders, (TUNING_TABLE, tuning_table(ctx)))
-    registers_the_hook = guardrail is not None and guardrail_skipped is None
     # Everything this install copies, the wrapper with it, in one list for the report and for verbose's
     # write log. A re-entry run writes neither the copy (dropped from `packages` above) nor the wrapper.
     wrapper = root / WRAPPER
@@ -590,7 +581,7 @@ def install(
     if _installs_agents_file(harness_dir, ctx.harness, project=project):
         agents_file = checked_agents_file(harness_dir, ctx.harness, ctx.plugin, real_directory=real_harness_dir)
     followed: FollowedAgentsFile | None = None
-    if _is_project_install_of_a_nested_plugin(ctx.harness, user_level=user_level):
+    if nested_project_install:
         followed = checked_followed_agents_file(
             project,
             ctx.harness,
@@ -603,10 +594,11 @@ def install(
     root.mkdir(parents=True, exist_ok=True)
     # The version the report names is the one standing before the replacement: the copy it names is
     # removed by the replacement a moment later.
-    replaced_version = _installed_version(root / DEVPRO_COPY / "__init__.py")
+    copy_dir = root / DEVPRO_COPY
+    replaced_version = _installed_version(copy_dir / "__init__.py")
     pass_over: frozenset[str] = frozenset()
     if re_entry:
-        pass_over |= _re_entry_kept(root / DEVPRO_COPY)
+        pass_over |= _re_entry_kept(copy_dir)
     if agents_file is not None:
         pass_over |= {path.relative_to(root).as_posix() for path in agents_file.paths if path.is_relative_to(root)}
     _replaced(root, keep=pass_over)
@@ -631,7 +623,6 @@ def install(
         write_followed_agents_file(followed)
 
     print(f"installed: {len(written)} rendered files, {len(copied)} copied files → {root}")
-    copy_dir = root / DEVPRO_COPY
     if not re_entry:
         # A re-entry run passes over the copy, so neither sentence about it prints: each names the copy's
         # destination, one of the two passed-over paths.
@@ -644,17 +635,13 @@ def install(
             print(f"wrote {path}")
     if nested_project_install:
         install_include_lines(project, snippet_sets, harness_relpath=harness_relpath)
-    # The preparation is the install's, not the runner file's: a project already holding the line writes
-    # nothing there, and the scratch directory is still the install's to keep ready. Its idempotence is
-    # what leaves a prepared `.gitignore` as it stands.
-    if nested_project_install:
+        # Idempotent: a `.gitignore` already prepared stands as it is.
         prepare_scratch_directory(project)
     # The profiler's stores from before their rename, for the project written: the preflight's scratch run
     # renames its copy, which is what shows the preflight a move, and the real project is renamed once.
-    # Called straight, with no migration passed, this call is the only one, so it makes the one rename.
-    for line in (store_migration or _one_project_renamed_once(project))(project):
+    for line in store_migration(project):
         print(line)
-    if guardrail is not None and not registers_the_hook:
+    if guardrail_skipped is not None:
         # The replacement removed any earlier install's script, so none stands after the run; the skip
         # and its reason are reported, and no path.
         report_left_alone(f"guardrail hook skipped, neither installed nor registered: {guardrail_skipped}")
@@ -686,7 +673,8 @@ def _install_managed_paths(
     root = harness_dir / bound.plugin_dir
     under_harness_dir: list[str] = []
     under_project: list[str] = []
-    if _is_project_install_of_a_nested_plugin(harness, user_level=user_level):
+    nested_project_install = _is_project_install_of_a_nested_plugin(harness, user_level=user_level)
+    if nested_project_install:
         under_project += [
             *JUSTFILE_NAMES,
             *MAKEFILE_NAMES,
@@ -707,7 +695,7 @@ def _install_managed_paths(
         under_harness_dir += [path.relative_to(harness_dir).as_posix() for path in write.paths]
     global_dir = harness.user_dir
     under_global_dir: list[str] = []
-    if _is_project_install_of_a_nested_plugin(harness, user_level=user_level):
+    if nested_project_install:
         followed = checked_followed_agents_file(
             project, harness, ctx.plugin, global_dir=global_dir, uncommitted=lambda: ()
         )
@@ -752,7 +740,7 @@ def preflighted_install(
     project_root: Path | None = None,
     uncommitted: Callable[[], tuple[str, ...]],
     dry_run: bool = False,
-    store_migration: Callable[[Path], list[str]] | None = None,
+    store_migration: Callable[[Path], list[str]],
 ) -> None:
     """`install` behind the preflight: run first into a scratch copy of the paths it manages, with the
     real harness directory and project root as its identity. Where that changed nothing, the harness
@@ -760,11 +748,14 @@ def preflighted_install(
     destination, no `.venv`. With `dry_run`, what would be created, changed and removed is printed
     relative to the project root, and nothing is written. Otherwise the install runs exactly as
     `install` does. Every printed path and refusal names the real target. `store_migration` is
-    `install`'s, defaulting to the project's stores renamed once; a run installing for several harnesses
-    passes one shared across them, so the real project is renamed by its first real run alone."""
-    project = _lexical(harness_dir if project_root is None else Path(project_root))
-    user_level = ctx.harness.name in user_dir_harnesses(harness_dir)
+    `install`'s; a run installing for several harnesses passes one shared across them, so the real
+    project is renamed by its first real run alone."""
+    project, user_level = _project_and_user_level(
+        ctx.harness, harness_dir=harness_dir, project_root=project_root, user_level_dir=harness_dir
+    )
     managed = _install_managed_paths(harness_dir, ctx, project=project, user_level=user_level)
+    scratch = project / clauses.PROJECT_TEMP_DIR
+    nested_project_install = _is_project_install_of_a_nested_plugin(ctx.harness, user_level=user_level)
     run_preflighted(
         managed,
         install=lambda bases: install(
@@ -776,31 +767,31 @@ def preflighted_install(
             real_harness_dir=harness_dir,
             real_project=project,
             global_dir=bases[3],
-            # One harness per run, so one rename: the preflight's scratch run renames its own copy, and
-            # the real run renames the real project.
-            store_migration=store_migration or _one_project_renamed_once(project),
+            # The preflight's scratch run renames its own copy, and the real run renames the real project.
+            store_migration=store_migration,
         ),
         dry_run=dry_run,
         target=harness_dir,
         report_root=project,
         # The scratch directory's creation is the install's own conditional, not a managed path: named
         # in the prediction where the real tree lacks it, created by the run itself.
-        prepared_directories=(
-            (scratch,)
-            if (scratch := project / clauses.PROJECT_TEMP_DIR)
-            and not scratch.exists()
-            and _is_project_install_of_a_nested_plugin(ctx.harness, user_level=user_level)
-            else ()
-        ),
+        prepared_directories=(scratch,) if nested_project_install and not scratch.exists() else (),
     )
 
 
+def _project_and_user_level(
+    harness: Harness, *, harness_dir: Path, project_root: Path | None, user_level_dir: Path
+) -> tuple[Path, bool]:
+    """`(project, user_level)` for an install of `harness`: the project root as spelled, `harness_dir`
+    where none is given, and whether `user_level_dir` is a user harness directory naming `harness`."""
+    project = _lexical(harness_dir if project_root is None else Path(project_root))
+    return project, harness.name in user_dir_harnesses(user_level_dir)
+
+
 def _one_project_renamed_once(project: Path) -> Callable[[Path], list[str]]:
-    """The stores' rename for one project, called by `install` itself where no migration was passed: the
-    preflight's scratch runs rename their own copies, and the real project is renamed by the first real
-    call alone, so a run for several harnesses finds nothing to move on the second and the report names
-    each rename once. A call renaming inline in `install` passes no migration, and this is the migration
-    it makes, so the policy holds whichever caller reaches `install`."""
+    """The stores' rename for one project: the preflight's scratch runs rename their own copies, and the
+    real project is renamed by the first real call alone, so a run for several harnesses finds nothing to
+    move on the second and the report names each rename once."""
     renamed = False
 
     def rename(directory: Path) -> list[str]:
@@ -826,13 +817,49 @@ def _install_setting(entry: HarnessSettings) -> str:
     return DEFAULT_INSTALL_SETTING if entry.install is None else entry.install
 
 
-def components_value(components: str | None, settings: Mapping[str, HarnessSettings] | None, harness: str) -> str:
-    """The component list the install for `harness` takes: `--components` given, else the devpro settings
-    file's value for that harness, else none."""
+def components_value(components: str | None, entry: HarnessSettings | None) -> str:
+    """The component list a harness's install takes: `--components` given, else its devpro settings
+    file entry's value, else none."""
     if components is not None:
         return components
-    entry = None if settings is None else settings.get(harness)
     return "" if entry is None or entry.components is None else entry.components
+
+
+def install_for_harness(
+    target: Path,
+    *,
+    harness: str | None,
+    entry: HarnessSettings | None,
+    tuned: Callable[[str, HarnessSettings | None, str], Render],
+    components: str | None,
+    subdir: str | None,
+    verbose: bool,
+    dry_run: bool,
+    uncommitted: Callable[[], tuple[str, ...]],
+    store_migrations: dict[Path, Callable[[Path], list[str]]] | None = None,
+) -> None:
+    """Install for one harness into `target`: its target resolved — `harness` None has
+    `resolve_install_target` infer it — its component list chosen, its render built by `tuned` from its
+    name, `entry` and that list, and the install run behind the preflight. `entry` is the harness's devpro
+    settings file entry, None where no file names it; `components` replaces its list wherever given.
+    `store_migrations` holds the run's store renames by project root, shared across a run's harnesses so
+    each project's stores are renamed once; where not given, the install renames its project's once."""
+    chosen = components_value(components, entry)
+    resolved = resolve_install_target(target, harness=harness, plugin=NAME, subdir=subdir)
+    migration = (
+        _one_project_renamed_once(resolved.project_root)
+        if store_migrations is None
+        else store_migrations.setdefault(resolved.project_root, _one_project_renamed_once(resolved.project_root))
+    )
+    preflighted_install(
+        resolved.harness_dir,
+        tuned(resolved.harness, entry, chosen),
+        verbose=verbose,
+        project_root=resolved.project_root,
+        uncommitted=uncommitted,
+        dry_run=dry_run,
+        store_migration=migration,
+    )
 
 
 def install_selected(
@@ -840,7 +867,7 @@ def install_selected(
     settings: Mapping[str, HarnessSettings],
     *,
     path: Path | None,
-    tuned: Callable[[str, HarnessSettings, str], Render],
+    tuned: Callable[[str, HarnessSettings | None, str], Render],
     components: str | None,
     subdir: str | None,
     verbose: bool,
@@ -881,23 +908,18 @@ def install_selected(
             continue
         if setting == "detect" and not target_holds_harness_dir(target, harness_named(name)):
             continue
-        entry = settings[name]
-        chosen = components_value(components, settings, name)
         try:
-            resolved = resolve_install_target(target, harness=name, plugin=NAME, subdir=subdir)
-            # One rename per project across the loop: the second harness's install must not move a store
-            # the first run's report already named.
-            migration = store_migrations.setdefault(
-                resolved.project_root, _one_project_renamed_once(resolved.project_root)
-            )
-            preflighted_install(
-                resolved.harness_dir,
-                tuned(name, entry, chosen),
+            install_for_harness(
+                target,
+                harness=name,
+                entry=settings[name],
+                tuned=tuned,
+                components=components,
+                subdir=subdir,
                 verbose=verbose,
-                project_root=resolved.project_root,
-                uncommitted=uncommitted,
                 dry_run=dry_run,
-                store_migration=migration,
+                uncommitted=uncommitted,
+                store_migrations=store_migrations,
             )
         except InputError as exc:
             raise InputError(f"harness '{name}': {exc}") from exc

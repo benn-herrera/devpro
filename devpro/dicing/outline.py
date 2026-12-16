@@ -69,7 +69,55 @@ def plan_sections(
     section's, so one keeps the level a section is written at instead. An empty slug stops planning,
     so the sections returned stop before it; same-path siblings are reported and planning goes on.
     """
-    headings = []  # (level, line number, plain text)
+    headings = _split_headings(lines, titled=titled, deepest=deepest, err=err)
+
+    parents = []
+    open_headings: list[int] = []
+    has_children = set()
+    for i, heading in enumerate(headings, 1):
+        while open_headings and headings[open_headings[-1] - 1].level >= heading.level:
+            open_headings.pop()
+        parent = open_headings[-1] if open_headings else 0
+        parents.append(parent)
+        open_headings.append(i)
+        has_children.add(parent)
+
+    entry_last = headings[0].line - 1 if headings else len(lines)
+    sections = [Section(0, 0, "E", root_path, 1, entry_last, "", 1, "")]
+    dirs = {0: ""}
+    path_line: dict[str, int] = {}
+    ok = True
+    for i, heading in enumerate(headings, 1):
+        name = section_name(heading.text)
+        if not name:
+            print(f"empty slug for heading at line {heading.line}", file=err)
+            return sections, False
+        number, title = split_number(heading.text)
+        parent = parents[i - 1]
+        dirs[i] = f"{dirs[parent]}/{name}" if parent else name
+        kind = "I" if i in has_children else "L"
+        path = f"{dirs[i]}/{INDEX}" if kind == "I" else f"{dirs[i]}.md"
+        if path in path_line:
+            print(f"path collision: {path} (lines {path_line[path]} and {heading.line})", file=err)
+            ok = False
+        path_line[path] = heading.line
+        last = headings[i].line - 1 if i < len(headings) else len(lines)
+        sections.append(Section(i, parent, kind, path, heading.line, last, number, heading.level, title))
+    return sections, ok
+
+
+@dataclass(frozen=True)
+class _Heading:
+    level: int
+    line: int  # 1-based monolith line number
+    text: str  # plain text
+
+
+def _split_headings(lines: list[str], *, titled: bool, deepest: int, err: TextIO) -> list[_Heading]:
+    """The headings a monolith splits at, in order: every level-1 heading where not titled, and
+    levels 2 to deepest. Where titled, each level-1 heading after the first is reported to err and
+    kept as text."""
+    headings = []
     fence = FenceTracker()
     seen_title = False
     for no, line in enumerate(lines, 1):
@@ -78,49 +126,13 @@ def plan_sections(
         if fenced or not m or m.end() > 7:
             continue
         level = m.end() - 1
-        if level == 1:
-            if not titled:
-                headings.append((level, no, plain_text(line[m.end() :].rstrip(" "))))
-                continue
+        if level == 1 and titled:
             if seen_title:
                 print(f"extra level-1 heading at line {no} kept as text", file=err)
             seen_title = True
-        elif level <= deepest:
-            headings.append((level, no, plain_text(line[m.end() :].rstrip(" "))))
-
-    parents = []
-    open_headings: list[int] = []
-    has_children = set()
-    for i, (level, _, _) in enumerate(headings, 1):
-        while open_headings and headings[open_headings[-1] - 1][0] >= level:
-            open_headings.pop()
-        parent = open_headings[-1] if open_headings else 0
-        parents.append(parent)
-        open_headings.append(i)
-        has_children.add(parent)
-
-    entry_last = headings[0][1] - 1 if headings else len(lines)
-    sections = [Section(0, 0, "E", root_path, 1, entry_last, "", 1, "")]
-    dirs = {0: ""}
-    path_line: dict[str, int] = {}
-    ok = True
-    for i, (level, no, text) in enumerate(headings, 1):
-        name = section_name(text)
-        if not name:
-            print(f"empty slug for heading at line {no}", file=err)
-            return sections, False
-        number, title = split_number(text)
-        parent = parents[i - 1]
-        dirs[i] = f"{dirs[parent]}/{name}" if parent else name
-        path = f"{dirs[i]}/{INDEX}" if i in has_children else f"{dirs[i]}.md"
-        if path in path_line:
-            print(f"path collision: {path} (lines {path_line[path]} and {no})", file=err)
-            ok = False
-        path_line[path] = no
-        last = headings[i][1] - 1 if i < len(headings) else len(lines)
-        kind = "I" if i in has_children else "L"
-        sections.append(Section(i, parent, kind, path, no, last, number, level, title))
-    return sections, ok
+        elif level == 1 or level <= deepest:
+            headings.append(_Heading(level, no, plain_text(line[m.end() :].rstrip(" "))))
+    return headings
 
 
 class Outline:

@@ -12,10 +12,12 @@ The scratch rule and the memory file's name are the harness's `scratch_rule` and
 (Rendering, Placeholders); the rule is `clauses.SCRATCH_PARAGRAPH`, the one paragraph every
 harness's field carries, and it names the scratch directory
 ([Installed tree](../SPEC/deployed-surfaces/installed-tree.md)). `agents_file`
-passes `GLOBAL_SCOPE` for a user harness directory and otherwise the directory's name.
+takes the scope from `render.scope_name`, which gives `GLOBAL_SCOPE` for a user harness directory
+and otherwise the directory's name; the `render-agents-file` verb, which installs nothing, takes it
+from there too.
 
-`devpro/agents_file.py` implements the install SPEC.md specifies. It finds the agents-file block
-by the stripped ends of the marker lines (`agents_file.BEGIN`, `agents_file.END`, devpro's alone), replaces it with the rendered agents-file block, and
+`devpro/install/agents_file.py` implements the install SPEC.md specifies. It finds the agents-file block
+by the stripped ends of the marker lines (`identity.AGENTS_FILE_BEGIN`, `identity.AGENTS_FILE_END`, devpro's alone, which the agents-file definition's marker lines are formatted from), replaces it with the rendered agents-file block, and
 writes every other byte back as read; a file with no marker line gets the rendered agents-file
 block appended instead. Every check runs before the first write. `checked_agents_file` makes the
 checks of the destination and carries no commit-state check. The git-status refusal over

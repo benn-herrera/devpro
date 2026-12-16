@@ -33,8 +33,8 @@ from .linkcheck import check_links, markdown_files
 from .linkrewrite import Linker, Tree, parent_dir
 from .linkscan import link_targets, plain_text
 from .outline import _HEADING, DEEPEST_SPLIT_LEVEL, LAST_LEVEL, Outline, Section, plan_sections, split_number
-from .reassemble import check_reassembly, own_end, top_is_rebased
-from .split import _rebased, write_tree
+from .reassemble import check_reassembly, own_end, shift_back, top_is_rebased
+from .split import write_tree
 from .textfile import FenceTracker, read_lines, write_lines
 
 
@@ -339,12 +339,7 @@ def _restored(
         if level is None:
             print(f"undice: {document_path} sits deeper than a document's last heading level", file=err)
             return None
-        fence = FenceTracker()
-        restored = []
-        for no, line in enumerate(own):
-            heading = not fence.inside(line) and _HEADING.match(line)
-            restored.append(_rebased(line, delta=level - 1, top=level if no == 0 else None) if heading else line)
-        return restored
+        return shift_back(own, level)
 
     placed = []
     for path, own in parts:

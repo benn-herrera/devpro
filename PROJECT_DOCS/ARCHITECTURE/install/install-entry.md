@@ -24,9 +24,18 @@ SPEC.md, Install destination; every directory name is read from the `Harness` va
 `Harness.is_harness_dir_plugin`: a harness whose harness directory is itself a plugin), and the
 home-directory and user-harness-directory comparisons resolve both sides, so two spellings of one
 directory compare equal. The resolver decides neither the install directory nor whether the
-install is user-level; `cli.py` passes the harness directory to `install`, which computes
-`root = harness_dir / harness.plugin_dir` and decides user-level from
-`user_dir_harnesses(harness_dir)` naming the harness, whatever the route to it, and then renders
+install is user-level. Both routes into the install call one per-harness step,
+`install.install_for_harness`: `install_selected`'s loop over the harnesses the settings file names,
+and `cli.py`'s single-harness path, the resolution above. The render builder is the caller's, since
+the render is tuned from the command's own arguments. The step resolves the target, chooses the
+component list, has the builder build the render and runs `preflighted_install`. `install_selected`
+alone names the harness in a refusal, as `harness '<name>':`, and hands every harness installing
+into one project root the same store rename, so a run renames a project's stores once. The step
+passes the harness directory to `preflighted_install`, whose scratch run hands `install` the scratch
+copy to write and the real harness directory as `real_harness_dir`. `install` computes
+`root = harness_dir / harness.plugin_dir` from the directory it writes and decides user-level from
+`user_dir_harnesses(real_dir)` naming the harness, `real_dir` being the real harness directory,
+whatever the route to it, and then renders
 and skips the packages, guardrail and the runner include lines, and the harness resources but the
 entry that registers the plugin and the guardrail resource beside it (Install, Renders and copies). The wholesale replacement is in terms of
 the install directory, and the agents file in terms of the harness directory, which holds the

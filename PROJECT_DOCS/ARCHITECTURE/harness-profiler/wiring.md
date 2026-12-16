@@ -2,7 +2,7 @@
 
 `harnesses/claude.py`'s `_registration_hooks` carries the profiler's eleven hook entries
 beside the guardrail's and the reminder's, each running a subcommand of
-`"${CLAUDE_PLUGIN_ROOT}/tools/devpro.sh" profiler` (`install_base.WRAPPER`). Eight run
+`"${CLAUDE_PLUGIN_ROOT}/tools/devpro.sh" profiler` (`identity.WRAPPER`). Eight run
 `capture claude`, `matcher "*"`, `async: true` and `timeout: 5`: `PostToolUse`,
 `PostToolUseFailure`, `PreCompact`, `PostCompact`, `SessionStart`, `Stop`, `SubagentStart` and
 `SubagentStop`. Two run `report claude --pid "$PPID"`, the claude bridge

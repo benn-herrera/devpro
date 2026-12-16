@@ -104,8 +104,9 @@ them. What stands is only what this release ships — nothing is retired by name
 is cleared apart from the replacement. The changing install's report does not enumerate removals;
 the dry run is the enumeration surface.
 
-**Preflight.** The CLI reaches `install` through `install.preflighted_install`,
-which runs the unchanged install into a scratch copy of the paths it manages and compares the
+**Preflight.** Both routes into the install, `install_selected`'s loop and the CLI's single-harness
+path, reach `install.preflighted_install` through `install.install_for_harness`. `preflighted_install`
+runs the unchanged install into a scratch copy of the paths it manages and compares the
 scratch copy with the real paths (`devpro/preflight.py`). The install decides what is written,
 run where its writes cannot reach the real paths; `_install_managed_paths` is a hand-kept list of
 where it may write and remove. Nothing recorded from an earlier install takes
@@ -156,8 +157,7 @@ part.
   `filecmp.cmp(shallow=False)` is false or `stat.S_IMODE` differs. A directory the run made and left
   holding nothing is created — the project's scratch directory is one — while a directory made to hold
   a file the run wrote is that file's, named by the file alone. One in the scratch copy before the run
-  and gone after it is removed, and a store the install renamed reads as one path removed and the
-  directory and file created in its place. The scratch
+  and gone after it is removed, and a store the install renamed reads as its old directory removed and each of its files created under the new name, the new directory named by its files alone. The scratch
   copy never creates a directory the real tree does not hold: the run makes it, and that is what the
   comparison reads.
 - **The outcome** (`run_preflighted`): with no difference it returns before the real install, and

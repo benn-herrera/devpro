@@ -8,8 +8,9 @@ implementation is imported where that verb is dispatched, so registering the ver
 import argparse
 import os
 import sys
+from collections.abc import Callable
 from io import TextIOWrapper
-from typing import TextIO, cast
+from typing import Protocol, TextIO, cast
 
 
 def _refuse_unreadable(roots: list[str], *, err: TextIO) -> bool:
@@ -20,6 +21,37 @@ def _refuse_unreadable(roots: list[str], *, err: TextIO) -> bool:
     for f in unreadable:
         print(f"cannot read: {f}", file=err)
     return bool(unreadable)
+
+
+class _Check(Protocol):
+    def __call__(self, roots: list[str], *, out: TextIO, err: TextIO) -> bool: ...
+
+
+def _run_check(
+    roots: list[str],
+    *,
+    exists: Callable[[str], bool],
+    missing_wording: str,
+    check: _Check,
+    parser: argparse.ArgumentParser,
+    out: TextIO,
+    err: TextIO,
+) -> int:
+    """Run a check verb over roots and return its exit status. A root failing exists is refused
+    through parser as `<missing_wording>: <roots>`; unreadable markdown under roots, or a file that
+    cannot be read during the check, is reported as `cannot read: ...` and returns 2; otherwise 0
+    when check passes and 1 when it fails."""
+    missing = [root for root in roots if not exists(root)]
+    if missing:
+        parser.error(f"{missing_wording}: {', '.join(missing)}")
+    if _refuse_unreadable(roots, err=err):
+        return 2
+    try:
+        return 0 if check(roots, out=out, err=err) else 1
+    except OSError as e:
+        # a file that became unreadable after the pre-check above, which cannot catch a race
+        print(f"cannot read: {e.filename if e.filename is not None else ', '.join(roots)}", file=err)
+        return 2
 
 
 def _add_split_level(parser: argparse.ArgumentParser) -> None:
@@ -35,7 +67,7 @@ def _add_split_level(parser: argparse.ArgumentParser) -> None:
 
 
 def add_verbs(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-    """Add the five dicing verbs to subparsers, each refusing abbreviations."""
+    """Add the four dicing verbs to subparsers, each refusing abbreviations."""
     dice_many = subparsers.add_parser(
         "dice", help="dice one or more documents into a tree of volumes, then check every volume", allow_abbrev=False
     )
@@ -96,30 +128,27 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
 
         return undice(args.tree, args.out, stdout=out, stderr=err, deepest=int(args.split_level))
     if verb == "check-links":
-        missing = [root for root in args.roots if not os.path.exists(root)]
-        if missing:
-            parser.error(f"no such root: {', '.join(missing)}")
-        if _refuse_unreadable(args.roots, err=err):
-            return 2
         from .linkcheck import check_markdown_links
 
-        try:
-            return 0 if check_markdown_links(args.roots, out=out, err=err) else 1
-        except OSError as e:
-            # a file that became unreadable after the pre-check above, which cannot catch a race
-            print(f"cannot read: {e.filename if e.filename is not None else ', '.join(args.roots)}", file=err)
-            return 2
+        return _run_check(
+            args.roots,
+            exists=os.path.exists,
+            missing_wording="no such root",
+            check=check_markdown_links,
+            parser=parser,
+            out=out,
+            err=err,
+        )
     if verb == "check-tree":
-        missing = [root for root in args.roots if not os.path.isdir(root)]
-        if missing:
-            parser.error(f"no such directory: {', '.join(missing)}")
-        if _refuse_unreadable(args.roots, err=err):
-            return 2
         from .treecheck import check_trees
 
-        try:
-            return 0 if check_trees(args.roots, out=out, err=err) else 1
-        except OSError as e:
-            print(f"cannot read: {e.filename if e.filename is not None else ', '.join(args.roots)}", file=err)
-            return 2
+        return _run_check(
+            args.roots,
+            exists=os.path.isdir,
+            missing_wording="no such directory",
+            check=check_trees,
+            parser=parser,
+            out=out,
+            err=err,
+        )
     raise AssertionError(f"{verb} is no dicing verb")

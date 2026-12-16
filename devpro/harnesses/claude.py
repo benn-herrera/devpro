@@ -17,7 +17,7 @@ from devpro.harness import (
     mcp_json,
     scratch_rule,
 )
-from devpro.install.install_base import WRAPPER
+from devpro.identity import WRAPPER
 from devpro.profiler.hooks import capture_command, gate_command, report_command
 from devpro.profiler.values import CAPTURED_EVENTS, GATE_EVENT, GATE_TIMEOUT_S, REPORT_EVENTS
 from devpro.vocabulary import Tool

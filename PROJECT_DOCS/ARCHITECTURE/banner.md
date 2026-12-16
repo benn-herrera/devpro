@@ -1,8 +1,8 @@
 # Banner
 
 Under claude and mage a rendered definition other than a supporting file carries the generated
-banner as one banner line in its frontmatter (SPEC.md, Rendering). `render.GENERATED_MARK` and
-`GENERATED_NOTICE` spell the generated banner, and `install.stamped` writes the installed one. That
+banner as one banner line in its frontmatter (SPEC.md, Rendering). `identity.GENERATED_MARK` and
+`render.GENERATED_NOTICE` spell the generated banner, and `install.stamped` writes the installed one. That
 line is a YAML comment inside the frontmatter, so the opening `---` is still the file's first line
 — the one thing a harness requires to read a frontmatter at all — and the frontmatter's field lines
 follow the banner. A supporting file carries the banner as `<!-- !GENERATED! … -->` followed by a

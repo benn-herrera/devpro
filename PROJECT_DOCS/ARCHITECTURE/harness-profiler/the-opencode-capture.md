@@ -1,8 +1,6 @@
 # The opencode capture
 
-## The capture and the hook surface
-
-Under opencode the plugin itself records: `profiler.ts` beside the entry
+**The capture and the hook surface.** Under opencode the plugin itself records: `profiler.ts` beside the entry
 carries the capture, recreated in the plugin's TypeScript against the plugin's hook surface —
 `execute.before` and `execute.after` paired on the call's id time every tool call that runs no child
 (the `tool`, `sessionID`, `status`, `input` and `result`/`error` the after-hook reports), and the idle
@@ -24,9 +22,7 @@ the append reads nothing of the store. A record carries every key of its shape, 
 the hook supplies no value, with one exception: a record appended to a store the stat finds holding
 bytes drops the `plan` and `directives` keys, neither of them written even as `null`.
 
-## Dispatched children
-
-A `subagent` or `task` call also records the child
+**Dispatched children.** A `subagent` or `task` call also records the child
 session it dispatched: the child's id is the result's top-level `sessionID` — read under the host's
 own string guard — or, where the result reports none, the id a background result's prose carries as
 `(sessionID: ses_…)`, held to the `ses_`-prefixed token's shape so prose never yields a false one; both
@@ -69,44 +65,32 @@ child that never idles has no recorded end, and its page ends it at its last rec
 ([the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)).
 A store may hold `ended`, `discovered` and `resume` records; no reader reads them.
 
-## The stores stay flat
-
-The stores stay flat — the child's id reaches no capture as a parent key, the hierarchy
+**The stores stay flat.** The stores stay flat — the child's id reaches no capture as a parent key, the hierarchy
 being what the parent's records state — and a dispatch that fails before creating a child, or whose
 result reports no child session, records none. A capture written before it read the result's
 top-level `sessionID` carries
 the child's id only in its stored result text, and the pages group none of those dispatches.
 
-## What is not recorded, and what a failure does
-
-The model's own `todowrite` notes are not recorded: they are not activity, so the store holds one
+**What is not recorded, and what a failure does.** The model's own `todowrite` notes are not recorded: they are not activity, so the store holds one
 record per tool call that did something. A capture that fails raises nothing out of the hook.
 
-## The line's limits
-
-One line holds one record, and the limits that keep it so are `devpro/profiler/values.py`'s:
+**The line's limits.** One line holds one record, and the limits that keep it so are `devpro/profiler/values.py`'s:
 `NAME_LIMIT`, `ARGS_LIMIT` and `RESULT_LIMIT` clip a field's text as the Python capture clips it, and
 `LINE_LIMIT` bounds the written line in bytes, `name` and `session` clipped at the root before
 `result` and `args` gives way. The capture appends and mends nothing, as Wiring states for both captures
 ([Wiring](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md#wiring)).
 
-## The model
-
-A non-dispatch opencode record's `model` names the
+**The model.** A non-dispatch opencode record's `model` names the
 model call that issued the tool call, as `providerID/modelID`, the last one the session's `model.request`
 hook reported when the record is written, and is recorded at capture alone: `null` where none has run
 — a host whose plugin surface offers no such hook records none. A dispatch record's `model` is the
 child's own instead, stamped from the child's last `model.request` and filled at the join from the
 child's idle record, where the child ran one.
 
-## The empty branch
-
-An opencode record's `branch` is empty on its own account: the capture runs in the host's process,
+**The empty branch.** An opencode record's `branch` is empty on its own account: the capture runs in the host's process,
 and the hooks report no branch, so `tree --branch` selects no opencode session.
 
-## The note write under opencode
-
-In the same `execute.after` that appends a `subagent` or `task` call's record — the launch
+**The note write under opencode.** In the same `execute.after` that appends a `subagent` or `task` call's record — the launch
 acknowledgment, or a follow-up's — the capture writes the dispatch note right after the
 append, from the reading of the call that append made: the target the brief's header line names
 ([Plan Status Form](../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)) and the
