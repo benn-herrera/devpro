@@ -28,7 +28,6 @@ from .planform import (
     cell_spans,
     dispatch_ids,
     document_locations,
-    file_headings,
     find_project_root,
     header_columns,
     plan_files,
@@ -171,7 +170,7 @@ def apply_edit(root: Path, package: str, edit: Edit) -> tuple[list[Applied], str
     try:
         with _locked(held):
             source = _read(lambda: read_file(held), held)
-            table = status_table([source], file_headings(source))
+            table = status_table([source])
             if table is None:
                 raise _Refused(f"no status table: {held}")
             lines, applied = _edited_lines(source.lines, table, package, edit)
@@ -194,7 +193,7 @@ def _table_file(root: Path) -> str:
     if plan_path is None:
         raise _Refused(f"no status table: {document_locations(str(root), ACTIVE_PLAN)[0]}")
     files = _read(lambda: plan_files(plan_path), plan_path)
-    table = status_table(files, [h for f in files for h in file_headings(f)])
+    table = status_table(files)
     if table is None:
         raise _Refused(f"no status table: {plan_path}")
     return table.path
@@ -207,10 +206,7 @@ def _edited_lines(
     None for the lines where nothing changed."""
     columns = header_columns(table.header)
     package_col = columns[PACKAGE]
-    no = next(
-        (no for no, cells in table.rows if package_col < len(cells) and cells[package_col] == package),
-        None,
-    )
+    no = next((no for no, cells in table.rows if cells[package_col] == package), None)
     if edit.add_row:
         if no is not None:
             raise _Refused(f"package exists: {package}")
@@ -224,9 +220,7 @@ def _edited_lines(
         raise _Refused(f"no such package: {package}")
     if edit.delete_row:
         return [*lines[: no - 1], *lines[no:]], [Applied(ROW, package, ABSENT)]
-    cells = dict(table.rows)[no]
-    padded = [*cells, *([""] * (len(table.header) - len(cells)))]
-    changed, edited, applied = _changed(columns, padded, edit)
+    changed, edited, applied = _changed(columns, dict(table.rows)[no], edit)
     if not applied:
         return None, applied
     return [*lines[: no - 1], _row_line(lines[no - 1], changed, edited), *lines[no:]], applied

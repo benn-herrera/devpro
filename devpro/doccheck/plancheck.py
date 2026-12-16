@@ -24,6 +24,7 @@ from .planform import (
     Plan,
     active_document,
     document_locations,
+    document_order,
     find_project_root,
     plan_status,
     read_design,
@@ -297,18 +298,12 @@ def _state_breaches(breaches: list[Breach], states: list[tuple[Pair, str]]) -> l
     return found
 
 
-def _document_order(files: list[str]) -> Callable[[Breach], tuple[int, int]]:
-    """The sort key putting breaches in document order: by file in files' order, then by line."""
-    order = {path: k for k, path in enumerate(files)}
-    return lambda breach: (order[breach.path], breach.line)
-
-
 def _design_report(path: str, *, deltas_applied: bool) -> _Report:
     """The report read_design's design gives: without deltas_applied every pair's from must match its
     target or, where it does not, its becomes must; with it every pair must have landed, its state
     printed in document order and its summary counted. Targets are read, never written."""
     design = read_design(path)
-    order = _document_order(design.files)
+    order = document_order(design.files)
     pairs = [pair for part in design.parts if part.kind == ENTRY for pair in part.pairs]
     targets: dict[str, _Target | None] = {}
     if not deltas_applied:

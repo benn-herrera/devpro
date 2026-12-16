@@ -6,7 +6,7 @@
 | A2 | landed | expert | shipped | a57f12323099d6b23 |  |
 | A3 | landed | mechanical | persistent | a53d1abd9d3426376 |  |
 | A4 | landed | mechanical | shipped | a00f1dbe3d1a013f7 |  |
-| A5 | dispatchable | expert | shipped |  |  |
+| A5 | landed | expert | shipped | afced3b76bb950b67 |  |
 | A6 | dispatchable | expert | shipped |  |  |
 | A7 | dispatchable | expert | shipped |  |  |
 | A8 | dispatchable | expert | shipped |  |  |

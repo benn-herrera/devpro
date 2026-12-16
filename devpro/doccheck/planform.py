@@ -11,6 +11,7 @@ the form.
 
 import os
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import cast
@@ -343,7 +344,8 @@ class StatusTable:
     line: int  # the header's, 1-based
     text: str  # the header line as written
     header: list[str]  # lowercased
-    rows: list[tuple[int, list[str]]]  # (1-based line, cells)
+    # (1-based line, cells), a row shorter than the header padded with empty cells to its width
+    rows: list[tuple[int, list[str]]]
 
 
 def header_columns(header: list[str]) -> dict[str, int]:
@@ -355,12 +357,12 @@ def header_columns(header: list[str]) -> dict[str, int]:
     return columns
 
 
-def status_table(files: list[PlanFile], headings: list[Heading]) -> StatusTable | None:
+def status_table(files: list[PlanFile]) -> StatusTable | None:
     """The status document's table under a `## Status` heading in files, whose headers include Package
     and State; None where there is none. files is the status document alone where it exists, else the
     plan, whose own first such table it takes."""
     for f in files:
-        own = [h for h in headings if h.path == f.path]
+        own = file_headings(f)
         for k, h in enumerate(own):
             if h.level != 2 or h.text != "Status":
                 continue
@@ -368,7 +370,8 @@ def status_table(files: list[PlanFile], headings: list[Heading]) -> StatusTable 
             for line, header, rows in _tables(f, h.line, end - 1):
                 header = [cell.lower() for cell in header]
                 if "package" in header and "state" in header:
-                    return StatusTable(f.path, line, f.lines[line - 1], header, rows)
+                    padded = [(no, cells + [""] * (len(header) - len(cells))) for no, cells in rows]
+                    return StatusTable(f.path, line, f.lines[line - 1], header, padded)
     return None
 
 
@@ -462,6 +465,29 @@ def _opening_word(words: re.Pattern[str], cell: str) -> tuple[str | None, str]:
     return m.group(1), cell[m.end() :]
 
 
+def _cell_word(
+    cell: str,
+    words: re.Pattern[str],
+    *,
+    column: str,
+    no_word: str,
+    word_kind: BreachKind,
+    text_kind: BreachKind,
+    at: tuple[str, int],
+    breaches: list[Breach],
+) -> str | None:
+    """The word of words a status row's cell in column opens with; None where it opens with none.
+    Reports word_kind, no_word accepted, where it opens with none, and text_kind where text follows
+    the word; at is the row's (path, 1-based line)."""
+    word, after = _opening_word(words, cell)
+    if word is None:
+        breaches.append(Breach(word_kind, *at, cell, no_word))
+    elif after:
+        accepted = f"the {column} cell `{word}` alone, the text after it moved to the row's `Notes` cell"
+        breaches.append(Breach(text_kind, *at, cell, accepted))
+    return word
+
+
 def dispatch_ids(cell: str) -> list[str]:
     """The identifiers a Dispatch cell carries, in order: the cell split on whitespace, commas and
     semicolons."""
@@ -479,15 +505,17 @@ def read_plan(path: str, *, status_document: str | None = None) -> Plan:
     files = plan_files(path)
     opening = files[0]
     h1 = h1_line(opening.lines, opening.fenced)
-    title = opening.lines[h1 - 1][2:].strip() if h1 is not None else ""
-    h1_at = (opening.path, h1) if h1 is not None else None
+    h1_at: tuple[str, int] | None = None
+    title = ""
+    if h1 is not None:
+        title, h1_at = opening.lines[h1 - 1][2:].strip(), (opening.path, h1)
     breaches: list[Breach] = []
     release = _release(opening, h1_at, breaches)
     for f in files[1:]:
         _release(f, h1_at, breaches)
     headings = [h for f in files for h in file_headings(f)]
     status = [read_file(status_document)] if status_document is not None else []
-    table = status_table(status or files, [h for f in status for h in file_headings(f)] if status else headings)
+    table = status_table(status or files)
     packages = _packages(table, headings, breaches) if table is not None else []
     breaches += _unpaired_post_plan(packages)
     plan_order = {f.path: k for k, f in enumerate(files)}
@@ -513,8 +541,7 @@ def _packages(table: StatusTable, headings: list[Heading], breaches: list[Breach
     first_rows: dict[str, int] = {}
     packages = []
     for no, cells in table.rows:
-        cells += [""] * (len(header) - len(cells))
-        package_id, cell = cells[package_col], cells[state_col]
+        package_id = cells[package_col]
         if not package_id:
             continue
         if package_id in first_rows:
@@ -531,28 +558,34 @@ def _packages(table: StatusTable, headings: list[Heading], breaches: list[Breach
                 " change the package's heading and each mention of the ID in the plan to match"
             )
             breaches.append(Breach(BreachKind.ID_SPACE, table_path, no, package_id, accepted))
-        word, after = _opening_word(_STATE, cell)
-        if word is None:
-            accepted = (
+        word = _cell_word(
+            cells[state_col],
+            _STATE,
+            column="State",
+            no_word=(
                 "a State cell holding the word its text means: `drafted` (not yet ready to hand to an agent as"
                 " it stands), `dispatchable` (ready to hand to an agent), `in progress` (dispatched, not yet"
                 " landed) or `landed` (accepted and committed), lowercase and without markup, any other text"
                 " moved to the row's `Notes` cell"
-            )
-            breaches.append(Breach(BreachKind.STATE_WORD, table_path, no, cell, accepted))
-        elif after:
-            accepted = f"the State cell `{word}` alone, the text after it moved to the row's `Notes` cell"
-            breaches.append(Breach(BreachKind.STATE_TEXT, table_path, no, cell, accepted))
+            ),
+            word_kind=BreachKind.STATE_WORD,
+            text_kind=BreachKind.STATE_TEXT,
+            at=(table_path, no),
+            breaches=breaches,
+        )
         lifetime = cells[lifetime_col] if lifetime_col is not None else None
         rating = None
         if rating_col is not None:
-            rating, after = _opening_word(_RATING, cells[rating_col])
-            if rating is None:
-                accepted = f"a Rating cell holding {_RATING_FORM}"
-                breaches.append(Breach(BreachKind.RATING_WORD, table_path, no, cells[rating_col], accepted))
-            elif after:
-                accepted = f"the Rating cell `{rating}` alone, the text after it moved to the row's `Notes` cell"
-                breaches.append(Breach(BreachKind.RATING_TEXT, table_path, no, cells[rating_col], accepted))
+            rating = _cell_word(
+                cells[rating_col],
+                _RATING,
+                column="Rating",
+                no_word=f"a Rating cell holding {_RATING_FORM}",
+                word_kind=BreachKind.RATING_WORD,
+                text_kind=BreachKind.RATING_TEXT,
+                at=(table_path, no),
+                breaches=breaches,
+            )
         title, heading = _title(package_id, headings)
         if heading is None:
             accepted = (
@@ -606,32 +639,34 @@ def read_layout(files: list[PlanFile], *, cut: bool = False) -> Layout:
         at = {h.line: k for k, h in enumerate(headings)}
         for no in range(1, end + 1):
             line, found = f.lines[no - 1], at.get(no)
-            h = headings[found] if found is not None else None
-            if ticket is not None and ticket.path != f.path and not is_blank(line) and (h is None or h.level > 3):
-                ticket.runs_on = True
-            if h is not None and h.level <= 2 and found is not None:
+            if found is None or headings[found].level > 3:  # text: no heading, or one of level 4 or more
+                if ticket is not None and ticket.path != f.path and not is_blank(line):
+                    ticket.runs_on = True
+                if ticket is None and not f.fenced[no - 1] and _OLD_FORM_ITEM.match(line):
+                    accepted = (
+                        "a ticket as a `### <title>` heading below a `## <category>` heading, its text below the"
+                        " heading; a list item only inside a ticket's text"
+                    )
+                    layout.breaches.append(Breach(BreachKind.OLD_FORM_ITEM, f.path, no, line, accepted))
+                elif awaiting is not None and not (f.fenced[no - 1] or is_blank(line)):
+                    awaiting.first_text, awaiting = (f.path, no), None
+                continue
+            h, following = headings[found], headings[found + 1 :]
+            if h.level <= 2:
                 in_category, ticket, awaiting = h.level == 2, None, None
                 if in_category:
-                    awaiting = _part(CATEGORY, h, headings[found + 1 :], f, end)
+                    awaiting = _part(CATEGORY, h, following, f, end)
                     layout.parts.append(awaiting)
-            elif h is not None and h.level == 3 and not in_category:
+            elif not in_category:
                 accepted = "`### <title>` only below a `## <category>` heading: move it under a category"
                 layout.breaches.append(Breach(BreachKind.TICKET_OUTSIDE, f.path, no, line, accepted))
-            elif h is not None and h.level == 3 and found is not None:
+            else:
                 awaiting = None
-                ticket = _part(TICKET, h, headings[found + 1 :], f, end)
+                ticket = _part(TICKET, h, following, f, end)
                 if not ticket.title.strip():
                     accepted = "`### <title>`, its text not empty once links are reduced to their text"
                     layout.breaches.append(Breach(BreachKind.TICKET_EMPTY, f.path, no, line, accepted))
                 layout.parts.append(ticket)
-            elif ticket is None and not f.fenced[no - 1] and _OLD_FORM_ITEM.match(line):
-                accepted = (
-                    "a ticket as a `### <title>` heading below a `## <category>` heading, its text below the"
-                    " heading; a list item only inside a ticket's text"
-                )
-                layout.breaches.append(Breach(BreachKind.OLD_FORM_ITEM, f.path, no, line, accepted))
-            elif awaiting is not None and not (f.fenced[no - 1] or is_blank(line)):
-                awaiting.first_text, awaiting = (f.path, no), None
     return layout
 
 
@@ -707,13 +742,9 @@ def _next_nonblank(lines: list[str], start: int, end: int) -> int:
     return i
 
 
-def _entry_target(heading: str, path: str) -> str | None:
-    """The file an entry heading's one link names, resolved relative to path's directory; None where
-    the heading carries no link or more than one, or its link is a URL, empty or fragment-only."""
-    targets = link_targets(heading)
-    if len(targets) != 1:
-        return None
-    target = targets[0]
+def _entry_target(target: str, path: str) -> str | None:
+    """The file target, an entry heading's one link, names, resolved relative to path's directory;
+    None where the link is a URL, empty or fragment-only."""
     if not target or target.startswith("#") or URL_SCHEME.match(target):
         return None
     return os.path.normpath(os.path.join(os.path.dirname(path), target.split("#", 1)[0]))
@@ -803,11 +834,12 @@ def design_from_files(files: list[PlanFile]) -> Design:
         elif in_delta:
             part = replace(part, kind=ENTRY)
             heading_line = lines[part.path][part.first]
-            if len(link_targets(part.heading)) > 1 and part.title.strip():
+            links = link_targets(part.heading)
+            if len(links) > 1 and part.title.strip():
                 accepted = "an entry heading carrying one link at most, so its target is the file that link names"
                 design.breaches.append(Breach(BreachKind.MULTI_LINK, part.path, part.first + 1, heading_line, accepted))
             else:
-                target = _entry_target(part.heading, part.path)
+                target = _entry_target(links[0], part.path) if len(links) == 1 else None
                 part = replace(part, target=target)
                 if target is not None:
                     pairs, pair_breaches = _entry_pairs(part, lines[part.path], fenced[part.path], target)
@@ -819,9 +851,14 @@ def design_from_files(files: list[PlanFile]) -> Design:
         no, found = _opening_line(opening)
         accepted = f"at least one delta of {_DELTA_LIST}, in that order, each holding `### <leaf or section>` entries"
         design.breaches.append(Breach(BreachKind.NO_DELTA, opening.path, no, found, accepted))
-    order = {f.path: k for k, f in enumerate(files)}
-    design.breaches.sort(key=lambda b: (order[b.path], b.line))
+    design.breaches.sort(key=document_order(design.files))
     return design
+
+
+def document_order(files: list[str]) -> Callable[[Breach], tuple[int, int]]:
+    """The sort key putting breaches in document order: by file in files' order, then by line."""
+    order = {path: k for k, path in enumerate(files)}
+    return lambda breach: (order[breach.path], breach.line)
 
 
 def find_project_root(start: str) -> str | None:
