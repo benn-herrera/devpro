@@ -5,8 +5,12 @@ checks, the board and the profiler's session render get code in which each decis
 guard is made in one place, with no unreachable branch and no import cycle. Every command's output,
 every file it writes and every message it prints stays as it is, with one exception: a profiler page
 no longer links an opencode call that names its own session to the page that call sits on.
-ARCHITECTURE.md's repository layout names the module edges and the `doccheck/` file the code already
-has, and the install entry names the one per-harness step both install routes share.
+ARCHITECTURE.md's repository layout states the import rule and names the `doccheck/` file the code
+already has, and the install entry names the one per-harness step both install routes share. Where
+the package and its checkout sit, the installed wrapper's path and the marks by which devpro
+recognizes the text it wrote, the agents-file block's markers among them, are defined in one module
+that imports nothing from the package, and the modules and packages directly under `devpro/` import
+one another one way.
 
 The preceding is a summary of the detailed design below. Summaries are unavoidably lossy. The summary
 text is not to be consistency checked. The design is authoritative.
@@ -16,6 +20,11 @@ Contents:
 - [ARCHITECTURE delta](architecture-delta/index.md)
   - [Repo Layout](architecture-delta/repo-layout.md)
   - [Install entry](architecture-delta/install-entry.md)
+  - [Wiring](architecture-delta/wiring.md)
+  - [Packaging](architecture-delta/packaging.md)
+  - [Banner](architecture-delta/banner.md)
+  - [Agents File](architecture-delta/agents-file.md)
+  - [Subsystem Map](architecture-delta/subsystem-map.md)
 - [Code delta](code-delta/index.md)
   - [Install entry](code-delta/install-entry.md)
   - [Renders and copies](code-delta/renders-and-copies.md)

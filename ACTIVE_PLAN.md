@@ -2,7 +2,9 @@
 
 This plan implements the accepted design in [`ACTIVE_DESIGN/`](ACTIVE_DESIGN/entry-point.md): two
 ARCHITECTURE delta entries and fourteen Code delta entries, in eleven packages, then the post-plan
-review and its burndown, then a patch version bump. Every command's output, every file written and every message printed stays
+review and its burndown, then three packages for the structural decisions in *Mid-plan decision: one home
+for devpro's identity*, which add five ARCHITECTURE delta entries
+and pairs to the Repo Layout entry, then a patch version bump. Every command's output, every file written and every message printed stays
 as it is, except the one fix the design names: a profiler page no longer links an opencode call that
 names its own session to the page that call sits on.
 
@@ -92,7 +94,7 @@ of `devpro/`, and `just test` builds the wheel. They therefore run serially, one
 order:
 
 **A1 → A2 → A4 → A5 → A6 → A7 → A8 → A9 → A10 → A11 → A12 → A13 → A15 → A16 → A17 → A18 → A19 → A20 →
-A21 → A14.**
+A21 → A22 → A23 → A24 → A14.**
 
 A3 edits only `PROJECT_DOCS/ARCHITECTURE/repo-layout.md`. It runs after A1 lands, so its done-line
 can find all three design pairs landed. It may run concurrently with A2, because A2 edits neither
@@ -100,7 +102,10 @@ can find all three design pairs landed. It may run concurrently with A2, because
 no link that A2's `check-links` run could find broken. A3 must land before A4 is dispatched, because
 A5's done-line needs every pair landed. At most two packages run at once, under the cap of 4.
 
-A14, the version bump, runs last, after A13's burndown items have all landed.
+A22, A23 and A24 carry the mid-plan decisions. A22 runs after A21, A23 after A22 and A24
+after A23: each one's done-line needs the earlier one's pairs landed, and A24 edits
+`devpro/install/agents_file.py`, where A23 puts it. A14, the version bump, runs last, after A13's
+burndown items, A22, A23 and A24 have all landed.
 
 | ID | Title | Lifetime | Rating | Runs |
 | --- | --- | --- | --- | --- |
@@ -124,7 +129,10 @@ A14, the version bump, runs last, after A13's burndown items have all landed.
 | A19 | Install: `install_for_harness` alone chooses the store-rename default | shipped | mechanical | after A18 |
 | A20 | Install entry leaf: the step named, its handoff to `preflighted_install` | persistent | expert | after A19 |
 | A21 | Repo Layout: the dependency paragraph states the import rule alone | persistent | expert | after A20 |
-| A14 | Patch version bump, 0.19.0 to 0.19.1 | shipped | mechanical | last, after every burndown item lands |
+| A22 | Identity constants move to `devpro/identity.py` | shipped | mechanical | after A21 |
+| A23 | The agents-file and runner-file modules move into `devpro/install/`; the import rule covers `devpro/` | shipped | mechanical | after A22 |
+| A24 | The agents-file block's markers have one source | shipped | mechanical | after A23 |
+| A14 | Patch version bump, 0.19.0 to 0.19.1 | shipped | mechanical | last, after every burndown item, A22, A23 and A24 land |
 
 ## Packages
 
@@ -231,7 +239,8 @@ A14, the version bump, runs last, after A13's burndown items have all landed.
   2. `just test`. Its `check-wheel` installs the built wheel into a project.
   3. `just dev-check-links`.
   4. `just dev-check-design-deltas-applied`. It reports `pairs: 3, landed: 1, pending: 2`, with
-     both pending pairs in `ACTIVE_DESIGN/architecture-delta/repo-layout.md`, and exits 1. That is
+     both pending pairs the Repo Layout entry's `doccheck/` line pair and dependency-paragraph pair,
+     and exits 1. That is
      the one breakage this package leaves; A3 resolves it by landing the Repo Layout pairs.
 
   Both verification comparisons are empty outside `tools/devpro/`.
@@ -294,12 +303,11 @@ A14, the version bump, runs last, after A13's burndown items have all landed.
 - **Facts**:
   - At the base, `.claude/skills/devpro/tools/devpro.sh check-design --deltas-applied
     ACTIVE_DESIGN/entry-point.md` → `pairs: 3, landed: 0, pending: 3, drifted: 0, conflicting: 0,
-    problems: 0`. The three pending pairs are `ACTIVE_DESIGN/architecture-delta/repo-layout.md:3`,
-    `ACTIVE_DESIGN/architecture-delta/repo-layout.md:15` and
-    `ACTIVE_DESIGN/architecture-delta/install-entry.md:3`. This package lands the first two.
+    problems: 0`. The three pending pairs were the Repo Layout entry's `doccheck/` line pair and its
+    dependency-paragraph pair, and the Install entry's pair. This package lands the first two.
   - The As-stands passages are `repo-layout.md:18` (the `doccheck/` line) and
     `repo-layout.md:54-56` ("The package's modules depend one way: …").
-  - The Repo Layout Becomes text states import edges the code already has. Run from the repository
+  - At A3's drafting, the Repo Layout Becomes text stated import edges the code already had. Run from the repository
     root:
     - `command grep -n -E "^from \.\.(profiler|doccheck)" devpro/kanban/server.py` → `:48` imports
       `Plan` from `doccheck.planform`, `:49` imports `SNAPSHOT_PATH, STOP_PATH` from
@@ -736,11 +744,11 @@ A14, the version bump, runs last, after A13's burndown items have all landed.
 
 ### A14 — Patch version bump, 0.19.0 to 0.19.1
 
-- **Scope**: `devpro/__init__.py:72`, `__version__ = "0.19.0"`. This is a release choice, not a
+- **Scope**: `devpro/__init__.py`'s `__version__ = "0.19.0"` line (`:72` at `dd5e7609`). This is a release choice, not a
   design entry. It is made as `e9f2e55e` made the last bump: one commit changing that line alone
   (`git show --stat e9f2e55e` → `devpro/__init__.py | 2 +-`). The plan carries no `Release:` line,
   so this is not a formal release.
-- **Precondition**: every burndown item A13 drafts is `landed`.
+- **Precondition**: every burndown item A13 drafts is `landed`, and A22, A23 and A24 are `landed`.
 - **Edit**: run `just bump-version p`. Its script (`devtools/scripts/bump-version.sh`) rewrites the
   line and prints `version bumped: 0.19.0 -> 0.19.1`.
 - **Done**: no done-line, by the user's direction: the recipe is deterministic, and running it is
@@ -1175,3 +1183,417 @@ R8's `contexts_of` docstring line is carried, in A18, which edits that file.
   rewrites. After the edit it returns nothing. Report any hit to the session.
 - **Done**: `just dev-check-links`, once at the package's end.
 - **Lifetime**: persistent. **Rating**: expert. **Commit**: `PROJECT_DOCS/ARCHITECTURE/repo-layout.md`.
+
+## Mid-plan decision: one home for devpro's identity
+
+**Decisions.** First, the constants that say where the running package and its checkout sit, the
+installed wrapper's path, and the marks a file is read as devpro's by move out of
+`devpro/install/install_base.py` into one top-level module that imports nothing from the package.
+The install-only names stay in `install_base.py`: `KBASE_SKILL_DIR`, `KB_TOOLS_DIR` and the text
+helpers `untranslated_text`, `utf8_text` and `report_left_alone`. The import rule in `PROJECT_DOCS/ARCHITECTURE/repo-layout.md` covers
+every module and package directly under `devpro/`, and a mutual import that would remain after the
+move is a defect the plan removes before A14, not a reason to narrow the rule. Second, both
+`agents_file.py` and `runner_file.py` move into `devpro/install/`: `agents_file.py` manages the block
+in a target file and holds none of its text, which is `definitions/harness_agents_file.py`'s. The
+scope the rendered block is titled with is decided in `render.py`, beside `render_agents_file`,
+because `cli.py:231`'s render-only path reads it with no install. Third, the agents-file block's
+marker text is defined once, as constants, and the definition's marker lines are formatted from them,
+as the recognizer reads them. The design records them in the ARCHITECTURE delta entries [Repo Layout](ACTIVE_DESIGN/architecture-delta/repo-layout.md),
+[Wiring](ACTIVE_DESIGN/architecture-delta/wiring.md),
+[Packaging](ACTIVE_DESIGN/architecture-delta/packaging.md),
+[Banner](ACTIVE_DESIGN/architecture-delta/banner.md),
+[Agents File](ACTIVE_DESIGN/architecture-delta/agents-file.md) and
+[Subsystem Map](ACTIVE_DESIGN/architecture-delta/subsystem-map.md).
+
+- **Base.** Every `file:line` in this section is at `b17506ec`. At drafting, `git status --porcelain
+  -- devpro devtools PROJECT_DOCS justfile` returned nothing.
+- **Kickoff rules.** The Kickoff's rules hold here.
+- **Unit.** A unit is a module or a package directly under `devpro/`: `render.py` is the unit
+  `render`, and every module under `devpro/install/` belongs to the unit `install/`. A function-level
+  import counts (CONVENTIONS.md, A module split runs one way).
+- **The cycle probe.** A22, A23 and A24 run this script from the repository root, as
+  `.devpro-temp/<ID>/cycles.py`, under the venv interpreter with `PYTHONPATH=.` (Kickoff, *Probes*).
+  It prints each unit-level import edge that lies on a cycle, and prints nothing where the units
+  import one another one way.
+
+  ```python
+  import ast
+  import pathlib
+
+  ROOT = pathlib.Path("devpro")
+
+
+  def unit(parts):
+      return parts[0] + "/" if (ROOT / parts[0]).is_dir() else parts[0].removesuffix(".py")
+
+
+  edges = set()
+  for path in ROOT.rglob("*.py"):
+      rel = path.relative_to(ROOT).parts
+      src, here = unit(rel), ["devpro", *rel[:-1]]
+      for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+          if isinstance(node, ast.Import):
+              names = [a.name for a in node.names]
+          elif isinstance(node, ast.ImportFrom):
+              base = here[: len(here) - node.level + 1] if node.level else []
+              module = [*base, *(node.module or "").split(".")] if node.module else base
+              names = [".".join([*module, a.name]) for a in node.names] if module == ["devpro"] else [".".join(module)]
+          else:
+              continue
+          for name in names:
+              parts = name.split(".")
+              if parts[0] == "devpro" and len(parts) > 1 and unit(parts[1:]) not in (src, "__init__"):
+                  edges.add((src, unit(parts[1:])))
+
+  graph = {}
+  for a, b in edges:
+      graph.setdefault(a, set()).add(b)
+
+
+  def reach(start):
+      seen, todo = set(), [start]
+      while todo:
+          for b in graph.get(todo.pop(), ()):
+              if b not in seen:
+                  seen.add(b)
+                  todo.append(b)
+      return seen
+
+
+  for a, b in sorted(edges):
+      if a in reach(b):
+          print(f"{a} -> {b} closes a cycle")
+  ```
+
+  At `b17506ec` it prints 20 lines. Every one lies inside one cycle through the units
+  `agents_file`, `context`, `harness`, `install/`, `profiler/`, `render` and `runner_file`.
+- **The mutual imports at the base.** Five unit pairs import each other. Each line below is the
+  import as it stands:
+
+  | Pair | One way | The other way | Removed by |
+  | --- | --- | --- | --- |
+  | `install/` and `profiler/` | `install/install.py:59-61` imports `profiler.stores` and `profiler.values` | `profiler/directives.py:15` imports `GENERATED_MARK, HARNESS_OWNERSHIP_MARKERS, INSTALLED_BANNER` from `install_base`; `profiler/hooks.py:29` imports `PACKAGE_ROOT` | A22 |
+  | `install/` and `harness` | `install/install.py:57`, `install/install_target.py:25` | `harness.py:31` imports `WRAPPER` from `install_base` | A22 |
+  | `install/` and `render` | `install/install.py:62` | `render.py:22` imports `GENERATED_MARK` from `install_base` | A22 |
+  | `install/` and `agents_file` | `install/install.py:46`, `from devpro.agents_file import (` | `agents_file.py:38` imports `untranslated_text` from `install_base`; `:39` imports `user_dir_harnesses` from `install_target` | A23 |
+  | `install/` and `runner_file` | `install/install.py:70`, `from devpro.runner_file import (` | `runner_file.py:13` imports `report_left_alone, utf8_text` from `install_base` | A23 |
+
+  `harnesses/claude.py:20` also imports `WRAPPER` from `install_base`; it is no mutual pair, and A22
+  re-points it. The query that lists every import of the `install/` unit from outside it:
+  `git grep -n -E "^[[:space:]]*(from|import)[[:space:]]+(devpro\.install|\.\.install)" -- devpro devtools`
+  returns `agents_file.py:38`, `:39`, `cli.py:186`, `:219`, `:220`, `harness.py:31`,
+  `harnesses/claude.py:20`, `profiler/directives.py:15`, `profiler/hooks.py:29`, `render.py:22` and
+  `runner_file.py:13`. The `cli.py` imports are one way: nothing imports `cli`.
+- **Why the last two take a second package.** The text helpers `untranslated_text`, `utf8_text` and
+  `report_left_alone` stay in `install_base.py`, and `agents_file.py:39` reads `install_target`,
+  which is install-only. So A22's move leaves both pairs. A23 removes them by moving
+  `agents_file.py` and `runner_file.py` into `devpro/install/`, beside the modules
+  `PROJECT_DOCS/ARCHITECTURE/subsystem-map.md:137-146` already counts as the install machinery with
+  them. `preflight.py` stays where it is: it imports `devpro.errors` alone (`preflight.py:19`).
+- **`profiler.ts`.** `devpro/harnesses/resources/opencode/profiler.ts` keeps its TypeScript copies
+  of the patterns. Only its comments change, as `e5854f78`'s did: `:470` and `:476-477` in A22, `:480`
+  in A23.
+
+### A22 — Identity constants move to `devpro/identity.py`
+
+- **Implements**: [ARCHITECTURE delta, Repo Layout](ACTIVE_DESIGN/architecture-delta/repo-layout.md),
+  its first pair (`components.py` and the new `identity.py` line);
+  [ARCHITECTURE delta, Wiring](ACTIVE_DESIGN/architecture-delta/wiring.md);
+  [ARCHITECTURE delta, Packaging](ACTIVE_DESIGN/architecture-delta/packaging.md);
+  [ARCHITECTURE delta, Banner](ACTIVE_DESIGN/architecture-delta/banner.md);
+  [ARCHITECTURE delta, Subsystem Map](ACTIVE_DESIGN/architecture-delta/subsystem-map.md). Each
+  Becomes block replaces its As-it-stands passage verbatim, in the commit that carries the code. No
+  Becomes block holds a relative link.
+- **Agent**: `devpro:python-coder`. **Decided**: as this section's *Decisions* state.
+- **Scope**:
+  - New `devpro/identity.py`, holding `checkout_root`, `PACKAGE_ROOT`, `REPO_ROOT`, `TOOLS_DIR`,
+    `WRAPPER`, `INSTALLED_MARK`, `INSTALLED_BANNER`, `GENERATED_MARK` and `HARNESS_OWNERSHIP_MARKERS`,
+    each with the docstring or comment it has in `install_base.py`, and a module docstring.
+  - `devpro/install/install_base.py`: those names, their comments, and `import re` go; the module
+    docstring at `:1-5` is narrowed to what stays. `KBASE_SKILL_DIR`, `KB_TOOLS_DIR`,
+    `untranslated_text`, `utf8_text` and `report_left_alone` stay.
+  - Importers re-pointed to `devpro.identity`: `install/install.py:79-87`,
+    `install/install_target.py:27` and its docstring at `:14`, `harness.py:31`,
+    `harnesses/claude.py:20`, `render.py:22`, `profiler/directives.py:15`, and `profiler/hooks.py:29`
+    with its docstring at `:20-21`.
+  - `devpro/__init__.py`: the module map at `:10-38` gains an `identity.py` row.
+  - `devpro/harnesses/resources/opencode/profiler.ts`, comments only:
+    - `:470` and `:476`: the path `devpro/install/install_base.py` becomes `devpro/identity.py`.
+    - `:476-477`: the clause "and `profiler_digest_runner.ts` fails when the two diverge" goes, so
+      the comment ends "is the list." No tracked file has that name:
+      `git grep -l profiler_digest_runner -- devpro devtools tests` returns `profiler.ts` alone, and
+      `git log --diff-filter=D --format=%h -- '*profiler_digest_runner*'` returns `cfacc9d1`, the
+      test-suite reset that deleted `tests/profiler/profiler_digest_runner.ts`.
+  - The five ARCHITECTURE leaves the Implements line names.
+- **Edits that are not a copy**:
+  1. `PACKAGE_ROOT` is `Path(__file__).resolve().parent.parent` at `install_base.py:22`, two levels up
+     from `devpro/install/`. In `devpro/identity.py` it is `Path(__file__).resolve().parent`, so it
+     names the same `devpro/` directory.
+  2. `install/install.py:79-87` imports `INSTALLED_MARK`, `KB_TOOLS_DIR`, `PACKAGE_ROOT`,
+     `REPO_ROOT`, `TOOLS_DIR`, `WRAPPER` and `report_left_alone` from `.install_base`. Afterward it
+     imports `KB_TOOLS_DIR` and `report_left_alone` from `.install_base` and the other five from
+     `devpro.identity`.
+  3. A comment or docstring that moves and names a function by its bare name names it qualified in
+     `identity.py`. There are two: `stamped` (`install_base.py:35`) is
+     `devpro.install.install.stamped`, and `require_outside_package_source` (`:23`, `PACKAGE_ROOT`'s
+     docstring) is `devpro.install.install_target.require_outside_package_source`.
+     `git grep -n "def require_outside_package_source\|def stamped" -- devpro` returns
+     `install/install_target.py:88` and `install/install.py:289`.
+  4. `identity.py` imports only the standard library: `re` and `pathlib.Path`.
+- **Facts**:
+  - The reference search, `git grep -l -w <name> -- devpro devtools`, per name:
+
+    | Name | Files |
+    | --- | --- |
+    | `PACKAGE_ROOT` | `install/install.py`, `install/install_base.py`, `install/install_target.py`, `profiler/hooks.py` |
+    | `checkout_root` | `install/install_base.py` |
+    | `REPO_ROOT` | `install/install.py`, `install/install_base.py`, `devtools/dupe_sweep/corpus.py` |
+    | `GENERATED_MARK` | `install/install_base.py`, `profiler/directives.py`, `render.py` |
+    | `INSTALLED_MARK` | `install/install.py`, `install/install_base.py` |
+    | `INSTALLED_BANNER` | `harnesses/resources/opencode/profiler.ts`, `install/install_base.py`, `profiler/directives.py`, `devtools/render_diff.py` |
+    | `HARNESS_OWNERSHIP_MARKERS` | `harnesses/resources/opencode/profiler.ts`, `install/install_base.py`, `profiler/directives.py` |
+    | `WRAPPER` | `clauses.py`, `definitions/skills/docdicer.py`, `harness.py`, `harnesses/claude.py`, `harnesses/resources/opencode/profiler.ts`, `install/install.py`, `install/install_base.py` |
+    | `TOOLS_DIR` | `install/install.py`, `install/install_base.py` |
+
+  - Hits that are not readers, and stay as they are:
+    - `devtools/dupe_sweep/corpus.py:13` defines its own `REPO_ROOT = Path(__file__).resolve().parents[2]`.
+    - `devtools/render_diff.py:40` defines its own `INSTALLED_BANNER: tuple[bytes, ...] = (b"# !INSTALLED! from ",)`.
+      `render_diff.py` never imports the generator (`repo-layout.md:26`).
+    - `clauses.py:394` defines `clauses.WRAPPER`, a sentence, which `definitions/skills/docdicer.py:84`
+      reads.
+    - `profiler.ts:471` and `:478` hold the TypeScript copies, and `:32` its own `WRAPPER`; they stay.
+  - No test names a moved name: `git grep -n -E "install_base|identity" -- tests devtools/tests`
+    returns nothing (exit 1).
+  - Each import line outside `devpro/install/` that A22 re-points names only moved names, so the
+    move removes the unit edges
+    `harness -> install/`, `harnesses/ -> install/`, `render -> install/` and `profiler/ -> install/`.
+  - The Subsystem Map pair's "nothing outside them reads" holds at this package's commit.
+    `git grep -n -w install_base -- devpro` returns, beside `install_base.py` itself, the import
+    sites `agents_file.py:38`, `harness.py:31`, `harnesses/claude.py:20`, `install/install.py:79`,
+    `install/install_target.py:27`, `profiler/directives.py:15`, `profiler/hooks.py:29`, `render.py:22`
+    and `runner_file.py:13`, and text at `__init__.py:24`, `install_target.py:14`, `hooks.py:21` and
+    `profiler.ts:470`, `:476`. After A22 the importers left are `install/install.py`, `agents_file.py`
+    and `runner_file.py`, each among the install modules that bullet names
+    (`subsystem-map.md:137-146`).
+- **Doc-set search**, after the change:
+  `git grep -n -w -E "install_base|PACKAGE_ROOT|REPO_ROOT|checkout_root|GENERATED_MARK|INSTALLED_MARK|INSTALLED_BANNER|HARNESS_OWNERSHIP_MARKERS|WRAPPER|TOOLS_DIR" -- PROJECT_DOCS`.
+  At drafting it returns `banner.md:4`, `harness-profiler/wiring.md:5`,
+  `install/installing-this-repository.md:8`, `install/plugins.md:25`, `:69`,
+  `install/renders-and-copies.md:66`, `packaging.md:15`, `:61-66`, `repo-layout.md:13`, and
+  `subsystem-map.md:53`, `:138`, `:143-145`. Read each hit, and report to the session any statement
+  left false.
+- **Verification**, transient, under `.devpro-temp/A22/`:
+  1. Before the first edit, run the cycle probe and `just render pre-a22`. After the change, run the
+     probe again and `just render post-a22`.
+  2. **The probe after the change** prints exactly these four lines:
+
+     ```
+     agents_file -> install/ closes a cycle
+     install/ -> agents_file closes a cycle
+     install/ -> runner_file closes a cycle
+     runner_file -> install/ closes a cycle
+     ```
+
+     Any other line goes to the session.
+  3. `devpro.identity.PACKAGE_ROOT` equals the `install_base.PACKAGE_ROOT` taken before the first
+     edit. A probe prints each under the venv interpreter with `PYTHONPATH=.`.
+- **Done**, run once at the package's end, in this order:
+  1. `just lint`.
+  2. `just test`, a smoke check. Its `check-wheel` installs the built wheel into a project.
+  3. `just dev-check-links`.
+  4. `just dev-check-design-deltas-applied`. It reports `pairs: 12, landed: 8, pending: 4` and exits
+     1. The pending pairs are `ACTIVE_DESIGN/architecture-delta/repo-layout.md`'s import-rule pair,
+     which A23 lands, and `ACTIVE_DESIGN/architecture-delta/agents-file.md`'s three: A23 lands the
+     first two, A24 the third. That is the one breakage this package leaves.
+  5. `just render-diff pre-a22 post-a22`. It lists no pair outside the installed `tools/devpro/`
+     copy: `GENERATED_MARK` and `INSTALLED_BANNER` keep every rendered byte. A claude render carries
+     `profiler.ts` only inside that copy.
+- **Lifetime**: shipped. **Rating**: mechanical. **Commit**: `devpro/identity.py`,
+  `devpro/install/install_base.py`, `devpro/install/install.py`, `devpro/install/install_target.py`,
+  `devpro/harness.py`, `devpro/harnesses/claude.py`, `devpro/render.py`,
+  `devpro/profiler/directives.py`, `devpro/profiler/hooks.py`, `devpro/__init__.py`,
+  `devpro/harnesses/resources/opencode/profiler.ts`,
+  `PROJECT_DOCS/ARCHITECTURE/repo-layout.md`, `PROJECT_DOCS/ARCHITECTURE/harness-profiler/wiring.md`,
+  `PROJECT_DOCS/ARCHITECTURE/packaging.md`, `PROJECT_DOCS/ARCHITECTURE/banner.md`,
+  `PROJECT_DOCS/ARCHITECTURE/subsystem-map.md`.
+
+### A23 — The agents-file and runner-file modules move into `devpro/install/`; the import rule covers `devpro/`
+
+- **Implements**: [ARCHITECTURE delta, Repo Layout](ACTIVE_DESIGN/architecture-delta/repo-layout.md),
+  its import-rule pair; [ARCHITECTURE delta, Agents File](ACTIVE_DESIGN/architecture-delta/agents-file.md),
+  its first two pairs (the scope sentence and the module path). Each Becomes block replaces its
+  As-it-stands passage verbatim, in the commit that carries the code. No Becomes block holds a
+  relative link.
+- **Agent**: `devpro:python-coder`. **Precondition**: A22 is `landed`.
+- **Scope**:
+  - Move `devpro/agents_file.py` to `devpro/install/agents_file.py` and `devpro/runner_file.py` to
+    `devpro/install/runner_file.py` with `command mv`, contents unchanged except the imports below
+    and the scope move.
+  - **The scope move.** `GLOBAL_SCOPE` (`agents_file.py:46`), `_in_user_dir` (`:109-112`) and
+    `scope_name` (`:115-117`) move to `devpro/render.py`, beside `render_agents_file`, with their
+    docstrings. `_in_user_dir` becomes `in_user_dir`: `install/agents_file.py:254` reads it too, and a
+    name two modules read is not private. `render.py` gains `import os` for `scope_name`'s
+    `os.path.normpath`. `install/agents_file.py` imports `in_user_dir` and `scope_name` from
+    `devpro.render`, which it already imports (`agents_file.py:41`). `cli.py:227`'s import of
+    `scope_name` moves into `cli.py:228`'s `from devpro.render import`.
+  - Inside `devpro/install/`, modules import one another relatively, as `install.py:79` and
+    `install_target.py:27` do:
+    - `agents_file.py:38-39` become `from .install_base import untranslated_text` and
+      `from .install_target import user_dir_harnesses`;
+    - `runner_file.py:13` becomes `from .install_base import report_left_alone, utf8_text`;
+    - `install/install.py:46` and `:70` import from `.agents_file` and `.runner_file`.
+  - Outside it, the import is absolute: `cli.py:218` imports from `devpro.install.agents_file`.
+  - Text naming the old module path: `profiler/directives.py:38` (`devpro.agents_file.REDIRECT_PREFIX`)
+    and `:67`, and `definitions/harness_agents_file.py:2`, each name `devpro.install.agents_file`.
+    `harnesses/resources/opencode/profiler.ts:480`'s comment path `devpro/agents_file.py` becomes
+    `devpro/install/agents_file.py`; nothing else in that file changes.
+  - `devpro/__init__.py`: the `runner_file.py` and `agents_file.py` rows at `:27-28` leave the module
+    map, and the `install/` row at `:24-25` names them. `devpro/install/__init__.py:1-2`'s docstring
+    names the agents-file install and the runner include lines among the package's modules.
+  - The two ARCHITECTURE leaves the Implements line names.
+- **Facts**:
+  - Every reference to the two modules by path:
+    `git grep -n -E "devpro[./](agents_file|runner_file)" -- . ':!ACTIVE_*' ':!ACTIVE_DESIGN'`
+    returns `PROJECT_DOCS/ARCHITECTURE/agents-file.md:17`, `cli.py:218`, `:227`,
+    `definitions/harness_agents_file.py:2`, `harnesses/resources/opencode/profiler.ts:480`,
+    `install/install.py:46`, `:70`, and `profiler/directives.py:38`, `:67`.
+  - Every reference to the moved scope names:
+    `git grep -n -w -E "scope_name|GLOBAL_SCOPE|_in_user_dir" -- devpro devtools tests PROJECT_DOCS`
+    returns `agents-file.md:15` (the pair's target), `agents_file.py:46`, `:109`, `:115`, `:117`,
+    `:254`, `:267`, `cli.py:227`, `:231`, and `vocabulary.py:111`. `vocabulary.py:111` is
+    `SCOPE_NAME = "scope_name"`, the placeholder key, and stays.
+  - The scope move adds no unit edge: `render.py:21` already imports `Harness` from `devpro.harness`,
+    and the three names read only `Harness.user_dir`, `pathlib.Path` and `os`.
+  - No test names either module: `git grep -n -E "agents_file|runner_file" -- tests devtools/tests`
+    returns nothing (exit 1).
+  - Leaves naming the modules bare stay true after the move, and are not edited:
+    `subsystem-map.md:140`, `:143`, `:145`; `install/plugins.md:18`, `:50`, `:59`
+    (`runner_file.SnippetSet`, `runner_file.install_include_lines`); and CONVENTIONS.md
+    `runner-include-line-is-exact.md:4`.
+  - Nothing that `install/` imports imports either module: their importers are `install/install.py`
+    and `cli.py` alone, by the search above. So the move adds no edge into `install/`.
+- **Doc-set search**, after the change:
+  `git grep -n -E "agents_file\.py|runner_file\.py|devpro\.agents_file|devpro\.runner_file|scope_name|GLOBAL_SCOPE|import one another one way" -- PROJECT_DOCS`.
+  At drafting it returns `ARCHITECTURE/agents-file.md:4`, `:15`, `:17`, `repo-layout.md:54`,
+  `subsystem-map.md:140`, `:143`, `:145`, and CONVENTIONS `adding-definitions/what-it-is-called.md:8`,
+  `code-definitions-and-install/agents-file-changes-explicitly.md:5` and
+  `runner-include-line-is-exact.md:4`. `agents-file.md:4` and the first two CONVENTIONS hits name
+  `harness_agents_file.py`, the definition module, and stay. Read each other hit, and report to the
+  session any statement left false.
+- **The agents-file renders.** `just render-agents-file <harness> <out>` writes the agents file one
+  harness renders, titled with the name of `<out>`'s directory. For each of `claude`, `opencode` and
+  `mage`, it writes `.devpro-temp/<ID>/<run>/proj/<harness>.md`, where `<run>` is `before` or `after`.
+  `command cmp` of each before-and-after pair is silent. At drafting, at `b17506ec`, each harness
+  exited 0. The claude and opencode files were byte-identical to each other and the mage file
+  differed; the claude file opened with `# proj info and directives`.
+- **Verification**, transient, under `.devpro-temp/A23/`:
+  1. **Defect probe.** Before the first edit, run the cycle probe. It prints the four lines A22's
+     verification step 2 names. After the change it prints nothing.
+  2. Render `pre-a23` before the first edit and `post-a23` after the change, with `just render
+     <slot>`.
+  3. Run the agents-file renders before the first edit and after the change. They reach `scope_name`
+     through `cli.py:227-231`.
+  4. Before the first edit, and again after the change, capture `HOME=$PWD/.devpro-temp/A23/home-<run>
+     just dev-devpro install-agents-file .devpro-temp/A23/proj --harness=claude --dry-run`, where
+     `proj/` is built fresh for each run with an empty `.git` and an `AGENTS.md` holding `# rules`. It
+     reaches the moved module through `cli.py:218`. The two captures are identical. At drafting, run
+     at `b17506ec` over a scratch project built the same way, it exited 0 and listed `CLAUDE.md` and
+     `backup.AGENTS.md` under `created:` and `AGENTS.md` under `changed:`.
+- **Done**, run once at the package's end, in this order:
+  1. `just lint`.
+  2. `just test`, a smoke check.
+  3. `just dev-check-links`.
+  4. `just dev-check-design-deltas-applied`. It reports `pairs: 12, landed: 11, pending: 1` and exits
+     1. The pending pair is `ACTIVE_DESIGN/architecture-delta/agents-file.md`'s marker pair. That is
+     the one breakage this package leaves; A24 resolves it.
+  5. `just render-diff pre-a23 post-a23`. It lists no pair outside the installed `tools/devpro/`
+     copy.
+
+  The defect probe prints nothing after the change, and the agents-file renders compare equal.
+- **Lifetime**: shipped. **Rating**: mechanical. **Commit**: `devpro/install/agents_file.py`,
+  `devpro/install/runner_file.py`, the removal of `devpro/agents_file.py` and `devpro/runner_file.py`,
+  `devpro/install/install.py`, `devpro/install/__init__.py`, `devpro/render.py`, `devpro/cli.py`,
+  `devpro/__init__.py`, `devpro/profiler/directives.py`, `devpro/definitions/harness_agents_file.py`,
+  `devpro/harnesses/resources/opencode/profiler.ts`, `PROJECT_DOCS/ARCHITECTURE/repo-layout.md`,
+  `PROJECT_DOCS/ARCHITECTURE/agents-file.md`.
+
+### A24 — The agents-file block's markers have one source
+
+- **Implements**: [ARCHITECTURE delta, Agents File](ACTIVE_DESIGN/architecture-delta/agents-file.md),
+  its third pair (the marker constants). Its Becomes block replaces its As-it-stands passage
+  verbatim, in the commit that carries the code.
+- **Agent**: `devpro:python-coder`. **Precondition**: A23 is `landed`.
+- **Decided**: the markers are defined once, as constants in `devpro/identity.py`, and the
+  definition's marker lines are formatted from them, in the definition body's f-string
+  (`harness_agents_file.py:12`), not through a placeholder. CONVENTIONS.md, Definition modules hold
+  only constants, allows a definition module imports and string constants; Cross-references are
+  placeholders governs only the name of another definition.
+- **Scope**:
+  - `devpro/identity.py`: two constants, `AGENTS_FILE_BEGIN = ("<!-- vvv-devpro", "devpro-vvv -->")`
+    and `AGENTS_FILE_END = ("<!-- ^^^-devpro", "devpro-^^^ -->")`. Each is a marker line's stripped
+    opening and closing, as the recognizer's `BEGIN` and `END` are, with a comment saying the
+    agents-file definition formats its marker lines from them and `install/agents_file.py` recognizes
+    a marker line by them.
+  - `devpro/install/agents_file.py`: `BEGIN` and `END` (`:43-44` at the base) go. Their reads, at
+    `:58`, `:65`, `:66`, `:81` and `:338` at the base, read `AGENTS_FILE_BEGIN` and `AGENTS_FILE_END`,
+    imported by name from `devpro.identity`. Import them by name: the module's local variable
+    `identity` (`:251` at the base) would shadow the module name.
+  - `devpro/definitions/harness_agents_file.py`: `from devpro import clauses` becomes
+    `from devpro import clauses, identity`. The two marker lines become:
+
+    ```
+     {identity.AGENTS_FILE_BEGIN[0]} @!agf-version!@ do not edit at or between marker lines. {identity.AGENTS_FILE_BEGIN[1]}
+    ```
+
+    and
+
+    ```
+     {identity.AGENTS_FILE_END[0]} do not edit at or between marker lines. {identity.AGENTS_FILE_END[1]}
+    ```
+
+    Each keeps its leading space.
+  - `PROJECT_DOCS/ARCHITECTURE/agents-file.md`, the third pair.
+- **Facts**:
+  - The marker text, `git grep -n -E "vvv-devpro|\^\^\^-devpro|devpro-vvv|devpro-\^\^\^" -- . ':!ACTIVE_*'`,
+    returns:
+    - `agents_file.py:43`, `:44`, and the docstring at `:95`;
+    - `definitions/harness_agents_file.py:14`, ` <!-- vvv-devpro @!agf-version!@ do not edit at or
+      between marker lines. devpro-vvv -->`, and `:193`, ` <!-- ^^^-devpro do not edit at or between
+      marker lines. devpro-^^^ -->""",`;
+    - `AGENTS.md:3` and `:185`, this repository's installed block, which stays;
+    - `SPEC/agents-file.md:9`, `:10`, `:56`, `:57` and `ARCHITECTURE/agents-file.md:49`, `:51`, which
+      state the marker's form and stay;
+    - `definitions/skills/development/adopting.py:10`, prose naming the markers, which stays.
+  - `agents_file.py:95`'s docstring names the marker `vvv-devpro <version>` as text and stays.
+  - The pinned names, `git grep -n -w -E "BEGIN|END" -- devpro`, return `agents_file.py:43`, `:44`,
+    `:58`, `:65`, `:66`, `:81` and `:338` alone.
+  - `ARCHITECTURE/agents-file.md:18` names `agents_file.BEGIN` and `agents_file.END`; it is the
+    pair's target. No other leaf states where the markers are defined:
+    `git grep -n -E "BEGIN|END|marker lines are" -- PROJECT_DOCS` returns `ARCHITECTURE/agents-file.md:18`
+    and `:68`, `ARCHITECTURE/harness-profiler/the-page-template-and-its-presentation.md:42`,
+    `ARCHITECTURE/repo-layout.md:9` and `SPEC/agents-file.md:30`. `agents-file.md:68` says the marker
+    lines "are recognized by their fixed ends", which stays true; the other three match the pattern
+    inside other words or name no definition site.
+  - The definition module gains the unit edge `definitions/ -> identity`. `identity.py` imports
+    nothing from the package, so the edge closes no cycle.
+- **Doc-set search**, after the change:
+  `git grep -n -E "agents_file\.(BEGIN|END)|AGENTS_FILE_(BEGIN|END)" -- PROJECT_DOCS`. Before the
+  change it returns `agents-file.md:18`. Read each hit, and report to the session any statement left
+  false.
+- **Verification**, transient, under `.devpro-temp/A24/`. This package changes no output, so its pins
+  are its verification:
+  1. Before the first edit, run the agents-file renders (A23), `just render pre-a24` and the cycle
+     probe. After the change, run them again, with `just render post-a24`.
+  2. The cycle probe prints nothing, before and after.
+- **Done**, run once at the package's end, in this order:
+  1. `just lint`.
+  2. `just test`, a smoke check.
+  3. `just dev-check-links`.
+  4. `just dev-check-design-deltas-applied`. It reports `pairs: 12, landed: 12` and exits 0.
+  5. `just render-diff pre-a24 post-a24`. It lists no pair outside the installed `tools/devpro/`
+     copy. The slot holds the claude agents file, so this covers it.
+
+  The agents-file renders compare equal for all three harnesses.
+- **Lifetime**: shipped. **Rating**: mechanical. **Commit**: `devpro/identity.py`,
+  `devpro/install/agents_file.py`, `devpro/definitions/harness_agents_file.py`,
+  `PROJECT_DOCS/ARCHITECTURE/agents-file.md`.
