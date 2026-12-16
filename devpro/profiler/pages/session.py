@@ -223,12 +223,12 @@ def contexts_of(
     A context is one conversation history: main, or a subagent started by a forked Skill or an Agent
     call. Inline skills and compactions are markers in one (`markers_of`). A `fork` subagent starts
     with a copy of its parent's history; every other subagent starts with its prompt only. The root
-    keeps the id `main`,
-    and takes the label and hue a child's page names it by — the call that dispatched the session,
-    in the color that call's own context wears on its dispatcher's page. A context a dispatching call
-    opens wears that dispatch's color, `hues_by_dispatch`'s hue for it — `dispatch_hues`', so the color
-    is one on every page the dispatch shows — and where the map names it nothing, the sequence's.
-    An opencode dispatch's child end is already joined into its record at the read boundary."""
+    keeps the id `main`, and takes the label and hue a child's page names it by — the call that
+    dispatched the session, in the color that call's own context wears on its dispatcher's page. A
+    context a dispatching call opens wears that dispatch's color, `hues_by_dispatch`'s hue for it —
+    `dispatch_hues`', so the color is one on every page the dispatch shows — and where the map names
+    it nothing, the sequence's. An opencode dispatch's child end is already joined into its record at
+    the read boundary."""
     calls = unique_calls(records)
     contexts: list[Json] = [{"id": MAIN, "parent": None, "kind": "root", "label": root_label}]
     known = {MAIN}
@@ -715,7 +715,7 @@ def dispatcher_and_depth(session: str, sessions: list[Json]) -> tuple[Dispatcher
     dispatched = dispatches(sessions)
     hues = dispatch_hues(sessions)
     return (
-        dispatcher_of(session, sessions, contexts_of=contexts_of, hues=hues),
+        dispatcher_of(session, sessions, contexts_of=contexts_of, dispatched=dispatched, hues=hues),
         Depth(
             sessions=sessions,
             dispatched=dispatched,

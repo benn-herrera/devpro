@@ -444,6 +444,7 @@ def dispatcher_of(
     sessions: list[Json],
     *,
     contexts_of: Callable[..., list[Json]],
+    dispatched: dict[str, tuple[str, str, str | None]],
     hues: dict[str, int],
 ) -> Dispatcher | None:
     """The session that dispatched `session`, the call that did, the tool it ran as and the hue that
@@ -457,8 +458,8 @@ def dispatcher_of(
     is the child's session id. That page's root hue is the dispatcher's own, read from the session
     that dispatched it up the chain — 0 where nothing did, and the step's own hue where the walk meets
     one it has already visited — the walk's initial 0 where that meeting is the first step. Nothing is
-    written at capture: the chain is walked at each read, one pass over `dispatches`' map the caller's
-    sessions hold, so no step rebuilds the hierarchy and a cycle ends at its first revisited session.
+    written at capture: the chain is walked at each read, one pass over `dispatched`, `dispatches`' map,
+    which the caller builds once, so no step rebuilds the hierarchy and a cycle ends at its first revisited session.
 
     `contexts_of` is the page's derivation of that page's contexts, which the read does not build: it
     is the caller's, so `pages` — which renders the dispatcher's page — passes it and the read stays
@@ -467,15 +468,14 @@ def dispatcher_of(
     on every other surface. A self-naming key — the record's `child_agent_id` the session it was
     dispatched by, `self_naming`'s — reads no hue: the context that carries it is the dispatcher's
     root, never a call's."""
-    parents = dispatches(sessions)
-    found = parents.get(session)
+    found = dispatched.get(session)
     if not found or found[0] == session:
         return None
     parent, name, tool = found
     root_hue, upstream, visited = 0, parent, {session}
     while upstream not in visited:
         visited.add(upstream)
-        up = parents.get(upstream)
+        up = dispatched.get(upstream)
         if not up or up[0] == upstream:
             break
         if up[0] in visited:
