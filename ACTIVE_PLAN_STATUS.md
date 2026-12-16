@@ -24,5 +24,5 @@
 | A20 | landed | expert | persistent | aeee019df743d1421 |  |
 | A21 | landed | expert | persistent | a4b70fa1fb2f206f3 |  |
 | A22 | landed | mechanical | shipped | ae54ca1081ccfa09e |  |
-| A23 | dispatchable | mechanical | shipped |  |  |
-| A24 | dispatchable | mechanical | shipped |  |  |
+| A23 | landed | mechanical | shipped | acdb3b279df957842 |  |
+| A24 | in progress | mechanical | shipped |  |  |

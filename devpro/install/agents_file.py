@@ -35,15 +35,15 @@ from pathlib import Path
 from devpro.components import NAME, Components
 from devpro.errors import InputError
 from devpro.harness import Harness
-from devpro.install.install_base import untranslated_text
-from devpro.install.install_target import user_dir_harnesses
 from devpro.preflight import run_preflighted
-from devpro.render import appended_paragraph, render_agents_file, write_text_verbatim
+from devpro.render import appended_paragraph, in_user_dir, render_agents_file, scope_name, write_text_verbatim
+
+from .install_base import untranslated_text
+from .install_target import user_dir_harnesses
 
 BEGIN = ("<!-- vvv-devpro", "devpro-vvv -->")
 END = ("<!-- ^^^-devpro", "devpro-^^^ -->")
 STANDARD_AGENTS_FILE = "AGENTS.md"
-GLOBAL_SCOPE = "Global"
 BACKUP_PREFIX = "backup."
 REDIRECT_PREFIX = "@"
 
@@ -104,17 +104,6 @@ def _release(begin_line: str) -> tuple[int, ...] | None:
 
 def _stamp(release: tuple[int, ...]) -> str:
     return ".".join(str(part) for part in release)
-
-
-def _in_user_dir(harness: Harness, directory: Path) -> bool:
-    """A relative user directory is resolved against `directory`, so mage's `.` is the destination
-    itself; an absolute one is unaffected, since joining with an absolute path yields it."""
-    return (directory / harness.user_dir).resolve() == directory.resolve()
-
-
-def scope_name(harness: Harness, directory: Path) -> str:
-    """`Global` in the harness's user directory, otherwise the directory's own name."""
-    return GLOBAL_SCOPE if _in_user_dir(harness, directory) else Path(os.path.normpath(directory.absolute())).name
 
 
 def _read(path: Path) -> str | None:
@@ -251,7 +240,7 @@ def checked_agents_file(
     identity = directory if real_directory is None else real_directory
     native = None
     destination = directory / harness.agents_file
-    if not _in_user_dir(harness, identity) and harness.agents_file != STANDARD_AGENTS_FILE:
+    if not in_user_dir(harness, identity) and harness.agents_file != STANDARD_AGENTS_FILE:
         native, destination = destination, directory / STANDARD_AGENTS_FILE
         native_text = _read(native)
         if native_text is not None and _redirect(native_text) != STANDARD_AGENTS_FILE:

@@ -43,14 +43,6 @@ from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
 from devpro import __version__, clauses
-from devpro.agents_file import (
-    AgentsFileWrite,
-    FollowedAgentsFile,
-    checked_agents_file,
-    checked_followed_agents_file,
-    write_agents_file,
-    write_followed_agents_file,
-)
 from devpro.components import NAME
 from devpro.context import HarnessSettings, Render, harness_named
 from devpro.errors import InputError
@@ -68,15 +60,15 @@ from devpro.render import (
     tuning_table,
     write_renders,
 )
-from devpro.runner_file import (
-    JUSTFILE_NAMES,
-    MAKEFILE_NAMES,
-    SnippetSet,
-    check_runner,
-    install_include_lines,
-    prepare_scratch_directory,
-)
 
+from .agents_file import (
+    AgentsFileWrite,
+    FollowedAgentsFile,
+    checked_agents_file,
+    checked_followed_agents_file,
+    write_agents_file,
+    write_followed_agents_file,
+)
 from .install_base import KB_TOOLS_DIR, report_left_alone
 from .install_target import (
     require_existing_target,
@@ -85,6 +77,14 @@ from .install_target import (
     resolve_install_target,
     target_holds_harness_dir,
     user_dir_harnesses,
+)
+from .runner_file import (
+    JUSTFILE_NAMES,
+    MAKEFILE_NAMES,
+    SnippetSet,
+    check_runner,
+    install_include_lines,
+    prepare_scratch_directory,
 )
 
 

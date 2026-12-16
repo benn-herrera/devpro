@@ -52,8 +52,8 @@ tests/                  the placeholder suite — never installed
 `just check-links` and `just check-wheel`; extra arguments go to pytest. `just test-changed` runs
 the same full run. `just test-durations` reports pytest's durations over the same paths.
 
-`dicing/`, `doccheck/`, `profiler/`, `kanban/` and `dashboard/` import one another one way: none of
-them imports a package that imports it. `profiler/` reads `kanban/`'s stylesheet as package data and imports none of `kanban/`'s modules.
+The modules and packages directly under `devpro/` import one another one way: none of them imports,
+directly or through another, a module or package that imports it. `profiler/` reads `kanban/`'s stylesheet as package data and imports none of `kanban/`'s modules.
 
 The three deployed surfaces are absent from this listing: no rendered definition is checked in, so
 there is no copy to serve from, compare against or drift from; each is rendered to order into the

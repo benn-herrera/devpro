@@ -215,7 +215,7 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
                 uncommitted=uncommitted_sources,
             )
     elif args.verb == "install-agents-file":
-        from devpro.agents_file import preflighted_agents_file_install
+        from devpro.install.agents_file import preflighted_agents_file_install
         from devpro.install.install import uncommitted_sources
         from devpro.install.install_target import agents_file_harness
 
@@ -224,8 +224,7 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
             args.directory, harness, Components(), uncommitted=uncommitted_sources, dry_run=args.dry_run
         )
     elif args.verb == "render-agents-file":
-        from devpro.agents_file import scope_name
-        from devpro.render import render_agents_file
+        from devpro.render import render_agents_file, scope_name
 
         harness = harness_named(args.harness)
         text = render_agents_file(harness, selection(args.components or ""), scope=scope_name(harness, args.out.parent))

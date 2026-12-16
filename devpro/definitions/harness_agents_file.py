@@ -1,5 +1,5 @@
 """The harness agents file: the operator rules the main session reads, published as one block that
-`devpro.agents_file` installs between the operator's own text."""
+`devpro.install.agents_file` installs between the operator's own text."""
 
 from devpro import clauses
 from devpro.definition import Definition

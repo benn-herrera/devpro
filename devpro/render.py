@@ -6,6 +6,7 @@ what it filled, and writes the rendered definitions and harness files."""
 import dataclasses
 import functools
 import importlib.util
+import os
 import re
 from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
@@ -296,6 +297,20 @@ def render_all(ctx: Render) -> tuple[tuple[PurePosixPath, str], ...]:
         ]
     rendered += harness_renders(ctx)
     return tuple(sorted(rendered))
+
+
+GLOBAL_SCOPE = "Global"
+
+
+def in_user_dir(harness: Harness, directory: Path) -> bool:
+    """A relative user directory is resolved against `directory`, so mage's `.` is the destination
+    itself; an absolute one is unaffected, since joining with an absolute path yields it."""
+    return (directory / harness.user_dir).resolve() == directory.resolve()
+
+
+def scope_name(harness: Harness, directory: Path) -> str:
+    """`Global` in the harness's user directory, otherwise the directory's own name."""
+    return GLOBAL_SCOPE if in_user_dir(harness, directory) else Path(os.path.normpath(directory.absolute())).name
 
 
 def render_agents_file(harness: Harness, plugin: Components, *, scope: str) -> str:
