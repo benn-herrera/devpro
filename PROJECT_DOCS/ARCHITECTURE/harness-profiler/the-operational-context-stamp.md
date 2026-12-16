@@ -20,7 +20,7 @@ session-start record always carries both fields and governs the reader's choice.
 
 Under claude the session-start record is a `SessionStart` record; under opencode, whose capture has no
 session-start event, it is the record whose append a stat finds the store absent or empty for
-([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-capture-and-the-hook-surface)).
+([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)).
 No capture reads the store's content to learn whether its record is one. Under claude
 every `SessionStart` record carries a stamp — startup, resume and compaction alike — taken whatever
 the store holds, so a store may hold several.

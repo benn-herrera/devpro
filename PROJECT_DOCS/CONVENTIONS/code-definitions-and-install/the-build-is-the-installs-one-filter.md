@@ -1,4 +1,4 @@
-# The build is the install's one filter
+# The build is the installs' one filter
 
 The wheel's content is what a consumer install writes, and the build is the one filter over it: a
 new copy source that stages from anything else ships what the wheel never carried. So both staging
