@@ -48,17 +48,8 @@ from devpro import __version__
 from devpro.profiler.address import STOP_PATH, address_file, loopback, post_json
 from devpro.profiler.pages.index import index_html, traces_feed
 from devpro.profiler.pages.presentation import PAGE_PREFIX, PROFILER_PATH, served_page
-from devpro.profiler.pages.session import contexts_of, page_for
-from devpro.profiler.read import (
-    Depth,
-    Dispatcher,
-    dispatch_hues,
-    dispatcher_of,
-    dispatches,
-    joined_sessions,
-    read_sessions,
-    review_fanouts,
-)
+from devpro.profiler.pages.session import dispatcher_and_depth, page_for
+from devpro.profiler.read import Depth, Dispatcher, joined_sessions, read_sessions
 from devpro.profiler.values import Json, git_root
 
 from ..errors import InputError
@@ -231,19 +222,13 @@ class DashboardServer(ThreadingHTTPServer):
         index = next((index for index, held in enumerate(sessions) if held["id"] == session), None)
         if index is None:
             return None
-        dispatched = dispatches(sessions)
-        hues = dispatch_hues(sessions)
+        dispatcher, depth = dispatcher_and_depth(session, sessions)
         return profiler_page(
             joined_sessions(sessions)[index],
             project=os.path.basename(self.root),
             return_to=PROFILER_PATH,
-            dispatcher=dispatcher_of(session, sessions, contexts_of=contexts_of, hues=hues),
-            depth=Depth(
-                sessions=sessions,
-                dispatched=dispatched,
-                verdicts=review_fanouts(sessions, dispatched),
-                dispatch_hues=hues,
-            ),
+            dispatcher=dispatcher,
+            depth=depth,
         )
 
     def start(self) -> None:

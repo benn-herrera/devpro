@@ -403,13 +403,13 @@ def child_dispatches(records: list[Json], page_prefix: str) -> list[Json]:
     contexts on the session's page already. The stored record, for an opencode call, carries
     `agent_id: null` and the agent in `name`."""
     return [
-        {"name": record.get("name"), "tool": record.get("tool"), "childPage": _child_page(record, page_prefix)}
+        {"name": record.get("name"), "tool": record.get("tool"), "childPage": child_page(record, page_prefix)}
         for record in records
         if dispatch_child(record) is not None
     ]
 
 
-def _child_page(record: Json, page_prefix: str) -> str | None:
+def child_page(record: Json, page_prefix: str) -> str | None:
     """A record's child as a link to its page, where `dispatch_child` names a session — an opencode
     record's, never claude's agent id."""
     return page_prefix + quote(str(record["child_agent_id"])) if dispatch_child(record) is not None else None
@@ -443,7 +443,7 @@ def dispatcher_of(
     session: str,
     sessions: list[Json],
     *,
-    contexts_of: Callable[..., tuple[list[Json], list[Json]]],
+    contexts_of: Callable[..., list[Json]],
     hues: dict[str, int],
 ) -> Dispatcher | None:
     """The session that dispatched `session`, the call that did, the tool it ran as and the hue that
@@ -482,7 +482,7 @@ def dispatcher_of(
             # A cycle: the step is taken and the pass ends, so the root hue is the step's own.
             break
         root_hue, upstream = hues.get(upstream, 0), up[0]
-    contexts, _ = contexts_of(
+    contexts = contexts_of(
         next(x["records"] for x in sessions if x["id"] == parent),
         root_hue=root_hue,
         hues_by_dispatch=hues,
