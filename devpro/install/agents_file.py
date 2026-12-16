@@ -35,14 +35,13 @@ from pathlib import Path
 from devpro.components import NAME, Components
 from devpro.errors import InputError
 from devpro.harness import Harness
+from devpro.identity import AGENTS_FILE_BEGIN, AGENTS_FILE_END
 from devpro.preflight import run_preflighted
 from devpro.render import appended_paragraph, in_user_dir, render_agents_file, scope_name, write_text_verbatim
 
 from .install_base import untranslated_text
 from .install_target import user_dir_harnesses
 
-BEGIN = ("<!-- vvv-devpro", "devpro-vvv -->")
-END = ("<!-- ^^^-devpro", "devpro-^^^ -->")
 STANDARD_AGENTS_FILE = "AGENTS.md"
 BACKUP_PREFIX = "backup."
 REDIRECT_PREFIX = "@"
@@ -55,15 +54,15 @@ def _is_marker(line: str, marker: tuple[str, str]) -> bool:
 
 def is_marker_line(line: str) -> bool:
     """Whether `line` is a begin or an end marker line."""
-    return _is_marker(line, BEGIN) or _is_marker(line, END)
+    return _is_marker(line, AGENTS_FILE_BEGIN) or _is_marker(line, AGENTS_FILE_END)
 
 
 def marker_span(text: str, *, where: str) -> tuple[list[str], int, int]:
     """`text` split at "\\n", with the index of its one begin marker line and its one end marker line,
     begin first; any other count or order is refused, naming `where`."""
     lines = text.split("\n")
-    begins = [index for index, line in enumerate(lines) if _is_marker(line, BEGIN)]
-    ends = [index for index, line in enumerate(lines) if _is_marker(line, END)]
+    begins = [index for index, line in enumerate(lines) if _is_marker(line, AGENTS_FILE_BEGIN)]
+    ends = [index for index, line in enumerate(lines) if _is_marker(line, AGENTS_FILE_END)]
     if len(begins) != 1 or len(ends) != 1 or begins[0] > ends[0]:
         raise InputError(
             f"{where}: found {len(begins)} begin and {len(ends)} end devpro marker line(s) — the file needs one "
@@ -78,7 +77,7 @@ def _has_no_marker_line(text: str) -> bool:
 
 def _stamp_words(begin_line: str) -> list[str]:
     """The words of a begin marker line after the marker's opening."""
-    return begin_line.strip().removeprefix(BEGIN[0]).split()
+    return begin_line.strip().removeprefix(AGENTS_FILE_BEGIN[0]).split()
 
 
 def _block_plugin(begin_line: str) -> bool:
@@ -324,7 +323,7 @@ def _held_plugin(text: str) -> Components | None:
     """The selection `text`'s one begin marker line names — the one name's, the marker recording no
     component — or None where it holds no such line, or more than one, or a block of no plugin, a retired
     plugin's among them."""
-    begins = [line for line in text.split("\n") if _is_marker(line, BEGIN)]
+    begins = [line for line in text.split("\n") if _is_marker(line, AGENTS_FILE_BEGIN)]
     return Components() if len(begins) == 1 and _block_plugin(begins[0]) else None
 
 

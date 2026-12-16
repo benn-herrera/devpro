@@ -1,7 +1,7 @@
 """The harness agents file: the operator rules the main session reads, published as one block that
 `devpro.install.agents_file` installs between the operator's own text."""
 
-from devpro import clauses
+from devpro import clauses, identity
 from devpro.definition import Definition
 from devpro.vocabulary import Kind
 
@@ -11,7 +11,7 @@ DEFINITIONS = (
         kind=Kind.AGENTS_FILE,
         body=f"""# @!agf-scope-name!@ info and directives
 
- <!-- vvv-devpro @!agf-version!@ do not edit at or between marker lines. devpro-vvv -->
+ {identity.AGENTS_FILE_BEGIN[0]} @!agf-version!@ do not edit at or between marker lines. {identity.AGENTS_FILE_BEGIN[1]}
 
 ## Scratch space
 **INVARIANT**: `/tmp` and other system-wide scratch locations are off limits. {clauses.SCRATCH_RULE}
@@ -190,6 +190,6 @@ changes cannot be seen at its source or corrected there.
   project's own terms, and takes neither the figure nor a name drawn from it unless the user asks
   for that wording.
 
- <!-- ^^^-devpro do not edit at or between marker lines. devpro-^^^ -->""",
+ {identity.AGENTS_FILE_END[0]} do not edit at or between marker lines. {identity.AGENTS_FILE_END[1]}""",
     ),
 )

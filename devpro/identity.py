@@ -43,3 +43,7 @@ GENERATED_MARK = "!GENERATED! from "
 # marker whole, from `devpro.harness`, which binds `{plugin}`; the directives digest cannot load the
 # harnesses, so it reads a file's ownership by one of these, the part a marker and its bound forms share.
 HARNESS_OWNERSHIP_MARKERS: tuple[str, ...] = ("no readable script at", '"name": "', '"command": "', '"plugin":')
+# The agents-file block's marker lines, each as its stripped opening and closing: the agents-file definition
+# formats its marker lines from them, and `devpro.install.agents_file` recognizes a marker line by them.
+AGENTS_FILE_BEGIN = ("<!-- vvv-devpro", "devpro-vvv -->")
+AGENTS_FILE_END = ("<!-- ^^^-devpro", "devpro-^^^ -->")
