@@ -75,6 +75,8 @@ def check_tree(root: str, *, err: TextIO) -> tuple[int, int]:
     if not os.path.isfile(entry):
         print(f"{root}: no {ENTRY_POINT}", file=err)
         return 0, 1
+    root = root.rstrip(os.sep) or os.sep
+    entry = os.path.join(root, ENTRY_POINT)
     files = markdown_files([root])
     real_path = {f: os.path.realpath(f) for f in files}
     real = {path: f for f, path in real_path.items()}
