@@ -135,7 +135,7 @@ where the store's first record in file order carrying either holds them, and not
 record carries either.
 The detail also shows a session's calls: a session of
 nothing but tool calls renders those calls as its calls content, never an empty tree under a calls
-header. The server runs until interrupted (Ctrl-C) or stopped from the page; either exits 0.
+header. The server runs until interrupted — Ctrl-C, or SIGTERM, or SIGHUP where the platform defines it, each of which `serve` handles as it does Ctrl-C — or stopped from the page; each exits 0.
 
 **The board panel.** The dashboard's board panel is the profiler's sibling panel, `devpro.kanban.server`'s `KanbanServer`
 over the dashboard's root. The seam is `panel_handler`: the dashboard reads the request, hands it to a

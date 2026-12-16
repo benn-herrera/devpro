@@ -35,12 +35,14 @@ Endpoints:
 
 import json
 import os
+import signal
 import sys
 import threading
 import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
+from types import FrameType
 from typing import Any, TextIO
 from urllib.parse import unquote, urljoin, urlsplit
 
@@ -388,12 +390,21 @@ class _Handler(BaseHTTPRequestHandler):
 DashboardServer.handler = _Handler
 
 
+def _interrupt(signum: int, frame: FrameType | None) -> None:
+    """End the server as Ctrl-C does. It never calls `server.shutdown()`: the handler runs on the
+    thread `serve_forever` loops on, and `shutdown` waits for that loop to end."""
+    raise KeyboardInterrupt
+
+
 def serve(directory: str | None, port: int) -> None:
     """Serve the dashboard of the project directory is in, or with None the project the current
     directory is in, until interrupted or stopped, the URL printed once on stdout. A port that
     cannot be bound and a board file that cannot be read refuse as InputError, before the URL."""
     server = DashboardServer(dashboard_root(directory), stderr=sys.stderr, port=port)
     try:
+        signal.signal(signal.SIGTERM, _interrupt)
+        if hasattr(signal, "SIGHUP"):  # native Windows defines no SIGHUP
+            signal.signal(signal.SIGHUP, _interrupt)
         print(server.url, flush=True)
         server.start()
         server.serve_forever()
