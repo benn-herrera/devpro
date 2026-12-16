@@ -15,7 +15,7 @@
 | A11 | landed | expert | shipped | aad56bd6141e73507 |  |
 | A12 | landed | expert | persistent | abc352b1f9b8d20c2 aa0754d438a6f6bc7 a767b6c0bb6b66c36 |  |
 | A13 | landed | expert | persistent | a72645d26565ff9a3 a56896b0242fdb8ee |  |
-| A14 | dispatchable | mechanical | shipped |  |  |
+| A14 | landed | mechanical | shipped |  |  |
 | A15 | landed | mechanical | shipped | a702e5dfb1170120d |  |
 | A16 | landed | expert | shipped | a179f9d12b7bebcdf |  |
 | A17 | landed | mechanical | shipped | a1a9da1329170a7c4 |  |
