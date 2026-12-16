@@ -747,7 +747,7 @@ def preflighted_install(
     project_root: Path | None = None,
     uncommitted: Callable[[], tuple[str, ...]],
     dry_run: bool = False,
-    store_migration: Callable[[Path], list[str]] | None = None,
+    store_migration: Callable[[Path], list[str]],
 ) -> None:
     """`install` behind the preflight: run first into a scratch copy of the paths it manages, with the
     real harness directory and project root as its identity. Where that changed nothing, the harness
@@ -755,14 +755,12 @@ def preflighted_install(
     destination, no `.venv`. With `dry_run`, what would be created, changed and removed is printed
     relative to the project root, and nothing is written. Otherwise the install runs exactly as
     `install` does. Every printed path and refusal names the real target. `store_migration` is
-    `install`'s, defaulting to the project's stores renamed once; a run installing for several harnesses
-    passes one shared across them, so the real project is renamed by its first real run alone."""
+    `install`'s; a run installing for several harnesses passes one shared across them, so the real
+    project is renamed by its first real run alone."""
     project, user_level = _project_and_user_level(
         ctx.harness, harness_dir=harness_dir, project_root=project_root, user_level_dir=harness_dir
     )
     managed = _install_managed_paths(harness_dir, ctx, project=project, user_level=user_level)
-    # The preflight's scratch run renames its own copy, and the real run renames the real project.
-    migration = store_migration or _one_project_renamed_once(project)
     scratch = project / clauses.PROJECT_TEMP_DIR
     nested_project_install = _is_project_install_of_a_nested_plugin(ctx.harness, user_level=user_level)
     run_preflighted(
@@ -776,7 +774,8 @@ def preflighted_install(
             real_harness_dir=harness_dir,
             real_project=project,
             global_dir=bases[3],
-            store_migration=migration,
+            # The preflight's scratch run renames its own copy, and the real run renames the real project.
+            store_migration=store_migration,
         ),
         dry_run=dry_run,
         target=harness_dir,
@@ -855,7 +854,7 @@ def install_for_harness(
     chosen = components_value(components, entry)
     resolved = resolve_install_target(target, harness=harness, plugin=NAME, subdir=subdir)
     migration = (
-        None
+        _one_project_renamed_once(resolved.project_root)
         if store_migrations is None
         else store_migrations.setdefault(resolved.project_root, _one_project_renamed_once(resolved.project_root))
     )

@@ -20,6 +20,6 @@
 | A16 | landed | expert | shipped | a179f9d12b7bebcdf |  |
 | A17 | landed | mechanical | shipped | a1a9da1329170a7c4 |  |
 | A18 | landed | mechanical | shipped | a30c8186e155f13b6 |  |
-| A19 | dispatchable | mechanical | shipped |  |  |
+| A19 | landed | mechanical | shipped | ad757ca87ef95d22c |  |
 | A20 | dispatchable | expert | persistent |  |  |
 | A21 | dispatchable | expert | persistent |  |  |
