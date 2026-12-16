@@ -21,5 +21,5 @@
 | A17 | landed | mechanical | shipped | a1a9da1329170a7c4 |  |
 | A18 | landed | mechanical | shipped | a30c8186e155f13b6 |  |
 | A19 | landed | mechanical | shipped | ad757ca87ef95d22c |  |
-| A20 | dispatchable | expert | persistent |  |  |
+| A20 | landed | expert | persistent | aeee019df743d1421 |  |
 | A21 | dispatchable | expert | persistent |  |  |

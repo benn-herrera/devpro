@@ -104,8 +104,9 @@ them. What stands is only what this release ships — nothing is retired by name
 is cleared apart from the replacement. The changing install's report does not enumerate removals;
 the dry run is the enumeration surface.
 
-**Preflight.** The CLI reaches `install` through `install.preflighted_install`,
-which runs the unchanged install into a scratch copy of the paths it manages and compares the
+**Preflight.** Both routes into the install, `install_selected`'s loop and the CLI's single-harness
+path, reach `install.preflighted_install` through `install.install_for_harness`. `preflighted_install`
+runs the unchanged install into a scratch copy of the paths it manages and compares the
 scratch copy with the real paths (`devpro/preflight.py`). The install decides what is written,
 run where its writes cannot reach the real paths; `_install_managed_paths` is a hand-kept list of
 where it may write and remove. Nothing recorded from an earlier install takes
