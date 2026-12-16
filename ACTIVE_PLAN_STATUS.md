@@ -10,7 +10,7 @@
 | A6 | landed | expert | shipped | a39fcbb971613e026 |  |
 | A7 | landed | expert | shipped | af47bda04062d92fd |  |
 | A8 | landed | expert | shipped | a5318e8b12cfbd2a1 |  |
-| A9 | dispatchable | expert | shipped |  |  |
+| A9 | landed | expert | shipped | a862d69e85f8e4c0a |  |
 | A10 | dispatchable | expert | shipped |  |  |
 | A11 | dispatchable | expert | shipped |  |  |
 | A12 | dispatchable | expert | persistent |  |  |
