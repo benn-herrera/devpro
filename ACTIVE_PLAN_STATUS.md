@@ -22,4 +22,4 @@
 | A18 | landed | mechanical | shipped | a30c8186e155f13b6 |  |
 | A19 | landed | mechanical | shipped | ad757ca87ef95d22c |  |
 | A20 | landed | expert | persistent | aeee019df743d1421 |  |
-| A21 | dispatchable | expert | persistent |  |  |
+| A21 | landed | expert | persistent | a4b70fa1fb2f206f3 |  |
