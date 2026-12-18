@@ -94,6 +94,7 @@ class BreachKind(Enum):
     MULTI_LINK = "multi-link"
     PARTS_PREFACE = "parts-preface"
     PARTS_ORDER = "parts-order"
+    ENTRY_RUNS_ON = "entry-runs-on"
     PAIR_INCOMPLETE = "pair-incomplete"
     TARGET_UNREADABLE = "target-unreadable"
     FROM_NOT_FOUND = "from-not-found"
@@ -871,11 +872,16 @@ def design_from_files(files: list[PlanFile]) -> Design:
             else:
                 target = _entry_target(links[0], part.path) if len(links) == 1 else None
                 part = replace(part, target=target)
-                if target is not None:
+                if target is not None and not part.runs_on:
                     pairs, pair_breaches = _entry_pairs(part, lines[part.path], fenced[part.path], target)
                     part = replace(part, pairs=pairs)
                     design.breaches += pair_breaches
-            if in_code_delta:
+            if part.runs_on:
+                accepted = "each entry whole in its own file: dice a design with `--split-level 3`"
+                design.breaches.append(
+                    Breach(BreachKind.ENTRY_RUNS_ON, part.path, part.first + 1, heading_line, accepted)
+                )
+            elif in_code_delta:
                 design.breaches += _entry_part_breaches(part, lines[part.path], fenced[part.path])
         design.parts.append(part)
     if not deltas:

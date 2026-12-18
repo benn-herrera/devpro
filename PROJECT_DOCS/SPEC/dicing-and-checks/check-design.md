@@ -47,6 +47,12 @@ layout, category, ticket, old-form item), are used as defined there, with these 
   it, is not checked.
 - **parts**: an entry inside a `Code delta` holds exactly one `**CODE:**` part label followed by
   exactly one `**TEST:**` part label, and no non-blank line between its heading and the first.
+- **runs on**: an entry of a diced design runs on where its text continues into another file of
+  the design, a non-blank line there coming before the next heading of level 3 or less, as an
+  entry's level-4 sections diced into files of their own do. A design diced with `--split-level 3`,
+  at its level-2 and level-3 headings only, holds each entry whole in its own file. An
+  entry that runs on is a breach, and nothing in it after its heading is checked: neither its part
+  labels nor the parts, and its pairs are neither checked nor counted.
 
 Every line outside a delta is free except a level-2 heading and what the layout
 ([check-roadmap](../../../PROJECT_DOCS/SPEC/dicing-and-checks/check-roadmap.md#check-roadmap)) does not admit.
@@ -66,6 +72,7 @@ breach of the layout is a breach of the design form, reported as
 | an entry heading that carries more than one link and whose title is not empty once its links are reduced to their text | the heading | the heading line |
 | a non-blank line in a `Code delta` entry, after its heading and before its first part label, where the entry has a part label; reported once per entry, at the first such line | the line | the line |
 | a `Code delta` entry whose part labels, in order, are not exactly `**CODE:**` then `**TEST:**` | the entry heading | the heading line |
+| an entry that runs on | the entry heading | the heading line |
 | a pair label that opens no pair | the label line | the line |
 | a pair's target that cannot be read | the pair's `**As it stands:**` line | the target's path |
 | a pair whose from does not match and whose becomes does not either | the pair's `**As it stands:**` line | the from passage's first line |
@@ -123,6 +130,7 @@ gives; where both exist as files, the verb exits 2 before reading either.
 | an entry heading that carries more than one link | `entry heading carries more than one link` |
 | text before an entry's parts | `entry holds text before its parts` |
 | part labels not `**CODE:**` then `**TEST:**` | `entry parts are not CODE then TEST` |
+| an entry that runs on | `design diced below its entries` |
 | a pair label that opens no pair | `pair is incomplete` |
 | a pair's target that cannot be read | `target cannot be read` |
 | a pair whose from does not match and whose becomes does not either | `from not found` |

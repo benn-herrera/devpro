@@ -55,6 +55,7 @@ _PROBLEMS = {
     BreachKind.MULTI_LINK: "entry heading carries more than one link",
     BreachKind.PARTS_PREFACE: "entry holds text before its parts",
     BreachKind.PARTS_ORDER: "entry parts are not CODE then TEST",
+    BreachKind.ENTRY_RUNS_ON: "design diced below its entries",
     BreachKind.PAIR_INCOMPLETE: "pair is incomplete",
     BreachKind.TARGET_UNREADABLE: "target cannot be read",
     BreachKind.FROM_NOT_FOUND: "from not found",
