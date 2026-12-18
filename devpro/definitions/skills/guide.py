@@ -306,15 +306,18 @@ reviews, are set the same way. The development skill says how the lands are coun
   the requirements, decisions, constraints and open questions, one `###` ticket each. The session
   asks the user the open questions; each answer is the user's decision.
 - **When no question is open** the session puts it in final form, checks it with `check-design`,
-  has it reviewed once, and offers it. The final form: a title; a few sentences of intent; a fixed
-  line saying that summary is lossy and the entries are authoritative; then `## SPEC delta`,
-  `## ARCHITECTURE delta` and `## Code delta`, those it needs, in that order. Each entry names the
-  document leaf or section it changes and holds the exact passage and its replacement, the whole
-  of a new text, or a removal; a Code delta entry states, for a fix, what the code does against
-  what the document says, or, for a refactor, what changes in the code and that the document stays
-  true.
+  has its tests reviewed, where it designs any, by the coder for each language they are written
+  in, then has it reviewed once, and offers it. The final form: a title; a few sentences of
+  intent; a fixed line saying that summary is lossy and the entries are authoritative; then
+  `## SPEC delta`, `## ARCHITECTURE delta` and `## Code delta`, those it needs, in that order. A
+  SPEC or ARCHITECTURE entry names the document leaf or section it changes and holds the exact
+  passage and its replacement, the whole of a new text, or a removal; it changes only that
+  document. Every code change is a Code delta entry, which names the leaf or section the code
+  must keep true and holds two parts: `**CODE:**`, the code change, and `**TEST:**`, the design
+  of the tests that show it — for each test, what it shows, how, and the wrong code it catches —
+  or none.
 - **The user decides:** accept it, or say what to change. Accepting is the user's word that these
-  entries are the change the work makes to SPEC.md, ARCHITECTURE.md and the code: they reach the
+  entries are the change the work makes to SPEC.md, ARCHITECTURE.md and the code and its tests: they reach the
   documents as written. Say "I accept the design. Write the plan." A change to CONVENTIONS.md or
   THESIS.md is not in a design; the plan carries it.
 - **Next:** the plan. The design stays at the root until the plan lands.
