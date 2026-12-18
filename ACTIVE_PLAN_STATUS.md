@@ -4,8 +4,8 @@
 
 | Package | State | Rating | Lifetime | Dispatch | Notes |
 |---|---|---|---|---|---|
-| T1 | dispatchable | mechanical | persistent |  |  |
-| T2 | dispatchable | expert | shipped |  |  |
+| T1 | landed | mechanical | persistent | a173066ab7e4811d9 |  |
+| T2 | in progress | expert | shipped |  |  |
 | T3 | dispatchable | mechanical | shipped |  |  |
 | T4 | dispatchable | mechanical | shipped |  |  |
 | T5 | dispatchable | mechanical | shipped |  |  |
