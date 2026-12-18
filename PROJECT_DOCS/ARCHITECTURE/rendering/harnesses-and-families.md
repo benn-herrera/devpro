@@ -26,9 +26,10 @@ not read, supplies none) and `dispatch_form_rule` (the `development` skill's bul
 dispatched brief and a follow-up take under that harness, supplied under every harness as its own
 module's `_DISPATCH_FORM_RULE`: `devpro/harnesses/claude.py`'s, `opencode.py`'s and `mage.py`'s);
 the tool spellings (`()` for a `Tool` member the harness has no equivalent of, which a rendered
-tools list then omits), the model shape it accepts, the text `inherit` renders as
-(`inherit_text`), whether a bare category spec is the whole map (`bare_category_spec_is_all`), and
-`definition_form`, where a definition's metadata goes. `definition_form` is exactly one of two values, so a harness with both or neither is
+tools list then omits, and a render refuses an agent whose restricted list is left empty), the
+model shape it accepts, the text `inherit` renders as (`inherit_text`), whether a bare category
+spec is the whole map (`bare_category_spec_is_all`), and `definition_form`, where a definition's
+metadata goes. `definition_form` is exactly one of two values, so a harness with both or neither is
 not representable and nothing checks for one: a `FrontmatterForm`, the emitter of the agent
 fields and document fields between the frontmatter fences (claude, mage), or a `HarnessFile`, the
 registry builder (opencode). Under opencode a definition's metadata is not frontmatter: the harness

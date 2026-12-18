@@ -73,18 +73,22 @@ def seated(defn: Definition, ctx: Render) -> Render:
 
 def agent_fields(defn: Definition, ctx: Render) -> AgentFields:
     """Map an agent through ctx.harness: description filled as `filled_description` fills it; model the
-    rendered text of the seat's member (`Render.member`); tools to spellings (None for ALL); governed as
-    the de-duplicated image of ctx.harness.tools in table order."""
+    rendered text of the seat's member (`Render.member`); tools to spellings (None for ALL), refusing a
+    restricted list that spells to nothing; governed as the de-duplicated image of ctx.harness.tools in
+    table order."""
     table = ctx.harness.tools
     # An agent's `tools` and `category` are non-None by `Definition.__post_init__`'s refusal.
     tools = cast(Tools, defn.tools)
+    spellings = None if tools is ALL else tuple(spelling for tool in tools for spelling in table[tool])
+    if spellings == ():
+        raise InputError(f"agent '{defn.name}': no tool it names has an equivalent under harness '{ctx.harness.name}'")
     seat = seated(defn, ctx)
     return AgentFields(
         name=defn.name,
         description=filled_description(defn, ctx),
         model=seat.rendered_model(seat.member),
         color=defn.color,
-        tools=None if tools is ALL else tuple(spelling for tool in tools for spelling in table[tool]),
+        tools=spellings,
         governed=tuple(dict.fromkeys(spelling for spellings in table.values() for spelling in spellings)),
     )
 
