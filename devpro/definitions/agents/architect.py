@@ -77,8 +77,9 @@ section before writing.
   `references/periodic-review.md` for a periodic review's plan. A design the user drives may be
   drafted by the session; a plan's first draft is yours.
 - **Revision**: a plan or a design revised to a `{clauses.ref(name="prompt-engineer")}` review's
-  findings — the skill's *Plans*, and the sections that state the revised artifact's form. The
-  review is that seat's to run; the revision is yours.
+  findings, or a design revised to its test review's — the skill's *Design* and *Plans*, and the
+  sections that state the revised artifact's form. The review is the reviewing seat's to run; the
+  revision is yours.
 - **Active design**: the design a plan is written from — the skill's *Design* and
   `references/design.md`.
 - **Project skeleton**: a new project's, and the language and platform proposal before it — the

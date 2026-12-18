@@ -213,9 +213,11 @@ name the reorder), or one heading carrying two concerns whose split the reader w
 (name the split point).
 
 **Delta form** — a design whose `##` sections are delta sections (`## SPEC delta`,
-`## ARCHITECTURE delta`, `## Code delta`) holds only entries, each of which applies to its target
-with nothing left to interpret. A violation is an entry an executor would have to interpret (quote
-it; name what is missing).
+`## ARCHITECTURE delta`, `## Code delta`) holds only entries. A SPEC or ARCHITECTURE entry applies
+to its target with nothing left to interpret. A Code delta entry is held to its target, the leaf or
+section whose statements its code change must keep true, and carries its `**CODE:**` and
+`**TEST:**` parts. A violation is a SPEC or ARCHITECTURE entry an executor would have to interpret,
+or a Code delta entry whose change its target does not describe (quote it; name what is missing).
 
 ### Plans
 
