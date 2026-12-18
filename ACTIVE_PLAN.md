@@ -8,7 +8,7 @@ others.
 
 ## Kickoff
 
-**Base.** HEAD `c61fc924`, with a clean working tree at drafting. Every `file:line` below is
+**Base.** HEAD `c61fc924`, with a clean working tree at drafting. Every `file:line` in T1 to T8 is
 HEAD's. A package that runs after another may find lines moved; the quoted text and the named
 symbol are the locators.
 
@@ -47,7 +47,7 @@ at the package's end, never between edits.
   edit meets no done-line.
 - **Slots.** A package's slots are `<id>-before-claude` and `<id>-after-claude`, where `<id>` is the
   package's ID in lowercase. Render each with `just render <slot>`. Never run
-  `just retake-reference`: the session runs it after accepting each of T3, T4 and T5
+  `just retake-reference`: the session runs it after accepting each of T3, T4, T5, T12, T13 and T14
   ([Reference retakes follow acceptance](PROJECT_DOCS/CONVENTIONS/planning-and-execution/reference-retakes-follow-acceptance.md)).
 - **Recipe output goes to a log.** Each runner recipe writes to `.devpro-temp/<ID>-<target>.log`.
 - **A failing test** on behavior the package does not state it changes is reported, never edited
@@ -61,17 +61,20 @@ at the package's end, never between edits.
 
 ## Order
 
-Every package from T1 to T5 shares one build: `just test` runs `check-links` over `PROJECT_DOCS`,
-and `just lint` covers all of `devpro/`. So they run serially, in table order.
+Every package from T1 to T5, and every burndown item, shares one build: `just test` runs
+`check-links` over `PROJECT_DOCS`, and `just lint` covers all of `devpro/`. So they run serially,
+in table order.
 
 The documents lead the code. After T1 lands, the applied leaves describe what T2 to T5 then build:
 `check-design`'s part breaches (T2), the coding seats' test rules (T3), and the development skill's
 design form, test review and test-entry citation (T4, T5). That breakage is T1's, and T2 to T5
 resolve it.
 
-T6 reviews T1 to T5. T7 drafts T6's findings into items under *Post-plan burndown*. T8, the version
-bump, runs last, after every item T7 drafts has landed, so the bumped version ships all of this
-plan's work.
+T6 reviews T1 to T5. T7 drafts T6's findings into items T9 to T14 under *Post-plan burndown*. The
+burndown, too, puts the documents first: T9 applies the design's amended pairs to
+`subsystem-map.md`, and the leaf then describes what T13 and T14 build. That breakage is T9's, and
+T13 and T14 resolve it. T8, the version bump, runs last, after T9 to T14 have landed, so the bumped
+version ships all of this plan's work.
 
 | ID | Title | Lifetime | Rating | Runs |
 | --- | --- | --- | --- | --- |
@@ -82,7 +85,13 @@ plan's work.
 | T5 | The architect revises to a test review; the prompt engineer's *Delta form* splits by delta | shipped | mechanical | after T4 lands |
 | T6 | Post-plan review of T1 to T5 | persistent | expert | after T5 lands |
 | T7 | Post-plan burndown: draft T6's items | persistent | expert | after T6 lands |
-| T8 | Minor version bump, 0.19.2 to 0.20.0 | shipped | mechanical | last, after every burndown item T7 drafts lands |
+| T9 | `subsystem-map.md` takes the design's amended pairs | persistent | mechanical | after T7 lands |
+| T10 | `check-design` reads an entry across its files | shipped | expert | after T9 lands |
+| T11 | The order breach's accepted text and the fenced-label row | shipped | mechanical | after T10 lands |
+| T12 | The guide's walkthrough and worked example show the design form | shipped | mechanical | after T11 lands |
+| T13 | The design reference and the test review complete the test entry | shipped | mechanical | after T12 lands |
+| T14 | The test precondition states the acts alone | shipped | mechanical | after T13 lands |
+| T8 | Minor version bump, 0.19.2 to 0.20.0 | shipped | mechanical | last, after T9 to T14 land |
 
 ## T1 — The contract documents take the design's pairs
 
@@ -655,8 +664,7 @@ writes.
 ([Version has one home](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/version-has-one-home.md)).
 This plan carries no `Release:` line, so the bump is not a formal release, and no tag is cut.
 
-**Precondition.** Every burndown item T7 drafts is `landed`. Where T7 drafts none, T6 and T7 are
-`landed`.
+**Precondition.** The burndown items T9, T10, T11, T12, T13 and T14 are each `landed`.
 
 - Fact: `grep -n '__version__ = ' devpro/__init__.py` → `74:__version__ = "0.19.2"`.
 - Edit: run `just bump-version m`, which rewrites that line to `__version__ = "0.20.0"`. Edit the
@@ -678,4 +686,491 @@ the wheel at the new version.
 
 ### T7 — Post-plan burndown: draft T6's items
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+The items below are drafted from [ACTIVE_PLAN_REVIEW.md](ACTIVE_PLAN_REVIEW.md), one per root-cause
+group of its findings R1 to R6. R7 is recorded there and routed to no item. Each item implements
+what the design's entries now state for those findings, with the user's decision on designing and
+reviewing a test entry. Facts are read at `71391bc9`, with T7's edits to the design and this plan
+on top. An item that runs after another may find lines moved; the quoted text and the named symbol
+are the locators. The Kickoff's rules hold for every item.
+
+| Item | Findings |
+| --- | --- |
+| T9 | R4, R5 and R6's first three bullets, the leaf's side, with the user's decision |
+| T10 | R1 |
+| T11 | R2 |
+| T12 | R3, and R6's "reviewed once" |
+| T13 | R4, R6's first two bullets and its parts-sentence wording, the code's side, with the user's decision |
+| T14 | R6's third bullet |
+
+### T9 — `subsystem-map.md` takes the design's amended pairs
+
+**Agent.** `devpro:prompt-engineer`. The project documents are that seat's.
+
+**Implements** three of the four pairs of
+[subsystem-map.md](ACTIVE_DESIGN.md#subsystem-mapmd), in `PROJECT_DOCS/ARCHITECTURE/subsystem-map.md`:
+the first (the test-precondition clause), the second (the design reference's test entry) and the
+third (the *Design* section's test review). Each pair's As it stands is the leaf's text as T1
+applied it; its Becomes is the final text. The fourth pair (*Dispatchability*) landed in T1 and
+stands.
+
+**Scope.** That leaf alone. Each Becomes is applied verbatim, over its As it stands. No Becomes
+holds a link, and no heading changes, so no anchor moves.
+
+**Facts.**
+
+1. `just dev-check-design-deltas-applied` →
+   `pairs: 9, landed: 6, pending: 3, drifted: 0, conflicting: 0, problems: 0`, exit 1. The three
+   pending pairs are this item's: design lines 107, 131 and 177, each
+   `pending: …/PROJECT_DOCS/ARCHITECTURE/subsystem-map.md`.
+2. Each As it stands occurs once in the leaf: the first at `subsystem-map.md:13-18`, from
+   `  platform-expert groups carry the test-precondition clause` to `test it added, changed or
+   deleted implements.`; the second at `:115-129`, from `` `references/design.md` carries a `` to
+   `` `clauses.MOCKING_THRESHOLD_GENERAL`, interpolated, not restated. ``; the third at
+   `:129-140`, from `The *Design*` to `followed by the author's one revision.` Line 129 holds the
+   end of the second and the start of the third; line 140 runs on into `*Roadmap tickets* has it
+   run`, which stands.
+
+**Done-line.** Run once, at the item's end:
+
+- `just dev-check-design-deltas-applied` exits 0 and reports
+  `pairs: 9, landed: 9, pending: 0, drifted: 0, conflicting: 0, problems: 0`.
+- `just dev-check-links` passes.
+- The doc-set search
+  ([A delta application ends by searching the doc set](PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-by-searching-the-doc-set.md)):
+  ``git grep -n -E 'Blocker, not a redesign|write tests in|entry with tests|MOCKING_THRESHOLD_GENERAL`, interpolated|obsolete or changes\. ' -- PROJECT_DOCS``.
+  At drafting it returned six lines, all in `subsystem-map.md`: `:17`, `:122`, `:129`, `:134`,
+  `:135` and `:139`, each inside a replaced passage. After the application it returns nothing.
+  Report any hit, and any other statement you find that the application leaves false, without
+  editing it.
+
+**Commit.** `PROJECT_DOCS/ARCHITECTURE/subsystem-map.md`.
+
+### T10 — `check-design` reads an entry across its files
+
+**Agent.** `devpro:python-coder`.
+
+**Implements** [check-design.md](ACTIVE_DESIGN.md#check-designmd-1): its `**CODE:**` paragraph
+*An entry is read across its files*, and its `**TEST:**` paragraph *Tests of an entry read across
+its files*. The behavior is SPEC's: `PROJECT_DOCS/SPEC/dicing-and-checks/check-design.md`, its
+Terms (a diced design is read as one document; an entry runs to the next heading of level 3 or
+less) and its breach and wording tables.
+
+**Scope.**
+
+- `devpro/doccheck/planform.py`: `_entry_pairs`, `_entry_part_breaches`, their two calls in
+  `design_from_files`, and one new helper yielding an entry's lines across its own file and its
+  run-on files, a run-on head file only to its Contents cut (`own_end`, imported at `:25`, as
+  `read_layout` cuts at `:642`).
+- `tests/dicing/test_check_design_diced.py`: a new file holding the three tests the paragraph
+  designs, and no others.
+
+**Facts.**
+
+1. Both readers read the entry's own file alone.
+   `grep -n '_entry_pairs(\|_entry_part_breaches(' devpro/doccheck/planform.py` →
+   `758` and `802`, the two definitions, each taking one file's `lines` and `fenced`; `875`,
+   `_entry_pairs(part, lines[part.path], fenced[part.path], target)`; and `879`,
+   `_entry_part_breaches(part, lines[part.path], fenced[part.path])`. Each reads from
+   `part.first + 1` to `part.last`.
+2. The run-on mark exists and nothing in the design reader uses it.
+   `grep -n 'runs_on' devpro/doccheck/planform.py` → `171: runs_on: bool = False` (the `Part`
+   dataclass) and `649: ticket.runs_on = True` (`read_layout`, set where a non-blank line in a later
+   file comes before any heading of level 3 or less). `design_from_files` holds every file's lines
+   and fence flags (`:840`, `lines = {f.path: f.lines for f in files}`; `:841`, `fenced = ...`)
+   and the files in document order (`design.files`).
+3. Signature change. `git grep -n -e '_entry_pairs' -e '_entry_part_breaches' -- devpro devtools tests`
+   → only `devpro/doccheck/planform.py`, at the four lines in fact 1. No other file is touched.
+4. No incumbent reads a part across files. `git grep -n 'runs_on' -- devpro` outside
+   `planform.py` → `devpro/kanban/board.py:318`, where the board refuses to move a ticket that runs
+   on; it reads no run-on text. The board keeps only `LAYOUT_BREACHES` from `design_from_files`, so
+   the readers' new reach does not change it.
+5. A pair's `path` is the base its passages' links resolve against
+   (`plancheck.py`, `_occurs(passage, pair.path, target)`). A pair found in a run-on file takes that
+   file as its `path`, and its `line` is the line there, as the entry paragraph states.
+6. Both defects reproduce on the current code, read with `just dev-devpro check-design <tree>`: a
+   diced Code delta entry whose `**TEST:**` label follows a `####` heading reports
+   `entry parts are not CODE then TEST` at its heading, while its monolith passes; a diced SPEC
+   entry whose pair follows a `####` heading and matches nothing in its target reports
+   `problems: 0`, while its monolith reports `from not found`. Dice each tree with links written
+   relative to the working directory (`PROJECT_DOCS/SPEC/dicing-and-checks/limits.md`, its first
+   bullet).
+
+**Tests.** Write the three tests the `**TEST:**` paragraph designs, as it designs them:
+
+- **A part label in a run-on file is read.** Two entries; the first's `**TEST:**` sits in its
+  second run-on file.
+- **A pair in a run-on file is checked.** The breach's exact `<file>:<line>` is asserted.
+- **Text before the parts in a run-on file is located there.** The breach is at line 1 of the
+  `Detail` file.
+
+Each calls `devpro.cli.main` in-process, first with `["dice", <monolith>, "--out", <dir>]`, then
+with `["check-design", <dir>/entry-point.md]`. Each call raises `SystemExit` (`cli.py:240` and
+`:244`). Read the dice's own output off `capsys` and discard it before the check runs. Read every
+expected `<file>:<line>` from the diced tree, as the paragraph states, never write a file name by
+hand. Before editing `planform.py`, run
+`just test < /dev/null > .devpro-temp/T10-test-before.log 2>&1`. The run exits non-zero. Its
+pytest lines for `tests/dicing/test_check_design_diced.py` read 3 failed: the part-label test on
+`entry parts are not CODE then TEST`, the pair test on exit 0, the text-before-parts test on
+`entry parts are not CODE then TEST` at the entry heading, since the entry's own file holds no
+label. Every other
+test passes. Report that run under Verification. If a test cannot be written as the paragraph
+designs it, report it as a Blocker; do not redesign it.
+
+**Done-line.** Run once, at the item's end:
+
+- `just test` passes.
+- `just lint` passes.
+- `just sweep-python` runs. Report each candidate pair that touches a changed file, with a verdict:
+  one idea, or not.
+- `just dev-check-design` exits 0 and reports `entries: 6, problems: 0`: the real-tree case
+  ([A repository-wide check runs a real-tree case](PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-repository-wide-check-runs-a-real-tree-case.md)).
+  The real tree `check-design` polices is this monolith design. It holds no level-4 heading
+  (`grep -n '^####' ACTIVE_DESIGN.md` → nothing), so no entry of it runs on, diced or not: a
+  diced copy would reach the run-on path no more than the monolith does, and none is run. The
+  three tests above are that path's cases.
+
+**Commit.** `devpro/doccheck/planform.py` and `tests/dicing/test_check_design_diced.py`.
+
+### T11 — The order breach's accepted text and the fenced-label row
+
+**Agent.** `devpro:python-coder`.
+
+**Implements** [check-design.md](ACTIVE_DESIGN.md#check-designmd-1): its `**CODE:**` paragraph
+*The order breach's accepted text is built from the labels*, and its `**TEST:**` paragraph *The
+fenced-label test becomes a row*.
+
+**Scope.** `devpro/doccheck/planform.py`: the `PARTS_ORDER` `accepted` text in
+`_entry_part_breaches`. `tests/dicing/test_check_design_parts.py`: the parameter list of
+`test_malformed_parts_are_refused`, and `test_label_inside_fenced_code_is_not_a_label`. Nothing
+else in either file.
+
+1. The accepted text.
+   - Fact: `grep -n 'accepted = "one \*\*CODE' devpro/doccheck/planform.py` →
+     `820:        accepted = "one **CODE:** part label, then one **TEST:** part label, each opening a line outside fenced code"`.
+     `grep -n '^PART_LABELS' devpro/doccheck/planform.py` →
+     `50:PART_LABELS = ("**CODE:**", "**TEST:**")`.
+   - Edit: that line becomes these four, the parenthesized concatenation the file uses for its other
+     long `accepted` texts, each line within `just lint`'s 120 columns:
+
+     ```text
+             accepted = (
+                 f"one {PART_LABELS[0]} part label, then one {PART_LABELS[1]} part label, each opening a line outside"
+                 " fenced code"
+             )
+     ```
+
+     The text it builds is the text it replaces, character for character.
+2. The row.
+   - Fact: `grep -n 'id="text-before-parts"' tests/dicing/test_check_design_parts.py` → `63`, the
+     last parameter of `test_malformed_parts_are_refused`, whose `pytest.param(` call closes at
+     `:64`.
+   - Edit: after that call, add this call, in the split form `black` gives a call too long for one
+     line, as the `code-twice` parameter at `:54-56` has it:
+
+     ````text
+             pytest.param(
+                 "\n**CODE:** Change the thing.\n\n```\n**TEST:** none\n```\n", 0, ORDER_PROBLEM, id="fenced-test-label"
+             ),
+     ````
+
+     The entry body is the one `test_label_inside_fenced_code_is_not_a_label` uses.
+3. The deleted test.
+   - Fact: `grep -n 'def test_label_inside_fenced_code_is_not_a_label' tests/dicing/test_check_design_parts.py`
+     → `76`; the function runs to the file's end, `:81`.
+   - Edit: delete the function and the blank lines above it, so the file ends with
+     `test_malformed_parts_are_refused`.
+
+No test reads a breach's `accepted` text: `grep -n 'accepted' tests/dicing/*.py` → nothing.
+
+**Done-line.** Run once, at the item's end:
+
+- `just test` passes. Its pytest lines show `test_malformed_parts_are_refused` with seven cases, the
+  new `fenced-test-label` among them, and no `test_label_inside_fenced_code_is_not_a_label`.
+- `just lint` passes.
+- `just sweep-python` runs. Report each candidate pair that touches a changed file, with a verdict.
+
+**Commit.** `devpro/doccheck/planform.py` and `tests/dicing/test_check_design_parts.py`.
+
+### T12 — The guide's walkthrough and worked example show the design form
+
+**Agent.** `devpro:python-coder`.
+
+**Implements:**
+
+- [plan-status-form.md](ACTIVE_DESIGN.md#plan-status-formmd-1), its `**CODE:**` paragraph *The
+  guide's worked example and the parts sentence*, the `guide.py` part;
+- [subsystem-map.md](ACTIVE_DESIGN.md#subsystem-mapmd-1), its `**CODE:**` paragraph *The test
+  entry, the test review and the test precondition, completed*, its `guide.py` bullet.
+
+Each entry's `**TEST:**` is none.
+
+**Scope.** `devpro/definitions/skills/guide.py`: the `references/using.md` body's *A request
+becomes a design* and *Worked example* sections, at the sites below. No type or signature changes.
+Every passage below is model-facing text, given exactly: apply it as written. Edit 1 adds a line,
+so locate each site by its quoted text; the HEAD line numbers are orientation only. The passages
+hold no braces, so they are safe inside the f-string.
+
+1. The walkthrough's reviews.
+   - Fact: `grep -n 'has its tests reviewed, where it designs any' devpro/definitions/skills/guide.py`
+     → `309`, the second of these three lines (`:308-310`):
+
+     ```text
+     - **When no question is open** the session puts it in final form, checks it with `check-design`,
+       has its tests reviewed, where it designs any, by the coder for each language they are written
+       in, then has it reviewed once, and offers it. The final form: a title; a few sentences of
+     ```
+
+   - Edit: those three lines become:
+
+     ```text
+     - **When no question is open** the session puts it in final form, checks it with `check-design`,
+       has its tests reviewed, where any `**TEST:**` part is not none, by the coder for each language
+       those parts add, change or delete tests in, then has it reviewed by a prompt engineer, and
+       offers it. The final form: a title; a few sentences of
+     ```
+
+2. The worked example's step 3.
+   - Fact: `grep -n '3. The session offers the final form' devpro/definitions/skills/guide.py` →
+     `522`, the first of these three lines (`:522-524`):
+
+     ```text
+     3. The session offers the final form: a `## SPEC delta` entry adding the export to SPEC.md's orders
+        section, a `## ARCHITECTURE delta` entry describing the export code. "I accept the design. Write
+        the plan."
+     ```
+
+   - Edit: those three lines become:
+
+     ```text
+     3. The session puts the design in final form: a `## SPEC delta` entry adding the export to
+        SPEC.md's orders section, a `## ARCHITECTURE delta` entry describing the export code, and a
+        `## Code delta` entry held to that orders section, whose `**CODE:**` part writes the export and
+        whose `**TEST:**` part designs one integration test: export a user's orders, and check the file
+        holds the order id, date and total of every order that user can see. The coder for the app's
+        language reviews the test, then a prompt engineer reviews the design, and the session offers
+        it. "I accept the design. Write the plan."
+     ```
+
+3. The worked example's step 4.
+   - Fact: `grep -n 'P1 applies the two entries, P2 writes the export and its tests' devpro/definitions/skills/guide.py`
+     → `525`, one line:
+
+     ```text
+     4. `ACTIVE_PLAN.md` and its `ACTIVE_PLAN_STATUS.md` appear: P1 applies the two entries, P2 writes the export and its tests, P3 the
+     ```
+
+   - Edit: that line becomes:
+
+     ```text
+     4. `ACTIVE_PLAN.md` and its `ACTIVE_PLAN_STATUS.md` appear: P1 applies the SPEC and ARCHITECTURE
+        entries, P2 implements the Code delta entry, writing the export and the test its `**TEST:**`
+        part designs, P3 the
+     ```
+
+     The line after it, `   post-plan review, and a `## Post-plan burndown` section holding its
+     drafting ticket P4.`, stands.
+
+**Verification.** Render `t12-before-claude` before the first edit and `t12-after-claude` after the
+last. Then `just render-diff t12-before-claude t12-after-claude` lists exactly two files: the
+rendered body, `devpro/skills/devpro/skills/guide/references/using.md`, and the copy of the edited
+source each slot carries, `devpro/skills/devpro/tools/devpro/definitions/skills/guide.py`. Each
+`diff -u` changes only the passages above. Report the output and the slot paths.
+
+**Done-line.** As T3's: `just lint`, `just test`, `just sweep-python` and `just spellings`, once
+each, at the item's end.
+
+**Commit.** `devpro/definitions/skills/guide.py`.
+
+### T13 — The design reference and the test review complete the test entry
+
+**Agent.** `devpro:python-coder`.
+
+**Implements:**
+
+- [subsystem-map.md](ACTIVE_DESIGN.md#subsystem-mapmd-1), its `**CODE:**` paragraph *The test
+  entry, the test review and the test precondition, completed*, its first three bullets (the
+  `design.py` and `skill.py` parts);
+- [plan-status-form.md](ACTIVE_DESIGN.md#plan-status-formmd-1), its `**CODE:**` paragraph *The
+  guide's worked example and the parts sentence*, the `design.py` part.
+
+Each entry's `**TEST:**` is none.
+
+**Scope.**
+
+- `devpro/definitions/skills/development/design.py`: `DESIGN_BODY`, at the three sites below.
+- `devpro/definitions/skills/development/skill.py`: `SKILL_BODY`'s *Design* section, at the one
+  site below.
+
+No type or signature changes. Every passage below is model-facing text, given exactly: apply it as
+written. Edits 1, 2 and 3 add lines, so locate each site by its quoted text; the HEAD line numbers
+are orientation only. The passages hold no braces but the interpolations shown, so they are safe
+inside the f-strings.
+
+#### design.py
+
+1. The parts sentence.
+   - Fact: `grep -n 'The body holds two parts, each opened by its label' devpro/definitions/skills/development/design.py`
+     → `35`, the first of these three lines (`:35-37`):
+
+     ```text
+       - The body holds two parts, each opened by its label at the start of a line, with nothing before
+         the first: `**CODE:**`, the code change, then `**TEST:**`, the design of the tests that show
+         it. What a part holds is the design's own; `**TEST:** none` is a test part.
+     ```
+
+   - Edit: those three lines become:
+
+     ```text
+       - The body holds two parts, each opened by its label at the start of a line, leading spaces
+         aside, with nothing before the first: `**CODE:**`, the code change, then `**TEST:**`, the
+         design of the tests that show it. What a part holds is the design's own; `**TEST:** none` is a
+         test part.
+     ```
+
+2. The test entry.
+   - Fact: ``grep -n "The test part is the entry's test entry" devpro/definitions/skills/development/design.py``
+     → `41`, the first of these six lines (`:41-46`):
+
+     ```text
+       - The test part is the entry's test entry. For each test, it gives: the behavior the test shows,
+         as a SPEC.md or ARCHITECTURE.md statement gives it; its tier, unit only for an interface,
+         tricky logic or tricky math, and otherwise an integration test; its oracle, the source of its
+         expected answer, never the code's own output; its setup, what runs real and what is faked,
+         each fake at a collaborator's public interface; and the wrong implementation it fails on.
+         After the tests, it names each existing test the change makes obsolete or changes.
+     ```
+
+   - Edit: those six lines become:
+
+     ```text
+       - The test part is the entry's test entry. Before designing it, look for the existing tests near
+         the code the change touches. For each test, it gives: whether it is new, changes a named
+         existing test, or splits a named larger existing test that covers it; the behavior the test
+         shows, as a SPEC.md or ARCHITECTURE.md statement gives it; its tier, unit only for an
+         interface, tricky logic or tricky math, and otherwise an integration test; its oracle, the
+         source of its expected answer, never the code's own output; its setup, what runs real and what
+         is faked, each fake at a collaborator's public interface; and the wrong implementation it fails
+         on. After the tests, it names each existing test the change makes obsolete or changes, and what
+         becomes of it: deleted, or its new expectation.
+     ```
+
+3. The mocking thresholds.
+   - Fact: `grep -n '{clauses.MOCKING_THRESHOLD_GENERAL}' devpro/definitions/skills/development/design.py`
+     → `63`, the body's last line, `{clauses.MOCKING_THRESHOLD_GENERAL}"""`, after
+     `{clauses.INTEGRATION_ARTIFACT}` and a blank line.
+   - Edit: that line becomes:
+
+     ```text
+     Its mocking threshold is the one the seat that writes its tests carries. The coders carry this one:
+
+     {clauses.MOCKING_THRESHOLD_GENERAL}
+
+     The platform experts carry this one:
+
+     {clauses.MOCKING_THRESHOLD_PLATFORM}"""
+     ```
+
+   Interpolate the constant, never a copy
+   ([Shared text is one constant](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/shared-text-is-one-constant.md)).
+   It is in no other file the rendered `references/design.md` loads with it:
+   `git grep -n -e MOCKING_THRESHOLD_PLATFORM -- devpro/definitions/harness_agents_file.py devpro/definitions/skills`
+   → nothing. `design.py` already imports `clauses` (`:3`).
+
+#### skill.py
+
+4. The test review.
+   - Fact: `grep -n 'parts write tests in, and its revision follows' devpro/definitions/skills/development/skill.py`
+     → `148`, the fourth of these twelve lines (`:145-156`):
+
+     ```text
+     - Once the final form passes `check-design` and before it is offered, the design has two reviews,
+       each followed by one revision by the design's author: first a test review, then its one
+       `{clauses.ref(name="prompt-engineer")}` review (*Plans*). The test review is one dispatch to the
+       coder for each language the design's `**TEST:**` parts write tests in, and its revision follows
+       once all of its dispatches have returned. Its brief gives, for each `{CODE_DELTA_TERM}` entry
+       with tests, only the entry's `**CODE:**` part, its `**TEST:**` part and the SPEC.md or
+       ARCHITECTURE.md statement its tests show, and the coder judges them by the test-review clause
+       its definition carries. A design whose every `**TEST:**` part is none has no test review. A
+       `{CODE_DELTA_TERM}` entry with tests added to an accepted design gets a test review of that
+       entry alone, followed by the author's one revision. *Purpose:* the tests are judged for test
+       quality alone, by the seat that will write them, while a sentence of the design can still
+       change them.
+     ```
+
+   - Edit: those twelve lines become:
+
+     ```text
+     - Once the final form passes `check-design` and before it is offered, the design has two reviews,
+       each followed by one revision by the design's author: first a test review, then its one
+       `{clauses.ref(name="prompt-engineer")}` review (*Plans*). The test review is one dispatch to the
+       coder for each language the design's `**TEST:**` parts add, change or delete tests in, and its
+       revision follows once all of its dispatches have returned. Its brief gives, for each
+       `{CODE_DELTA_TERM}` entry whose `**TEST:**` part is not none, only the entry's `**CODE:**` part,
+       its `**TEST:**` part and the SPEC.md or ARCHITECTURE.md statement its tests show. The coder may
+       look up and read existing tests near the code the `**CODE:**` part changes, to judge whether a
+       designed test overlaps one, whether changing an existing test serves better than adding one, or
+       whether a larger existing test should be split; it reads tests to settle those questions, never
+       to survey the suite. It judges by the test-review clause its definition carries, the existing
+       tests it read among those already written. A design whose every `**TEST:**` part is none has no
+       test review. A `{CODE_DELTA_TERM}` entry whose `**TEST:**` part is not none, added to an
+       accepted design, gets a test review of that entry alone, followed by the author's one revision.
+       *Purpose:* the tests are judged for test quality alone, by the seat that will write them, while
+       a sentence of the design can still change them.
+     ```
+
+**Verification.** Render `t13-before-claude` before the first edit and `t13-after-claude` after the
+last. Then `just render-diff t13-before-claude t13-after-claude` lists exactly four files: the two
+rendered bodies, `devpro/skills/devpro/skills/development/SKILL.md` and
+`devpro/skills/devpro/skills/development/references/design.md`; and the copy of each edited source
+each slot carries, `devpro/skills/devpro/tools/devpro/definitions/skills/development/skill.py` and
+`devpro/skills/devpro/tools/devpro/definitions/skills/development/design.py`. Each `diff -u`
+changes only the passages above. In `design.md`, the platform threshold appears rendered whole, as
+its own paragraph. Report the output and the slot paths.
+
+**Done-line.** As T3's: `just lint`, `just test`, `just sweep-python` and `just spellings`, once
+each, at the item's end.
+
+**Commit.** `devpro/definitions/skills/development/design.py` and
+`devpro/definitions/skills/development/skill.py`.
+
+### T14 — The test precondition states the acts alone
+
+**Agent.** `devpro:python-coder`.
+
+**Implements** [subsystem-map.md](ACTIVE_DESIGN.md#subsystem-mapmd-1), its `**CODE:**` paragraph
+*The test entry, the test review and the test precondition, completed*, its
+`clauses.TEST_PRECONDITION` bullet. Its `**TEST:**` is none.
+
+**Scope.** `devpro/clauses.py`: `TEST_PRECONDITION` alone. `DONE_FORMAT`'s Blockers bullet, which
+already names a test the brief names that cannot be written as designed, stands. No definition
+module is edited; no type, signature or test double changes.
+
+- Fact: `grep -n '^TEST_PRECONDITION = ' devpro/clauses.py` →
+  `183:TEST_PRECONDITION = """**Test precondition.** Add, change or delete only the tests your brief names. A test your brief names that you find cannot be written as designed is a Blocker, not a redesign."""`.
+  The Blocker it states is also `DONE_FORMAT`'s:
+  `grep -n 'cannot be written as designed among them' devpro/clauses.py` → one hit, the Blockers
+  bullet (`:482`).
+- Edit: line 183 becomes:
+
+  ```text
+  TEST_PRECONDITION = """**Test precondition.** Add, change or delete only the tests your brief names, and write each as your brief designs it, never redesigning one."""
+  ```
+
+**Carriers.** `git grep -l 'TEST_PRECONDITION' -- devpro devtools tests` → `devpro/clauses.py` and
+16 definition modules: `android_app_expert.py`, `c_coder.py`, `cpp_coder.py`,
+`generalist_coder.py`, `go_coder.py`, `ios_app_expert.py`, `linux_app_expert.py`,
+`linux_kernel_driver_expert.py`, `lua_coder.py`, `macos_app_expert.py`, `python_coder.py`,
+`rust_coder.py`, `shell_dsl_coder.py`, `typescript_coder.py`, `web_app_expert.py` and
+`windows_app_expert.py`, all under `devpro/definitions/agents/`.
+
+**Verification.** Render `t14-before-claude` before the edit and `t14-after-claude` after it. Then
+`just render-diff t14-before-claude t14-after-claude` lists exactly 17 files: the 16 carriers'
+rendered agents under `devpro/skills/devpro/agents/`, each named for its module with `-` for `_`
+and `.md` for `.py`, and the copy of the edited source each slot carries,
+`devpro/skills/devpro/tools/devpro/clauses.py`. Each `diff -u` changes only the precondition's
+text. Report the output and the slot paths.
+
+**Done-line.** As T3's: `just lint`, `just test`, `just sweep-python` and `just spellings`, once
+each, at the item's end.
+
+**Commit.** `devpro/clauses.py`.
