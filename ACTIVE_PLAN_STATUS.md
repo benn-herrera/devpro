@@ -12,7 +12,7 @@
 | T6 | landed | expert | persistent | a0eadde5548f2b8fe aeb8bcb2f95dc5323 aca4260466db34464 |  |
 | T7 | landed | expert | persistent | adbf18cea226ac9d4 a82a1b67054c27803 a5d44f251b0003fca aabb2faea7de40e92 a8514179eec98acd2 |  |
 | T8 | dispatchable | mechanical | shipped |  |  |
-| T9 | dispatchable | mechanical | persistent |  |  |
+| T9 | landed | mechanical | persistent | abbbcbf43c1f2e744 |  |
 | T10 | dispatchable | expert | shipped |  |  |
 | T11 | dispatchable | mechanical | shipped |  |  |
 | T12 | dispatchable | mechanical | shipped |  |  |
