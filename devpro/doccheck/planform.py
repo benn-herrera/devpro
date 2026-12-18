@@ -41,10 +41,13 @@ HARDENING = "Release hardening"
 _RELEASE = "Release:"
 _REVIEW = "Post-plan review"
 _BURNDOWN = "Post-plan burndown"
-DELTA_HEADINGS = ("SPEC delta", "ARCHITECTURE delta", "Code delta")  # in the order a design holds them
+CODE_DELTA = "Code delta"
+DELTA_HEADINGS = ("SPEC delta", "ARCHITECTURE delta", CODE_DELTA)  # in the order a design holds them
 _DELTA_LIST = ", ".join(f"`## {d}`" for d in DELTA_HEADINGS)
 AS_IT_STANDS = "**As it stands:**"  # a pair's from label, alone on its line outside fenced code
 BECOMES = "**Becomes:**"  # a pair's becomes label, alone on its line outside fenced code
+# A Code delta entry's part labels, in the order it holds them, each opening a line outside fenced code.
+PART_LABELS = ("**CODE:**", "**TEST:**")
 # The kinds of a Part; plain strings, as the board's payload carries them.
 CATEGORY = "category"
 TICKET = "ticket"
@@ -89,6 +92,8 @@ class BreachKind(Enum):
     NO_DELTA = "no-delta"
     DELTA_CONTENT = "delta-content"
     MULTI_LINK = "multi-link"
+    PARTS_PREFACE = "parts-preface"
+    PARTS_ORDER = "parts-order"
     PAIR_INCOMPLETE = "pair-incomplete"
     TARGET_UNREADABLE = "target-unreadable"
     FROM_NOT_FOUND = "from-not-found"
@@ -794,6 +799,29 @@ def _entry_pairs(part: Part, lines: list[str], fenced: list[bool], target: str) 
     return pairs, breaches
 
 
+def _entry_part_breaches(part: Part, lines: list[str], fenced: list[bool]) -> list[Breach]:
+    """The breaches of the parts rule in part, a Code delta entry: a non-blank line between its heading
+    and its first part label, and part labels that are not PART_LABELS, in order."""
+    labels: list[tuple[int, str]] = []  # (0-based line, label), in line order
+    for i in range(part.first + 1, part.last + 1):
+        opening = lines[i].lstrip(" ")
+        label = next((candidate for candidate in PART_LABELS if opening.startswith(candidate)), None)
+        if label is not None and not fenced[i]:
+            labels.append((i, label))
+    breaches: list[Breach] = []
+    if labels:
+        preface = next((i for i in range(part.first + 1, labels[0][0]) if not is_blank(lines[i])), None)
+        if preface is not None:
+            accepted = (
+                "nothing between a Code delta entry's heading and its first part label: move this line into a part"
+            )
+            breaches.append(Breach(BreachKind.PARTS_PREFACE, part.path, preface + 1, lines[preface], accepted))
+    if tuple(label for _, label in labels) != PART_LABELS:
+        accepted = "one **CODE:** part label, then one **TEST:** part label, each opening a line outside fenced code"
+        breaches.append(Breach(BreachKind.PARTS_ORDER, part.path, part.first + 1, lines[part.first], accepted))
+    return breaches
+
+
 def read_design(path: str) -> Design:
     """The design at path, a monolith or a diced tree's entry point, read as the design form
     directs. Raises OSError where a file of the design cannot be read. Parts and breaches are in
@@ -813,10 +841,12 @@ def design_from_files(files: list[PlanFile]) -> Design:
     fenced = {f.path: f.fenced for f in files}
     deltas: dict[str, Part] = {}
     in_delta = False  # the last CATEGORY part met is a delta
+    in_code_delta = False  # ... and it is a Code delta
     for part in layout.parts:
         if part.kind == CATEGORY:
             line = lines[part.path][part.first]
             in_delta = part.heading in DELTA_HEADINGS
+            in_code_delta = part.heading == CODE_DELTA
             if not in_delta:
                 design.breaches.append(_section_breach(part, line))
             else:
@@ -845,6 +875,8 @@ def design_from_files(files: list[PlanFile]) -> Design:
                     pairs, pair_breaches = _entry_pairs(part, lines[part.path], fenced[part.path], target)
                     part = replace(part, pairs=pairs)
                     design.breaches += pair_breaches
+            if in_code_delta:
+                design.breaches += _entry_part_breaches(part, lines[part.path], fenced[part.path])
         design.parts.append(part)
     if not deltas:
         opening = files[0]
