@@ -168,6 +168,8 @@ at the severity that list gives them: a claim about the owner's intent, permissi
 that the owner's own words do not authorize, and two-dimensional structure or an unchecked
 derived view.
 
+**A gap is a finding only where a capable reader would act on it wrongly — name the wrong act.**
+
 **Durable model-facing artifacts** the agents file sends here before first use: the question is what
 a model reading one produces, and the probe that would show it.
 
