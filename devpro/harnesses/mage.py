@@ -60,6 +60,7 @@ HARNESS = Harness(
         Tool.READ: ("Read",),
         Tool.GREP: ("Grep",),
         Tool.GLOB: ("Glob",),
+        Tool.LSP: (),
         Tool.EDIT: ("Edit",),
         Tool.WRITE: ("Write",),
         Tool.BASH: ("Bash",),

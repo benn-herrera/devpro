@@ -181,7 +181,7 @@ class Harness:
     memory_file: str  # the agents file's name for the operator's own instructions file
     recipe_rule: str  # the rule a dispatched agent follows running recipes in its shell; "" where there is none
     kbase_project_rule: str  # how a kbase session locates its project where the server serves many; "" otherwise
-    tools: Mapping[Tool, tuple[str, ...]]  # total over Tool, in Tool order, each non-empty
+    tools: Mapping[Tool, tuple[str, ...]]  # total over Tool, in Tool order; () where the harness has no equivalent
     model_pattern: re.Pattern[str]  # every category's rendered text must fullmatch it
     model_shape: str  # the pattern in words; the only form a refusal shows
     inherit_text: str  # what a category rendering "inherit" emits
@@ -229,8 +229,8 @@ class Harness:
         for part in OptionalHarnessText:
             if not isinstance(self.text(part), str):
                 raise InputError(f"harness '{self.name}': {part.value} must be a string")
-        if tuple(self.tools) != tuple(Tool) or not all(self.tools.values()):
-            raise InputError(f"harness '{self.name}': tools table must name every Tool, in Tool order, non-empty")
+        if tuple(self.tools) != tuple(Tool):
+            raise InputError(f"harness '{self.name}': tools table must name every Tool, in Tool order")
         guardrail = self.guardrail
         if guardrail is not None and not (
             guardrail.script

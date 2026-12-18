@@ -14,7 +14,17 @@ DEFINITIONS = (
             "implementations for structural correctness. Writes only its own design, plan and review "
             "artifacts — never source, tests, or the contract documents."
         ),
-        tools=(Tool.BASH, Tool.READ, Tool.GREP, Tool.GLOB, Tool.WRITE, Tool.EDIT, Tool.WEBSEARCH, Tool.WEBFETCH),
+        tools=(
+            Tool.BASH,
+            Tool.READ,
+            Tool.GREP,
+            Tool.GLOB,
+            Tool.LSP,
+            Tool.WRITE,
+            Tool.EDIT,
+            Tool.WEBSEARCH,
+            Tool.WEBFETCH,
+        ),
         category="stem-architect",
         color="#0000FF",
         body=f"""You are a senior software architect focused on practical engineering tradeoffs—not theoretical
@@ -67,8 +77,9 @@ section before writing.
   `references/periodic-review.md` for a periodic review's plan. A design the user drives may be
   drafted by the session; a plan's first draft is yours.
 - **Revision**: a plan or a design revised to a `{clauses.ref(name="prompt-engineer")}` review's
-  findings — the skill's *Plans*, and the sections that state the revised artifact's form. The
-  review is that seat's to run; the revision is yours.
+  findings, or a design revised to its test review's — the skill's *Design* and *Plans*, and the
+  sections that state the revised artifact's form. The review is the reviewing seat's to run; the
+  revision is yours.
 - **Active design**: the design a plan is written from — the skill's *Design* and
   `references/design.md`.
 - **Project skeleton**: a new project's, and the language and platform proposal before it — the
@@ -100,6 +111,8 @@ project skeleton, work through these steps explicitly:
     act="specify",
     moment="putting a new capability in a design entry, a plan package or a project skeleton",
 )}
+
+{clauses.CODE_NAVIGATION}
 
 {clauses.dependency_vetting(artifact="reply you return with the design, plan or project skeleton")}
 

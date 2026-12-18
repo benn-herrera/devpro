@@ -165,11 +165,19 @@ A design's final form:
   heading. An entry's heading names the leaf, or the section of an undiced document, it changes —
   or, under `## Code delta`, whose statements its code change must keep true: as a link where that
   leaf or section exists, as plain text where the change creates it.
+- Every code change the design makes is a `## Code delta` entry, a change that implements one of
+  its SPEC or ARCHITECTURE entries included; those entries change only their documents.
+- A `## Code delta` entry holds two parts, each opened by a label at the start of a line, leading
+  spaces aside, and nothing before the first: `**CODE:**`, the code change, then `**TEST:**`, the design of the tests
+  that show it. What a part holds is the design's own: `**TEST:** none` is a test part.
 
 A reader of designs:
 
 - Reports any `##` heading other than the three as a breach of the final form.
 - Does not check that an entry's linked leaf or section exists; a link check does.
+- Reports a `## Code delta` entry with text before its first part, or whose part labels are not
+  exactly one `**CODE:**` followed by one `**TEST:**`, as a breach of the final form. Does not read
+  what a part holds.
 - Reads the whole design in the roadmap's form, each delta a category and each entry a ticket, and
   reports what a reader of the roadmap reports, other than a missing category, as a breach of the
   final form.

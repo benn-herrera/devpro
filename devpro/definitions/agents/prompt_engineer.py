@@ -168,6 +168,8 @@ at the severity that list gives them: a claim about the owner's intent, permissi
 that the owner's own words do not authorize, and two-dimensional structure or an unchecked
 derived view.
 
+**A gap is a finding only where a capable reader would act on it wrongly — name the wrong act.**
+
 **Durable model-facing artifacts** the agents file sends here before first use: the question is what
 a model reading one produces, and the probe that would show it.
 
@@ -211,9 +213,11 @@ name the reorder), or one heading carrying two concerns whose split the reader w
 (name the split point).
 
 **Delta form** — a design whose `##` sections are delta sections (`## SPEC delta`,
-`## ARCHITECTURE delta`, `## Code delta`) holds only entries, each of which applies to its target
-with nothing left to interpret. A violation is an entry an executor would have to interpret (quote
-it; name what is missing).
+`## ARCHITECTURE delta`, `## Code delta`) holds only entries. A SPEC or ARCHITECTURE entry applies
+to its target with nothing left to interpret. A Code delta entry is held to its target, the leaf or
+section whose statements its code change must keep true, and carries its `**CODE:**` and
+`**TEST:**` parts. A violation is a SPEC or ARCHITECTURE entry an executor would have to interpret,
+or a Code delta entry whose change its target does not describe (quote it; name what is missing).
 
 ### Plans
 

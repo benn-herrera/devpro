@@ -57,7 +57,7 @@ A reference is read only when its row is reached; the rest of this file applies 
 | {PARKED_DESIGNS_TERM} | `ROADMAP_DESIGNS/` at the repository root | where work set aside waits |
 | {ROADMAP_TERM} | `ROADMAP.md` at the repository root for its tickets, and the {PARKED_DESIGNS_TERM} for work set aside | intended work not yet taken up, at whatever stage of refinement |
 | {SCRATCH_TERM} | `{clauses.PROJECT_TEMP_DIR}/` at the repository root | untracked working files |
-| {REFERENCE_SEARCH_TERM} | `git grep -l '<name>'` | lists every file that references a name |
+| {REFERENCE_SEARCH_TERM} | `git grep -l '<name>'` | lists the files containing a name — the record a plan quotes, not how references are found |
 | {POST_PLAN_REVIEWERS_TERM} | the agent for each domain the plan changed substantively — a change where a defect would pass unseen without that seat: the coder for each changed language, `{clauses.ref(name="architect")}` where structure, or the project documents' claims about the code, changed, `{clauses.ref(name="tech-writer")}` where READMEs or human-facing guides changed, `{clauses.ref(name="prompt-engineer")}` where model-facing text, the project documents or ROADMAP.md changed | the agents that review a finished plan |
 | {REVIEW_DOCUMENT_TERM} | `ACTIVE_PLAN_REVIEW.md` at the repository root | the post-plan review's findings, which the burndown items are drafted from |
 | `{clauses.optional_ref(name="docdicer")}` verbs | `dice`, `undice`, `check-design`, `check-plan`, `{CHECK_ROADMAP_COMMAND}`, `edit-plan-ticket` | the `{clauses.optional_ref(name="docdicer")}` skill's verbs; run on a diced document, a check runs on its `entry-point.md` |
@@ -112,9 +112,9 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   reviewed before packages are cut from them, and the step between a request and a plan has a known
   place.
 - A design the session dispatches an agent to draw up goes to `{clauses.ref(name="architect")}`,
-  which also makes the one revision that follows the design's one
-  `{clauses.ref(name="prompt-engineer")}` review (*Plans*). *Purpose:* the design is drafted and
-  revised by one seat, as the plan is.
+  which also makes the revision that follows each of the design's reviews: its test review and
+  its one `{clauses.ref(name="prompt-engineer")}` review (*Plans*). *Purpose:* the design is
+  drafted and revised by one seat, as the plan is.
 - The session may draft a design itself where the user drives the design, as through a settled
   question-and-answer. *Purpose:* the session may draft a design but not a plan (*Plans*), and a
   drafted design neither owes the dispatch nor forbids it.
@@ -123,10 +123,15 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   ARCHITECTURE.md and the code. `references/design.md` gives the opening's form and how the entries
   are written. Its only `##` sections are `{SPEC_DELTA_TERM}`, `{ARCHITECTURE_DELTA_TERM}` and
   `{CODE_DELTA_TERM}`, spelled exactly so, in that order; it carries each one its change has entries
-  for, and at least one. Scope, sequencing and release belong to the plan, and a decision finer than
-  SPEC.md and ARCHITECTURE.md record is the executing agent's call. *Purpose:* what the user accepts
-  is the change the work lands in the documents and the code, not a description a later step must
-  translate into it.
+  for, and at least one. Every code change the design makes is a `{CODE_DELTA_TERM}` entry, a change
+  that implements one of its `{SPEC_DELTA_TERM}` or `{ARCHITECTURE_DELTA_TERM}` entries included,
+  holding two parts: `**CODE:**`, the code change, then `**TEST:**`, the design of the tests that
+  show it. `{SPEC_DELTA_TERM}` and `{ARCHITECTURE_DELTA_TERM}` entries change only their documents.
+  Scope, sequencing and release belong to the plan. A decision finer than SPEC.md and
+  ARCHITECTURE.md record is the executing agent's call: how the code inside a `{CODE_DELTA_TERM}`
+  entry is written, never whether a code change or a test exists. *Purpose:* what the user accepts
+  is the change the work lands in the documents, the code and its tests, not a description a later
+  step must translate into it.
 - A change to process or house rules (CONVENTIONS.md) or to THESIS.md is not one of a design's
   deltas; the plan carries it.
 - While in progress, a design holds its requirements, decisions, constraints and open questions
@@ -137,6 +142,22 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   accepts it before a plan is written from it. Before offering it, run `check-design` on it
   (*Terms*), and fix what it reports until it reports nothing. *Purpose:* what the user accepts is
   complete, so no plan is written from a design still deciding.
+- Once the final form passes `check-design` and before it is offered, the design has two reviews,
+  each followed by one revision by the design's author: first a test review, then its one
+  `{clauses.ref(name="prompt-engineer")}` review (*Plans*). The test review is one dispatch to the
+  coder for each language the design's `**TEST:**` parts add, change or delete tests in, and its
+  revision follows once all of its dispatches have returned. Its brief gives, for each
+  `{CODE_DELTA_TERM}` entry whose `**TEST:**` part is not none, only the entry's `**CODE:**` part,
+  its `**TEST:**` part and the SPEC.md or ARCHITECTURE.md statement its tests show. The coder may
+  look up and read existing tests near the code the `**CODE:**` part changes, to judge whether a
+  designed test overlaps one, whether changing an existing test serves better than adding one, or
+  whether a larger existing test should be split; it reads tests to settle those questions, never
+  to survey the suite. It judges by the test-review clause its definition carries, the existing
+  tests it read among those already written. A design whose every `**TEST:**` part is none has no
+  test review. A `{CODE_DELTA_TERM}` entry whose `**TEST:**` part is not none, added to an
+  accepted design, gets a test review of that entry alone, followed by the author's one revision.
+  *Purpose:* the tests are judged for test quality alone, by the seat that will write them, while
+  a sentence of the design can still change them.
 - The plan written from a design cites each entry by a link to it — its leaf in a diced design,
   else its heading's `#anchor` — instead of carrying it, and the package that implements an entry
   under `{SPEC_DELTA_TERM}` or `{ARCHITECTURE_DELTA_TERM}` applies it to its target verbatim except
@@ -221,8 +242,9 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   revision; a revision applying that review's findings is not re-reviewed. A later change — a
   package added, a decision reversed, a section rewritten — gets a review of the changed text only,
   plus a check that the rest of the document cites no superseded form of it. Settled calls are not
-  reopened unless the change targets them. A design's one review is of its final form, before the
-  user accepts it; rewriting in-progress sections into entries does not trigger a review.
+  reopened unless the change targets them. A design's one `{clauses.ref(name="prompt-engineer")}`
+  review is of its final form, after its test review (*Design*) and before the user accepts it;
+  rewriting in-progress sections into entries does not trigger a review.
   *Purpose:* each round reviews only text no reviewer has seen, so review converges instead of
   re-litigating.
 
@@ -302,13 +324,16 @@ A work package is dispatchable only when:
 - a change to a type, signature or test double lists every referencing file, with the
   {REFERENCE_SEARCH_TERM} and its answer. *Purpose:* no referencing file is found broken after the package
   reports done;
-- a package that changes a stated behavior names the tests and fixtures pinning it, and updating
-  them is in scope; a test failing on behavior the package does not state it changes is reported as
-  a finding, never edited to pass. *Purpose:* an expectation moves only with its requirement, so an
-  invariant test still stops wrong work;
-- a package that adds a test names the defect the test fails on, by the test-precondition clause
-  the coder and platform-expert definitions carry. *Purpose:* an order for a test with no named
-  defect is refused before a dispatch exists;
+- a package that changes a stated behavior names the tests and fixtures pinning it — the existing
+  tests its test entry lists — and changing them as that entry directs is in scope; a test failing
+  on behavior the package does not state it changes is reported as a finding, never edited to pass.
+  *Purpose:* an expectation moves only with its requirement, so an invariant test still stops wrong
+  work;
+- a package that adds, changes or deletes a test cites the test entry it implements: its design's
+  `**TEST:**` part, or, for a plan written without a design, one the plan states beside the package
+  in the same form (`references/design.md`). A package implementing a settled test entry is rated
+  as any other: mechanical where the entry leaves no choice. *Purpose:* the coder writes the tests
+  designed with the change, and decides none of them;
 - its done-line names, from the project's runner targets, those that check what the package changes
   (a package that changes only documents names only document checks, such as a link check or a delta
   check), run once, at the package's end; the package is done when that run passes, or fails only

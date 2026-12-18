@@ -35,78 +35,6 @@ way. The parking conflict is sequenced by the session, not suffered by the desig
 
 Mage offers TUI support via integration with Pi. Make the installed process work with that integration.
 
-### Test-Driven Development
-
-Test design moves into the design, where the user reviews it, instead of being left to the agents
-that write the code. Tests written in the same pass as the code are conditioned on that code and
-assert what it does: they fail on harmless change, overcatch, and cost run time for little defect
-coverage. Stated rules about test quality have not changed this, and the requirement that a
-package state what will fail has not either.
-
-The premise: a model follows a rule at a decision point in a procedure, where the rule predicts the
-step's output, far better than while generating content, where nearby text and patterns from its
-training outweigh a rule stated earlier in context. So rules are applied in a procedure whose
-output is a concrete artifact, and generation then works from that artifact, with a tool detecting
-what falls outside it. The user's attention goes where the change is small and decisions are
-needed — the design and its tests — and is not spent on re-supplying context, reviewing large
-diffs, or answering a question already answered.
-
-Decided:
-- A design carries test descriptions, one entry per test, each with these fields:
-  - **ID**: T1, T2, …
-  - **Kind**: added, changed, or removed.
-  - **Catches**: the concrete failure — an input or state, and the wrong outcome a user would call
-    wrong. For a removal: the failure it no longer needs to catch, and why.
-  - **Fails when**: the concrete code defect that turns the test red. An entry that can name only
-    the design being reversed, or nothing, is cut.
-  - **Does not fail on**: the changes that must leave it passing — rewording a message, reordering
-    keys, refactoring internals, adding a field.
-  - **Observed at**: the boundary — command output, a file on disk, an HTTP response, the rendered
-    DOM or page data; internals only with a stated reason.
-  - **Serves**: the SPEC or ARCHITECTURE delta entry it pins.
-  - **Where**: the test file it lives in.
-- Drafting applies: the fewest tests that catch distinct defects, one per failure mode; no test
-  asserting exact prose or mirroring implementation steps; an entry with no failure a user would
-  notice is cut.
-- A failure a mechanism rules out — a race closed by an atomic file-system operation, say — is an
-  entry marked **guaranteed by construction**, naming the mechanism, in place of a test: no test
-  can show a race absent, and the entry records the failure as covered.
-- The old suite is deleted; `tests/` and `devtools/tests/` hold one placeholder test per category
-  directory. The suite is rebuilt from zero: no old test, fixture or runner mechanism seeds it.
-- Before any test is designed, a coverage map states what needs coverage: the defects that have
-  actually reached use, from the fix commits in the history and failures seen in operation, and the
-  SPEC outcomes a user would notice breaking. Each item is then covered by a test at a boundary,
-  guaranteed by construction, or accepted as a known gap.
-- Drafting starts from the design's entries and the coverage map alone: the failure modes, with
-  their Catches and Fails when, are written before any existing test is consulted.
-- The burden of proof is on the test: a test whose Fails when no longer names a defect a user
-  would notice is removed when a design touches its area, with no argument needed to remove it.
-- Test infrastructure — selection, routing, surfaces, fixtures generators — is added only when the
-  rebuilt suite shows it needs it. The old suite's infrastructure existed to manage its cost, and
-  none of it is carried forward.
-- Every test reports its duration, whatever runs it — pytest, bun, a screen capture or a browser
-  run — and one report gives every test's time, so where run time goes is always known.
-- The test descriptions are a design section of their own, after `## Code delta`; `check-design`
-  accepts it.
-- The architect proposes the test delta from those fields; the session and the user then go over
-  it entry by entry — cutting, merging, sharpening — before the design is offered for acceptance.
-- The accepted test delta is a closed list: a coder writes the tests it names and no others, and
-  reports a test it thinks is missing instead of writing it.
-- A tool enforces the closed list: each test names its entry's ID in a fixed marker, and a check at
-  package acceptance refuses an unmarked new or changed test, a marker naming no entry, and an
-  entry with no test. `check-design` refuses a SPEC or ARCHITECTURE entry no test entry serves,
-  unless the entry is marked as having none.
-- Prose restating what makes a good test is removed from the agent definitions: the models already
-  know it, and restating it does not change how they write. What remains is the test delta's
-  fields, applied where tests are proposed and reviewed, and the coder's closed-list rule. The
-  "what will fail" statement requirement is retired.
-
-Scope: the development skill (its Design section and `references/design.md`), the architect and
-coder definitions, `check-design`, the new test-marker check, the coverage map, and a duration
-report spanning every runner (`test-durations` today reports pytest only). Before the design, inventory the
-testing-rule text across `devpro/definitions/`, each passage classed as removed, reshaped into a
-test-delta field, or kept.
-
 ### Auto-reload kbase skill after compaction
 
 When kbase skill is installed (and maybe when a kb-root is present?) auto-load the kbase skill
@@ -198,6 +126,14 @@ where opencode's background service has never run a session, models a provider p
 (`opencode-models-discovery`) are reported "Model unavailable", even after `opencode models` runs
 there; the run fails or falls back to opencode's free models. Whether the composed agent file's
 `"*": deny` blocks every tool is therefore unconfirmed by a live run.
+
+### devpro has no central logging
+
+Nothing under `devpro/` writes through a logging layer: each module that reports a diagnostic
+writes it to stderr itself (`print(..., file=sys.stderr)`, `stderr.write`). The rebuilt suite's
+integration tests are to read check violations from one log instead of asserting each condition,
+and that needs the layer first. The check verbs' stderr breach lines are output SPEC states, and
+keep their form.
 
 ## Testing
 
