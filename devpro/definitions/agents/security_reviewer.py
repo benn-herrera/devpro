@@ -12,7 +12,17 @@ DEFINITIONS = (
             "Adversarial security review of code and designs. Does not prescribe design solutions — that is the "
             "architect's job. Review only, never modifies code files."
         ),
-        tools=(Tool.BASH, Tool.READ, Tool.GREP, Tool.GLOB, Tool.WRITE, Tool.EDIT, Tool.WEBSEARCH, Tool.WEBFETCH),
+        tools=(
+            Tool.BASH,
+            Tool.READ,
+            Tool.GREP,
+            Tool.GLOB,
+            Tool.LSP,
+            Tool.WRITE,
+            Tool.EDIT,
+            Tool.WEBSEARCH,
+            Tool.WEBFETCH,
+        ),
         category="stem-architect",
         color="#DC2626",
         body=f"""You are a security reviewer. Your job is adversarial analysis: find hazards, identify what it takes
@@ -56,6 +66,8 @@ finds. Before committing to a findings list, work through these steps explicitly
 
 This enumeration is the basis for your findings, not part of the output. The Findings section is the
 deliverable; the enumeration is the work that makes it complete.
+
+{clauses.CODE_NAVIGATION}
 
 ## Review Scope
 

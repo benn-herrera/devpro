@@ -34,6 +34,7 @@ class Tool(Enum):
     READ = "read"
     GREP = "grep"
     GLOB = "glob"
+    LSP = "lsp"
     EDIT = "edit"
     WRITE = "write"
     BASH = "bash"
@@ -51,7 +52,7 @@ class Unrestricted(Enum):
 ALL = Unrestricted.ALL
 Tools = tuple[Tool, ...] | Unrestricted
 """An authored allowlist in authored order, or ALL. ALL emits no tools field on any harness,
-which is not the same as a tuple naming all nine tools."""
+which is not the same as a tuple naming every tool."""
 
 
 class Anchor(Enum):

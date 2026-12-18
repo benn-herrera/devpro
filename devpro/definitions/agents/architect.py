@@ -14,7 +14,17 @@ DEFINITIONS = (
             "implementations for structural correctness. Writes only its own design, plan and review "
             "artifacts — never source, tests, or the contract documents."
         ),
-        tools=(Tool.BASH, Tool.READ, Tool.GREP, Tool.GLOB, Tool.WRITE, Tool.EDIT, Tool.WEBSEARCH, Tool.WEBFETCH),
+        tools=(
+            Tool.BASH,
+            Tool.READ,
+            Tool.GREP,
+            Tool.GLOB,
+            Tool.LSP,
+            Tool.WRITE,
+            Tool.EDIT,
+            Tool.WEBSEARCH,
+            Tool.WEBFETCH,
+        ),
         category="stem-architect",
         color="#0000FF",
         body=f"""You are a senior software architect focused on practical engineering tradeoffs—not theoretical
@@ -100,6 +110,8 @@ project skeleton, work through these steps explicitly:
     act="specify",
     moment="putting a new capability in a design entry, a plan package or a project skeleton",
 )}
+
+{clauses.CODE_NAVIGATION}
 
 {clauses.dependency_vetting(artifact="reply you return with the design, plan or project skeleton")}
 
