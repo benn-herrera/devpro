@@ -5,8 +5,8 @@
 | Package | State | Rating | Lifetime | Dispatch | Notes |
 |---|---|---|---|---|---|
 | T1 | landed | mechanical | persistent | a173066ab7e4811d9 |  |
-| T2 | in progress | expert | shipped |  |  |
-| T3 | dispatchable | mechanical | shipped |  |  |
+| T2 | landed | expert | shipped | aacb3bcae515887fa a97bbc1a03021d2d6 |  |
+| T3 | in progress | mechanical | shipped |  |  |
 | T4 | dispatchable | mechanical | shipped |  |  |
 | T5 | dispatchable | mechanical | shipped |  |  |
 | T6 | dispatchable | expert | persistent |  |  |
