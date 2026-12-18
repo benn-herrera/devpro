@@ -145,15 +145,19 @@ bindable term that has no default and is unbound, ask the user for it then, thro
 - Once the final form passes `check-design` and before it is offered, the design has two reviews,
   each followed by one revision by the design's author: first a test review, then its one
   `{clauses.ref(name="prompt-engineer")}` review (*Plans*). The test review is one dispatch to the
-  coder for each language the design's `**TEST:**` parts write tests in, and its revision follows
-  once all of its dispatches have returned. Its brief gives, for each `{CODE_DELTA_TERM}` entry
-  with tests, only the entry's `**CODE:**` part, its `**TEST:**` part and the SPEC.md or
-  ARCHITECTURE.md statement its tests show, and the coder judges them by the test-review clause
-  its definition carries. A design whose every `**TEST:**` part is none has no test review. A
-  `{CODE_DELTA_TERM}` entry with tests added to an accepted design gets a test review of that
-  entry alone, followed by the author's one revision. *Purpose:* the tests are judged for test
-  quality alone, by the seat that will write them, while a sentence of the design can still
-  change them.
+  coder for each language the design's `**TEST:**` parts add, change or delete tests in, and its
+  revision follows once all of its dispatches have returned. Its brief gives, for each
+  `{CODE_DELTA_TERM}` entry whose `**TEST:**` part is not none, only the entry's `**CODE:**` part,
+  its `**TEST:**` part and the SPEC.md or ARCHITECTURE.md statement its tests show. The coder may
+  look up and read existing tests near the code the `**CODE:**` part changes, to judge whether a
+  designed test overlaps one, whether changing an existing test serves better than adding one, or
+  whether a larger existing test should be split; it reads tests to settle those questions, never
+  to survey the suite. It judges by the test-review clause its definition carries, the existing
+  tests it read among those already written. A design whose every `**TEST:**` part is none has no
+  test review. A `{CODE_DELTA_TERM}` entry whose `**TEST:**` part is not none, added to an
+  accepted design, gets a test review of that entry alone, followed by the author's one revision.
+  *Purpose:* the tests are judged for test quality alone, by the seat that will write them, while
+  a sentence of the design can still change them.
 - The plan written from a design cites each entry by a link to it — its leaf in a diced design,
   else its heading's `#anchor` — instead of carrying it, and the package that implements an entry
   under `{SPEC_DELTA_TERM}` or `{ARCHITECTURE_DELTA_TERM}` applies it to its target verbatim except

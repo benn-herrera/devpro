@@ -32,18 +32,22 @@ DESIGN_BODY = f"""The opening and entries a design's final form holds (SKILL.md,
   change a `{CODE_DELTA_TERM}` entry held to that description.
   - The heading names the leaf or section whose statements the entry's code change must keep true,
     as for the other deltas: a link where it exists, plain text where this design creates it.
-  - The body holds two parts, each opened by its label at the start of a line, with nothing before
-    the first: `**CODE:**`, the code change, then `**TEST:**`, the design of the tests that show
-    it. What a part holds is the design's own; `**TEST:** none` is a test part.
+  - The body holds two parts, each opened by its label at the start of a line, leading spaces
+    aside, with nothing before the first: `**CODE:**`, the code change, then `**TEST:**`, the
+    design of the tests that show it. What a part holds is the design's own; `**TEST:** none` is a
+    test part.
   - The code part states, for new behavior, what the code does to meet the leaf or section; for a
     fix, what the code does against what the leaf or section says; for a refactor, what changes in
     the code and that the leaf or section stays true. Nothing is applied to the leaf or section.
-  - The test part is the entry's test entry. For each test, it gives: the behavior the test shows,
-    as a SPEC.md or ARCHITECTURE.md statement gives it; its tier, unit only for an interface,
-    tricky logic or tricky math, and otherwise an integration test; its oracle, the source of its
-    expected answer, never the code's own output; its setup, what runs real and what is faked,
-    each fake at a collaborator's public interface; and the wrong implementation it fails on.
-    After the tests, it names each existing test the change makes obsolete or changes.
+  - The test part is the entry's test entry. Before designing it, look for the existing tests near
+    the code the change touches. For each test, it gives: whether it is new, changes a named
+    existing test, or splits a named larger existing test that covers it; the behavior the test
+    shows, as a SPEC.md or ARCHITECTURE.md statement gives it; its tier, unit only for an
+    interface, tricky logic or tricky math, and otherwise an integration test; its oracle, the
+    source of its expected answer, never the code's own output; its setup, what runs real and what
+    is faked, each fake at a collaborator's public interface; and the wrong implementation it fails
+    on. After the tests, it names each existing test the change makes obsolete or changes, and what
+    becomes of it: deleted, or its new expectation.
   - Two cases are called out. An entry whose `**CODE:**` is none may have tests that make an
     existing behavior an invariant. A change that keeps behavior has a `**TEST:**` of none where no
     existing test is expected to break, which the package's done-line run confirms; otherwise its
@@ -60,4 +64,10 @@ A test entry is designed to these criteria, which the coding seats carry too:
 
 {clauses.INTEGRATION_ARTIFACT}
 
-{clauses.MOCKING_THRESHOLD_GENERAL}"""
+Its mocking threshold is the one the seat that writes its tests carries. The coders carry this one:
+
+{clauses.MOCKING_THRESHOLD_GENERAL}
+
+The platform experts carry this one:
+
+{clauses.MOCKING_THRESHOLD_PLATFORM}"""
