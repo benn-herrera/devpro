@@ -89,6 +89,9 @@ def test_well_formed_parts_pass(tmp_path: Path, capsys: pytest.CaptureFixture[st
             PREFACE_PROBLEM,
             id="text-before-parts",
         ),
+        pytest.param(
+            "\n**CODE:** Change the thing.\n\n```\n**TEST:** none\n```\n", 0, ORDER_PROBLEM, id="fenced-test-label"
+        ),
     ],
 )
 def test_malformed_parts_are_refused(
@@ -148,11 +151,3 @@ def test_design_diced_below_its_entries_is_refused(
     assert check_exit.value.code == 1
     assert len(breaches) == 1
     assert breaches[0].startswith(f"{heading_lines[0]}: design diced below its entries: ")
-
-
-def test_label_inside_fenced_code_is_not_a_label(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    entry_body = "\n**CODE:** Change the thing.\n\n```\n**TEST:** none\n```\n"
-    status, breaches = run_check_design(tmp_path, entry_body, capsys)
-    assert status == 1
-    assert len(breaches) == 1
-    assert f":{ENTRY_HEADING_LINE}: {ORDER_PROBLEM}: " in breaches[0]

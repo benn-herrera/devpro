@@ -818,7 +818,10 @@ def _entry_part_breaches(part: Part, lines: list[str], fenced: list[bool]) -> li
             )
             breaches.append(Breach(BreachKind.PARTS_PREFACE, part.path, preface + 1, lines[preface], accepted))
     if tuple(label for _, label in labels) != PART_LABELS:
-        accepted = "one **CODE:** part label, then one **TEST:** part label, each opening a line outside fenced code"
+        accepted = (
+            f"one {PART_LABELS[0]} part label, then one {PART_LABELS[1]} part label, each opening a line outside"
+            " fenced code"
+        )
         breaches.append(Breach(BreachKind.PARTS_ORDER, part.path, part.first + 1, lines[part.first], accepted))
     return breaches
 
