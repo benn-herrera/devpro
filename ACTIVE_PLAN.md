@@ -55,8 +55,10 @@ This was established at drafting.
 P1 and P2 share one build (`just lint` and `just test` cover all of `devpro/`), so they run
 serially. P6 shares that build and runs after P1, whose `CODE_NAVIGATION` it uses, and after P2.
 It lands before P3, so the post-plan review covers it. P7 shares the build too and runs after P6,
-before P3. After each of P1, P2, P6 and P7 lands, the session takes `just retake-reference`. P5, the version bump, runs last, after every burndown item
-P4 drafts has landed, so the bumped version ships all of the plan's work.
+before P3. After each of P1, P2, P6 and P7 lands, the session takes `just retake-reference`. P8
+and P9, the burndown items P4 drafted, share the build too and run serially, P8 first. P5, the
+version bump, runs last, after every burndown item P4 drafts has landed, so the bumped version ships
+all of the plan's work.
 
 | ID | Title | Lifetime | Rating | Runs |
 | --- | --- | --- | --- | --- |
@@ -66,6 +68,8 @@ P4 drafts has landed, so the bumped version ships all of the plan's work.
 | P7 | The prompt engineer reports a gap only with the wrong act it would cause | shipped | mechanical | after P6 lands |
 | P3 | Post-plan review of P1, P2, P6 and P7 | persistent | expert | after P7 lands |
 | P4 | Post-plan burndown: draft P3's items | persistent | expert | after P3 lands |
+| P8 | A restricted tools list that renders empty is refused | shipped | expert | after P4 lands |
+| P9 | `Harness.tools` fits on one line | shipped | mechanical | after P8 lands |
 | P5 | Patch version bump, 0.19.1 to 0.19.2 | shipped | mechanical | last, after every burndown item P4 drafts lands |
 
 ## P1 — The coder and platform-expert groups ask the language server about symbols
@@ -407,6 +411,113 @@ the wheel at the new version.
 
 ## Post-plan burndown
 
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, its findings F1 and F2, one package per
+finding. Its *Not carried* items are settled and are not items. Every `file:line` below is
+`8f7c2469`'s, and the Kickoff's rules hold for each item.
+
 ### P4 — Post-plan burndown: draft P3's items
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+### P8 — A restricted tools list that renders empty is refused
+
+**Agent.** `devpro:python-coder`.
+
+**Defect.** `ACTIVE_PLAN_REVIEW.md`, F1. `devpro/definition.py:98` refuses only an empty authored
+tuple. Since P6, a harness may spell a `Tool` member as `()` (`devpro/harnesses/opencode.py:132`
+and `devpro/harnesses/mage.py:63`, `Tool.LSP: (),`). An agent authoring `tools=(Tool.LSP,)` then
+gets `tools=()` from `render.agent_fields` (`devpro/render.py:87`) under mage and opencode. Under
+mage, `agent_frontmatter` (`devpro/harness.py:323-324`) tests `fields.tools is not None` and writes
+`tools: ` with an empty value, which a frontmatter reader takes as the field absent: every tool.
+Under opencode the permission map denies every governed key: no tools. No shipped definition
+reaches it today.
+
+**Scope.**
+
+- `devpro/render.py`: `agent_fields`, its body and docstring.
+- `tests/render/test_render.py`: its stub test replaced by the one test below.
+- `PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md`: the tool-spellings parenthesis.
+
+`agent_fields`'s signature does not change. Its callers take the refusal as raised:
+`git grep -n 'agent_fields(' -- devpro devtools tests` → `devpro/render.py:74` (the definition),
+`devpro/render.py:124` (`_field_lines`) and `devpro/render.py:262` (`shipped_definitions`), plus
+`devpro/definition.py:86` and `:95`, which are `Definition._check_agent_fields`, a different
+function. Neither caller catches `InputError`, so the refusal reaches every render and install that
+ships the agent. No caller changes.
+
+**Facts and edits.**
+
+1. `agent_fields`.
+   - Fact: `sed -n 74,90p devpro/render.py` → the function, whose return builds `AgentFields(...)`
+     with `tools=None if tools is ALL else tuple(spelling for tool in tools for spelling in table[tool]),`
+     on line 87.
+   - Edit: before the `return`, compute that value into a local `spellings`. Where `spellings == ()`,
+     raise
+     `InputError(f"agent '{defn.name}': no tool it names has an equivalent under harness '{ctx.harness.name}'")`.
+     The `AgentFields` call passes `tools=spellings`. The docstring's `tools to spellings (None for
+     ALL)` becomes `tools to spellings (None for ALL), refusing a restricted list that spells to
+     nothing`.
+2. The test.
+   - Fact: `cat tests/render/test_render.py` → the stub `def test_placeholder() -> None:` /
+     `assert True`.
+   - Edit: replace the stub with one test that builds a `Definition` of `Kind.AGENT` (name `probe`,
+     a one-line body and description, `category="stem-expert"`, `tools=(Tool.LSP,)`), builds a
+     render with `devpro.context.build_render(harness="mage", components="", family="claude")`, and
+     asserts that `agent_fields` raises `InputError` matching `r"'probe'.*'mage'"`. It asserts
+     nothing else. `build_render` with no `supply` reads no settings file (`devpro/context.py:429-450`:
+     the map comes from mage's `default_category_spec`, `*=inherit`), so the test needs no scratch
+     `HOME`.
+   - The defect it fails on: at `8f7c2469`, `agent_fields` returns `tools=()` for that definition
+     under mage, and `agent_frontmatter` writes `tools: ` — no `InputError` is raised.
+3. The ARCHITECTURE sentence.
+   - Fact: `sed -n 28,29p PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md` →
+     ``the tool spellings (`()` for a `Tool` member the harness has no equivalent of, which a rendered``
+     / `tools list then omits), the model shape it accepts, the text `inherit` renders as`.
+   - Edit: `which a rendered tools list then omits)` becomes
+     `which a rendered tools list then omits, and a render refuses an agent whose restricted list is
+     left empty)`. Rewrap the paragraph.
+
+**Verification.** Take `p8-before-<harness>` for claude, opencode and mage before the first edit,
+and `p8-after-<harness>` after the last. `just render-diff p8-before-<harness> p8-after-<harness>`
+lists no file for each harness: no shipped definition reaches the refusal. Report the three outputs
+and the slot paths under `rendered/`.
+
+**Done-line.** Run once, at the package's end, each to its log under `.devpro-temp/`:
+
+- `just lint` passes.
+- `just test` passes, the new test included.
+- `just sweep-python` runs. Report every candidate pair that touches a changed file with a verdict:
+  one idea, or not.
+- `just spellings` runs. Report any hit in a changed line.
+
+**Commit.** `devpro/render.py`, `tests/render/test_render.py`,
+`PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md`.
+
+### P9 — `Harness.tools` fits on one line
+
+**Agent.** `devpro:python-coder`.
+
+**Precondition.** P8 is `landed`.
+
+**Defect.** `ACTIVE_PLAN_REVIEW.md`, F2. P6 lengthened the trailing comment on `Harness.tools`, and
+the formatter broke the annotation over three lines, the comment detached from its field.
+
+**Scope.** `devpro/harness.py`, the `Harness.tools` field's comment alone. No type, signature or
+test changes, so there are no referencing files to list.
+
+- Fact: `grep -n -A2 '    tools: Mapping\[' devpro/harness.py` →
+  `184:    tools: Mapping[`, `185-        Tool, tuple[str, ...]` and
+  `186-    ]  # total over Tool, in Tool order; () where the harness has no equivalent, which a rendered tools list then omits`.
+- Edit: lines 184–186 become one line:
+
+  ```python
+      tools: Mapping[Tool, tuple[str, ...]]  # total over Tool, in Tool order; () where the harness has no equivalent
+  ```
+
+  It is 115 characters, under `black`'s 120 (`justfile`, `lint`, `--line-length=120`). What a
+  rendered list does with `()` stays in the ARCHITECTURE leaf P8 edits.
+
+**Verification.** None renders: the change is a comment.
+
+**Done-line.** Run once, at the package's end: `just lint` passes, and `just spellings` reports no
+hit in the changed line.
+
+**Commit.** `devpro/harness.py`.
