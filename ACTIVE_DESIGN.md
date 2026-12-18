@@ -100,6 +100,52 @@ The checks below run over an entry's pairs, its heading's links
 | part labels not `**CODE:**` then `**TEST:**` | `entry parts are not CODE then TEST` |
 ```
 
+**As it stands:**
+
+```markdown
+- **parts**: an entry inside a `Code delta` holds exactly one `**CODE:**` part label followed by
+  exactly one `**TEST:**` part label, and no non-blank line between its heading and the first.
+```
+
+**Becomes:**
+
+```markdown
+- **parts**: an entry inside a `Code delta` holds exactly one `**CODE:**` part label followed by
+  exactly one `**TEST:**` part label, and no non-blank line between its heading and the first.
+- **runs on**: an entry of a diced design runs on where its text continues into another file of
+  the design, a non-blank line there coming before the next heading of level 3 or less, as an
+  entry's level-4 sections diced into files of their own do. A design diced with `--split-level 3`,
+  at its level-2 and level-3 headings only, holds each entry whole in its own file. An
+  entry that runs on is a breach, and nothing in it after its heading is checked: neither its part
+  labels nor the parts, and its pairs are neither checked nor counted.
+```
+
+**As it stands:**
+
+```markdown
+| a `Code delta` entry whose part labels, in order, are not exactly `**CODE:**` then `**TEST:**` | the entry heading | the heading line |
+```
+
+**Becomes:**
+
+```markdown
+| a `Code delta` entry whose part labels, in order, are not exactly `**CODE:**` then `**TEST:**` | the entry heading | the heading line |
+| an entry that runs on | the entry heading | the heading line |
+```
+
+**As it stands:**
+
+```markdown
+| part labels not `**CODE:**` then `**TEST:**` | `entry parts are not CODE then TEST` |
+```
+
+**Becomes:**
+
+```markdown
+| part labels not `**CODE:**` then `**TEST:**` | `entry parts are not CODE then TEST` |
+| an entry that runs on | `design diced below its entries` |
+```
+
 ## ARCHITECTURE delta
 
 ### [subsystem-map.md](PROJECT_DOCS/ARCHITECTURE/subsystem-map.md)
@@ -319,20 +365,22 @@ first paragraph names state what the leaf now says:
 It reports both, for each entry inside a `Code delta`, at the line and in the wording the leaf
 gives, each with its own `BreachKind`.
 
-**An entry is read across its files.** Against the leaf's Terms — a diced design is read as one
-document, and an entry runs to the next heading of level 3 or less — `design_from_files` reads an
-entry's part labels (`_entry_part_breaches`) and its pairs (`_entry_pairs`) in the entry's own
-file alone, from the line after its heading to `Part.last`, though `read_layout` marks an entry
-whose text runs on into later files (`Part.runs_on`). Diced at the default split level, a `####`
-heading inside an entry moves the text after it into a file of its own: a `**TEST:**` label there
-is missed, and the entry gets a false `entry parts are not CODE then TEST`; a pair there is never
-checked, and nothing is reported. One helper in `devpro/doccheck/planform.py` yields an entry's
-lines across its own file and its run-on files, in document order, each with the file and line it
-sits on and its fence flag; both readers read through it, and each breach and pair is located at
-the file and line it sits on. A run-on file that is a head file is read only to its Contents cut
-(`own_end`, as `read_layout` cuts a diced design's files): the leaf's Terms read each head file
-without its Contents block and what follows it, so a part label or pair there is no part of the
-design.
+**A design diced below its entries is refused.** Against the leaf's *runs on* term and its breach
+and wording rows, `design_from_files` (`devpro/doccheck/planform.py`) today reads an entry's part labels
+(`_entry_part_breaches`) and its pairs (`_entry_pairs`) in the entry's own file alone, from the
+line after its heading to `Part.last`, and reports nothing for an entry that `read_layout` marks as
+running on into a later file (`Part.runs_on`). Diced at the default split level, a `####` heading
+inside a Code delta entry moves the text after it into a file of its own: a `**TEST:**` label there
+is missed and the entry gets a false `entry parts are not CODE then TEST`, and a pair there is
+never checked. A new `BreachKind`, `ENTRY_RUNS_ON`, is reported from `design_from_files` for each
+entry, in any delta, whose `runs_on` is set: at the entry's heading line, its `found` text that
+line, its `accepted` text the remedy the term gives — dice the design with `--split-level 3` — in
+the string T10 states. For such an entry `design_from_files` calls neither `_entry_pairs` nor
+`_entry_part_breaches`, so it has no pairs and no part breach; its heading's multi-link check
+stands. `_PROBLEMS` in `devpro/doccheck/plancheck.py` gives the kind the leaf's wording,
+`design diced below its entries`. The kind is not added to `LAYOUT_BREACHES`: the board keeps only
+those from `design_from_files`, and refuses a run-on ticket's move itself
+(`devpro/kanban/board.py`), so the board is unchanged.
 
 **The order breach's accepted text is built from the labels.** `_entry_part_breaches` spells
 `**CODE:**` and `**TEST:**` by hand in the `PARTS_ORDER` breach's `accepted` text; it builds them
@@ -370,50 +418,63 @@ a fenced block — expected at the entry heading's line with `entry parts are no
 asserts. The accepted-text refactor keeps behavior, and no test reads a breach's accepted text, so
 no other existing test is expected to break; the done-line run confirms it.
 
-**Tests of an entry read across its files.** The existing tests near the code are the parts tests
-above, in `tests/dicing/test_check_design_parts.py`: each writes a monolith whole under
-`tmp_path`, none dices it, and none reads a pair, so none covers this and none changes.
-`tests/dicing/test_dicing.py` holds a placeholder, `assert True`, and stands. The three tests below
-are new, in one new integration file, `tests/dicing/test_check_design_diced.py`, kept apart from
-the parts file because all share a dice step no parts test needs. Each test writes a monolith under
-`tmp_path`, dices it with the `devpro dice` verb in-process, at the default split level, into an
-absent directory under `tmp_path`, reads off and discards the dice's own output, and runs
-`devpro check-design` on the tree's `entry-point.md` in-process, as the parts tests run it,
-reading the exit status from the `SystemExit` it raises and the breach lines from stderr through
-`capsys`. Oracle for all: the leaf's Terms — a diced design is read as one document, and an
-entry runs to the next heading of level 3 or less — and its breach and wording tables. Setup for
-all: nothing faked; the dice is the real verb, so the tree is the one a user's dice writes. Where a
-test asserts a breach's `<file>:<line>`, the expected value is read from the diced tree, never
-written by hand, so the test does not pin dice's file naming: the one `.md` file under the diced
-directory holding the line named, and that line's 1-based number in it.
+**The test of a design diced below its entries.** The existing tests near the code are the parts
+tests above, in `tests/dicing/test_check_design_parts.py`: each writes a monolith whole under
+`tmp_path` and none dices it, so nothing in them runs on, none covers this and none changes.
+`tests/dicing/test_dicing.py` holds a placeholder, `assert True`, and stands. The one test below is
+new, in `tests/dicing/test_check_design_parts.py`, placed after `test_malformed_parts_are_refused`:
+it reuses that file's `DESIGN_HEAD`, whose SPEC and ARCHITECTURE entries hold no `####` heading and
+so do not run on, and runs the verb in-process as the parts tests do.
 
-- **A part label in a run-on file is read.** New. Shows: a diced Code delta entry whose
-  `**TEST:**` label sits in its second run-on file is in the final form, and the entry's reading
-  stops at its end. The monolith's one delta is `## Code delta`, holding two entries with plain-text
-  headings. The first's body is a `**CODE:**` line, a `#### Detail` heading, a text line, a
-  `#### More` heading, then `**TEST:** none`, so `**TEST:**` sits in the file the dice writes for
-  `#### More`. The second's body is a `**CODE:**` line then `**TEST:** none`. Expected: exit 0, no
-  breach line. Fails on: a reader of the entry's own file alone, which reports
-  `entry parts are not CODE then TEST` at the first entry's heading, as the current code does; a
-  reader of the first run-on file only, which reports the same; a reader that runs past the entry's
-  end into the next entry, which counts a second `**CODE:**` and `**TEST:**` and reports the same.
-- **A pair in a run-on file is checked.** New. Shows: a diced entry's pair that follows a `####`
-  heading is checked against its target, and located at the file and line it sits on. Setup adds a
-  target file beside the monolith in `tmp_path`, holding one line of text, and runs with `tmp_path`
-  as the working directory, since `dice` reads a source's links relative to the current directory
-  (the SPEC leaf *Limits*). The monolith's one delta is `## SPEC delta`, its one entry's heading a
-  link to that file by its bare name, its body a `#### Detail` heading then one pair whose
-  `**As it stands:**` and `**Becomes:**` blocks each hold text the target does not. Expected: exit
-  1, exactly one breach line, `from not found`, at exactly the `<file>:<line>` of the
-  `**As it stands:**` line, read from the tree as above. Fails on: a fix that reads run-on files for
-  part labels only and leaves pairs to the entry's own file, which reports nothing and exits 0; a
-  helper that yields the right file but a wrong line — an index into the concatenated stream, an
-  offset from the entry heading, or a 0-based number.
-- **Text before the parts in a run-on file is located there.** New. Shows: a Code delta entry whose
-  body opens with a `####` heading reports its text before the parts in the run-on file, not the
-  entry's own. The monolith's one delta is `## Code delta`, its one entry's heading plain text, its
-  body a `#### Detail` heading, a text line, `**CODE:**`, then `**TEST:** none`. Expected: exit 1,
-  exactly one breach line, `entry holds text before its parts`, at line 1 of the file the dice
-  wrote for `#### Detail` — the file and line read from the tree as above, the line named the heading
-  line whose text is `Detail`, at whatever level the dice rebased it to. Fails on: a parts reader that carries the run-on line number but reports the
-  entry's own path.
+- **A design diced below its entries is refused.** New, one test parametrized over three cases.
+  Shows: the leaf's *runs on* term and its breach and wording rows — an entry of a diced design, in
+  any delta, whose text runs on into another file is reported once, at its heading, as
+  `design diced below its entries`, and nothing else in it is checked, its pairs neither checked
+  nor counted; and the remedy the breach's accepted text gives, the same design diced with
+  `--split-level 3`, passes. Tier: integration; the behavior is the verb's output over a tree the
+  real dice writes, neither an interface nor tricky logic. Oracle: the leaf's *runs on* term and
+  its breach and wording tables. Setup: nothing faked; the dice is the real verb, so the tree is
+  the one a user's dice writes. The two designs, each written as `design.md` under `tmp_path`:
+  - The Code delta design: `DESIGN_HEAD` followed by a Code delta entry body of a `**CODE:**` line,
+    a `#### Detail` heading, a text line, then `**TEST:** none`, so at the default split level the
+    `**TEST:**` label sits in the file the dice writes for `#### Detail`. Its entry heading line is
+    the one whose text is `A code change`.
+  - The SPEC delta design: a level-1 title and a SPEC delta holding one entry, its heading a link,
+    `### [The target leaf](target.md)`, its body one pair, then a `#### Detail` heading and a text
+    line. `target.md`, written under `tmp_path`, holds one line that neither the pair's from nor its
+    becomes passage matches, so the pair, were it checked, would give `from not found`. Its entry
+    heading line is the one whose text opens `[The target leaf](`, the link's target being
+    whatever the dice rebased it to.
+
+  The cases: the Code delta design and the SPEC delta design, each diced at the default split
+  level, refused; the Code delta design diced with `--split-level 3`, passing. The SPEC delta
+  design is not diced at level 3: whole in its file, its pair is checked and gives
+  `from not found`, as it should. Each case runs
+  `devpro.cli.main(["dice", <design>, "--out", <dir>])`, adding `"--split-level", "3"` in the
+  third, into an absent directory under `tmp_path`, then
+  `devpro.cli.main(["check-design", <dir>/entry-point.md])`, `<dir>` absolute under `tmp_path`.
+  The dice resolves a monolith's links against the working directory (`run_dir = os.getcwd()`,
+  passed to `dice` as `root`, in `devpro/dicing/cli.py`), so the test runs with
+  `monkeypatch.chdir(tmp_path)`; run from elsewhere, the SPEC design's link is rebased to a
+  `target.md` under that directory, not the one the test wrote.
+  Each call raises `SystemExit`, which carries its exit status. The dice's exit status is asserted
+  0, and its own output read off `capsys` and discarded, before the check runs.
+
+  Expected, for each refused case: the check exits 1 with exactly one stderr breach line, opening
+  `<file>:<line>: design diced below its entries: `, where `<file>` is the one `.md` file under
+  `<dir>` holding the design's entry heading line, at whatever level the dice rebased it to, and
+  `<line>` that line's 1-based number in it, both read from the tree, never written by hand, so the
+  test does not pin the dice's file naming. `<file>` is built as the verb prints it: `<dir>` as
+  passed joined with that file's path relative to `<dir>`, so an absolute path under `tmp_path`.
+  For the passing case: exit 0 and no stderr line. The breach's `accepted` text is not asserted.
+
+  Fails on: the current code, which reports `entry parts are not CODE then TEST` at the Code delta
+  entry heading and `from not found` at the SPEC entry's pair, and no run-on breach; a run-on breach
+  added while the entry's parts are still read from its own file, which reports the part breach
+  beside it, two lines; one added while `_entry_part_breaches` alone is skipped and `_entry_pairs`
+  still called, which reports `from not found` beside it in the SPEC case, two lines; one reported
+  only for an entry in the Code delta, which leaves the SPEC case `from not found` and no run-on
+  breach; one keyed to a `####` heading inside an entry rather than to the entry's text running on
+  into a later file (`Part.runs_on`), which refuses the `--split-level 3` case; a run-on breach
+  located at the run-on file's line rather than the entry heading; and one worded other than the
+  leaf's row.

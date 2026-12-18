@@ -73,7 +73,9 @@ resolve it.
 T6 reviews T1 to T5. T7 drafts T6's findings into items T9 to T14 under *Post-plan burndown*. The
 burndown, too, puts the documents first: T9 applies the design's amended pairs to
 `subsystem-map.md`, and the leaf then describes what T13 and T14 build. That breakage is T9's, and
-T13 and T14 resolve it. T8, the version bump, runs last, after T9 to T14 have landed, so the bumped
+T13 and T14 resolve it. T10 applies the three pairs the design adds to `check-design.md` together
+with the code that makes them true, in one commit, so that leaf never describes a check the code
+lacks. T8, the version bump, runs last, after T9 to T14 have landed, so the bumped
 version ships all of this plan's work.
 
 | ID | Title | Lifetime | Rating | Runs |
@@ -86,7 +88,7 @@ version ships all of this plan's work.
 | T6 | Post-plan review of T1 to T5 | persistent | expert | after T5 lands |
 | T7 | Post-plan burndown: draft T6's items | persistent | expert | after T6 lands |
 | T9 | `subsystem-map.md` takes the design's amended pairs | persistent | mechanical | after T7 lands |
-| T10 | `check-design` reads an entry across its files | shipped | expert | after T9 lands |
+| T10 | `check-design` refuses a design diced below its entries | shipped | expert | after T9 lands |
 | T11 | The order breach's accepted text and the fenced-label row | shipped | mechanical | after T10 lands |
 | T12 | The guide's walkthrough and worked example show the design form | shipped | mechanical | after T11 lands |
 | T13 | The design reference and the test review complete the test entry | shipped | mechanical | after T12 lands |
@@ -689,14 +691,15 @@ the wheel at the new version.
 The items below are drafted from [ACTIVE_PLAN_REVIEW.md](ACTIVE_PLAN_REVIEW.md), one per root-cause
 group of its findings R1 to R6. R7 is recorded there and routed to no item. Each item implements
 what the design's entries now state for those findings, with the user's decision on designing and
-reviewing a test entry. Facts are read at `71391bc9`, with T7's edits to the design and this plan
-on top. An item that runs after another may find lines moved; the quoted text and the named symbol
+reviewing a test entry, and, for T10, the user's decision that a design diced below its entries is
+refused. Facts are read at `71391bc9`, with T7's edits to the design and this plan on top, except
+T10's, which were redrafted later and state their own base. An item that runs after another may find lines moved; the quoted text and the named symbol
 are the locators. The Kickoff's rules hold for every item.
 
 | Item | Findings |
 | --- | --- |
 | T9 | R4, R5 and R6's first three bullets, the leaf's side, with the user's decision |
-| T10 | R1 |
+| T10 | R1, with the user's decision that a design diced below its entries is refused |
 | T11 | R2 |
 | T12 | R3, and R6's "reviewed once" |
 | T13 | R4, R6's first two bullets and its parts-sentence wording, the code's side, with the user's decision |
@@ -745,91 +748,165 @@ holds a link, and no heading changes, so no anchor moves.
 
 **Commit.** `PROJECT_DOCS/ARCHITECTURE/subsystem-map.md`.
 
-### T10 — `check-design` reads an entry across its files
+### T10 — `check-design` refuses a design diced below its entries
 
 **Agent.** `devpro:python-coder`.
 
-**Implements** [check-design.md](ACTIVE_DESIGN.md#check-designmd-1): its `**CODE:**` paragraph
-*An entry is read across its files*, and its `**TEST:**` paragraph *Tests of an entry read across
-its files*. The behavior is SPEC's: `PROJECT_DOCS/SPEC/dicing-and-checks/check-design.md`, its
-Terms (a diced design is read as one document; an entry runs to the next heading of level 3 or
-less) and its breach and wording tables.
+**Implements**, with the user's decision that a design diced below its entries is refused rather
+than read across its files:
+
+- [check-design.md](ACTIVE_DESIGN.md#check-designmd), its last three pairs, in
+  `PROJECT_DOCS/SPEC/dicing-and-checks/check-design.md`: the *runs on* term, its breach-table row
+  and its wording-table row. Its first three pairs landed in T1 and stand.
+- [check-design.md](ACTIVE_DESIGN.md#check-designmd-1): its `**CODE:**` paragraph *A design diced
+  below its entries is refused*, and its `**TEST:**` paragraph *The test of a design diced below
+  its entries*.
+
+The three pairs land with the code that makes them true, in one commit. Each is an addition,
+applied verbatim, with nothing to interpret.
 
 **Scope.**
 
-- `devpro/doccheck/planform.py`: `_entry_pairs`, `_entry_part_breaches`, their two calls in
-  `design_from_files`, and one new helper yielding an entry's lines across its own file and its
-  run-on files, a run-on head file only to its Contents cut (`own_end`, imported at `:25`, as
-  `read_layout` cuts at `:642`).
-- `tests/dicing/test_check_design_diced.py`: a new file holding the three tests the paragraph
-  designs, and no others.
+- `PROJECT_DOCS/SPEC/dicing-and-checks/check-design.md`: the three pairs. Each Becomes is applied
+  verbatim over its As it stands. No Becomes holds a link, and no heading changes, so no anchor
+  moves.
+- `devpro/doccheck/planform.py`: one new `BreachKind` member, `ENTRY_RUNS_ON = "entry-runs-on"`,
+  and the entry branch of `design_from_files`. `_entry_pairs`, `_entry_part_breaches` and
+  `LAYOUT_BREACHES` do not change.
+- `devpro/doccheck/plancheck.py`: one `_PROBLEMS` line.
+- `tests/dicing/test_check_design_parts.py`: one new test, parametrized over three cases,
+  `test_design_diced_below_its_entries_is_refused`, placed between `test_malformed_parts_are_refused`
+  and `test_label_inside_fenced_code_is_not_a_label`, with the SPEC delta design text it uses as a
+  module constant beside `DESIGN_HEAD`; and the module docstring, which today reads
+  ``"""`devpro check-design` over a Code delta entry's part labels, run as the verb."""`` and
+  becomes ``"""`devpro check-design` over a design entry's parts and an entry that runs on, run as
+  the verb."""``. Nothing else in the file.
 
-**Facts.**
+**Facts.** Read at `b8de42db`, with this item's edits to the design and this plan on top.
 
-1. Both readers read the entry's own file alone.
-   `grep -n '_entry_pairs(\|_entry_part_breaches(' devpro/doccheck/planform.py` →
-   `758` and `802`, the two definitions, each taking one file's `lines` and `fenced`; `875`,
-   `_entry_pairs(part, lines[part.path], fenced[part.path], target)`; and `879`,
-   `_entry_part_breaches(part, lines[part.path], fenced[part.path])`. Each reads from
-   `part.first + 1` to `part.last`.
-2. The run-on mark exists and nothing in the design reader uses it.
-   `grep -n 'runs_on' devpro/doccheck/planform.py` → `171: runs_on: bool = False` (the `Part`
-   dataclass) and `649: ticket.runs_on = True` (`read_layout`, set where a non-blank line in a later
-   file comes before any heading of level 3 or less). `design_from_files` holds every file's lines
-   and fence flags (`:840`, `lines = {f.path: f.lines for f in files}`; `:841`, `fenced = ...`)
-   and the files in document order (`design.files`).
-3. Signature change. `git grep -n -e '_entry_pairs' -e '_entry_part_breaches' -- devpro devtools tests`
-   → only `devpro/doccheck/planform.py`, at the four lines in fact 1. No other file is touched.
-4. No incumbent reads a part across files. `git grep -n 'runs_on' -- devpro` outside
-   `planform.py` → `devpro/kanban/board.py:318`, where the board refuses to move a ticket that runs
-   on; it reads no run-on text. The board keeps only `LAYOUT_BREACHES` from `design_from_files`, so
-   the readers' new reach does not change it.
-5. A pair's `path` is the base its passages' links resolve against
-   (`plancheck.py`, `_occurs(passage, pair.path, target)`). A pair found in a run-on file takes that
-   file as its `path`, and its `line` is the line there, as the entry paragraph states.
-6. Both defects reproduce on the current code, read with `just dev-devpro check-design <tree>`: a
-   diced Code delta entry whose `**TEST:**` label follows a `####` heading reports
-   `entry parts are not CODE then TEST` at its heading, while its monolith passes; a diced SPEC
-   entry whose pair follows a `####` heading and matches nothing in its target reports
-   `problems: 0`, while its monolith reports `from not found`. Dice each tree with links written
-   relative to the working directory (`PROJECT_DOCS/SPEC/dicing-and-checks/limits.md`, its first
-   bullet).
+1. The three pairs are pending. `just dev-check-design-deltas-applied` →
+   `pairs: 12, landed: 9, pending: 3, drifted: 0, conflicting: 0, problems: 0`, exit 1. The three
+   pending pairs are this item's: design lines 103, 123 and 136, each
+   `pending: …/PROJECT_DOCS/SPEC/dicing-and-checks/check-design.md`.
+2. Each As it stands occurs once in the leaf.
+   `grep -n -F -e '- **parts**: an entry inside' -e '| a `Code delta` entry whose part labels' -e '| part labels not' PROJECT_DOCS/SPEC/dicing-and-checks/check-design.md`
+   → `48` (the *parts* bullet, which runs to `:49`), `68` and `125`. Each Becomes is its As it
+   stands with lines added after it. So the As stays in the leaf, and the Becomes of the first
+   three pairs, which end at those lines, stay whole.
+3. The run-on mark exists, and the design reader does not use it.
+   `git grep -n 'runs_on' -- devpro` → `devpro/doccheck/planform.py:171`, `runs_on: bool = False`
+   (`Part`); `:649`, `ticket.runs_on = True` (`read_layout`, set where a non-blank line in a later
+   file comes before any heading of level 3 or less); and `devpro/kanban/board.py:318`, where the
+   board refuses to move a ticket that runs on. No incumbent reports a run-on entry in
+   `check-design`.
+4. The entry branch. `grep -n '_entry_pairs(\|_entry_part_breaches(' devpro/doccheck/planform.py`
+   → `758` and `802`, the two definitions; `875` and `879`, their calls in `design_from_files`. The
+   `MULTI_LINK` breach is appended at `:870`, before both calls.
+5. Where the kind goes. `grep -n 'PARTS_ORDER' devpro/doccheck/planform.py devpro/doccheck/plancheck.py`
+   → `plancheck.py:57`, `BreachKind.PARTS_ORDER: "entry parts are not CODE then TEST",`;
+   `planform.py:96`, the member; `planform.py:821`, its breach.
+6. The board is unchanged. `grep -n 'LAYOUT_BREACHES' devpro/kanban/board.py` → `34`, the import,
+   and `389`, where the board keeps only `LAYOUT_BREACHES` from `design_from_files`; the new kind
+   is not one of them.
+7. Pairs are read in any delta, part labels only in the Code delta. In `design_from_files`, the
+   `_entry_pairs` call (`planform.py:875`) runs for every entry with a target; the
+   `_entry_part_breaches` call (`:879`) sits under `if in_code_delta:` (`:878`). Without
+   `--deltas-applied`, `_design_report` (`plancheck.py:303`) adds `from not found` for a pair whose
+   from and becomes both match none of its target (`:318`).
+8. The dice resolves a monolith's links against the working directory.
+   `grep -n 'run_dir = os.getcwd\|root=run_dir' devpro/dicing/cli.py` → `112` and `120`; `dicedoc.py:59`,
+   "Links in a monolith are relative to the run directory root". An entry's target is resolved
+   relative to the entry's own file: `grep -n 'def _entry_target' devpro/doccheck/planform.py` →
+   `750`, its docstring "resolved relative to path's directory". `design_files` ignores a link to
+   anything not beneath the entry point's directory:
+   `grep -n 'def design_files\|if beneath(linked)' devpro/doccheck/planform.py` → `240` and `273`.
+   So a `target.md` beside the diced directory is a target, never a design file. A breach's path is
+   the entry point's directory as passed, joined with the Contents link and normalized:
+   `grep -n 'linked = os.path.normpath' devpro/doccheck/planform.py` → `272`,
+   `linked = os.path.normpath(os.path.join(os.path.dirname(p), target.split("#", 1)[0]))`. So it is
+   absolute where the argument is.
+9. `--split-level` takes `2`, `3` or `4`, default `4`.
+   `grep -n 'choices=\|default="4"' devpro/dicing/cli.py` → `63`, `choices=["2", "3", "4"],`, and
+   `64`, `default="4",`.
+10. The type change reaches two files. `git grep -l 'BreachKind' -- devpro devtools tests` →
+    `devpro/doccheck/plancheck.py` and `devpro/doccheck/planform.py`, both in scope. No other file
+    names the enum.
 
-**Tests.** Write the three tests the `**TEST:**` paragraph designs, as it designs them:
+**Edits.**
 
-- **A part label in a run-on file is read.** Two entries; the first's `**TEST:**` sits in its
-  second run-on file.
-- **A pair in a run-on file is checked.** The breach's exact `<file>:<line>` is asserted.
-- **Text before the parts in a run-on file is located there.** The breach is at line 1 of the
-  `Detail` file.
+1. Apply the three pairs, then run `just dev-check-design-deltas-applied`. It reports `landed: 12`.
+2. `planform.py`: add `ENTRY_RUNS_ON = "entry-runs-on"` to `BreachKind`, after `PARTS_ORDER`. In
+   `design_from_files`, for each entry part whose `runs_on` is set, in any delta, append
+   `Breach(BreachKind.ENTRY_RUNS_ON, part.path, part.first + 1, heading_line, accepted)`, where
+   `accepted` is ``"each entry whole in its own file: dice a design with `--split-level 3`"``. For
+   that entry, call neither `_entry_pairs` nor `_entry_part_breaches`. Its `MULTI_LINK` check
+   stands, and a run-on entry with a multi-link heading reports both breaches.
+3. `plancheck.py`: after `:57`, add `BreachKind.ENTRY_RUNS_ON: "design diced below its entries",`.
 
-Each calls `devpro.cli.main` in-process, first with `["dice", <monolith>, "--out", <dir>]`, then
-with `["check-design", <dir>/entry-point.md]`. Each call raises `SystemExit` (`cli.py:240` and
-`:244`). Read the dice's own output off `capsys` and discard it before the check runs. Read every
-expected `<file>:<line>` from the diced tree, as the paragraph states, never write a file name by
-hand. Before editing `planform.py`, run
-`just test < /dev/null > .devpro-temp/T10-test-before.log 2>&1`. The run exits non-zero. Its
-pytest lines for `tests/dicing/test_check_design_diced.py` read 3 failed: the part-label test on
-`entry parts are not CODE then TEST`, the pair test on exit 0, the text-before-parts test on
-`entry parts are not CODE then TEST` at the entry heading, since the entry's own file holds no
-label. Every other
-test passes. Report that run under Verification. If a test cannot be written as the paragraph
-designs it, report it as a Blocker; do not redesign it.
+**Tests.** Write the one test the `**TEST:**` paragraph designs, as it designs it, after edit 1 and
+before edits 2 and 3: `test_design_diced_below_its_entries_is_refused`, in
+`tests/dicing/test_check_design_parts.py`, where the scope places it, parametrized over the
+paragraph's three cases: the Code delta design and the SPEC delta design at the default split
+level, and the Code delta design with `--split-level 3`. The Code delta design is `DESIGN_HEAD`
+followed by a `**CODE:**` line, a `#### Detail` heading, a text line and `**TEST:** none`. The SPEC
+delta design is a level-1 title and a `## SPEC delta` holding `### [The target leaf](target.md)`,
+one pair, a `#### Detail` heading and a text line; the SPEC delta case writes `target.md` under `tmp_path`,
+holding one line neither of the pair's passages matches. The test runs under
+`monkeypatch.chdir(tmp_path)` (fact 8). It calls `devpro.cli.main` in-process, first with
+`["dice", <design>, "--out", <dir>]`, adding `"--split-level", "3"` in the third case only, then
+with `["check-design", <dir>/entry-point.md]`, `<dir>` an absolute path under `tmp_path`. Each call
+raises `SystemExit` (`cli.py:240` and `:244`). Assert the dice's code is 0, then read its own output
+off `capsys` and discard it before the check runs. Read the expected `<file>:<line>` from the diced
+tree, as the paragraph states, `<file>` built as `<dir>` joined with the file's path relative to
+it; never write a file name by hand. Do not assert the breach's `accepted` text. `run_check_design`
+writes and checks a monolith, so the test does not call it.
+
+Before edits 2 and 3, run `just test < /dev/null > .devpro-temp/T10-test-before.log 2>&1`. The run
+exits non-zero. Its pytest lines for `tests/dicing/test_check_design_parts.py` show two failures,
+both cases of the new test at the default split level, and its `--split-level 3` case passing
+(whole in its file, the Code delta entry runs to the next heading of level 3 or less,
+`planform.py:624`, past its `####` heading, so it reads `**CODE:**` then `**TEST:**`). The Code delta
+case's one breach line reads `entry parts are not CODE then TEST` at the entry heading; the SPEC
+delta case's reads `from not found` at the pair's `**As it stands:**` line (fact 7); neither reads
+`design diced below its entries`. Every other test passes. Report that run under Verification. If
+the test cannot be written as the paragraph designs it, report a Blocker; do not redesign it.
 
 **Done-line.** Run once, at the item's end:
 
-- `just test` passes.
+- `just dev-check-design-deltas-applied` exits 0 and reports
+  `pairs: 12, landed: 12, pending: 0, drifted: 0, conflicting: 0, problems: 0`.
+- `just dev-check-links` passes.
+- The doc-set search
+  ([A delta application ends by searching the doc set](PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-by-searching-the-doc-set.md)):
+  `git grep -n -i -w -e 'runs on' -e 'diced into' -- PROJECT_DOCS` (`-w`, so `runs one` is not a
+  hit). At drafting it returned eleven lines, each under `PROJECT_DOCS/`:
+  - `SPEC/dicing-and-checks/kanban/moves-between-roadmap-and-design.md:92` and `:94`, the board's
+    refusal to move a ticket that runs on. That refusal still holds.
+  - Nine that use *runs on* in its ordinary sense, of code or a harness, and say nothing of a
+    design: `ARCHITECTURE/agents-file.md:80`,
+    `ARCHITECTURE/harness-profiler/the-operational-context-stamp.md:10`,
+    `ARCHITECTURE/harness-profiler/wiring.md:22`, `ARCHITECTURE/install/opencode-entry.md:111`,
+    `CONVENTIONS/code-definitions-and-install/no-version-conditional-code-paths.md:3`,
+    `SPEC/deployed-surfaces/shipped-files.md:35` and `:238`, `SPEC/guide-and-readme.md:100` and
+    `entry-point.md:19`.
+
+  After the application, the search also returns the new lines of
+  `SPEC/dicing-and-checks/check-design.md`: the *runs on* term and its two rows. Report any other
+  hit, and any other statement you find that the application leaves false, without editing it.
+- `just test` passes. Its pytest lines show each of the three cases of
+  `test_design_diced_below_its_entries_is_refused` passed.
 - `just lint` passes.
 - `just sweep-python` runs. Report each candidate pair that touches a changed file, with a verdict:
   one idea, or not.
 - `just dev-check-design` exits 0 and reports `entries: 6, problems: 0`: the real-tree case
   ([A repository-wide check runs a real-tree case](PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-repository-wide-check-runs-a-real-tree-case.md)).
   The real tree `check-design` polices is this monolith design. It holds no level-4 heading
-  (`grep -n '^####' ACTIVE_DESIGN.md` → nothing), so no entry of it runs on, diced or not: a
-  diced copy would reach the run-on path no more than the monolith does, and none is run. The
-  three tests above are that path's cases.
+  (`grep -n '^####' ACTIVE_DESIGN.md` → nothing), so no entry of it runs on, diced at any level. A
+  diced copy would reach the run-on path no more than the monolith does, so none is run. The test
+  above is that path's case.
 
-**Commit.** `devpro/doccheck/planform.py` and `tests/dicing/test_check_design_diced.py`.
+**Commit.** `PROJECT_DOCS/SPEC/dicing-and-checks/check-design.md`, `devpro/doccheck/planform.py`,
+`devpro/doccheck/plancheck.py` and `tests/dicing/test_check_design_parts.py`.
 
 ### T11 — The order breach's accepted text and the fenced-label row
 
@@ -876,11 +953,13 @@ else in either file.
      The entry body is the one `test_label_inside_fenced_code_is_not_a_label` uses.
 3. The deleted test.
    - Fact: `grep -n 'def test_label_inside_fenced_code_is_not_a_label' tests/dicing/test_check_design_parts.py`
-     → `76`; the function runs to the file's end, `:81`.
-   - Edit: delete the function and the blank lines above it, so the file ends with
-     `test_malformed_parts_are_refused`.
+     → `76` before T10; the function runs to the file's end, `:81` before T10. T10 adds its test
+     just above this function, so the line numbers move down and the function still ends the file.
+   - Edit: delete the function and the blank lines above it, so the file ends with T10's
+     `test_design_diced_below_its_entries_is_refused`.
 
-No test reads a breach's `accepted` text: `grep -n 'accepted' tests/dicing/*.py` → nothing.
+No test reads a breach's `accepted` text. Before T10, `grep -n 'accepted' tests/dicing/*.py` →
+nothing. T10's test does not assert one (its design).
 
 **Done-line.** Run once, at the item's end:
 

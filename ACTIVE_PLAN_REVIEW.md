@@ -19,8 +19,11 @@ less. Reproduced: `.devpro-temp/T6-py/mono/design.md` passes; its diced form
 `.devpro-temp/T6-py/diced/entry-point.md` fails with that breach.
 
 `_entry_pairs` has the same single-file limit, where it fails silently: a pair after an entry's
-first `####` heading in a diced design is never checked. It predates this plan; one helper yielding
-an entry's lines across its run-on files closes both.
+first `####` heading in a diced design is never checked. It predates this plan.
+
+Both cases arise only in a design diced below its entries: the development and docdicer skills dice
+a design with `--split-level 3`, so each entry is one file. The fix is to refuse such a tree, not
+to read across it: `check-design` reports a design entry whose text runs on into another file.
 
 A test that fails on the HEAD code is missing: a diced design under `tmp_path` whose `**TEST:**`
 label sits in the entry's run-on file, expected to pass. Under `clauses.TEST_REVIEW` this is a
