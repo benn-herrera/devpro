@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|
 | P1 | landed | mechanical | shipped | a39ca8ecd2a4130fe |  |
 | P2 | landed | mechanical | shipped | ac147fdd956175590 |  |
-| P3 | dispatchable | expert | persistent |  |  |
+| P3 | landed | expert | persistent | a75cd479679211bb3 ad8b4113333317ef8 a53d0081d6e0fdaf6 |  |
 | P4 | dispatchable | expert | persistent |  |  |
 | P5 | dispatchable | mechanical | shipped |  |  |
 | P6 | landed | mechanical | shipped | a2100ae7e20f4bb35 |  |
