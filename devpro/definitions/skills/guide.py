@@ -306,8 +306,9 @@ reviews, are set the same way. The development skill says how the lands are coun
   the requirements, decisions, constraints and open questions, one `###` ticket each. The session
   asks the user the open questions; each answer is the user's decision.
 - **When no question is open** the session puts it in final form, checks it with `check-design`,
-  has its tests reviewed, where it designs any, by the coder for each language they are written
-  in, then has it reviewed once, and offers it. The final form: a title; a few sentences of
+  has its tests reviewed, where any `**TEST:**` part is not none, by the coder for each language
+  those parts add, change or delete tests in, then has it reviewed by a prompt engineer, and
+  offers it. The final form: a title; a few sentences of
   intent; a fixed line saying that summary is lossy and the entries are authoritative; then
   `## SPEC delta`, `## ARCHITECTURE delta` and `## Code delta`, those it needs, in that order. A
   SPEC or ARCHITECTURE entry names the document leaf or section it changes and holds the exact
@@ -519,10 +520,16 @@ A project with code, SPEC.md and ARCHITECTURE.md, and no written process, devpro
 2. "I want users to export the orders list as CSV. Start a design." `ACTIVE_DESIGN.md` appears with
    `## Drafts` tickets; the session asks which columns and which orders. "Order id, date and total;
    every order the user can see."
-3. The session offers the final form: a `## SPEC delta` entry adding the export to SPEC.md's orders
-   section, a `## ARCHITECTURE delta` entry describing the export code. "I accept the design. Write
-   the plan."
-4. `ACTIVE_PLAN.md` and its `ACTIVE_PLAN_STATUS.md` appear: P1 applies the two entries, P2 writes the export and its tests, P3 the
+3. The session puts the design in final form: a `## SPEC delta` entry adding the export to
+   SPEC.md's orders section, a `## ARCHITECTURE delta` entry describing the export code, and a
+   `## Code delta` entry held to that orders section, whose `**CODE:**` part writes the export and
+   whose `**TEST:**` part designs one integration test: export a user's orders, and check the file
+   holds the order id, date and total of every order that user can see. The coder for the app's
+   language reviews the test, then a prompt engineer reviews the design, and the session offers
+   it. "I accept the design. Write the plan."
+4. `ACTIVE_PLAN.md` and its `ACTIVE_PLAN_STATUS.md` appear: P1 applies the SPEC and ARCHITECTURE
+   entries, P2 implements the Code delta entry, writing the export and the test its `**TEST:**`
+   part designs, P3 the
    post-plan review, and a `## Post-plan burndown` section holding its drafting ticket P4.
    "The plan is approved. Run it."
 5. The session names one agent and its model for P1, checks the result, runs `just test`, and
