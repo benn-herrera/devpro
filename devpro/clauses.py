@@ -180,7 +180,7 @@ CHEAP_OVER_THOROUGH = (
 
 TESTS_PROTECT_LOGIC = """Tests protect logic by checking its effect. A test that fails when only the code's form changes — wording, formatting, structure — is a checksum of the code: friction, not protection. A suite of these is a suit of armor with fixed joints — every pose change and edit needs a plasma cutter and an arc welder. It becomes a pure cost center rather than valid protection. An assertion whose expected value is hand-copied from the artifact's source, instead of read from it, fails on changes outside its subject: the same checksum. Where the form is the contract — output another program parses, a file someone else consumes — pinning it is protection. A mock drives execution to the piece under test and is never the oracle for what it simulates — a test asserting against a mock's own answers validates the reading of the observation, not the system, and is not written."""
 
-TEST_PRECONDITION = """**Test precondition.** A test you add names what it protects: a stated invariant or acceptance criterion no test exercises, or the defect a fix closes, and for a defect, the run that fails before the change."""
+TEST_PRECONDITION = """**Test precondition.** Add, change or delete only the tests your brief names. A test your brief names that you find cannot be written as designed is a Blocker, not a redesign."""
 
 # Opens every coder's and platform expert's Testing section, ahead of its boundary_checks_lead()
 # paragraph.
@@ -220,7 +220,7 @@ def unit_test_scope_coder(*, examples: str = "fiddly math, boundary conditions, 
 
 COVERAGE_METRIC = """Coverage percentage is the wrong metric."""
 
-TEST_REVIEW = """**Reviewing tests, name what to cut.** *Duplicate coverage*: a test pinning a behavior another already pins through the same path, a unit re-proving a golden-file or parametrized case included — merge or delete, naming the survivor. *Performative units*: a test no logic error could fail — a constant compared to itself, a mock confirmed called with nothing checked of what it was given, a file confirmed to load with no further claim — delete. *Form pins*: a test that any rewording, reformatting or restructuring breaks though no consumer depends on that form — loosen it to the effect, or delete it. Propose a new test only for a stated invariant or acceptance criterion that no test exercises, or for the defect a fix claims to close — the one test that must fail before it."""
+TEST_REVIEW = """**Reviewing tests, name what to cut.** *Duplicate coverage*: a test pinning a behavior another already pins through the same path, a unit re-proving a golden-file or parametrized case included — merge or delete, naming the survivor. *Performative units*: a test no logic error could fail — a constant compared to itself, a mock confirmed called with nothing checked of what it was given, a file confirmed to load with no further claim — delete. *Form pins*: a test that any rewording, reformatting or restructuring breaks though no consumer depends on that form — loosen it to the effect, or delete it. A missing test is a finding only where a plausible wrong implementation passes every test already designed or written: name that implementation and the test that would fail on it."""
 
 REVIEW_OWN_INSTRUCTIONS = """**Review against these instructions.** A finding either violates a rule stated here — a principle, a language convention, a gotcha — and names that rule rather than its symptom, or shows the change not doing what it claims. A change merely unlike what you would have written is not a finding."""
 
@@ -476,10 +476,10 @@ DONE_FORMAT = """When done:
 - **Changed**: list files modified and a one-line summary of each change
 - **Behavior deltas**: observable behavior your change altered that nobody asked for — including a side effect riding along with a change that was asked for, which is the half that goes unwritten. "None" is the expected entry; anything else is scope you are reporting, not a bonus you are delivering.
 - **Not changed**: briefly note anything in scope you explicitly chose not to touch and why, if non-obvious
-- **Verification**: the runner targets or commands you ran, and what they returned; for each test you added, what it protects, as the test precondition names it; the target you wrote for (language version, runtime, platform or host), what established it, and each one the tests ran under — a target they did not run under is unverified
+- **Verification**: the runner targets or commands you ran, and what they returned; for each test you added, changed or deleted, the test in your brief it implements; each test you judge needed beyond those your brief names, which you did not write; the target you wrote for (language version, runtime, platform or host), what established it, and each one the tests ran under — a target they did not run under is unverified
 - **Seen and not acted on**: what you noticed *outside* your assigned files and left alone — a capability already implemented where the task never pointed you, a second definition of a rule or a constant, a statement in another owner's document your change made false. Name each and where it lives. Include what looks like somebody else's obvious problem: whoever stands in the other half of a duplicate cannot see it either.
 - **Contract gaps**: a rule you had to be told — by your brief, or mid-task — that this definition should already have carried, and any project trap you hit that the project's own conventions document does not state. Name the rule and the document that should hold it, and propose the wording. Editing this definition is never part of the assignment that found the gap.
-- **Blockers**: any issues that prevent completing the task or that require human/coordinator decision"""
+- **Blockers**: any issues that prevent completing the task or that require human/coordinator decision, a test your brief names that cannot be written as designed among them"""
 
 # Owns the `## Output Format` heading; nothing appends to the section.
 CODER_OUTPUT_FORMAT = f"""## Output Format
