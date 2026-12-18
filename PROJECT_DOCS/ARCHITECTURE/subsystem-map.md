@@ -11,10 +11,11 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   A *group* is narrower than this list and is the defined term: the definitions whose own
   `Definition(...)` call names one membership clause (CONVENTIONS.md, Group membership). The coder and
   platform-expert groups carry the test-precondition clause, one constant in `clauses.py` beside
-  `clauses.TESTS_PROTECT_LOGIC`, which defines the checksum a test must not be: a test the seat
-  adds names what it protects — a stated invariant or acceptance criterion no test exercises, or
-  the defect a fix closes, with the run that fails before the change — and the seat's report
-  names it under Verification.
+  `clauses.TESTS_PROTECT_LOGIC`, which defines the checksum a test must not be: the seat adds,
+  changes or deletes only the tests its brief names, and reports a test it judges needed beyond
+  them under Verification, without writing it; a named test it finds cannot be written as designed
+  is a Blocker, not a redesign. The seat's report names, under Verification, the brief's test each
+  test it added, changed or deleted implements.
 
   `clauses.DISSENT`, which nineteen definitions carry, directs the dispute its closing sentence
   names: an order for a test or check that only a change to the artifact's own wording or
@@ -113,9 +114,30 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   plan was diced, read through its `entry-point.md`; a design diced at its `##` and `###` headings
   only). `references/design.md` carries a
   design's final form, its fixed line one constant, and `references/release.md` the release's
-  locations. The *Design*
+  locations. The design reference also carries the test entry a Code delta entry's `**TEST:**`
+  part holds: for each test, the behavior it shows, as a SPEC.md or ARCHITECTURE.md statement
+  gives it; its tier, unit only for an interface, tricky logic or tricky math, and otherwise an
+  integration test; its oracle, the source of its expected answer, never the code's own output; its
+  setup, what runs real and what is faked, each fake at a collaborator's public interface; and the wrong implementation it fails on; then each existing
+  test the change makes obsolete or changes. Two cases are called out: an entry whose `**CODE:**`
+  is none and whose tests make an existing behavior an invariant; and a change that keeps
+  behavior, whose `**TEST:**` is none where no existing test is expected to break, the package's
+  done-line run confirming it, and otherwise names each existing test it would break as
+  over-catching, to be loosened or deleted, never updated to the new code. The tier rule is the
+  design reference's own; the other criteria a test entry is designed to are the coding seats'
+  clauses `clauses.TESTS_PROTECT_LOGIC`, `clauses.INTEGRATION_ARTIFACT` and
+  `clauses.MOCKING_THRESHOLD_GENERAL`, interpolated, not restated. The *Design*
   section has the session run `check-design` before a design is offered for acceptance and again
-  on an entry added to an accepted design, and *Roadmap tickets* has it run `check-roadmap` after
+  on an entry added to an accepted design, and orders a design's reviews once its final form
+  passes that check: a test review, then the one `prompt-engineer` review, each followed by the
+  author's one revision, before the design is offered. The test review goes to the coder for each
+  language the design's `**TEST:**` parts write tests in, one dispatch per language, and reads, for
+  each Code delta entry with tests, only its `**CODE:**` part, its `**TEST:**` part and the SPEC.md
+  or ARCHITECTURE.md statement its tests show, judged by `clauses.TEST_REVIEW`, under which a
+  missing test is a finding only where a plausible wrong implementation passes every test already
+  designed or written. A design whose every
+  `**TEST:**` part is none has no test review. A Code delta entry with tests added to an
+  accepted design gets a test review of that entry alone, followed by the author's one revision. *Roadmap tickets* has it run `check-roadmap` after
   each edit to `ROADMAP.md`. Each term the process names (active plan, step-down model and the
   rest), and a design's fixed summary line, is one `*_TERM` constant in `development/skill.py` that every mention
   in `SKILL.md` and every supporting file interpolates. Its
@@ -133,7 +155,11 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   pull-request description carries; it names the harness by `clauses.DISPLAY_NAME`, the
   harness's `display_name` (Rendering, Placeholders), and no model, and links the repository by
   `clauses.REPOSITORY_URL`. The *Dispatchability* section requires what the coding seats' bullet
-  states: a package that adds a test names the defect it fails on.
+  states: a package that adds, changes or deletes a test cites the test entry it implements — its
+  design's, or, for a plan written without a design, one the plan states in the same form beside
+  the package — and the existing tests a package names as pinning a behavior it changes are those
+  its test entry lists. A package implementing a settled test entry is rated as any other:
+  mechanical where the entry leaves no choice.
 - **Install machinery** — the one entry not rendered from a definition: `install.py` renders, copies
   and replaces the install directory wholesale; `install_base.py` holds what the install modules share and nothing outside them
   reads (the kb-tools package paths, UTF-8 text reading and the report of what an
