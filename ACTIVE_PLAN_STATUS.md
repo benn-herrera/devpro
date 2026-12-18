@@ -12,4 +12,4 @@
 | P6 | landed | mechanical | shipped | a2100ae7e20f4bb35 |  |
 | P7 | landed | mechanical | shipped | a6b5b055497ab173c a5762dc8325b3e026 |  |
 | P8 | landed | expert | shipped | ae899a3b6f3e9e90a |  |
-| P9 | dispatchable | mechanical | shipped |  |  |
+| P9 | landed | mechanical | shipped | a94d98c726a1613e8 |  |

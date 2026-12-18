@@ -181,9 +181,7 @@ class Harness:
     memory_file: str  # the agents file's name for the operator's own instructions file
     recipe_rule: str  # the rule a dispatched agent follows running recipes in its shell; "" where there is none
     kbase_project_rule: str  # how a kbase session locates its project where the server serves many; "" otherwise
-    tools: Mapping[
-        Tool, tuple[str, ...]
-    ]  # total over Tool, in Tool order; () where the harness has no equivalent, which a rendered tools list then omits
+    tools: Mapping[Tool, tuple[str, ...]]  # total over Tool, in Tool order; () where the harness has no equivalent
     model_pattern: re.Pattern[str]  # every category's rendered text must fullmatch it
     model_shape: str  # the pattern in words; the only form a refusal shows
     inherit_text: str  # what a category rendering "inherit" emits
