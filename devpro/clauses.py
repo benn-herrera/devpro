@@ -130,10 +130,14 @@ SCRATCH_SPACE = f"""Scratch space, `{PROJECT_TEMP_DIR}/` under the project root,
 
 PROJECT_DOCUMENTS_PRESENT = """**Project documents**: read the ones present (THESIS.md, SPEC.md, ARCHITECTURE.md, CONVENTIONS.md). A project without them is not a defect to report."""
 
+CODE_NAVIGATION = """**Navigate code with your harness's language server; grep for text.** Where none serves the language, check your harness's documentation for whether one can be enabled, say so if it can, and grep meanwhile."""
+
 
 # The rule run that opens every coder's and platform expert's Core Principles: each definition writes
 # the heading, KEY_GUIDELINE and incumbent_search() ahead of it, and its own prose follows it.
-CODE_PRINCIPLES_CODER = f"""{PROVE_REPLACEMENT_FIRST_CHANGE}
+CODE_PRINCIPLES_CODER = f"""{CODE_NAVIGATION}
+
+{PROVE_REPLACEMENT_FIRST_CHANGE}
 
 {MACHINE_GUARANTEES_CODER}
 

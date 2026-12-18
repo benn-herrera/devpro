@@ -4,7 +4,7 @@
 
 | Package | State | Rating | Lifetime | Dispatch | Notes |
 |---|---|---|---|---|---|
-| P1 | in progress | mechanical | shipped | a39ca8ecd2a4130fe |  |
+| P1 | landed | mechanical | shipped | a39ca8ecd2a4130fe |  |
 | P2 | dispatchable | mechanical | shipped |  |  |
 | P3 | dispatchable | expert | persistent |  |  |
 | P4 | dispatchable | expert | persistent |  |  |
