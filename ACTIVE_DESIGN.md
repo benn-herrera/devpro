@@ -141,9 +141,8 @@ The checks below run over an entry's pairs, its heading's links
   locations. The design reference also carries the test entry a Code delta entry's `**TEST:**`
   part holds: for each test, the behavior it shows, as a SPEC.md or ARCHITECTURE.md statement
   gives it; its tier, unit only for an interface, tricky logic or tricky math, and otherwise an
-  integration test through the component's public surface; its oracle, the source of its expected
-  answer, never the code's own output; its setup, what runs real and what is faked, each fake at a
-  collaborator's public interface; and the wrong implementation it fails on; then each existing
+  integration test; its oracle, the source of its expected answer, never the code's own output; its
+  setup, what runs real and what is faked, each fake at a collaborator's public interface; and the wrong implementation it fails on; then each existing
   test the change makes obsolete or changes. Two cases are called out: an entry whose `**CODE:**`
   is none and whose tests make an existing behavior an invariant; and a change that keeps
   behavior, whose `**TEST:**` is none where no existing test is expected to break, the package's
@@ -175,7 +174,8 @@ The *Design*
   or ARCHITECTURE.md statement its tests show, judged by `clauses.TEST_REVIEW`, under which a
   missing test is a finding only where a plausible wrong implementation passes every test already
   designed or written. A design whose every
-  `**TEST:**` part is none has no test review.
+  `**TEST:**` part is none has no test review. A Code delta entry with tests added to an
+  accepted design gets a test review of that entry alone, followed by the author's one revision.
 ```
 
 **As it stands:**
