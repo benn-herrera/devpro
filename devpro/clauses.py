@@ -180,7 +180,7 @@ CHEAP_OVER_THOROUGH = (
 
 TESTS_PROTECT_LOGIC = """Tests protect logic by checking its effect. A test that fails when only the code's form changes — wording, formatting, structure — is a checksum of the code: friction, not protection. A suite of these is a suit of armor with fixed joints — every pose change and edit needs a plasma cutter and an arc welder. It becomes a pure cost center rather than valid protection. An assertion whose expected value is hand-copied from the artifact's source, instead of read from it, fails on changes outside its subject: the same checksum. Where the form is the contract — output another program parses, a file someone else consumes — pinning it is protection. A mock drives execution to the piece under test and is never the oracle for what it simulates — a test asserting against a mock's own answers validates the reading of the observation, not the system, and is not written."""
 
-TEST_PRECONDITION = """**Test precondition.** Add, change or delete only the tests your brief names. A test your brief names that you find cannot be written as designed is a Blocker, not a redesign."""
+TEST_PRECONDITION = """**Test precondition.** Add, change or delete only the tests your brief names, and write each as your brief designs it, never redesigning one."""
 
 # Opens every coder's and platform expert's Testing section, ahead of its boundary_checks_lead()
 # paragraph.
