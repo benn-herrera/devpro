@@ -459,6 +459,578 @@ PROJECT_DOCS README.md`. It answers nothing once both edits are in. Report each 
 
 ## Post-plan burndown
 
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, one per finding group that needs a fix,
+R1 to R6. Each item names its group. The review's "Recorded, no fix proposed" findings get no item.
+These items correct the doc set and the code. None of them is a design delta, and none edits
+`ACTIVE_DESIGN.md`.
+
+The Kickoff's rules, its **Commits** paragraph and its **Dispatch** paragraph apply to every item,
+with these changes:
+
+- **Base.** HEAD `5b59a446`. Every `file:line` below is HEAD's. An item that runs after another may
+  find lines moved. The quoted text and the named symbol are the locators.
+- **Battery cost.** `just test` takes about 7.5 s. pytest's 219 tests take about 2.1 s of that.
+  `just lint` takes about 1.4 to 1.9 s, `just sweep-python` under 1 s, and each document check about
+  0.2 s. Each executor reports the measured time beside each run, and pytest's own
+  `N passed in X.XXs` line.
+- **The `ACTIVE_*` documents.** The shasum rule covers three files here:
+  `shasum ACTIVE_DESIGN.md ACTIVE_PLAN.md ACTIVE_PLAN_REVIEW.md`.
+- **Code a landed package wrote.** The Kickoff rule on a new test failing against a landed package's
+  code covers code outside the item's **Scope**. Code the item's **Scope** names is the item's to
+  change. T6's new test fails against the code T1 landed, and T6 changes that code.
+- **The design checks.** T9 rewrites text that two of the design's landed ARCHITECTURE pairs wrote,
+  and T8 may rewrite a third pair's text. After that, `just dev-check-design` reports those pairs
+  and `just dev-check-design-deltas-applied` reads them as `drifted`. That is expected: these are
+  corrections, and the landing commit deletes the design. No item's done-line runs either check. At
+  this base, `just dev-check-design-deltas-applied` reads
+  `pairs: 8, landed: 8, pending: 0, drifted: 0, conflicting: 0, problems: 0` and exits 0.
+- **Reference retakes.** T6, T7, T8 and T9 change files under `devpro/`, which the reference slots
+  carry in their copy of the package (Kickoff, **Reference retakes**). After the session accepts
+  each of them, it runs `just retake-reference`. The retake comes before the next item is
+  dispatched. T10 and T11 change nothing under `devpro/` and get no retake. No item edits
+  `devpro/definitions/`, `devpro/families/`, `devpro/harnesses/` or `devpro/clauses.py`, so no item
+  runs `just render` or `just render-diff`.
+- **Order.** T6 to T10 share one build: `just test` runs pytest over all of `tests/`, and `just lint`
+  covers `tests/`, `devpro/` and `devtools/`. T6, T7 and T9 all edit `devpro/install/install.py`.
+  T8 and T9 both edit `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`. T6 and T10 both
+  edit the install suite. So T6 to T10 run serially, in that order, each after the one before it
+  lands and its retake, where it has one, is done. T11 edits `README.md` only, and its done-line runs
+  only a document check. It may run beside any one of them.
+
+| ID | Group | Title | Agent | Lifetime | Rating |
+| --- | --- | --- | --- | --- | --- |
+| T6 | R1 | A left store is reported once per run per project | `devpro:python-coder` | shipped | expert |
+| T7 | R2 | The scratch `.gitignore`'s path has one spelling | `devpro:python-coder` | shipped | mechanical |
+| T8 | R3 | The code the self-ignoring scratch directory obviated | `devpro:python-coder` | shipped | expert |
+| T9 | R4 | The install ARCHITECTURE wording and the include-line comment | `devpro:python-coder` | shipped | mechanical |
+| T10 | R5 | The tests read a verb's exit status in one place | `devpro:python-coder` | persistent | mechanical |
+| T11 | R6 | The README's install section on the scratch directory | `devpro:tech-writer` | shipped | mechanical |
+
 ### T5 — Post-plan burndown: draft T4's items
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+**Lifetime.** persistent. **Rating.** expert.
+
+Drafts T6 to T11 from `ACTIVE_PLAN_REVIEW.md`. Then one `devpro:prompt-engineer` usability review
+covers them together, the revision is applied, and the session sets each item's row by its state.
+
+### T6 — A left store is reported once per run per project
+
+**Agent.** `devpro:python-coder`. **Group.** R1.
+
+**Lifetime.** shipped. **Rating.** expert: how the store migration tells the first harness's calls
+from a later harness's calls is the executor's choice.
+
+**The fix.** One `devpro install` invocation reports a store left in place once for each project,
+whatever the number of harnesses it installs there. That holds on a changing run, an up-to-date
+rerun and a dry run. `_one_project_renamed_once`'s docstring already claims it: "the report names
+each rename once". A single-harness install, which passes no `store_migrations`, reports as it
+does now.
+
+**Scope.**
+
+- `devpro/install/install.py`: the fix stays inside `_one_project_renamed_once` (`:793` to `:807`)
+  and its docstring. Its signature and the store-migration callable's type stay as they are, so no
+  reference in Fact 3 changes. `install`'s store loop (`:646` to `:650`) and `preflighted_install`
+  are not in scope. `install`'s docstring at `:520` to `:523`, and `install_for_harness`'s at
+  `:847` to `:848`, are in scope where their account of the store report changes. If the fix
+  cannot be made inside the closure, report that as a Blocker.
+- `tests/install/test_install.py`: one new test (**Test** below). Where the test needs a helper,
+  `tests/install/conftest.py` is in scope for it.
+- `devpro/preflight.py` is not in scope. Its report handling serves every held warning, and the
+  repeat comes from the store migration. If the fix cannot be made without changing
+  `devpro/preflight.py`, report that as a Blocker.
+
+**Facts.**
+
+1. Which call's reports reach the console. `install` makes one store-migration call each time it
+   reaches its store loop: `sed -n 646,650p devpro/install/install.py` → `for move in
+   store_migration(project):`, with `report_left_alone(move.line)` for a `StoreLeftInPlace` and
+   `_logger.info` otherwise. For each harness, `run_preflighted` (`devpro/preflight.py:294` to
+   `:325`) runs `install` once into the scratch copy, which makes the scratch call. Then exactly one
+   of these happens:
+   - up to date: the scratch call's held `WARNING` records are logged by `_print_reports` (`:310`);
+   - dry run with a difference: the same (`:325`);
+   - changing: the scratch call's records are dropped, and `install` runs on the real paths (`:313`),
+     which makes the real call and logs its records.
+   So each harness emits the reports of exactly one call: its scratch call, or its real call. Each
+   harness makes its scratch call before its real call, and the harnesses go one after another.
+2. The current closure suppresses only a second real call. `sed -n 799,805p
+   devpro/install/install.py` → `in_preflight = Path(directory).resolve() != project.resolve()`,
+   `if renamed and not in_preflight: return []`, `renamed = renamed or not in_preflight`,
+   `return migrate_stores(directory)`. Every scratch call returns `StoreLeftInPlace`, so two
+   harnesses that are both up to date log the warning twice.
+3. The store-migration callable and every reference to it.
+   `git grep -n -e 'store_migration' -e 'list\[StoreMove\]' -e '_one_project_renamed_once' -- devpro
+   tests devtools` → `devpro/install/install.py:510`, `:520`, `:646`, `:750`, `:757`, `:776`,
+   `:793`, `:799`, `:841`, `:847`, `:852`, `:853`, `:854`, `:863`, `:907`, `:924`, and
+   `devpro/profiler/stores.py:57` (`rename_stores`' return type) and `:66` (its local list). `install_selected` builds one
+   closure per project root and shares it across the harnesses: `:854`,
+   `store_migrations.setdefault(resolved.project_root, _one_project_renamed_once(...))`.
+4. The tests that pin the left-store report today.
+   `git grep -n 'expect_left_store' -- tests` → `tests/install/conftest.py:51` (the helper), `:109`
+   (the shared fixture's setup, which expects one), `tests/install/test_install.py:12` (the
+   import), and `tests/install/test_install.py:78`
+   (`test_rerun_is_up_to_date_and_touches_nothing`, a claude-only rerun, which expects one). Both
+   install one harness, and both stay as they are. `expect_one` (`tests/install/conftest.py:38` to
+   `:48`) asserts exactly one matching record in the whole log, so a test that makes three runs
+   cannot call it three times for the same message.
+5. The shared fixture's project. `sed -n 85,94p tests/install/conftest.py` makes an empty
+   `.claude/`, `claude-profiler` beside a taken `.profiler-claude`, and `opencode-profiler` alone.
+   The settings file names `[claude]` and `[opencode]`, both `detect`. After the fixture's install,
+   only the claude store is left in place.
+
+**Test.** One new test in `tests/install/test_install.py`,
+`test_two_harness_install_reports_a_left_store_once_per_run`.
+
+- Shows: one invocation reports a store left in place once for each project (`_one_project_renamed_once`'s
+  docstring; ARCHITECTURE, Harness profiler, The stores and their rename: "the old one is left in
+  place and named instead").
+- Tier: integration, through `devpro install` with `run_verb`.
+- Setup: `_copied(shared_install, tmp_path)`, then `.opencode/` made in the copy, and `HOME` set to
+  `shared_install.home`, as `test_rerun_is_up_to_date_and_touches_nothing` does. Nothing is faked.
+  It uses the shared fixture because that fixture already holds the left store and a settings file
+  naming both harnesses.
+- Runs, each with `_argv_for(shared_install, copy)`, each expected to exit 0:
+  1. with `--dry-run`: claude is up to date, and opencode would change;
+  2. without it: claude is up to date, and opencode installs;
+  3. again: both are up to date.
+- Oracle: the requirement, one per run. After each run, the log holds exactly one more `warning`
+  record naming both `<copy>/.devpro-temp/claude-profiler` and `<copy>/.devpro-temp/.profiler-claude`
+  than before the run. Each record is expected through `logged.expect`, so the `logged` fixture's
+  teardown passes.
+- Fails on: the current closure, which logs two on each run; and a fix confined to the up-to-date
+  outcome, which logs two on run 1. A fix that keeps only a scratch call's report, so that a
+  changing run reports nothing, fails the shared fixture's setup, which expects one.
+
+**Done.** Run these once, after the last edit, in this order:
+
+1. The checkpoint gate: `just test`, then `just lint`, then `just sweep-python`. pytest reports
+   220 passed, one more than 219. Read the sweep's list. For each pair that names a file this item
+   changed, give a verdict: one idea, or not.
+2. `just test-durations`. Report the new test's time.
+
+**Commit.** `git commit -- devpro/install/install.py tests/install/test_install.py`, plus
+`tests/install/conftest.py` where the item changed it.
+
+### T7 — The scratch `.gitignore`'s path has one spelling
+
+**Agent.** `devpro:python-coder`. **Group.** R2.
+
+**Lifetime.** shipped. **Rating.** mechanical: every edit is given below.
+
+**Scope.** `devpro/install/runner_file.py` (a new constant, and `prepare_scratch_directory`) and
+`devpro/install/install.py` (its `runner_file` import and `_install_managed_paths`).
+
+**Facts.**
+
+1. The two spellings. `git grep -n -e "/.gitignore" -e '".gitignore"' -- devpro/install` →
+   `devpro/install/install.py:691`, `f"{clauses.PROJECT_TEMP_DIR}/.gitignore",`, and
+   `devpro/install/runner_file.py:62`, `gitignore = scratch / ".gitignore"`, after `:60`,
+   `scratch = project / clauses.PROJECT_TEMP_DIR`.
+2. The precedent. `sed -n 20,21p devpro/install/runner_file.py` → `JUSTFILE_NAMES` and
+   `MAKEFILE_NAMES`, which `install.py` imports (`:83` and `:84`) and lists at `:686` and `:687`.
+3. Incumbent search: no constant already names this path.
+   `git grep -n 'SCRATCH_GITIGNORE' -- devpro tests devtools` → nothing, exit 1.
+4. The tests that pin the behavior, which must keep passing unchanged:
+   `test_project_install_prepares_a_self_ignoring_scratch_directory`,
+   `test_dry_run_lists_stray_files_as_removed_and_writes_nothing` (it asserts
+   `.devpro-temp/.gitignore` is under `created:`), and
+   `test_rerun_is_up_to_date_and_touches_nothing`, all in `tests/install/test_install.py`.
+
+**Edits.**
+
+1. In `devpro/install/runner_file.py`, below `MAKEFILE_NAMES`, add
+   `SCRATCH_GITIGNORE = f"{clauses.PROJECT_TEMP_DIR}/.gitignore"`, with a one-line comment above it,
+   as `CREATED_MAKEFILE_BANNER` has: `# The scratch directory's .gitignore, relative to the project
+   root.`
+2. In `prepare_scratch_directory`, set `gitignore = project / SCRATCH_GITIGNORE` and make its
+   directory with `gitignore.parent.mkdir(exist_ok=True)`. Drop the `scratch` local. The behavior
+   and the docstring stay as they are.
+3. In `devpro/install/install.py`, import `SCRATCH_GITIGNORE` beside `JUSTFILE_NAMES` and
+   `MAKEFILE_NAMES`, and put it in place of the f-string at `:691`. If `clauses` is still used
+   elsewhere in the file (`:307` and `:314` use it at this base), the `clauses` import stays.
+
+**Test.** None. No behavior changes, and the tests in Fact 4 pin it.
+
+**Done.** Run the checkpoint gate once, after the last edit: `just test`, then `just lint`, then
+`just sweep-python`. pytest's count is unchanged from T6's done-line run. Read the sweep's list.
+For each pair that names a file this item changed, give a verdict: one idea, or not.
+
+**Commit.** `git commit -- devpro/install/runner_file.py devpro/install/install.py`.
+
+### T8 — The code the self-ignoring scratch directory obviated
+
+**Agent.** `devpro:python-coder`. **Group.** R3.
+
+**Lifetime.** shipped. **Rating.** expert: the executor settles from the code whether any install
+leaves a directory it made with nothing in it.
+
+**Part 1: `appended_paragraph`'s `ending` keyword.** No caller passes it, so it goes
+([Obviated code is deleted, not parked](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/obviated-code-is-deleted-not-parked.md)).
+
+- Fact. `sed -n 337,346p devpro/render.py` → `def appended_paragraph(text: str, paragraph: str, *,
+  ending: str = "\n") -> str:` and a body that uses `ending` on each of its six lines from `:340`
+  to `:346`.
+  `git grep -n -e 'appended_paragraph' -e 'ending=' -- devpro devtools tests` →
+  `devpro/install/agents_file.py:40` (import), `:264` (`appended_paragraph(existing,
+  "\n".join(block))`), `devpro/install/runner_file.py:14` (import), `:145`
+  (`appended_paragraph(text, line)`), and `devpro/render.py:337`. Neither call passes `ending`.
+  `git grep -n 'appended_paragraph' -- PROJECT_DOCS` → nothing.
+- Edit. The signature becomes `def appended_paragraph(text: str, paragraph: str) -> str:`. Each use
+  of `ending` becomes `"\n"`. The docstring becomes: "`text` unchanged, then `paragraph` after one
+  blank line, ending with a newline." Neither caller changes.
+
+**Part 2: `left_empty` and `created_directories` in `devpro/preflight.py`.** They were added so
+the comparison would read a scratch directory the run made empty. That directory now always holds
+its `.gitignore`.
+
+- Facts.
+  - The branch. `sed -n 224,229p devpro/preflight.py` → `made = after_directories -
+    prior_directories` and `left_empty`, the made directories (moved stores excluded) holding no
+    other path. `:232` unions `left_empty` into `created`, and `:238` sets `created_directories`
+    from it.
+  - Every reference. `git grep -n -e 'left_empty' -e 'created_directories' -e 'Difference' -- devpro
+    tests devtools` → only `devpro/preflight.py`: `:24` (`class Difference`), `:29`, `:36`, `:154`,
+    `:192`, `:197`, `:202`, `:225`, `:231`, `:232`, `:238`, `:317` and `:328`. No test names any of
+    them. `Difference` itself stays.
+  - Every call on the install path that makes a directory.
+    `git grep -n -e 'mkdir' -e 'makedirs' -e 'copytree' -e '\.rename(' -- devpro/install
+    devpro/profiler/stores.py devpro/render.py` → `install.py:467` (`target.parent`, before a
+    file write), `:598` (`root`, which the renders then fill), `:620` (`target.parent`, before a
+    resource copy), `runner_file.py:61` (the scratch directory), `render.py:357` (`target.parent`,
+    before a render's write), and `stores.py:74` (a store's rename, which `_moves` excludes). The
+    guardrail probe (`install.py:305` onward) runs a script on a payload and writes nothing itself.
+    `devpro/preflight.py`'s own `mkdir` and `copytree` calls build the copy before the `before`
+    snapshot, so they are not the run's.
+- Settle it. Read each call in the facts, and anything the run reaches that writes and is not
+  listed there, such as `write_agents_file` and `write_followed_agents_file`. Decide whether any
+  install path leaves a directory it made with nothing in it. Report the call sites read and the
+  answer.
+- **If no path does**, delete the branch:
+  - `devpro/preflight.py`:
+    - the `Difference` field `created_directories` (`:36`) goes, and the class docstring
+      (`:25` to `:30`) reads in full: "What an install would do to its target, each path a real one:
+      the files it would create, those files whose bytes or mode it would change, the files and
+      directories it would remove, and the `WARNING`-and-above records it would log — what it would
+      leave alone or skip — each as its level and its message naming the real target. `removed`
+      holds every removed path, `removed_directories` the ones that are directories, which the dry
+      run prints with a trailing `/`.";
+    - `preflight`'s `created_directories=` line (`:197`) goes;
+    - in `_base_difference`, `made` and `left_empty` (`:224` to `:229`) go, `:232` drops
+      `| left_empty`, and the `created_directories=` line (`:238`) goes. The comment at `:220` to
+      `:223` becomes "What the run wrote: each file under its own name; a directory made to hold
+      one is that file's, and the dry run names the file.";
+    - in `_shown`'s docstring (`:286` to `:289`), the sentence becomes "Which paths are directories
+      is the difference's to say, never the path on disk: a removed directory is gone.";
+    - in `run_preflighted`, the `created` row of the group table at `:317` becomes
+      `("created", difference.created, ())`, as the `changed` row's directories argument is `()`.
+  - `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`, lines `:161` to `:168`.
+
+    **As it stands:**
+
+    ```markdown
+    - **The comparison** is of files and of the directories the run makes. A file in the scratch copy
+      only is created, in the real paths only is removed, and in both is changed when
+      `filecmp.cmp(shallow=False)` is false or `stat.S_IMODE` differs. A directory the run made and left
+      holding nothing is created, while a directory made to hold
+      a file the run wrote is that file's, named by the file alone. One in the scratch copy before the run
+      and gone after it is removed, and a store the install renamed reads as its old directory removed and each of its files created under the new name, the new directory named by its files alone. The scratch
+      copy never creates a directory the real tree does not hold: the run makes it, and that is what the
+      comparison reads.
+    ```
+
+    **Becomes:**
+
+    ```markdown
+    - **The comparison** is of files and of the directories the run removes. A file in the scratch copy
+      only is created, in the real paths only is removed, and in both is changed when
+      `filecmp.cmp(shallow=False)` is false or `stat.S_IMODE` differs. A directory the run made is the
+      files it holds, named by them alone. A directory in the scratch copy before the run
+      and gone after it is removed, and a store the install renamed reads as its old directory removed and each of its files created under the new name, the new directory named by its files alone. The scratch
+      copy never creates a directory the real tree does not hold: the run makes it, and the files the
+      run writes there are what the comparison reads.
+    ```
+
+- **If a path does**, keep the branch and the ARCHITECTURE text. The comment at
+  `devpro/preflight.py:220` to `:221` names that path where it now says "each directory it made and
+  left holding nothing", for example "each directory it made and left holding nothing — <the
+  path> — which is the install's own write". Report the path, and the call that leaves it empty.
+
+**Test.** None. No behavior a consumer sees changes. In the delete outcome, the premise is that no
+install leaves such a directory. Every test must pass unchanged, including
+`test_dry_run_lists_stray_files_as_removed_and_writes_nothing`, which asserts
+`.devpro-temp/.gitignore` under `created:`, and the agents-file and include-line tests that run
+`appended_paragraph` through an install. A test that fails is a Blocker, under the Kickoff rule.
+
+**Done.** Run these once, after the last edit, in this order:
+
+1. The checkpoint gate: `just test`, then `just lint`, then `just sweep-python`. pytest's count is
+   unchanged from T7's done-line run. `just test` runs `check-links`, which covers the ARCHITECTURE
+   edit. Read the sweep's list. For each pair that names a file this item changed, give a verdict:
+   one idea, or not.
+
+**Commit.** `git commit -- devpro/render.py devpro/preflight.py`, plus
+`PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md` in the delete outcome.
+
+### T9 — The install ARCHITECTURE wording and the include-line comment
+
+**Agent.** `devpro:python-coder`. It applies the text below verbatim. The one file outside
+`PROJECT_DOCS/` it edits is `devpro/install/install.py`. **Group.** R4.
+
+**Lifetime.** shipped. **Rating.** mechanical: every edit's text is given below.
+
+**Scope.** `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md` (three passages) and
+`devpro/install/install.py` (the comment at `:553` to `:557`).
+
+**Facts.**
+
+1. The managed-set condition. `sed -n 684,692p devpro/install/install.py` → `if
+   nested_project_install:` guarding the runner-file names and the scratch `.gitignore` together.
+   `sed -n 363p devpro/install/install.py` → `return not user_level and not
+   harness.is_harness_dir_plugin`, the body of `_is_project_install_of_a_nested_plugin`.
+2. The passages. `git grep -n -e 'every line it writes' -e 'unless the harness' -e 'Beyond the
+   stores' -- PROJECT_DOCS README.md` → `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md:61`,
+   `:131` and `:136`, and nothing else.
+3. The managed-set bullet restates the comparison bullet's rule. Its "a missing directory or file
+   reads as the file created, the directory named by that file" (`:135` to `:136`) is the
+   comparison bullet's "a directory made to hold a file the run wrote is that file's, named by the
+   file alone" (`:164` to `:165`), or, after T8's delete outcome, its "A directory the run made is
+   the files it holds, named by them alone". The restatement goes.
+4. The followed agents-file paths. `sed -n 705,713p devpro/install/install.py` → `if
+   nested_project_install:`, then `checked_followed_agents_file(...)`, each of its `paths` inside
+   the project added to `under_project` and each outside added to `under_global_dir`. No
+   `_installs_agents_file` test guards it, and mage never reaches it (Fact 1). The leaf's
+   `:138` to `:141` say the paths are managed "where `_installs_agents_file` decides" and "under
+   mage its `CLAUDE.md`". The code moved last:
+   `git log --format='%h %ad' --date=short -L138,144:PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`
+   → latest `36dfbfc3 2026-11-27`, and
+   `git log --format='%h %ad' --date=short -L705,713:devpro/install/install.py` → latest
+   `f66dd33f 2026-12-15`. The passage is stale, and Edit 3 makes it say what the code does.
+
+**Edits.**
+
+1. `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`, the scratch-directory paragraph,
+   lines `:60` to `:62`.
+
+   **As it stands:**
+
+   ```markdown
+   is left as it stands, whatever it holds. The preparation is the install's and not the runner file's:
+   an install whose project already holds every line it writes still prepares, and its idempotence is
+   what leaves a prepared directory as it stands. A mage install and a user-level install prepare
+   ```
+
+   **Becomes:**
+
+   ```markdown
+   is left as it stands, whatever it holds. The preparation is the install's and not the runner file's:
+   an install whose runner file already holds every include line it writes still prepares, and its
+   idempotence is what leaves a prepared directory as it stands. A mage install and a user-level install prepare
+   ```
+
+2. The same file, the managed-set bullet, lines `:131` to `:137`.
+
+   **As it stands:**
+
+   ```markdown
+     replacement stays predicted. Under the project root, on a project install: the justfile and Makefile names unless the harness
+     is a harness-directory plugin, and `.devpro-temp/.gitignore`, the file the installation prepares
+     (The scratch directory). That file is managed, not left to the preparation alone, so the scratch
+     copy holds it where the project does: a run that finds it standing writes nothing there and the
+     up-to-date judgment holds, while a missing directory or file reads as the file created, the
+     directory named by that file. Beyond the stores' rename pairs, nothing inside the scratch
+     directory is managed, and the comparison does not read what else the project holds there. Also under the
+   ```
+
+   **Becomes:**
+
+   ```markdown
+     replacement stays predicted. Under the project root, on a project install of a nested plugin
+     (`_is_project_install_of_a_nested_plugin`), never on a mage or a user-level install: the justfile
+     and Makefile names, and `.devpro-temp/.gitignore`, the file the installation prepares
+     (The scratch directory). That file is managed, not left to the preparation alone, so the scratch
+     copy holds it where the project does: a run that finds it standing writes nothing there and the
+     up-to-date judgment holds. Beyond that file and the stores' rename pairs, nothing inside the scratch
+     directory is managed, and the comparison does not read what else the project holds there. Also under the
+   ```
+
+3. The same file, the managed-set bullet, lines `:138` to `:141`, after Edit 2.
+
+   **As it stands:**
+
+   ```markdown
+     project root, on the same condition, where `_installs_agents_file` decides
+     the install writes an agents file: every path of the `checked_followed_agents_file` decision that
+     falls inside the
+     project — the project's `AGENTS.md`, and under mage its `CLAUDE.md`, that harness's `agents_file`
+   ```
+
+   **Becomes:**
+
+   ```markdown
+     project root, on the same condition: every path of the `checked_followed_agents_file` decision that
+     falls inside the project — the project's `AGENTS.md` among them
+   ```
+
+4. `devpro/install/install.py`, lines `:553` to `:557`.
+
+   **As it stands:**
+
+   ```python
+       # A project install of a nested plugin touches the project's runner file: it writes each shipped
+       # set's include line, whichever shipped packages it carries. Its scratch directory and the
+       # `.gitignore` inside it are prepared on the same condition but not by this write: a project already
+       # holding the line writes nothing here and is still prepared below. Nothing else — a mage or
+       # user-level install — reads or writes any of them.
+   ```
+
+   **Becomes:**
+
+   ```python
+       # A project install of a nested plugin touches the project's runner file: it writes each shipped
+       # set's include line, whichever shipped packages it carries. Its scratch directory and the
+       # `.gitignore` inside it are prepared on the same condition but not by this write: a project whose
+       # runner file already holds every include line writes nothing here and is still prepared below.
+       # Nothing else — a mage or user-level install — reads or writes any of them.
+   ```
+
+**Doc-set search.** After the edits, run `git grep -n -e 'every line it writes' -e 'unless the
+harness' -e 'Beyond the stores' -e 'under mage its' -- PROJECT_DOCS README.md devpro`, then
+`git grep -n 'holding the line' -- devpro`. Both answer nothing once the edits are in. Report each
+hit.
+
+**Test.** None.
+
+**Done.** Run these once, after the last edit, in this order: `just dev-check-links`, then
+`just lint`.
+
+**Commit.** `git commit -- PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md
+devpro/install/install.py`.
+
+### T10 — The tests read a verb's exit status in one place
+
+**Agent.** `devpro:python-coder`. **Group.** R5.
+
+**Lifetime.** persistent. **Rating.** mechanical: every edit is given below.
+
+**Scope.** `tests/conftest.py` (a new helper, and `run_verb`) and `tests/install/conftest.py`
+(`shared_install`, and its imports).
+
+**Facts.**
+
+1. The two copies. `sed -n 35,39p tests/conftest.py` and `sed -n 101,105p tests/install/conftest.py`
+   each read: `cli.main(argv)`, `status = 0`, `except SystemExit as exit_info:`,
+   `status = exit_info.code`. The second sits inside a `pytest.MonkeyPatch.context()`.
+2. The annotation. `SystemExit.code` is `int`, `str` or `None`. `run_verb` and every `RunVerb` alias
+   annotate the status as `int`. `git grep -n 'tuple\[int, str, str\]' -- tests` →
+   `tests/conftest.py:27` and `:34`, `tests/install/test_install.py:15`, `tests/test_log.py:18` and
+   `:196`, `tests/dicing/test_dicing.py:15`, and the other dicing and profiler suites' aliases
+   (`git grep -ln 'run_verb' -- tests devtools` → `tests/conftest.py`,
+   `tests/dicing/test_check_design.py`, `tests/dicing/test_check_links_and_tree.py`,
+   `tests/dicing/test_check_plan.py`, `tests/dicing/test_check_roadmap.py`,
+   `tests/dicing/test_dicing.py`, `tests/dicing/test_edit_plan_ticket.py`,
+   `tests/install/test_install.py`, `tests/profiler/test_profiler.py` and `tests/test_log.py`).
+   The helper returns `int`, the status the process would exit with, so each of these annotations
+   becomes true and none changes.
+3. Importing from a conftest is this suite's practice: `sed -n 12p tests/install/test_install.py` →
+   `from tests.install.conftest import ...`.
+
+**Edits.**
+
+1. In `tests/conftest.py`, add a module-level function `cli_status(argv: list[str]) -> int`. It
+   runs `cli.main(argv)` and returns the status a process would exit with: `0` where `main`
+   returns; where it raises `SystemExit`, its `code` where that is an `int`, `0` where it is
+   `None`, and `1` otherwise, as the interpreter maps a `str` code.
+2. `run_verb`'s inner `run` calls `cli_status(argv)` for its status. Its docstring keeps saying that
+   a return from `main` reads as status 0.
+3. In `tests/install/conftest.py`, `shared_install` calls `cli_status(argv)` inside its
+   `MonkeyPatch` context in place of its `try`. Import `cli_status` from `tests.conftest`, and drop
+   the `cli` import if nothing else in the file uses it.
+
+**Test.** None. Every `run_verb` caller in the suite, and the shared fixture, confirm the change,
+and no test's assertions change. `cli_status`'s `None` → 0 and `str` → 1 branches go untested:
+no verb exits with a `None` or a `str` code. `git grep -n -e 'sys.exit(' -e 'SystemExit' --
+devpro/cli.py devpro/__init__.py` → `sys.exit` calls passing `2`, `1`, or a verb's `run(...)`, each
+`run` annotated `-> int`, and argparse exits with an `int` too. The two branches mirror Python's own
+exit semantics, so the `int` annotation holds.
+
+**Done.** Run the checkpoint gate once, after the last edit: `just test`, then `just lint`, then
+`just sweep-python`. pytest's count is unchanged from T8's done-line run. Read the sweep's list.
+For each pair that names a file this item changed, give a verdict: one idea, or not.
+
+**Commit.** `git commit -- tests/conftest.py tests/install/conftest.py`.
+
+### T11 — The README's install section on the scratch directory
+
+**Agent.** `devpro:tech-writer`. **Group.** R6.
+
+**Lifetime.** shipped. **Rating.** mechanical: every edit's text is given below.
+
+**Scope.** `README.md`, lines `:88` to `:94` and `:123`.
+
+**Facts.**
+
+1. The passages. `grep -n -e 'no install removes it:' -e 'stores beside the project' README.md` →
+   `92` and `123`. Line `:123` sits in the paragraph on the plugin directory's replacement.
+2. The README states the include-line rule this item mirrors. `sed -n 106,107p README.md` → "No
+   install edits a line it did not write, so a line an earlier release wrote and this one no longer
+   writes is yours to delete."
+3. SPEC's requirement for this passage. `sed -n 108,110p PROJECT_DOCS/SPEC/guide-and-readme.md` →
+   the harness lines to add to `.gitignore`, "the project's scratch directory needing none, since it
+   ignores itself". The edits keep that.
+
+**Edits.**
+
+1. `README.md`, lines `:88` to `:94`.
+
+   **As it stands:**
+
+   ````markdown
+   Add the installed tree and the agents file's backup to the project's `.gitignore`, listing the lines of
+   the harness you installed: each install replaces the plugin directory whole, so the tree is output,
+   not source, and keeping it out of git keeps the diff to what you wrote. The scratch directory,
+   `.devpro-temp/`, needs no line: the install writes a `.gitignore` inside it that ignores everything
+   there. A `.devpro-temp/` line an earlier install wrote stays where it is, and no install removes it:
+
+   ```text
+   ````
+
+   **Becomes:**
+
+   ````markdown
+   Add the installed tree and the agents file's backup to the project's `.gitignore`, listing the lines of
+   the harness you installed: each install replaces the plugin directory whole, so the tree is output,
+   not source, and keeping it out of git keeps the diff to what you wrote. The scratch directory,
+   `.devpro-temp/`, needs no line: the install writes a `.gitignore` inside it that ignores everything
+   there. A `.devpro-temp/` line an earlier install wrote to the project's `.gitignore` does no harm,
+   and it is yours to delete: no install removes it.
+
+   The lines to add:
+
+   ```text
+   ````
+
+   The block after the opening fence stays as it stands.
+
+2. `README.md`, line `:123`.
+
+   **As it stands:**
+
+   ```markdown
+   The `.devpro-temp/` stores beside the project, the agents file's backup and your runner file's
+   ```
+
+   **Becomes:**
+
+   ```markdown
+   The scratch directory at the project root, the agents file's backup and your runner file's
+   ```
+
+**Doc-set search.** After the edits, run `git grep -n -e 'no install removes it:' -e 'stores beside
+the project' -- README.md PROJECT_DOCS`. It answers nothing once both edits are in. Report each hit.
+
+**Test.** None.
+
+**Done.** Run `just dev-check-links` once, after the last edit.
+
+**Commit.** `git commit -- README.md`.
