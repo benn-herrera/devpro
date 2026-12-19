@@ -158,9 +158,13 @@ def _tuned(args: argparse.Namespace, *, harness: str, entry: HarnessSettings | N
         pins=None if entry is None else entry.pins,
     )
     primary, step_down = pins_spec(ctx.agent_pins)
-    print(
-        f"tuning: family={ctx.family.name} category[{map_spec(ctx.category_map)}] "
-        f"pins[{primary}] step-down-pins[{step_down}] harness={ctx.harness.name}"
+    _logger.info(
+        "tuning: family=%s category[%s] pins[%s] step-down-pins[%s] harness=%s",
+        ctx.family.name,
+        map_spec(ctx.category_map),
+        primary,
+        step_down,
+        ctx.harness.name,
     )
     return ctx
 
@@ -180,7 +184,7 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
             _tuned(args, harness=args.harness, entry=_settings_entry(settings, args.harness), components=components)
         )
         for path in write_renders(args.out, renders):
-            print(f"wrote {path}")
+            _logger.info("wrote %s", path)
     elif args.verb == "install":
         from devpro.install.install import install_for_harness, install_selected, uncommitted_sources
 
@@ -228,7 +232,7 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
         harness = harness_named(args.harness)
         text = render_agents_file(harness, selection(args.components or ""), scope=scope_name(harness, args.out.parent))
         args.out.write_text(text, encoding="utf-8")
-        print(f"wrote {args.out}")
+        _logger.info("wrote %s", args.out)
     elif args.verb == DASHBOARD_VERB:
         from devpro.dashboard.cli import run as run_dashboard
 
@@ -247,7 +251,9 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
         sys.exit(run_profiler(args))
     else:
         bound = harness_named(args.name).bound(NAME)
-        print(bound.text(HarnessText("_".join(args.key.split("-")))))
+        # One record per line; split on "\n" rather than splitlines() so an empty value still prints its line.
+        for line in bound.text(HarnessText("_".join(args.key.split("-")))).split("\n"):
+            _logger.info("%s", line)
 
 
 def main(argv: list[str] | None = None) -> None:

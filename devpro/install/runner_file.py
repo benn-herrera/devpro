@@ -3,6 +3,7 @@ project can reach the runner snippets its shipped packages carry, and the projec
 and its `.gitignore` line. Which snippet sets exist is the caller's: each function here takes the sets
 it is given."""
 
+import logging
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path, PurePosixPath
@@ -13,6 +14,8 @@ from devpro.context import harnesses
 from devpro.render import appended_paragraph, write_text_verbatim
 
 from .install_base import report_left_alone, utf8_text
+
+_logger = logging.getLogger(__name__)
 
 JUSTFILE_NAMES = ("justfile", "Justfile", ".justfile")
 MAKEFILE_NAMES = ("Makefile", "makefile", "GNUmakefile")
@@ -59,7 +62,7 @@ def prepare_scratch_directory(project: Path) -> None:
     gitignore = project / ".gitignore"
     if not gitignore.exists():
         gitignore.write_text(f"{temp}/\n", encoding="utf-8", newline="")
-        print(f"created {gitignore} with the {temp}/ line")
+        _logger.info("created %s with the %s/ line", gitignore, temp)
         return
     text = utf8_text(gitignore)
     # The line's own ending alone, not the trailing spaces a wider strip would take too: a line the
@@ -208,7 +211,7 @@ def install_include_lines(
             f"({labels}); add project targets below them.\n\n{lines}",
             encoding="utf-8",
         )
-        print(f"created {path} with the include lines for {labels}")
+        _logger.info("created %s with the include lines for %s", path, labels)
         return
     runner, path = found
     prior = utf8_text(path)
@@ -221,4 +224,4 @@ def install_include_lines(
     if text != prior:
         write_text_verbatim(path, text)
     for message in messages:
-        print(message)
+        _logger.info("%s", message)

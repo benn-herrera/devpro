@@ -2,10 +2,12 @@
 inside it, UTF-8 text reading that keeps each line's ending, and the stderr report of what an install
 left alone."""
 
-import sys
+import logging
 from pathlib import Path
 
 from devpro.errors import InputError
+
+_logger = logging.getLogger(__name__)
 
 KBASE_SKILL_DIR = "skills/kbase"
 # Below ROOT: where the kb-tools package is delivered, inside the kbase skill's own directory.
@@ -28,6 +30,6 @@ def utf8_text(path: Path) -> str:
 
 
 def report_left_alone(message: str) -> None:
-    """Print `message`, naming something the install left alone or skipped, on stderr: the write log
-    is stdout, which the preflight discards, and this report is owed on every run."""
-    print(message, file=sys.stderr)
+    """Log `message`, naming something the install left alone or skipped, at `WARNING`: this report is
+    owed on every run."""
+    _logger.warning("%s", message)

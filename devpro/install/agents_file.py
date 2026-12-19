@@ -24,10 +24,10 @@ user-global agents file where that already holds a marker line, removing the pro
 the span; and otherwise in the project's AGENTS.md.
 """
 
+import logging
 import os
 import re
 import shutil
-import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -41,6 +41,8 @@ from devpro.render import appended_paragraph, in_user_dir, render_agents_file, s
 
 from .install_base import untranslated_text
 from .install_target import user_dir_harnesses
+
+_logger = logging.getLogger(__name__)
 
 STANDARD_AGENTS_FILE = "AGENTS.md"
 BACKUP_PREFIX = "backup."
@@ -290,9 +292,9 @@ def write_agents_file(write: AgentsFileWrite) -> None:
     path = write.path
     via = "" if path == write.destination else f" (redirect {write.destination.name} followed)"
     if write.left is not None:
-        print(write.left, file=sys.stderr)
+        _logger.warning("%s", write.left)
     if write.text == write.existing:
-        print(f"unchanged {path}{via}")
+        _logger.info("unchanged %s%s", path, via)
     else:
         if write.existing is None:
             write_text_verbatim(path, write.text)
@@ -300,10 +302,10 @@ def write_agents_file(write: AgentsFileWrite) -> None:
         else:
             _backed_up_write(path, backup=write.backup, text=write.text)
             note = f" — prior content backed up to {write.backup}"
-        print(f"wrote {path}{via}{note}")
+        _logger.info("wrote %s%s%s", path, via, note)
     if write.native is not None and not write.native.exists():
         write.native.write_text(f"{REDIRECT_PREFIX}{STANDARD_AGENTS_FILE}\n", encoding="utf-8")
-        print(f"wrote {write.native} — redirect to {STANDARD_AGENTS_FILE}")
+        _logger.info("wrote %s — redirect to %s", write.native, STANDARD_AGENTS_FILE)
 
 
 def _lenient_text(path: Path) -> str:
@@ -412,7 +414,9 @@ def write_followed_agents_file(followed: FollowedAgentsFile) -> None:
     if removal is None:
         return
     _backed_up_write(removal.path, backup=removal.backup, text=removal.text)
-    print(
-        f"removed the devpro block from {removal.path} — the user-global agents file {followed.write.path} "
-        f"holds it — prior content backed up to {removal.backup}"
+    _logger.info(
+        "removed the devpro block from %s — the user-global agents file %s holds it — prior content backed up to %s",
+        removal.path,
+        followed.write.path,
+        removal.backup,
     )

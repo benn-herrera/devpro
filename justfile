@@ -208,25 +208,31 @@ test-durations:
     @PROJECT_ROOT="{{PROJECT_ROOT}}" JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test-durations.sh "$@"
 
 FLAKE8_IGNORE := "E122,E201,E202,E203,E225,E226,E228,E261,E265,E302,E303,E501,E704,E731,W291,W293,W391,W503"
+# flake8-print's T201 (`print`) holds for the package alone: the tests and devtools print.
+FLAKE8_PER_FILE_IGNORES := "tests/*:T201,devtools/*:T201"
 # Formats the generator (devpro), the tests and devtools, or the given path(s) in place of all of
 # them.
 [doc("[dev] black, isort and flake8 the python")]
 format-python *paths: _venv
-    @VENV_PYTHON={{VENV_PYTHON}} FLAKE8_IGNORE="{{FLAKE8_IGNORE}}" ./devtools/scripts/format-python.sh "$@"
+    @VENV_PYTHON={{VENV_PYTHON}} FLAKE8_IGNORE="{{FLAKE8_IGNORE}}" FLAKE8_PER_FILE_IGNORES="{{FLAKE8_PER_FILE_IGNORES}}" ./devtools/scripts/format-python.sh "$@"
 
 # shellcheck over every tracked `*.sh` file, then the same three tools over the same paths as
-# `format-python`, checking and writing nothing, then the shipped TypeScript resources against the
+# `format-python`, checking and writing nothing — flake8 with flake8-print's T201, so no `print` under
+# `devpro/` — then the shipped TypeScript resources against the
 # host's published declarations, the version `package.json` pins, `@opencode/plugin`, then the tests'
 # TypeScript against `tests/tsconfig.json`'s program (`lint-runner-typescript`), then mypy in
-# its strict mode over the package and the dev tool. mypy writes its cache to `.mypy_cache/` at the
+# its strict mode over the package and the dev tool, then a search for direct `stdout`/`stderr`
+# writes under `devpro/` outside the logging layer and the Python-version refusal, which fails on
+# any match and prints it. mypy writes its cache to `.mypy_cache/` at the
 # repository root — gitignored, a run artifact and never a check input. A reviewer runs this one,
 # and `format-python` is what fixes what it reports.
-[doc("[dev] check the shell, the python, the types, the shipped TypeScript and the tests' TypeScript are clean, writing nothing")]
+[doc("[dev] check the shell, the python (no print or stream write in the package), the types, the shipped TypeScript and the tests' TypeScript are clean, writing nothing")]
 lint: _venv _lint-shell _lint-typescript lint-runner-typescript
     @{{VENV_PYTHON}} -m black --check --line-length=120 tests devpro devtools
     @{{VENV_PYTHON}} -m isort --profile black --check-only --line-length 120 tests devpro devtools
-    @{{VENV_PYTHON}} -m flake8 --ignore="{{FLAKE8_IGNORE}}" devpro devtools tests
+    @{{VENV_PYTHON}} -m flake8 --ignore="{{FLAKE8_IGNORE}}" --per-file-ignores="{{FLAKE8_PER_FILE_IGNORES}}" devpro devtools tests
     @{{VENV_PYTHON}} -m mypy devpro devtools
+    @git grep -n -E '\b(sys\.)?std(out|err)\.write\(' -- 'devpro/**.py' ':!devpro/__init__.py' ':!devpro/log.py'; [[ $? -eq 1 ]] || { printf '%s\n' "error: a direct stream write under devpro/ above; log through devpro/log.py" >&2; exit 1; }
 
 # A missing shellcheck fails the lint, never skips the step.
 _lint-shell:

@@ -147,9 +147,11 @@ part.
   scratch copy would decide them differently: whether the harness directory is user-level, and the
   agents file's
   user-harness-directory test and title, which `checked_agents_file` and `install_agents_file` read
-  from their `real_directory` parameter. Its stdout, the write log, is discarded. What the install
-  leaves alone or skips goes to stderr, which the run captures and prints again, each scratch base
-  replaced by the real one, on the up-to-date and dry-run outcomes. An `InputError` or `OSError` from the scratch copy or the run is raised as an
+  from their `real_directory` parameter. It runs inside `log.py`'s `held()`
+  ([Logging](../../../PROJECT_DOCS/ARCHITECTURE/logging.md)), so none of its records reaches the
+  console. Each held record is logged again at `DEBUG` as it stands. What the install leaves alone
+  or skips, a held `WARNING`-and-above record, is also logged again at its own level, each scratch
+  base replaced by the real one, on the up-to-date and dry-run outcomes. An `InputError` or `OSError` from the scratch copy or the run is raised as an
   `InputError` with each scratch base replaced by the real one, so no refusal and no printed path
   names the scratch copy.
 - **The comparison** is of files and of the directories the run makes. A file in the scratch copy

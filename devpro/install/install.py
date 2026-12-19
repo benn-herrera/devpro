@@ -31,6 +31,7 @@ settings file names harnesses and `--harness` is not given, `install_selected` d
 harness it names, each rendered from that harness's settings-file map and component list."""
 
 import json
+import logging
 import os
 import re
 import shlex
@@ -86,6 +87,8 @@ from .runner_file import (
     install_include_lines,
     prepare_scratch_directory,
 )
+
+_logger = logging.getLogger(__name__)
 
 
 def uncommitted_sources() -> tuple[str, ...]:
@@ -622,17 +625,17 @@ def install(
     if followed is not None:
         write_followed_agents_file(followed)
 
-    print(f"installed: {len(written)} rendered files, {len(copied)} copied files → {root}")
+    _logger.info("installed: %d rendered files, %d copied files → %s", len(written), len(copied), root)
     if not re_entry:
         # A re-entry run passes over the copy, so neither sentence about it prints: each names the copy's
         # destination, one of the two passed-over paths.
         if replaced_version is None:
-            print(f"devpro {__version__} installed → {copy_dir}")
+            _logger.info("devpro %s installed → %s", __version__, copy_dir)
         else:
-            print(f"devpro {replaced_version} replaced by devpro {__version__} → {copy_dir}")
+            _logger.info("devpro %s replaced by devpro %s → %s", replaced_version, __version__, copy_dir)
     if verbose:
         for path in [*copied, *written]:
-            print(f"wrote {path}")
+            _logger.info("wrote %s", path)
     if nested_project_install:
         install_include_lines(project, snippet_sets, harness_relpath=harness_relpath)
         # Idempotent: a `.gitignore` already prepared stands as it is.
@@ -640,14 +643,14 @@ def install(
     # The profiler's stores from before their rename, for the project written: the preflight's scratch run
     # renames its copy, which is what shows the preflight a move, and the real project is renamed once.
     for line in store_migration(project):
-        print(line)
+        _logger.info("%s", line)
     if guardrail_skipped is not None:
         # The replacement removed any earlier install's script, so none stands after the run; the skip
         # and its reason are reported, and no path.
         report_left_alone(f"guardrail hook skipped, neither installed nor registered: {guardrail_skipped}")
     _report_shadowing(root, harness=ctx.bound_harness, files=own_files, user_level=user_level)
     if ctx.harness.reload_rule:
-        print(ctx.harness.reload_rule)
+        _logger.info("%s", ctx.harness.reload_rule)
 
 
 def _install_managed_paths(

@@ -4,33 +4,35 @@ decides the run: the target is up to date and untouched, or `--dry-run` prints w
 the real install runs. The install itself decides what is written, run where its writes cannot reach
 the target; `install._install_managed_paths` names where it may write."""
 
-import contextlib
 import filecmp
-import io
+import logging
 import os
 import shutil
 import stat
-import sys
 import tempfile
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from devpro import log
 from devpro.errors import InputError
+
+_logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class Difference:
     """What an install would do to its target, each path a real one: the files it would create and the
     directories, those files whose bytes or mode it would change, the files and directories it would
-    remove, and the lines it would print on stderr — what it would leave alone or skip — naming the
-    real target. `created` and `removed` hold every path, `created_directories` and `removed_directories`
-    the ones that are directories, which the dry run prints with a trailing `/`."""
+    remove, and the `WARNING`-and-above records it would log — what it would leave alone or skip — each
+    as its level and its message naming the real target. `created` and `removed` hold every path,
+    `created_directories` and `removed_directories` the ones that are directories, which the dry run
+    prints with a trailing `/`."""
 
     created: tuple[Path, ...]
     changed: tuple[Path, ...]
     removed: tuple[Path, ...]
-    reports: tuple[str, ...]
+    reports: tuple[tuple[int, str], ...]
     created_directories: tuple[Path, ...] = ()
     removed_directories: tuple[Path, ...] = ()
 
@@ -153,9 +155,10 @@ def preflight(
     """The difference `install` would make to the files `managed` names, found by running it into a
     scratch copy of them and comparing. `managed` is (base, paths relative to it) per real directory the
     install writes under, outermost first; `install` takes the bases it is to write under, in the same
-    order. Its stdout is discarded and its stderr kept as the difference's reports; an `InputError` it
-    raises, or an `OSError` the copy or the run raises, is raised as an `InputError`; each names the
-    real bases. The copy is removed before this returns."""
+    order. The run is held (`log.held()`): none of its records reaches the console, each is logged again
+    at `DEBUG` as it stands, and its `WARNING`-and-above records are kept as the difference's reports. An
+    `InputError` it raises, or an `OSError` the copy or the run raises, is raised as an `InputError`;
+    each names the real bases. The copy is removed before this returns."""
     bases = [base for base, _ in managed]
     with tempfile.TemporaryDirectory() as temp:
         # Resolved here, before anything takes a scratch name: a base spelled through a symlink still
@@ -166,16 +169,19 @@ def preflight(
         scratch_bases, outermost = _scratch_bases(bases, scratch=scratch)
         # A nested base's files are found through the base that holds it.
         outer = [(bases[index], scratch_bases[index]) for index in outermost]
-        stderr = io.StringIO()
         try:
             _copy_managed(managed, scratch_bases=scratch_bases)
             before = [_tree(scratch_base) for _, scratch_base in outer]
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+            with log.held() as held:
                 install(scratch_bases)
         except (InputError, OSError) as exc:
             raise InputError(_in_real_terms(str(exc), scratch_bases=scratch_bases, bases=bases)) from exc
+        for record in held:
+            _logger.debug("%s", record.getMessage())
         reports = tuple(
-            _in_real_terms(line, scratch_bases=scratch_bases, bases=bases) for line in stderr.getvalue().splitlines()
+            (record.levelno, _in_real_terms(record.getMessage(), scratch_bases=scratch_bases, bases=bases))
+            for record in held
+            if record.levelno >= logging.WARNING
         )
         parts = [
             _base_difference(base, scratch_base=scratch_base, before=entry)
@@ -297,17 +303,17 @@ def run_preflighted(
     name real paths the install creates when missing, not even then: the run would make them. With
     `dry_run`, print what
     would be created, changed and removed, each path relative to `report_root`, and write nothing.
-    Where nothing is written, what the install would have left alone or skipped is printed on stderr;
-    the real install prints its own."""
+    The preflight's run is held, not printed. Where nothing is written, what the install would have
+    left alone or skipped is logged at its own level; the real install logs its own."""
     difference = preflight(managed, install=install)
     if difference.is_empty() and not prepared_directories:
-        print(f"up to date: {target} — nothing written")
+        _logger.info("up to date: %s — nothing written", target)
         _print_reports(difference)
         return
     if not dry_run:
         install([base for base, _ in managed])
         return
-    print(f"dry run, nothing written — the install would change these files under {report_root}:")
+    _logger.info("dry run, nothing written — the install would change these files under %s:", report_root)
     created_directories = [*prepared_directories, *difference.created_directories]
     for group, paths, is_directory in (
         ("created", difference.created, created_directories),
@@ -315,12 +321,12 @@ def run_preflighted(
         ("removed", difference.removed, difference.removed_directories),
     ):
         if paths:
-            print(f"{group}:")
+            _logger.info("%s:", group)
             for path in paths:
-                print(f"  {_shown(path, report_root=report_root, directory=path in is_directory)}")
+                _logger.info("  %s", _shown(path, report_root=report_root, directory=path in is_directory))
     _print_reports(difference)
 
 
 def _print_reports(difference: Difference) -> None:
-    for line in difference.reports:
-        print(line, file=sys.stderr)
+    for level, message in difference.reports:
+        _logger.log(level, "%s", message)
