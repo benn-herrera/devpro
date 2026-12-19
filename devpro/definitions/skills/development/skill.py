@@ -149,12 +149,12 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   revision follows once all of its dispatches have returned. Its brief gives, for each
   `{CODE_DELTA_TERM}` entry whose `**TEST:**` part is not none, only the entry's `**CODE:**` part,
   its `**TEST:**` part and the SPEC.md or ARCHITECTURE.md statement its tests show. The coder may
-  look up and read existing tests near the code the `**CODE:**` part changes, to judge whether a
-  designed test overlaps one, whether changing an existing test serves better than adding one, or
-  whether a larger existing test should be split; it reads tests to settle those questions, never
-  to survey the suite. It judges by the test-review clause its definition carries, the existing
-  tests it read among those already written. A design whose every `**TEST:**` part is none has no
-  test review. A `{CODE_DELTA_TERM}` entry whose `**TEST:**` part is not none, added to an
+  look up and read existing tests and fixtures near the code the `**CODE:**` part changes, to judge
+  whether a designed test overlaps one, whether changing an existing test serves better than adding
+  one, or whether a larger existing test should be split; it reads them to settle those questions,
+  never to survey the suite. It judges by the test-review clause its definition carries, the
+  existing tests it read among those already written. A design whose every `**TEST:**` part is none
+  has no test review. A `{CODE_DELTA_TERM}` entry whose `**TEST:**` part is not none, added to an
   accepted design, gets a test review of that entry alone, followed by the author's one revision.
   *Purpose:* the tests are judged for test quality alone, by the seat that will write them, while
   a sentence of the design can still change them.

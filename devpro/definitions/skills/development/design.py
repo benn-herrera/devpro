@@ -39,10 +39,10 @@ DESIGN_BODY = f"""The opening and entries a design's final form holds (SKILL.md,
   - The code part states, for new behavior, what the code does to meet the leaf or section; for a
     fix, what the code does against what the leaf or section says; for a refactor, what changes in
     the code and that the leaf or section stays true. Nothing is applied to the leaf or section.
-  - The test part is the entry's test entry. Before designing it, look for the existing tests near
-    the code the change touches. For each test, it gives: whether it is new, changes a named
-    existing test, or splits a named larger existing test that covers it; the behavior the test
-    shows, as a SPEC.md or ARCHITECTURE.md statement gives it; its tier, unit only for an
+  - The test part is the entry's test entry. Before designing it, look for the existing tests and
+    fixtures near the code the change touches. For each test, it gives: whether it is new, changes
+    a named existing test, or splits a named larger existing test that covers it; the behavior the
+    test shows, as a SPEC.md or ARCHITECTURE.md statement gives it; its tier, unit only for an
     interface, tricky logic or tricky math, and otherwise an integration test; its oracle, the
     source of its expected answer, never the code's own output; its setup, what runs real and what
     is faked, each fake at a collaborator's public interface; and the wrong implementation it fails

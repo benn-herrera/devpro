@@ -117,9 +117,9 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   only). `references/design.md` carries a
   design's final form, its fixed line one constant, and `references/release.md` the release's
   locations. The design reference also carries the test entry a Code delta entry's `**TEST:**`
-  part holds, which its author designs after looking for the existing tests near the code the
-  change touches: for each test, whether it is new, changes a named existing test, or splits a
-  named larger existing test that covers it; the behavior it shows, as a SPEC.md or
+  part holds, which its author designs after looking for the existing tests and fixtures near the
+  code the change touches: for each test, whether it is new, changes a named existing test, or
+  splits a named larger existing test that covers it; the behavior it shows, as a SPEC.md or
   ARCHITECTURE.md statement gives it; its tier, unit only for an interface, tricky logic or tricky
   math, and otherwise an integration test; its oracle, the source of its expected answer, never
   the code's own output; its setup, what runs real and what is faked, each fake at a
@@ -131,9 +131,9 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   an existing behavior an invariant; and a change that keeps behavior, whose `**TEST:**` is none
   where no existing test is expected to break, the package's done-line run confirming it, and
   otherwise names each existing test it would break as over-catching, to be loosened or deleted,
-  never updated to the new code. The tier rule is the design reference's own; the other criteria
-  a test entry is designed to are the coding seats' clauses `clauses.TESTS_PROTECT_LOGIC`,
-  `clauses.INTEGRATION_ARTIFACT` and the two mocking thresholds,
+  never updated to the new code. The tier rule and the fixture rule are the design reference's
+  own; the other criteria a test entry is designed to are the coding seats' clauses
+  `clauses.TESTS_PROTECT_LOGIC`, `clauses.INTEGRATION_ARTIFACT` and the two mocking thresholds,
   `clauses.MOCKING_THRESHOLD_GENERAL`, which the coders carry, and
   `clauses.MOCKING_THRESHOLD_PLATFORM`, which the platform experts carry, interpolated, not
   restated. The *Design*
@@ -144,16 +144,16 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   language the design's `**TEST:**` parts add, change or delete tests in, one dispatch per
   language. Its brief gives, for each Code delta entry whose `**TEST:**` part is not none, only
   its `**CODE:**` part, its `**TEST:**` part and the SPEC.md or ARCHITECTURE.md statement its
-  tests show. The coder may look up and read existing tests near the code the `**CODE:**` part
-  changes, to judge whether a designed test overlaps one, whether changing an existing test serves
-  better than adding one, or whether a larger existing test should be split; it reads tests to
-  settle those questions, never to survey the suite. It judges by `clauses.TEST_REVIEW`, under
-  which a missing test is a finding only where a plausible wrong implementation passes every test
-  already designed or written, the existing tests it read among them, and a test whose setup
-  resembles an existing fixture, with no stated reason, is a finding. A design whose every
-  `**TEST:**` part is none has no test review. A Code delta entry whose `**TEST:**` part is not
-  none, added to an accepted design, gets a test review of that entry alone, followed by the
-  author's one revision. *Roadmap tickets* has it run `check-roadmap` after
+  tests show. The coder may look up and read existing tests and fixtures near the code the
+  `**CODE:**` part changes, to judge whether a designed test overlaps one, whether changing an
+  existing test serves better than adding one, or whether a larger existing test should be split;
+  it reads them to settle those questions, never to survey the suite. It judges by
+  `clauses.TEST_REVIEW`, under which a missing test is a finding only where a plausible wrong
+  implementation passes every test already designed or written, the existing tests it read among
+  them. It also finds a test whose setup resembles an existing fixture, with no stated reason. A
+  design whose every `**TEST:**` part is none has no test review. A Code delta entry whose
+  `**TEST:**` part is not none, added to an accepted design, gets a test review of that entry
+  alone, followed by the author's one revision. *Roadmap tickets* has it run `check-roadmap` after
   each edit to `ROADMAP.md`. Each term the process names (active plan, step-down model and the
   rest), and a design's fixed summary line, is one `*_TERM` constant in `development/skill.py` that every mention
   in `SKILL.md` and every supporting file interpolates. Its
