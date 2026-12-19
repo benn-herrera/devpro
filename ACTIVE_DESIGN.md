@@ -198,8 +198,10 @@ How the output levels and the log of SPEC.md, Package and Command are produced.
 - **Servers.** The dashboard's and the board's HTTP request lines, which `log_message` receives, are
   logged at `DEBUG`: they reach a log file and never a stream.
 - **Tests.** `tests/conftest.py` gives every test, through the `logged` fixture with `autouse`, a
-  `DEVPRO_LOG` file in its `tmp_path`. A test states each `warning`, `error` or `fatal` record its
-  run should produce with `logged.expect(level, message)`. The message is exact, or a set of exact
+  `DEVPRO_LOG` file in its `tmp_path`, and calls `log.configure()` at setup. A test that calls
+  devpro code directly, without `main`, therefore logs to its own file. A test states each
+  `warning`, `error` or `fatal` record its run should produce with `logged.expect(level, message)`.
+  The message is exact, or a set of exact
   messages, any one of which satisfies the expectation. At teardown the fixture reads the file
   and reconciles it with the expectations through `reconcile` in `tests/logcheck.py`. Each
   expectation consumes one record of its level and message, in any order. The test fails if a
@@ -269,7 +271,7 @@ Every new test below states the `warning`, `error` and `fatal` records its run p
   - **Setup:** `devpro check-links` runs through `run_verb` over a real `tmp_path` tree with an
     empty `.git` and one file holding one broken link and one good link. It runs once with
     `DEVPRO_LOG` removed through `monkeypatch.delenv`, then twice with it restored to
-    `logged.path`, which does not yet exist. The two set runs state their breach records through
+    `logged.path`. The two set runs state their breach records through
     `logged.expect("warning", <breach line>)`, once per run.
   - **Oracle:** the unset run's stdout and stderr, and SPEC check-links' stated forms, a breach line
     on stderr and the summary on stdout. The breach is a `warning` and the summary an `info`, as the
@@ -291,7 +293,7 @@ Every new test below states the `warning`, `error` and `fatal` records its run p
   - **Setup:** `DEVPRO_LOG` names a path under a `tmp_path` file, so its parent is not a directory.
     `devpro check-links` runs over a tree with one broken link, which produces two records: the
     breach and the summary. The test states no `logged.expect`: no record reaches a file, and the
-    fixture's own file is never created.
+    fixture's own file holds none.
   - **Oracle:** SPEC's `cannot write the log: <file>: <reason>`, and SPEC check-links' breach line,
     summary and exit status 1.
   - **Asserts:** exit 1, the summary on stdout, the breach line on stderr, and exactly one stderr
