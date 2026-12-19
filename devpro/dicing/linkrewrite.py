@@ -4,6 +4,7 @@ path in the tree. Every resolution is run-time: the document's headings, its anc
 files are what a link is resolved against, and nothing a previous run wrote is read.
 """
 
+import os
 import posixpath
 import re
 from dataclasses import dataclass, field
@@ -33,12 +34,19 @@ def parent_dir(path: str) -> str:
     return path.rpartition("/")[0]
 
 
+def resolved_path(root: str, path: str) -> str:
+    """path joined to root, absolute and with symbolic links resolved: the one form two spellings of
+    a document's path compare equal in."""
+    return os.path.realpath(os.path.join(root, path))
+
+
 @dataclass
 class Tree:
     """A diced document's output directory and the absolute paths its links resolve against.
-    documents maps a document's base name, as the monolith's links name it, to the tree path its
+    documents maps a document's resolved path (`resolved_path` against root) to the tree path its
     head is written at: the dice's own inputs, so a link from one document of a dice to another is
-    known even though the tree holds no file of the source's name."""
+    known, however the link spells the document's path, even though the tree holds no file of the
+    source's name."""
 
     out: str  # as given, prefixed to the files written and the paths reported
     outabs: str  # out, absolute and with symlinks resolved
@@ -131,17 +139,17 @@ class Linker:
     def _document_linked(self, target: str, leaf_dir: str) -> str:
         """The document name a target under leaf_dir restores as, when the target lands on another
         document's head in the tree: the name a monolith's link to a second document carried. "" where
-        it lands anywhere else. documents maps each document's name to the tree path of its head, and
-        a target is resolved from the volume being restored, which is where the tree's links are
-        made from."""
+        it lands anywhere else. documents maps each document's resolved path to the tree path of its
+        head, and the name returned is that path relative to the run directory. A target is resolved
+        from the volume being restored, which is where the tree's links are made from."""
         if never_rebased(target):
             return ""
         path = target.partition("#")[0]
         here = posixpath.join(self.tree.volume, leaf_dir) if self.tree.volume else leaf_dir
         landed = posixpath.normpath(posixpath.join(here, path))
-        for name, head in self.tree.documents.items():
+        for document, head in self.tree.documents.items():
             if posixpath.normpath(head) == landed:
-                return name
+                return rel(self.tree.root, document)
         return ""
 
     def _rebaser(self, leaf_dir: str, next_line: str) -> OnLink:
@@ -204,7 +212,7 @@ class Linker:
         if never_rebased(target):
             return target
         path, _, fragment = target.partition("#")
-        document = self.tree.documents.get(path)
+        document = self.tree.documents.get(resolved_path(self.tree.root, path))
         if document is not None:
             fragment = ""
             destination = posixpath.normpath(f"{self.tree.outabs}/{document}")

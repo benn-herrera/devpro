@@ -401,3 +401,80 @@ def test_undice_reports_what_it_cannot_reproduce(
     assert status == 1
     assert expected in err.splitlines()
     assert (tmp_path / "out" / "tree.md").is_file() == written
+
+
+RETARGETED_DOC = """\
+# Title of S
+
+Opening.
+
+## 1. A
+
+##### Setup
+
+A text.
+
+## 2. B
+
+##### Setup
+
+To [b's setup](#setup-1).
+To [b](#2-b).
+To [the title](#title-of-s).
+To [nothing](#missing).
+To [empty]().
+To [root](/abs.md).
+To [web](https://x).
+To [mail](mailto:a@b).
+To [notes](notes/x.md#frag).
+"""
+
+
+def test_links_are_retargeted_from_each_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    _write_notes(tmp_path)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "S.md").write_text(RETARGETED_DOC, encoding="utf-8")
+
+    status, _, _ = run_verb(["dice", "docs/S.md", "--out", "T"])
+
+    assert status == 0
+    lines = (tmp_path / "T" / "2-b.md").read_text(encoding="utf-8").splitlines()
+    for expected in [
+        "To [b's setup](2-b.md#setup).",
+        "To [b](2-b.md).",
+        "To [the title](entry-point.md#title-of-s).",
+        "To [nothing](#missing).",
+        "To [empty]().",
+        "To [root](/abs.md).",
+        "To [web](https://x).",
+        "To [mail](mailto:a@b).",
+        "To [notes](../notes/x.md#frag).",
+    ]:
+        assert expected in lines
+
+
+@pytest.mark.parametrize(
+    ("target", "written"),
+    [
+        pytest.param("docs/B.md", "../B/entry-point.md", id="command-line-spelling"),
+        pytest.param("docs/B.md#part", "../B/entry-point.md", id="fragment-dropped"),
+        pytest.param("B.md", "../../B.md", id="same-base-name-elsewhere"),
+        pytest.param("./docs/B.md", "../B/entry-point.md", id="other-spelling-same-file"),
+    ],
+)
+def test_a_link_to_a_second_document_targets_its_head(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, target: str, written: str
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "A.md").write_text(f"# Alpha\n\nOpening.\n\n## Part\n\nSee [b]({target}).\n", encoding="utf-8")
+    (tmp_path / "docs" / "B.md").write_text("# Beta\n\nOpening.\n", encoding="utf-8")
+    (tmp_path / "B.md").write_text("# Unrelated\n", encoding="utf-8")
+
+    status, _, _ = run_verb(["dice", "docs/A.md", "docs/B.md", "--out", "T"])
+
+    assert status == 0
+    assert f"See [b]({written})." in (tmp_path / "T" / "A" / "part.md").read_text(encoding="utf-8").splitlines()

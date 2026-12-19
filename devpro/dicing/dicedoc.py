@@ -30,7 +30,7 @@ from .heads import (
     volume_head,
 )
 from .linkcheck import check_links, markdown_files
-from .linkrewrite import Linker, Tree, parent_dir
+from .linkrewrite import Linker, Tree, parent_dir, resolved_path
 from .linkscan import link_targets, plain_text
 from .outline import _HEADING, DEEPEST_SPLIT_LEVEL, LAST_LEVEL, Outline, Section, plan_sections, split_number
 from .reassemble import check_reassembly, own_end, shift_back, top_is_rebased
@@ -194,7 +194,7 @@ def dice(
     if not section:
         write_lines(os.path.join(out, ENTRY_POINT), _omnibus_lines(volumes))
     tree = _tree(out, root)
-    documents = {os.path.basename(volume.source): volume.head for volume in volumes}
+    documents = {resolved_path(root, volume.source): volume.head for volume in volumes}
     tree.documents = documents
     failed = False
     for volume, monolith in zip(volumes, monoliths):
@@ -388,8 +388,8 @@ def _document(
 ) -> list[str] | None:
     """A volume's document: its head's own lines, then each part read after it, its ladder restored
     and its links restored against the document; None where a part cannot be placed. root is the run
-    directory the document's links are relative to, and documents maps each volume's head to the
-    document name a link to it restores as."""
+    directory the document's links are relative to, and documents maps each volume's written
+    document, resolved, to its head: a link to the head restores as that document's path from root."""
     head, *rest = parts
     relative = [(_document_path(volume, path), own) for path, own in rest]
     tree = Tree(
@@ -422,7 +422,7 @@ def undice(tree_dir: str, out: str, *, stdout: TextIO, stderr: TextIO, deepest: 
     volumes = _volume_documents(tree_dir)
     # a link to a volume's head in the tree restores as that volume's document name: the name a
     # monolith's link to a second document of the same dice carried
-    documents = {volume.source: volume.head for volume in volumes if volume.source}
+    documents = {resolved_path(document_root, volume.source): volume.head for volume in volumes if volume.source}
     ok = True
     for volume in volumes:
         parts, reads, all_read = _walk(tree_dir, volume.head, err=stderr)
