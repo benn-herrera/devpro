@@ -435,13 +435,15 @@ classification and undice's volume list (`devpro/dicing/dicedoc.py:258-273`), re
   check that always passes. Shows: success prints `reassemble ok: <N> lines` to the output stream;
   a changed line prints `reassemble: first difference at monolith line <N> (<file>)` with its
   `want` and `got` lines; an extra line in the last leaf fails the check, reported by either
-  SPEC message that describes it: a first difference at the monolith line past its last, naming that
-  leaf, or the line count; lines after a head's Contents block are not checked. Oracle: this leaf. Setup: a
+  SPEC message that describes it, `<M>` the monolith's line count: a first difference at monolith
+  line `<M>+1` naming the last leaf, or `reassemble: leaves hold <M>+1 lines, monolith <M>`; lines after a head's Contents block are not checked. Oracle: this leaf. Setup: a
   monolith diced by `dice`, its sections planned by `devpro.dicing.outline.plan_sections`, the
   check given a `devpro.dicing.linkrewrite.Tree` over the tree and `io.StringIO` streams; cases:
   as written; one line changed in the third leaf in document order, a file after the first, the
   message naming that leaf; a line appended to the last leaf; a line appended after an index's
-  Contents block. Asserts the pass or the message with the hand-worked line numbers and file. Fails on: a
+  Contents block. Asserts the pass or the message with the hand-worked line numbers and file; for the appended
+  line, `False`, nothing on the output stream, and on the error stream either of its two hand-worked
+  messages. Fails on: a
   compare that stops at the first file, counts Contents lines, or ignores a leaf's extra line.
 
 ### [Link check](PROJECT_DOCS/SPEC/dicing-and-checks/link-check.md)

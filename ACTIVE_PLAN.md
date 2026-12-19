@@ -53,19 +53,20 @@ argument only adds to pytest's collection, so pass none.
   differs from the test, correct the test to the derivation; where it matches, it is a Blocker.
   Report the test, the SPEC statement it holds, and what the verb did instead. Do not edit code to
   make it pass. Do not loosen the test or write the verb's output into it. The session enters the
-  finding in the design as a new entry once the user decides it.
-- **A test that pins one message where the SPEC gives another that also truthfully reports the same
-  fault is not a Blocker.** Correct the test to assert the fault — the failing exit and what the
-  SPEC messages share — and report the correction under Verification.
+  finding in the design as a new entry once the user decides it. One exception: where the verb
+  printed a different message that the SPEC leaf also gives for this input, work that message out by
+  hand from the leaf as you did the first, values included. If the verb's message matches that
+  derivation exactly, correct the test to accept either derived message, exactly, and report the
+  correction under Verification; if it matches neither, it is a Blocker.
 - **A test that cannot be written as its entry designs it is a Blocker.** Do not redesign it.
-- **A package that reports a Blocker commits nothing.**
 - **The real `ACTIVE_*` files stay untouched.** Record
   `shasum ACTIVE_DESIGN.md ACTIVE_PLAN.md ACTIVE_PLAN_STATUS.md` at the package's start, before any
   recipe run, and again after the done-line run. The two outputs match. Report both.
 - **Recipe output goes to a log.** Each runner recipe writes to `.devpro-temp/<ID>-<target>.log`.
 - **The status document is not yours.** No package edits `ACTIVE_PLAN_STATUS.md`. Scratch goes under
   `.devpro-temp/` only.
-- **Commits.** Each package closes in one commit that carries its work and its own paths. The commit
+- **Commits.** Each package that reports no Blocker closes in one commit that carries its work and
+  its own paths; one that reports a Blocker commits nothing and leaves its edits in place. The commit
   has a body and the attribution line from the development skill's *Commits and pull requests*.
 - **Dispatch.** Every brief opens with `devpro-dispatch: <ID>`. Its description opens with
   `[<ID>] `.
@@ -520,7 +521,7 @@ four files, each under `rendered/<slot>/`: the plugin manifest,
 marker, `devpro/AGENTS.md` and `devpro/harness/claude/CLAUDE.md`; and the copy of the edited source
 each slot carries, `devpro/skills/devpro/tools/devpro/__init__.py`. Their `diff -u` changes only
 the manifest's `version` line, each agents file's begin marker line and the copy's `__version__`
-line. Any other file or changed line is a Blocker: report the diff and commit nothing. Report the
+line. Any other file or changed line is a Blocker: report the diff. Report the
 output and the slot paths. Never run `just retake-reference`.
 
 **Done-line.** `just test` passes, once, at the package's end. Its `check-wheel` builds and proves
