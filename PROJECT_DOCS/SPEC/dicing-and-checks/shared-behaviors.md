@@ -17,3 +17,11 @@ directory.
 including `\r` and bytes that are not valid UTF-8, are preserved from input to output. Every line
 written is terminated by `\n`, so a file whose last line was unterminated gains a final newline.
 
+**Paths in messages.** A path a verb's message prints to name a file — one the verb reads, writes
+or checks, or one a link of its input reaches — opens that file from the verb's current directory:
+it is relative to that directory, or absolute. A link target a message quotes, as the link check's
+`-> <target>` does, is written as the link writes it. A placeholder's name, such as `<file>`,
+states no form of its own; a section that states a path's form in words, as
+[moves between Roadmap and Design](../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/moves-between-roadmap-and-design.md)
+states its paths from the project root, holds for its own messages.
+

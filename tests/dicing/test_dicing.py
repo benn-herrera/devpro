@@ -1,6 +1,7 @@
 """`devpro dice` and `devpro undice`: the trees they write, their links and their shared behaviors."""
 
 import io
+import re
 from collections.abc import Callable
 from pathlib import Path
 
@@ -100,7 +101,7 @@ NOT_A_TREE = "not a tree: {tree}"
 NOT_A_DIRECTORY = "not a directory: {out}"
 OUT_DIR_NOT_EMPTY = "out-dir not empty: {out}"
 CANNOT_READ = "undice: cannot read {tree}/{target}"
-TOO_DEEP = "undice: {path} sits deeper than a document's last heading level"
+TOO_DEEP = re.compile(r"undice: (?P<file>.+) sits deeper than a document's last heading level")
 REDICED_AS = "undice: {file} would be re-diced as {tree}/{path}: rename the file or edit its heading to match"
 OPENS_NO_SECTION = (
     "undice: {file} opens no section: start it with a heading the document splits on"
@@ -379,7 +380,8 @@ def _link_missing_file(tree: Path) -> str:
     return CANNOT_READ.format(tree="tree", target="gone.md")
 
 
-def _place_five_deep(tree: Path) -> str:
+def _place_five_deep(tree: Path) -> Path:
+    """Returns the placed file, which the too-deep message names relative to the current directory or absolute."""
     # alpha/ holds level 2, so b/ to e/ hold levels 3 to 6 and a file inside e/ would be level 7.
     _replace(tree / "alpha" / "index.md", "(two.md)\n", "(two.md)\n- [B](b/index.md)\n")
     directory = tree / "alpha"
@@ -387,8 +389,9 @@ def _place_five_deep(tree: Path) -> str:
         directory = directory / name
         directory.mkdir()
         (directory / "index.md").write_text(f"# {name.upper()}\n\nContents:\n\n- [{name}]({child})\n", encoding="utf-8")
-    (directory / "x.md").write_text("# X\n\nText.\n", encoding="utf-8")
-    return TOO_DEEP.format(path="alpha/b/c/d/e/x.md")
+    placed = directory / "x.md"
+    placed.write_text("# X\n\nText.\n", encoding="utf-8")
+    return placed
 
 
 @pytest.mark.parametrize(
@@ -405,7 +408,7 @@ def test_undice_reports_what_it_cannot_reproduce(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
-    edit: Callable[[Path], str],
+    edit: Callable[[Path], str | Path],
     written: bool,
 ) -> None:
     monkeypatch.chdir(tmp_path)
@@ -415,7 +418,11 @@ def test_undice_reports_what_it_cannot_reproduce(
     status, _, err = run_verb(["undice", "tree", "out"])
 
     assert status == 1
-    assert expected in err.splitlines()
+    if isinstance(expected, Path):
+        named = [Path(match["file"]).resolve() for line in err.splitlines() if (match := TOO_DEEP.fullmatch(line))]
+        assert named == [expected.resolve()]
+    else:
+        assert expected in err.splitlines()
     assert (tmp_path / "out" / "tree.md").is_file() == written
 
 

@@ -34,7 +34,7 @@ tree permits — a section file sits one level below its parent's head, so a sec
 document's first level is level 2 — and a file whose top reads any other level is the pre-change
 form and is written as it stands. A place deeper than the last heading level has no document to be
 restored into: the file is reported as
-`undice: <document path> sits deeper than a document's last heading level`, nothing is written for
+`undice: <file> sits deeper than a document's last heading level`, nothing is written for
 that volume, and the verb exits 1; a deeper place holds no document because level 6 is the last
 heading a document has ([which headings split](../../../PROJECT_DOCS/SPEC/dicing-and-checks/the-diced-tree/which-headings-split.md#which-headings-split)). A volume's head is its document's title and opening
 text, and it writes as it stands, its title at level 1. The tree does not record the level a

@@ -318,11 +318,12 @@ def _walk(
 
 
 def _restored(
-    head: tuple[str, list[str]], parts: list[tuple[str, list[str]]], tree: Tree, *, deepest: int, err: TextIO
+    head: tuple[str, list[str]], parts: list[tuple[str, str, list[str]]], tree: Tree, *, deepest: int, err: TextIO
 ) -> list[str] | None:
     """The head's own lines and then the parts' with their heading ladders restored, their links
     restored against the sections, split at level 2 to deepest; None where a part cannot be placed,
-    which is reported on err.
+    which is reported on err. Each part is its file as a message names it, its document path and its
+    own lines.
 
     A part whose top heading reads level 1 is the re-based write form and has its ladder put back to
     the level its place in the tree fixes (`placed_level`), fenced lines as they stand; a part whose
@@ -336,18 +337,18 @@ def _restored(
     plan's title: the parts' first level is the document's first section, and the plan reads it there.
     """
 
-    def restore_ladder(document_path: str, own: list[str]) -> list[str] | None:
+    def restore_ladder(file: str, document_path: str, own: list[str]) -> list[str] | None:
         if not top_is_rebased(own):
             return own
         level = placed_level(document_path)
         if level is None:
-            print(f"undice: {document_path} sits deeper than a document's last heading level", file=err)
+            print(f"undice: {file} sits deeper than a document's last heading level", file=err)
             return None
         return shift_back(own, level)
 
     placed = []
-    for path, own in parts:
-        ladder = restore_ladder(path, own)
+    for file, path, own in parts:
+        ladder = restore_ladder(file, path, own)
         if ladder is None:
             return None
         placed.append((path, ladder))
@@ -395,7 +396,7 @@ def _document(
     directory the document's links are relative to, and documents maps each volume's written
     document, resolved, to its head: a link to the head restores as that document's path from root."""
     head, *rest = parts
-    relative = [(_document_path(volume, path), own) for path, own in rest]
+    relative = [(f"{out}/{path}", _document_path(volume, path), own) for path, own in rest]
     tree = Tree(
         out=os.path.join(out, volume.directory) if volume.directory else out,
         outabs=os.path.realpath(out),
