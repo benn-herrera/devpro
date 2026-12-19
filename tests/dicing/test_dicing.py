@@ -478,3 +478,337 @@ def test_a_link_to_a_second_document_targets_its_head(
 
     assert status == 0
     assert f"See [b]({written})." in (tmp_path / "T" / "A" / "part.md").read_text(encoding="utf-8").splitlines()
+
+
+def _written(out: Path) -> set[str]:
+    """The files beneath out as posix paths relative to it; empty where out does not exist."""
+    return {path.relative_to(out).as_posix() for path in out.rglob("*") if path.is_file()}
+
+
+def _dice(run_verb: RunVerb, text: str, *options: str) -> tuple[int, str]:
+    """text diced from the current directory into ./tree; returns the exit status and stderr."""
+    Path("doc.md").write_text(text, encoding="utf-8")
+    status, _, err = run_verb(["dice", *options, "doc.md", "--out", "tree"])
+    return status, err
+
+
+CHAIN_DOC = "# Title\n\n## A\n\n### B\n\n#### C\n\n##### D\n"
+
+
+@pytest.mark.parametrize(
+    ("level", "files"),
+    [
+        pytest.param("2", {"entry-point.md", "a.md"}, id="level-2"),
+        pytest.param("3", {"entry-point.md", "a/index.md", "a/b.md"}, id="level-3"),
+        pytest.param("4", {"entry-point.md", "a/index.md", "a/b/index.md", "a/b/c.md"}, id="level-4"),
+        pytest.param(None, {"entry-point.md", "a/index.md", "a/b/index.md", "a/b/c.md"}, id="omitted"),
+        pytest.param("1", None, id="refused-1"),
+        pytest.param("5", None, id="refused-5"),
+        pytest.param("04", None, id="refused-04"),
+    ],
+)
+def test_split_level_sets_the_deepest_split(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, level: str | None, files: set[str] | None
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    options = [] if level is None else ["--split-level", level]
+
+    status, _ = _dice(run_verb, CHAIN_DOC, *options)
+
+    if files is None:
+        assert status == 2
+        assert not (tmp_path / "tree").exists()
+    else:
+        assert status == 0
+        assert _written(tmp_path / "tree") == files
+
+
+FENCED_DOC = """\
+# Doc
+
+Opening.
+
+## Alpha
+
+```
+## Fake
+```
+
+## Beta
+
+~~~~
+## Fake
+~~~~~
+
+## Gamma
+
+````
+## Fake
+```
+## Fake
+````
+
+## Delta
+
+```
+## Fake
+``` text
+## Fake
+```
+
+## Epsilon
+
+  ```
+## Fake
+```
+
+## Zeta
+
+```js`x
+## Real
+
+ ## Indented
+
+## Top
+
+#### Skipped
+
+## Last
+
+```
+## Swallowed
+"""
+
+
+def test_only_headings_outside_fences_split(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    status, _ = _dice(run_verb, FENCED_DOC)
+
+    assert status == 0
+    assert _written(tmp_path / "tree") == {
+        "entry-point.md",
+        "alpha.md",
+        "beta.md",
+        "gamma.md",
+        "delta.md",
+        "epsilon.md",
+        "zeta.md",
+        "real.md",
+        "top/index.md",
+        "top/skipped.md",
+        "last.md",
+    }
+
+
+NAMING_DOC = """\
+# Doc
+
+## 1. Intro
+
+## 2 Setup & Run
+
+### 2.1. Über Straße
+
+### [Plan Status Form](https://example.org)
+
+## A`b`c
+
+## 2.5 Setup
+
+## 4. !!!
+"""
+
+
+def test_section_paths_follow_their_names(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    status, _ = _dice(run_verb, NAMING_DOC)
+
+    assert status == 0
+    assert _written(tmp_path / "tree") == {
+        "entry-point.md",
+        "1-intro.md",
+        "2-setup-run/index.md",
+        "2-setup-run/2.1-ber-stra-e.md",
+        "2-setup-run/plan-status-form.md",
+        "abc.md",
+        "2.5-setup.md",
+        "4.md",
+    }
+
+
+@pytest.mark.parametrize(
+    ("headings", "prefix", "expected"),
+    [
+        pytest.param(["!!!", "!!!"], "empty slug", ["empty slug for heading at line 3"], id="empty-slug-first-only"),
+        pytest.param(
+            ["A b", "A-B", "a  b"],
+            "path collision",
+            ["path collision: a-b.md (lines 3 and 5)", "path collision: a-b.md (lines 5 and 7)"],
+            id="collisions-against-the-previous-holder",
+        ),
+    ],
+)
+def test_planning_errors_write_nothing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+    headings: list[str],
+    prefix: str,
+    expected: list[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    text = "# Doc\n\n" + "\n\n".join(f"## {heading}" for heading in headings) + "\n"
+
+    status, err = _dice(run_verb, text)
+
+    assert status == 1
+    assert [line for line in err.splitlines() if line.startswith(prefix)] == expected
+    assert _written(tmp_path / "tree") == set()
+
+
+def test_duplicate_numbers_warn_and_resolve_to_the_last(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    status, err = _dice(run_verb, "# Doc\n\nSee §1 here.\n\n## 1. A\n\n## 1. B\n\n## 1. C\n")
+
+    assert status == 0
+    assert err.splitlines().count("duplicate section number 1") == 1
+    head = (tmp_path / "tree" / "entry-point.md").read_text(encoding="utf-8").splitlines()
+    assert "See [§1](1-c.md) here." in head
+
+
+CONTENT_DOC = """\
+# Title
+
+Opening paragraph.
+
+## 1. A
+
+A text.
+
+### 1.1 B
+
+B text.
+
+##### E
+
+```
+## not split
+```
+
+### C
+
+C text.
+
+## D
+
+####### Seven
+"""
+
+CONTENT_FILES = {
+    "entry-point.md": """\
+# Title
+
+Opening paragraph.
+
+Contents:
+
+- [§1 A](1-a/index.md)
+  - [§1.1 B](1-a/1.1-b.md)
+  - [§1 C](1-a/c.md)
+- [D](d.md)
+""",
+    "1-a/index.md": """\
+# 1. A
+
+A text.
+
+Contents:
+
+- [§1.1 B](1.1-b.md)
+- [§1 C](c.md)
+""",
+    "1-a/1.1-b.md": """\
+# 1.1 B
+
+B text.
+
+### E
+
+```
+## not split
+```
+
+""",
+    "d.md": """\
+# D
+
+###### Seven
+""",
+}
+
+
+@pytest.mark.parametrize(
+    ("text", "files"),
+    [
+        pytest.param(CONTENT_DOC, CONTENT_FILES, id="with-sections"),
+        pytest.param(
+            "# Title\n\nOpening paragraph.\n",
+            {"entry-point.md": "# Title\n\nOpening paragraph.\nContents:\n\n"},
+            id="without-sections",
+        ),
+    ],
+)
+def test_files_hold_their_sections_rebased_with_contents(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, text: str, files: dict[str, str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    status, _ = _dice(run_verb, text)
+
+    assert status == 0
+    for name, expected in files.items():
+        assert (tmp_path / "tree" / name).read_text(encoding="utf-8") == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "status", "message", "kept_line"),
+    [
+        pytest.param(
+            "# Doc\n\n## A\n\nText.\n\n######## Deep\n",
+            1,
+            "heading too deep to rebase at line 7: written at its monolith level",
+            "######## Deep",
+            id="deeper-than-level-6",
+        ),
+        pytest.param(
+            "# Doc\n\nOpening.\n\n## A\n\nText.\n\n# Extra\n\nMore.\n",
+            0,
+            "extra level-1 heading at line 9 kept as text",
+            "# Extra",
+            id="kept-level-1-heading",
+        ),
+    ],
+)
+def test_a_ladder_without_a_rebased_form_keeps_source_levels(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+    text: str,
+    status: int,
+    message: str,
+    kept_line: str,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    exit_status, err = _dice(run_verb, text)
+
+    assert exit_status == status
+    assert message in err.splitlines()
+    section = (tmp_path / "tree" / "a.md").read_text(encoding="utf-8").splitlines()
+    assert section[0] == "## A"
+    assert kept_line in section
