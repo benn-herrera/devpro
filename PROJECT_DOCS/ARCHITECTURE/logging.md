@@ -29,12 +29,16 @@ How the output levels and the log of SPEC.md, Package and Command are produced.
   message cannot be formatted from its arguments raises from the logging call, as a failure of
   devpro itself, whether `DEVPRO_LOG` is set or not.
 - **Held records.** `log.held()` is a context in which the `devpro` logger's records reach neither
-  the console nor the file: they are kept, each with its level, and the context yields them. The
-  preflight runs the install into its scratch copy inside it, in place of its stream redirects. It
-  then logs each held record at `DEBUG`, with its message as it stands, so the log keeps the scratch
-  run's sequence and the console never shows it. It also logs each held `WARNING`-and-above record
+  the console nor the file: they are kept, each with its level, and the context yields them. It
+  swaps the logger's handlers for its own while it is open, so it serves single-threaded code
+  alone: a record another thread logs meanwhile is held with the rest. The preflight runs the
+  install into its scratch copy inside it, in place of its stream redirects. It then logs each held
+  record at `DEBUG`, through the logger that produced it and with its message as it stands, whether
+  the install returned or raised, so the log keeps the scratch run's sequence under each record's
+  own `source`, and the console never shows it. It also logs each held `WARNING`-and-above record
   again at that record's own level, with each scratch base replaced by the real one, on the
-  outcomes that print the reports today.
+  outcomes that print the reports today. `undice` plans the document it restores inside it, for
+  the document's links alone, and drops the held records.
 - **File.** Where `DEVPRO_LOG` is set, a second handler opens that file in append mode and writes
   each record as one JSON object and its newline, in one write. `CRITICAL` is written as `fatal`,
   and every other level as its lowercase name. A file that cannot be opened is reported once at

@@ -179,7 +179,7 @@ project's of its name — (`_report_shadowing`) and for `reload_rule`. `_report_
 through `report_left_alone`. A user-level plugin counts as present when every harness-rendered file
 this install renders is at `<user_harness_dir>/<plugin_dir>`, carrying its marker. The check
 reads the operator's real home, so it runs inside the preflight's scratch copy as it does for real,
-and its stderr line reaches the up-to-date and dry-run outcomes. `Harness.reload_rule`, where
+and its `WARNING` record reaches the up-to-date and dry-run outcomes. `Harness.reload_rule`, where
 non-empty, is printed to stdout after the writes; an up-to-date run returns at the preflight before
 the real install and prints none.
 

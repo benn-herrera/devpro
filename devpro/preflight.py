@@ -156,7 +156,7 @@ def preflight(
     scratch copy of them and comparing. `managed` is (base, paths relative to it) per real directory the
     install writes under, outermost first; `install` takes the bases it is to write under, in the same
     order. The run is held (`log.held()`): none of its records reaches the console, each is logged again
-    at `DEBUG` as it stands, and its `WARNING`-and-above records are kept as the difference's reports. An
+    at `DEBUG` as it stands, under its own source, whether the run returns or raises, and its `WARNING`-and-above records are kept as the difference's reports. An
     `InputError` it raises, or an `OSError` the copy or the run raises, is raised as an `InputError`;
     each names the real bases. The copy is removed before this returns."""
     bases = [base for base, _ in managed]
@@ -169,6 +169,7 @@ def preflight(
         scratch_bases, outermost = _scratch_bases(bases, scratch=scratch)
         # A nested base's files are found through the base that holds it.
         outer = [(bases[index], scratch_bases[index]) for index in outermost]
+        held: list[logging.LogRecord] = []
         try:
             _copy_managed(managed, scratch_bases=scratch_bases)
             before = [_tree(scratch_base) for _, scratch_base in outer]
@@ -176,8 +177,9 @@ def preflight(
                 install(scratch_bases)
         except (InputError, OSError) as exc:
             raise InputError(_in_real_terms(str(exc), scratch_bases=scratch_bases, bases=bases)) from exc
-        for record in held:
-            _logger.debug("%s", record.getMessage())
+        finally:
+            for record in held:
+                logging.getLogger(record.name).debug("%s", record.getMessage())
         reports = tuple(
             (record.levelno, _in_real_terms(record.getMessage(), scratch_bases=scratch_bases, bases=bases))
             for record in held
