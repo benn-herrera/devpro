@@ -14,6 +14,6 @@
 | L8 | landed | mechanical | shipped | a61246a19dd399d3b |  |
 | L9 | landed | mechanical | persistent | ac4ec04c884c20224 |  |
 | L10 | landed | expert | shipped | a2ac2bc3f3e920851 |  |
-| L11 | in progress | mechanical | shipped |  |  |
-| L12 | dispatchable | mechanical | shipped |  |  |
+| L11 | landed | mechanical | shipped | acd7398fb2121e182 |  |
+| L12 | in progress | mechanical | shipped |  |  |
 | L13 | dispatchable | mechanical | persistent |  |  |
