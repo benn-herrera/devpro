@@ -270,5 +270,5 @@ Claude Code plugin, whose source was adapted for our own activity profiler.
 - [pytest](https://github.com/pytest-dev/pytest) (the pytest developers, MIT): Python test runner
 - [black](https://github.com/psf/black) (Łukasz Langa and contributors, MIT): Python formatter
 - [isort](https://github.com/pycqa/isort) (Timothy Crosley and contributors, MIT): Python import sorter
-- [flake8](https://github.com/PyCQA/flake8-import-order) (Tarek Ziadé and contributors, Python Code Quality Authority, MIT): Python linter
+- [flake8](https://github.com/PyCQA/flake8) (Tarek Ziadé and contributors, Python Code Quality Authority, MIT): Python linter
 - [kbase](https://github.com/benn-herrera/kbase) (Benn Herrera, MIT): the knowledge-base program and MCP server the kbase component drives

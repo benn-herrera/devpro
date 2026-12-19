@@ -35,7 +35,7 @@ from pathlib import Path
 from devpro.components import NAME, Components
 from devpro.errors import InputError
 from devpro.harness import Harness
-from devpro.identity import AGENTS_FILE_BEGIN, AGENTS_FILE_END
+from devpro.identity import AGENTS_FILE_BEGIN, AGENTS_FILE_END, REDIRECT_PREFIX
 from devpro.preflight import run_preflighted
 from devpro.render import appended_paragraph, in_user_dir, render_agents_file, scope_name, write_text_verbatim
 
@@ -46,7 +46,6 @@ _logger = logging.getLogger(__name__)
 
 STANDARD_AGENTS_FILE = "AGENTS.md"
 BACKUP_PREFIX = "backup."
-REDIRECT_PREFIX = "@"
 
 
 def _is_marker(line: str, marker: tuple[str, str]) -> bool:
