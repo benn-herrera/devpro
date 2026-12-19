@@ -127,14 +127,6 @@ where opencode's background service has never run a session, models a provider p
 there; the run fails or falls back to opencode's free models. Whether the composed agent file's
 `"*": deny` blocks every tool is therefore unconfirmed by a live run.
 
-### devpro has no central logging
-
-Nothing under `devpro/` writes through a logging layer: each module that reports a diagnostic
-writes it to stderr itself (`print(..., file=sys.stderr)`, `stderr.write`). The rebuilt suite's
-integration tests are to read check violations from one log instead of asserting each condition,
-and that needs the layer first. The check verbs' stderr breach lines are output SPEC states, and
-keep their form.
-
 ## Testing
 
 ### The opencode capture's host-shape read is verified by live dispatch alone
