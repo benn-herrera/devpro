@@ -2,14 +2,16 @@
 links brought back to the form link targets writes from the document, reproduce the monolith line
 for line."""
 
+import logging
 import os
-from typing import TextIO
 
 from .heads import HEADS, contents_cut
 from .linkrewrite import Linker, Tree, parent_dir
 from .outline import _HEADING, Outline, Section
 from .split import _rebased
 from .textfile import FenceTracker, fence_flags, read_lines
+
+_logger = logging.getLogger(__name__)
 
 
 def own_end(path: str, lines: list[str]) -> int:
@@ -48,9 +50,6 @@ def check_reassembly(
     sections: list[Section],
     lines: list[str],
     tree: Tree,
-    *,
-    out: TextIO,
-    err: TextIO,
 ) -> bool:
     """Compare the tree's files with the monolith line for line, each section's path written under
     tree.out. Each line's written form is the one its file's own place in the tree gives it, so the
@@ -63,12 +62,12 @@ def check_reassembly(
         try:
             leaf = read_lines(path)
         except OSError:
-            print(f"reassemble: cannot read {path}", file=err)
+            _logger.error("reassemble: cannot read %s", path)
             return False
         if s.kind != "L":
             cut = contents_cut(leaf)
             if cut < 0:
-                print(f"reassemble: no Contents block in {path}", file=err)
+                _logger.warning("reassemble: no Contents block in %s", path)
                 return False
             leaf = leaf[:cut]
         leaf_dir = parent_dir(s.path)
@@ -85,13 +84,12 @@ def check_reassembly(
                 want = lines[k] if fenced[k] else linker.written(lines[k], leaf_dir, next_line)
             k += 1
             if got != want:
-                print(
-                    f"reassemble: first difference at monolith line {k} ({path})\n  want: {want}\n  got:  {got}",
-                    file=err,
-                )
+                _logger.warning("reassemble: first difference at monolith line %s (%s)", k, path)
+                _logger.warning("  want: %s", want)
+                _logger.warning("  got:  %s", got)
                 return False
     if k != len(lines):
-        print(f"reassemble: leaves hold {k} lines, monolith {len(lines)}", file=err)
+        _logger.warning("reassemble: leaves hold %s lines, monolith %s", k, len(lines))
         return False
-    print(f"reassemble ok: {k} lines", file=out)
+    _logger.info("reassemble ok: %s lines", k)
     return True

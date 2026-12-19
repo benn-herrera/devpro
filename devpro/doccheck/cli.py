@@ -95,7 +95,6 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
     surrogateescape, as the checks quote whatever bytes the documents hold."""
     for stream in (cast(TextIOWrapper, sys.stdout), cast(TextIOWrapper, sys.stderr)):
         stream.reconfigure(encoding="utf-8", errors="surrogateescape")
-    out, err = sys.stdout, sys.stderr
     run_dir = os.getcwd()  # the one read of the working directory: every check below is given it
     verb = args.verb
     if verb == CHECK_PLAN:
@@ -105,7 +104,7 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
             )
         from .plancheck import check_plan
 
-        return check_plan(args.plan, start=run_dir, stdout=out, stderr=err)
+        return check_plan(args.plan, start=run_dir)
     if verb == CHECK_DESIGN:
         if args.design is not None and not os.path.isfile(args.design):
             parser.error(
@@ -113,13 +112,13 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
             )
         from .plancheck import check_design
 
-        return check_design(args.design, start=run_dir, stdout=out, stderr=err, deltas_applied=args.deltas_applied)
+        return check_design(args.design, start=run_dir, deltas_applied=args.deltas_applied)
     if verb == CHECK_ROADMAP:
         if args.roadmap is not None and not os.path.isfile(args.roadmap):
             parser.error(f"no such roadmap file: {args.roadmap} (name a roadmap's markdown file)")
         from .plancheck import check_roadmap
 
-        return check_roadmap(args.roadmap, start=run_dir, stdout=out, stderr=err)
+        return check_roadmap(args.roadmap, start=run_dir)
     if verb == EDIT_PLAN_TICKET:
         from .ticketedit import run as run_plan_ticket
 

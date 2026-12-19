@@ -1,7 +1,6 @@
 """Fixtures every test shares: the verb runner and the per-test `DEVPRO_LOG` file."""
 
 from collections.abc import Callable, Iterator
-from pathlib import Path
 
 import pytest
 
@@ -10,10 +9,11 @@ from tests.logcheck import Logged, reconcile
 
 
 @pytest.fixture(autouse=True)
-def logged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Logged]:
-    """Point `DEVPRO_LOG` at the test's own file and configure the log; at teardown, fail the test on
-    a `warning`-and-above record it did not expect, or an expectation no record met."""
-    path = tmp_path / "devpro.log"
+def logged(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Iterator[Logged]:
+    """Point `DEVPRO_LOG` at the test's own file, outside its `tmp_path`, and configure the log; at
+    teardown, fail the test on a `warning`-and-above record it did not expect, or an expectation no
+    record met."""
+    path = tmp_path_factory.mktemp("devpro-log") / "devpro.log"
     monkeypatch.setenv(log.LOG_PATH_VARIABLE, str(path))
     log.configure()
     logged = Logged(path)

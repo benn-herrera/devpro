@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.logcheck import Logged
+
 RunVerb = Callable[[list[str]], tuple[int, str, str]]
 
 # Phrases copied from the SPEC leaf check-design, asserted only where they separate two breaches of one line.
@@ -100,6 +102,7 @@ def test_design_form_breaches(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     design_text: str,
     expected_breaches: list[tuple[int, str, str | None]],
     expected_entries: int | None,
@@ -110,6 +113,8 @@ def test_design_form_breaches(
     status, out, err = run_verb(["check-design", "d.md"])
 
     breaches = _breaches(err)
+    for line in err.splitlines():
+        logged.expect("warning", line)
     if expected_entries is not None:
         assert status == 0
         assert breaches == []
@@ -185,6 +190,7 @@ def test_pairs_match_their_targets(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     link: str,
     body: str,
     target_text: str,
@@ -203,6 +209,8 @@ def test_pairs_match_their_targets(
     status, _, err = run_verb(["check-design", "design/d.md"])
 
     breaches = _breaches(err)
+    for line in err.splitlines():
+        logged.expect("warning", line)
     if found_matches is None:
         assert (status, breaches) == (0, [])
         return
@@ -278,6 +286,7 @@ def test_deltas_applied_classifies_each_pair(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     pairs: list[tuple[str, str, str, str]],
     targets: dict[str, str],
     expected_stderr: list[tuple[str, int, str]],
@@ -321,6 +330,8 @@ def test_deltas_applied_classifies_each_pair(
         assert file.endswith("design/d.md")
         assert line == label_lines[pair_index]
         assert found.endswith(f"docs/{value}.md") if kind == "unreadable" else found == value
+    for err_line in err_lines:
+        logged.expect("warning", err_line)
 
 
 # The SPEC delta comes first in the Contents, though `spec-delta/` sorts after `code-delta/` by name.
@@ -348,7 +359,7 @@ def _heading_file(tree: Path, heading: str) -> Path:
 
 
 def test_diced_design_breaches_follow_document_order(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, logged: Logged
 ) -> None:
     monkeypatch.chdir(tmp_path)
     (tmp_path / "d.md").write_text(DICED_DESIGN, encoding="utf-8")
@@ -367,6 +378,8 @@ def test_diced_design_breaches_follow_document_order(
     for (file, line, _, _), expected_file in zip(breaches, expected_files, strict=True):
         assert file.endswith(expected_file.relative_to(tmp_path).as_posix())
         assert line == 1
+    for err_line in err.splitlines():
+        logged.expect("warning", err_line)
 
     entry_point = tree / "entry-point.md"
     entry_point.write_text(entry_point.read_text(encoding="utf-8") + "- [Gone](gone.md)\n", encoding="utf-8")
@@ -375,3 +388,5 @@ def test_diced_design_breaches_follow_document_order(
 
     assert status == 2
     assert any(line.startswith("cannot read: ") and line.endswith("gone.md") for line in err.splitlines())
+    for err_line in err.splitlines():
+        logged.expect("error", err_line)

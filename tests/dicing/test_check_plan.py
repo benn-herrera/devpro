@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.logcheck import Logged
+
 RunVerb = Callable[[list[str]], tuple[int, str, str]]
 
 # Problem phrases copied from the SPEC leaf check-plan, asserted only where they separate two breaches of one line.
@@ -151,6 +153,7 @@ def test_plan_form_breaches(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     plan_text: str,
     expected_breaches: list[tuple[int, str | None, str | None]],
     work_packages: int,
@@ -171,6 +174,8 @@ def test_plan_form_breaches(
         assert (line, found) == (expected_line, expected_found)
         if expected_problem is not None:
             assert problem == expected_problem
+    for err_line in err.splitlines():
+        logged.expect("warning", err_line)
 
 
 PLAN_STATUS_TABLE = "## Status\n\n| Package | State | Rating |\n|---|---|---|\n| P1 | landed | mechanical |\n"
@@ -196,7 +201,12 @@ STATUS_DOCUMENT = "# Status\n\n## Status\n\n| Package | State | Rating |\n|---|-
     ],
 )
 def test_status_document_holds_the_table(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, files: dict[str, str], plan_arg: str
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+    logged: Logged,
+    files: dict[str, str],
+    plan_arg: str,
 ) -> None:
     monkeypatch.chdir(tmp_path)
     for name, text in {**files, "ACTIVE_PLAN_STATUS.md": STATUS_DOCUMENT}.items():
@@ -212,6 +222,7 @@ def test_status_document_holds_the_table(
     assert file.endswith("ACTIVE_PLAN_STATUS.md")
     assert "ACTIVE_PLAN/" not in file
     assert (line, found) == (7, "Landed")
+    logged.expect("warning", err.splitlines()[0])
 
 
 # Messages copied from the SPEC leaves check-plan, check-design and check-roadmap.
@@ -282,7 +293,7 @@ def _write(path: Path, text: str) -> None:
     ("verb", "case"), [pytest.param(verb, case, id=f"{verb.name}-{case}") for verb, case in DOCUMENT_CASES]
 )
 def test_check_verbs_find_and_refuse_their_documents(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, verb: CheckVerb, case: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, logged: Logged, verb: CheckVerb, case: str
 ) -> None:
     base = tmp_path.resolve()
     project = base / "sub"
@@ -326,9 +337,14 @@ def test_check_verbs_find_and_refuse_their_documents(
     assert out == ""
     assert ACCEPTED_MARK not in err
     if expected == CANNOT_READ:
-        assert any(line.startswith(CANNOT_READ) and line.endswith(".md") for line in err.splitlines())
+        unreadable = [line for line in err.splitlines() if line.startswith(CANNOT_READ) and line.endswith(".md")]
+        assert unreadable
+        for line in unreadable:
+            logged.expect("error", line)
     else:
         assert err.splitlines()[-1].endswith(expected)
+        if case == "both-forms":
+            logged.expect("error", expected)
 
 
 @pytest.mark.parametrize(
@@ -368,7 +384,7 @@ def test_check_verbs_find_and_refuse_their_documents(
     ],
 )
 def test_verbs_refuse_without_a_project_root(
-    monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, argv: list[str], expected_fragments: list[str]
+    monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, logged: Logged, argv: list[str], expected_fragments: list[str]
 ) -> None:
     if Path("/.git").exists():
         pytest.skip("the file-system root holds .git, so a project root is found there")
@@ -381,3 +397,4 @@ def test_verbs_refuse_without_a_project_root(
     message_line = err.splitlines()[-1]
     for fragment in expected_fragments:
         assert fragment in message_line
+    logged.expect("error", message_line)

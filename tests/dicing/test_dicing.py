@@ -1,15 +1,16 @@
 """`devpro dice` and `devpro undice`: the trees they write, their links and their shared behaviors."""
 
-import io
 import re
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
+from devpro import log
 from devpro.dicing.linkrewrite import Tree
 from devpro.dicing.outline import plan_sections
 from devpro.dicing.reassemble import check_reassembly
+from tests.logcheck import Logged
 
 RunVerb = Callable[[list[str]], tuple[int, str, str]]
 
@@ -345,6 +346,7 @@ def test_undice_refusals_write_nothing(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     refused_setup: Callable[[Path, RunVerb], str],
 ) -> None:
     monkeypatch.chdir(tmp_path)
@@ -355,6 +357,7 @@ def test_undice_refusals_write_nothing(
 
     assert status == 2
     assert expected in err.splitlines()
+    logged.expect("error", expected)
     assert _contents(tmp_path) == before
 
 
@@ -394,22 +397,47 @@ def _place_five_deep(tree: Path) -> Path:
     return placed
 
 
+REASSEMBLE_CANNOT_READ = "reassemble: cannot read {file}"
+
+
+# Each case's self-check faults, (level, line), given the tree's resolved path: the self-check reads
+# the tree from there. SMALL_DOC's head is 4 lines of its own, then `Contents:`, a blank line and one
+# line per section (Alpha, One, Two), so a line appended after Two's is line 10.
 @pytest.mark.parametrize(
-    ("edit", "written"),
+    ("edit", "written", "self_check_faults"),
     [
-        pytest.param(_rename_leaf, True, id="renamed-leaf"),
-        pytest.param(_delete_leaf_heading, True, id="leaf-without-heading"),
-        pytest.param(_add_unlinked_file, True, id="unlinked-file"),
-        pytest.param(_link_missing_file, True, id="link-to-missing-file"),
-        pytest.param(_place_five_deep, False, id="five-directories-deep"),
+        # The restored document plans `alpha/two.md` again, which the rename removed.
+        pytest.param(
+            _rename_leaf,
+            True,
+            lambda tree: [("error", REASSEMBLE_CANNOT_READ.format(file=f"{tree}/alpha/two.md"))],
+            id="renamed-leaf",
+        ),
+        # Two's text joins One's section: the head, Alpha and One hold 4 lines each, the document 14.
+        pytest.param(
+            _delete_leaf_heading,
+            True,
+            lambda tree: [("warning", LEAVES_HOLD.format(leaves=12, monolith=14))],
+            id="leaf-without-heading",
+        ),
+        pytest.param(_add_unlinked_file, True, lambda tree: [], id="unlinked-file"),
+        pytest.param(
+            _link_missing_file,
+            True,
+            lambda tree: [("warning", DEAD_LINK.format(file=f"{tree}/entry-point.md", line=10, target="gone.md"))],
+            id="link-to-missing-file",
+        ),
+        pytest.param(_place_five_deep, False, lambda tree: [], id="five-directories-deep"),
     ],
 )
 def test_undice_reports_what_it_cannot_reproduce(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     edit: Callable[[Path], str | Path],
     written: bool,
+    self_check_faults: Callable[[Path], list[tuple[str, str]]],
 ) -> None:
     monkeypatch.chdir(tmp_path)
     _dice_small_doc(tmp_path, run_verb)
@@ -421,8 +449,13 @@ def test_undice_reports_what_it_cannot_reproduce(
     if isinstance(expected, Path):
         named = [Path(match["file"]).resolve() for line in err.splitlines() if (match := TOO_DEEP.fullmatch(line))]
         assert named == [expected.resolve()]
+        logged.expect("error", next(line for line in err.splitlines() if TOO_DEEP.fullmatch(line)))
     else:
         assert expected in err.splitlines()
+        logged.expect("error" if expected.startswith("undice: cannot read ") else "warning", expected)
+    for level, line in self_check_faults((tmp_path / "tree").resolve()):
+        assert line in err.splitlines()
+        logged.expect(level, line)
     assert (tmp_path / "out" / "tree.md").is_file() == written
 
 
@@ -677,6 +710,7 @@ def test_planning_errors_write_nothing(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     headings: list[str],
     prefix: str,
     expected: list[str],
@@ -688,11 +722,13 @@ def test_planning_errors_write_nothing(
 
     assert status == 1
     assert [line for line in err.splitlines() if line.startswith(prefix)] == expected
+    for line in expected:
+        logged.expect("error", line)
     assert _written(tmp_path / "tree") == set()
 
 
 def test_duplicate_numbers_warn_and_resolve_to_the_last(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, logged: Logged
 ) -> None:
     monkeypatch.chdir(tmp_path)
 
@@ -700,6 +736,7 @@ def test_duplicate_numbers_warn_and_resolve_to_the_last(
 
     assert status == 0
     assert err.splitlines().count("duplicate section number 1") == 1
+    logged.expect("warning", "duplicate section number 1")
     head = (tmp_path / "tree" / "entry-point.md").read_text(encoding="utf-8").splitlines()
     assert "See [§1](1-c.md) here." in head
 
@@ -821,6 +858,7 @@ def test_a_ladder_without_a_rebased_form_keeps_source_levels(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     text: str,
     status: int,
     message: str,
@@ -832,6 +870,7 @@ def test_a_ladder_without_a_rebased_form_keeps_source_levels(
 
     assert exit_status == status
     assert message in err.splitlines()
+    logged.expect("warning", message)
     section = (tmp_path / "tree" / "a.md").read_text(encoding="utf-8").splitlines()
     assert section[0] == "## A"
     assert kept_line in section
@@ -871,7 +910,9 @@ def test_code_is_never_rewritten(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert "`unmatched [t](../f.md)" in lines
 
 
-def test_only_inline_links_are_links(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb) -> None:
+def test_only_inline_links_are_links(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, logged: Logged
+) -> None:
     monkeypatch.chdir(tmp_path)
     (tmp_path / "present.md").write_text("# Present\n", encoding="utf-8")
     (tmp_path / "doc.md").write_text(
@@ -891,6 +932,8 @@ def test_only_inline_links_are_links(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert "links checked: 2, broken: 2" in out.splitlines()
     problems = [line.split(":", 1)[1] for line in err.splitlines()]
     assert problems == ["1: missing.png: missing file", '2: present.md "t": missing file']
+    for line in err.splitlines():
+        logged.expect("warning", line)
 
 
 REFS_DOC = """\
@@ -927,7 +970,7 @@ def test_section_references_link_their_sections(
     monkeypatch.chdir(tmp_path)
     (tmp_path / "doc.md").write_text(REFS_DOC, encoding="utf-8")
 
-    status, _, err = run_verb(["dice", "doc.md", "--out", "T"])
+    status, out, err = run_verb(["dice", "doc.md", "--out", "T"])
 
     assert status == 0
     lines = (tmp_path / "T" / "1-a" / "1.1-b.md").read_text(encoding="utf-8").splitlines()
@@ -944,7 +987,8 @@ def test_section_references_link_their_sections(
         "Text [§1 text](https://example.org) stays.",
     ]:
         assert expected in lines
-    assert "refs linked: 4; dangling: 2 distinct: §9(2) §8(1)" in err.splitlines()
+    assert "refs linked: 4; dangling: 2 distinct: §9(2) §8(1)" in out.splitlines()
+    assert not any(line.startswith("refs linked:") for line in err.splitlines())
 
 
 ANCHORS_DOC = """\
@@ -983,7 +1027,9 @@ ANCHORS_DOC = """\
 """
 
 
-def test_anchors_follow_the_github_rule(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb) -> None:
+def test_anchors_follow_the_github_rule(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, logged: Logged
+) -> None:
     monkeypatch.chdir(tmp_path)
     (tmp_path / "doc.md").write_text(ANCHORS_DOC, encoding="utf-8")
     lines = ANCHORS_DOC.splitlines()
@@ -999,6 +1045,8 @@ def test_anchors_follow_the_github_rule(tmp_path: Path, monkeypatch: pytest.Monk
     assert status == 1
     problems = [line.split(":", 1)[1] for line in err.splitlines()]
     assert problems == [f"{lines.index(link) + 1}: {target}: missing anchor" for link, target in broken.items()]
+    for line in err.splitlines():
+        logged.expect("warning", line)
 
 
 ALPHA_DOC = "# 1. Alpha\n\nOpening of Alpha.\n\n## Alpha section\n\nAlpha text.\n"
@@ -1037,15 +1085,16 @@ def test_dice_writes_each_form(
     (tmp_path / "A.md").write_text(ALPHA_DOC, encoding="utf-8")
     (tmp_path / "B.md").write_text(BETA_DOC, encoding="utf-8")
 
-    status, _, err = run_verb(["dice", *options, *documents, "--out", "tree"])
+    status, out, err = run_verb(["dice", *options, *documents, "--out", "tree"])
 
     assert status == 0
     assert _written(tmp_path / "tree") == files
     reported = {
         Path(match[1]).resolve()
-        for line in err.splitlines()
+        for line in out.splitlines()
         if (match := re.fullmatch(r"=== (?:volume head|section) (.+)", line))
     }
+    assert not any(line.startswith("===") for line in err.splitlines())
     unreported = {"entry-point.md"} if len(documents) > 1 else set()
     assert reported == {(tmp_path / "tree" / name).resolve() for name in files - unreported}
     if head_lines is not None:
@@ -1109,6 +1158,7 @@ def test_dice_refusals_write_nothing(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     refused_setup: Callable[[Path], tuple[list[str], str]],
 ) -> None:
     monkeypatch.chdir(tmp_path)
@@ -1119,6 +1169,7 @@ def test_dice_refusals_write_nothing(
 
     assert status == 2
     assert any(line.endswith(message) for line in err.splitlines())
+    logged.expect("error", message)
     assert _contents(tmp_path) == before
 
 
@@ -1201,6 +1252,8 @@ def _append_below_an_index_block(tree: Path) -> None:
 def test_reassembly_reports_the_first_difference(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    logged: Logged,
     run_verb: RunVerb,
     edit_tree: Callable[[Path], None],
     passes: bool,
@@ -1211,20 +1264,24 @@ def test_reassembly_reports_the_first_difference(
     (tmp_path / "doc.md").write_text(REASSEMBLY_DOC, encoding="utf-8")
     status, _, _ = run_verb(["dice", "doc.md", "--out", "tree"])
     assert status == 0
+    capsys.readouterr()
     lines = REASSEMBLY_DOC.splitlines()
-    sections, _ = plan_sections(lines, err=io.StringIO())
+    sections, _ = plan_sections(lines)
     tree = Tree(out="tree", outabs=str((tmp_path / "tree").resolve()), root=str(tmp_path.resolve()))
     edit_tree(tmp_path / "tree")
-    out, err = io.StringIO(), io.StringIO()
+    log.configure()
 
-    result = check_reassembly(sections, lines, tree, out=out, err=err)
+    result = check_reassembly(sections, lines, tree)
 
+    out, err = capsys.readouterr()
     assert result is passes
-    assert out.getvalue().splitlines() == expected_out
+    assert out.splitlines() == expected_out
     if expected_err is None:
-        assert err.getvalue().splitlines() in APPENDED_LINE_FAULTS
+        assert err.splitlines() in APPENDED_LINE_FAULTS
     else:
-        assert err.getvalue().splitlines() == expected_err
+        assert err.splitlines() == expected_err
+    for line in err.splitlines():
+        logged.expect("warning", line)
 
 
 DEAD_LINK = "dead link: {file}:{line} -> {target}"
@@ -1246,7 +1303,9 @@ Opening.
 """
 
 
-def test_dice_reports_dead_links(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb) -> None:
+def test_dice_reports_dead_links(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, logged: Logged
+) -> None:
     monkeypatch.chdir(tmp_path)
     (tmp_path / "doc.md").write_text(DEAD_LINKS_DOC, encoding="utf-8")
     (tmp_path / "assets").mkdir()
@@ -1262,5 +1321,7 @@ def test_dice_reports_dead_links(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
         DEAD_LINK.format(file="tree/section.md", line=3, target="../gone.md"),
         DEAD_LINK.format(file="tree/section.md", line=4, target="../assets"),
     ]
+    for line in dead:
+        logged.expect("warning", line)
     assert LINKS_CHECKED.format(checked=4, dead=2) in out.splitlines()
     assert _written(tmp_path / "tree") == {"entry-point.md", "section.md"}

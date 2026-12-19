@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.logcheck import Logged
+
 RunVerb = Callable[[list[str]], tuple[int, str, str]]
 
 # Messages copied from the SPEC leaf edit-plan-ticket.
@@ -243,6 +245,7 @@ def test_edit_refusals_change_nothing(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     plan: str,
     argv: list[str],
     expected_status: int,
@@ -258,6 +261,7 @@ def test_edit_refusals_change_nothing(
     assert plan_file.read_bytes() == before
     if expected_message is not None:
         assert expected_message.format(file=plan_file.resolve()) in err.splitlines()
+        logged.expect("error", expected_message.format(file=plan_file.resolve()))
 
 
 def test_overlapping_edits_serialize(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb) -> None:

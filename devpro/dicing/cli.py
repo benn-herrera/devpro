@@ -6,25 +6,24 @@ implementation is imported where that verb is dispatched, so registering the ver
 """
 
 import argparse
+import logging
 import os
 import sys
 from collections.abc import Callable
 from io import TextIOWrapper
-from typing import Protocol, TextIO, cast
+from typing import cast
+
+_logger = logging.getLogger(__name__)
 
 
-def _refuse_unreadable(roots: list[str], *, err: TextIO) -> bool:
+def _refuse_unreadable(roots: list[str]) -> bool:
     """Report each markdown file under roots that cannot be read as a file; True if any."""
     from .linkcheck import markdown_files
 
     unreadable = [f for f in markdown_files(roots) if not (os.path.isfile(f) and os.access(f, os.R_OK))]
     for f in unreadable:
-        print(f"cannot read: {f}", file=err)
+        _logger.error("cannot read: %s", f)
     return bool(unreadable)
-
-
-class _Check(Protocol):
-    def __call__(self, roots: list[str], *, out: TextIO, err: TextIO) -> bool: ...
 
 
 def _run_check(
@@ -32,10 +31,8 @@ def _run_check(
     *,
     exists: Callable[[str], bool],
     missing_wording: str,
-    check: _Check,
+    check: Callable[[list[str]], bool],
     parser: argparse.ArgumentParser,
-    out: TextIO,
-    err: TextIO,
 ) -> int:
     """Run a check verb over roots and return its exit status. A root failing exists is refused
     through parser as `<missing_wording>: <roots>`; unreadable markdown under roots, or a file that
@@ -44,13 +41,13 @@ def _run_check(
     missing = [root for root in roots if not exists(root)]
     if missing:
         parser.error(f"{missing_wording}: {', '.join(missing)}")
-    if _refuse_unreadable(roots, err=err):
+    if _refuse_unreadable(roots):
         return 2
     try:
-        return 0 if check(roots, out=out, err=err) else 1
+        return 0 if check(roots) else 1
     except OSError as e:
         # a file that became unreadable after the pre-check above, which cannot catch a race
-        print(f"cannot read: {e.filename if e.filename is not None else ', '.join(roots)}", file=err)
+        _logger.error("cannot read: %s", e.filename if e.filename is not None else ", ".join(roots))
         return 2
 
 
@@ -108,7 +105,6 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
     surrogateescape, as the dicing reads and writes whatever bytes the documents hold."""
     for stream in (cast(TextIOWrapper, sys.stdout), cast(TextIOWrapper, sys.stderr)):
         stream.reconfigure(encoding="utf-8", errors="surrogateescape")
-    out, err = sys.stdout, sys.stderr
     run_dir = os.getcwd()  # the one read of the working directory: every pass below is given it
     verb = args.verb
     if verb == "dice":
@@ -118,15 +114,13 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
             args.monoliths,
             args.out,
             root=run_dir,
-            stdout=out,
-            stderr=err,
             deepest=int(args.split_level),
             section=args.section,
         )
     if verb == "undice":
         from .dicedoc import undice
 
-        return undice(args.tree, args.out, stdout=out, stderr=err, deepest=int(args.split_level))
+        return undice(args.tree, args.out, deepest=int(args.split_level))
     if verb == "check-links":
         from .linkcheck import check_markdown_links
 
@@ -136,8 +130,6 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
             missing_wording="no such root",
             check=check_markdown_links,
             parser=parser,
-            out=out,
-            err=err,
         )
     if verb == "check-tree":
         from .treecheck import check_trees
@@ -148,7 +140,5 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
             missing_wording="no such directory",
             check=check_trees,
             parser=parser,
-            out=out,
-            err=err,
         )
     raise AssertionError(f"{verb} is no dicing verb")

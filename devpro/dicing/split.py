@@ -6,15 +6,18 @@ A volume's head is the section planned at its root: the tree's own, or a head `v
 one document of a volume tree. It holds that document's own text — its title and the text above its
 first split heading — as it stands, and lists every section of the document below it."""
 
+import logging
 import os
 import posixpath
 import re
-from typing import TextIO, cast
+from typing import cast
 
 from .heads import CONTENTS, contents_line
 from .linkrewrite import Linker, Tree, parent_dir, rel
 from .outline import _HEADING, LAST_LEVEL, Outline, Section
 from .textfile import fence_flags, write_lines
+
+_logger = logging.getLogger(__name__)
 
 
 def contents_block(outline: Outline, section: Section) -> list[str]:
@@ -83,13 +86,13 @@ def _above_level_one(lines: list[str], s: Section, fenced: list[bool]) -> bool:
     )
 
 
-def write_tree(sections: list[Section], lines: list[str], tree: Tree, *, err: TextIO, base: str = "") -> list[int]:
+def write_tree(sections: list[Section], lines: list[str], tree: Tree, *, base: str = "") -> list[int]:
     """Write each section's own text to its file under base, the directory its paths are relative to
     (the tree's root where it is empty); returns the ids of the sections holding a heading the
     re-base would carry below level 6, which are reported and left for the caller to fail on. A
     section whose re-based ladder would instead carry a heading above level 1 has no re-based form
-    and is written at its source levels, which is no failure. Each file written is reported on err
-    as `=== <kind> <path>`: `<kind>` the section's, a volume head's or a section's."""
+    and is written at its source levels, which is no failure. Each file written is reported as
+    `=== <kind> <path>`: `<kind>` the section's, a volume head's or a section's."""
     outline = Outline(sections)
     linker = Linker(outline, tree, lines)
     # the tree carries the volume being written, so a leaf's links are made from the volume's place
@@ -101,7 +104,7 @@ def write_tree(sections: list[Section], lines: list[str], tree: Tree, *, err: Te
         leaf_dir = parent_dir(s.path)
         overflowing = _overflow(lines, s, fenced)
         for no in overflowing:
-            print(f"heading too deep to rebase at line {no}: written at its monolith level", file=err)
+            _logger.warning("heading too deep to rebase at line %s: written at its monolith level", no)
         if overflowing:
             unrebased.append(s.id)
         rebases = not overflowing and not _above_level_one(lines, s, fenced)
@@ -116,9 +119,9 @@ def write_tree(sections: list[Section], lines: list[str], tree: Tree, *, err: Te
             body += contents_block(outline, s)
         written = os.path.join(tree.out, posixpath.join(base, s.path) if base else s.path)
         write_lines(written, body)
-        print(f"=== {_written_kind(s)} {written}", file=err)
+        _logger.info("=== %s %s", _written_kind(s), written)
     distinct = "".join(f" §{number}({count})" for number, count in linker.dangling.items())
-    print(f"refs linked: {linker.resolved}; dangling: {len(linker.dangling)} distinct:{distinct}", file=err)
+    _logger.info("refs linked: %s; dangling: %s distinct:%s", linker.resolved, len(linker.dangling), distinct)
     return unrebased
 
 

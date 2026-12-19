@@ -6,8 +6,8 @@ directory named for its heading, whose `index.md` holds the section and lists it
 A wrong argument count, an unknown option, or an argument fault a verb's section names, is a usage
 error.
 
-**Streams.** Results and summaries go to stdout; diagnostics, warnings and failure details go to
-stderr, except where a verb's section says otherwise.
+**Streams.** Each line goes to the stream its level gives it, as the output levels of
+[Package and Command](../../../PROJECT_DOCS/SPEC/package-and-command.md) state.
 
 **Current directory.** Relative links in a source document, and paths in a verb's output directory,
 are resolved against the directory the verb runs in, its current directory, not the document's own

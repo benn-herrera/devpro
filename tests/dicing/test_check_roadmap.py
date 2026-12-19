@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.logcheck import Logged
+
 RunVerb = Callable[[list[str]], tuple[int, str, str]]
 
 # `<file>:<line>: <problem>: <found>; accepted: <accepted form>`, the found text `found an empty line` where it is
@@ -54,6 +56,7 @@ def test_roadmap_layout_breaches(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     name: str,
     text: str,
     expected_breaches: list[tuple[int, str]],
@@ -73,3 +76,4 @@ def test_roadmap_layout_breaches(
         assert match, line
         assert match["file"].endswith(name)
         assert (int(match["line"]), match["found"] or "") == (expected_line, expected_found)
+        logged.expect("warning", line)

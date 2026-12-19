@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.logcheck import Logged
+
 RunVerb = Callable[[list[str]], tuple[int, str, str]]
 
 # Phrases copied from the SPEC leaf check-tree, asserted only where they separate two problems of one file.
@@ -21,7 +23,7 @@ def _write_files(root: Path, files: dict[str, str]) -> None:
 
 
 def test_check_links_reports_each_broken_link(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb, logged: Logged
 ) -> None:
     monkeypatch.chdir(tmp_path)
     _write_files(
@@ -65,6 +67,8 @@ def test_check_links_reports_each_broken_link(
         (10, "img.png#x", "missing anchor"),
     ]:
         assert any(line.endswith(f"a.md:{line_number}: {target}: {problem}") for line in problems)
+    for line in problems:
+        logged.expect("warning", line)
 
 
 @pytest.mark.parametrize(
@@ -94,6 +98,7 @@ def test_link_and_tree_checks_refuse_bad_roots(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     verb: str,
     case: str,
     is_expected_line: Callable[[str], bool],
@@ -111,6 +116,8 @@ def test_link_and_tree_checks_refuse_bad_roots(
     assert status == 2
     assert out == ""
     assert any(is_expected_line(line) for line in err.splitlines())
+    if case == "dangling-link":
+        logged.expect("error", next(line for line in err.splitlines() if is_expected_line(line)))
 
 
 @pytest.mark.parametrize(
@@ -191,6 +198,7 @@ def test_check_tree_reports_each_problem(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     run_verb: RunVerb,
+    logged: Logged,
     files: dict[str, str],
     expected_status: int,
     expected_problems: list[tuple[str, str | None]],
@@ -208,3 +216,5 @@ def test_check_tree_reports_each_problem(
     assert len(lines) == len(expected_problems)
     for file_name, phrase in expected_problems:
         assert any(line.partition(": ")[0].endswith(file_name) and (phrase is None or phrase in line) for line in lines)
+    for line in lines:
+        logged.expect("warning", line)

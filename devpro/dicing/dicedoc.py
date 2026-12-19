@@ -12,12 +12,12 @@ file there. A **document path** is relative to a volume's head: the path a secti
 volume's document were planned at that head, which is what planning and reassembly compare.
 """
 
-import io
+import logging
 import os
 import posixpath
 from dataclasses import dataclass
-from typing import TextIO
 
+from .. import log
 from .heads import (
     CONTENTS,
     ENTRY_POINT,
@@ -37,6 +37,8 @@ from .reassemble import check_reassembly, own_end, shift_back, top_is_rebased
 from .split import write_tree
 from .textfile import FenceTracker, read_lines, write_lines
 
+_logger = logging.getLogger(__name__)
+
 
 @dataclass
 class Volume:
@@ -50,9 +52,9 @@ class Volume:
     source: str = ""
 
 
-def _warn_duplicate_numbers(sections: list[Section], *, err: TextIO) -> None:
+def _warn_duplicate_numbers(sections: list[Section]) -> None:
     for number in Outline(sections).duplicate_numbers:
-        print(f"duplicate section number {number}", file=err)
+        _logger.warning("duplicate section number %s", number)
 
 
 def _tree(out: str, root: str = "") -> Tree:
@@ -71,13 +73,13 @@ def title_of(lines: list[str]) -> str:
     return ""
 
 
-def _out_ready(out: str, *, err: TextIO) -> bool:
+def _out_ready(out: str) -> bool:
     """Whether out is a directory a verb may write: absent or empty. A refusal is reported."""
     if os.path.exists(out) and not os.path.isdir(out):
-        print(f"not a directory: {out}", file=err)
+        _logger.error("not a directory: %s", out)
         return False
     if os.path.isdir(out) and os.listdir(out):
-        print(f"out-dir not empty: {out}", file=err)
+        _logger.error("out-dir not empty: %s", out)
         return False
     return True
 
@@ -92,9 +94,9 @@ def _tree_path(volume: Volume, document_path: str) -> str:
     return f"{volume.directory}/{document_path}" if volume.directory else document_path
 
 
-def _plan(lines: list[str], volume: Volume, *, err: TextIO, deepest: int) -> tuple[list[Section], bool]:
+def _plan(lines: list[str], volume: Volume, *, deepest: int) -> tuple[list[Section], bool]:
     """A volume's document's sections, planned with its head's document path as the entry point's."""
-    return plan_sections(lines, err=err, deepest=deepest, root_path=_document_path(volume, volume.head))
+    return plan_sections(lines, deepest=deepest, root_path=_document_path(volume, volume.head))
 
 
 # --- dice ---------------------------------------------------------------------------------------------------------
@@ -115,7 +117,7 @@ def _volumes(monoliths: list[str], *, section: bool) -> list[Volume]:
     return volumes
 
 
-def _refusals(volumes: list[Volume], *, err: TextIO) -> bool:
+def _refusals(volumes: list[Volume]) -> bool:
     """Report a name a volume directory cannot take, and whether one does. Two documents of one base
     name would both claim `<out-dir>/<name>`, so the name is refused. A section directory cannot
     collide with a volume directory: a volume's sits at the output root and a section's inside it, so
@@ -124,7 +126,7 @@ def _refusals(volumes: list[Volume], *, err: TextIO) -> bool:
     taken: set[str] = set()
     for volume in volumes:
         if volume.directory in taken:
-            print(f"volume {volume.directory}: two documents of one name", file=err)
+            _logger.error("volume %s: two documents of one name", volume.directory)
             refused = True
         taken.add(volume.directory)
     return refused
@@ -157,8 +159,6 @@ def dice(
     out: str,
     *,
     root: str,
-    stdout: TextIO,
-    stderr: TextIO,
     deepest: int = DEEPEST_SPLIT_LEVEL,
     section: bool = False,
 ) -> int:
@@ -169,26 +169,26 @@ def dice(
     refusal."""
     for monolith in monoliths:
         if not os.path.isfile(monolith):
-            print(f"not a file: {monolith}", file=stderr)
+            _logger.error("not a file: %s", monolith)
             return 2
-    if not _out_ready(out, err=stderr):
+    if not _out_ready(out):
         return 2
     volumes = _volumes(monoliths, section=section)
     texts = {v.head: read_lines(monolith) for v, monolith in zip(volumes, monoliths)}
     for volume in volumes:
         volume.title = title_of(texts[volume.head])
         if not volume.title:
-            print(f"volume {volume.directory or volume.source}: no opening level-1 heading", file=stderr)
+            _logger.error("volume %s: no opening level-1 heading", volume.directory or volume.source)
             return 2
     plans: dict[str, list[Section]] = {}
     for volume in volumes:
         lines = texts[volume.head]
-        sections, ok = _plan(lines, volume, err=stderr, deepest=deepest)
+        sections, ok = _plan(lines, volume, deepest=deepest)
         if not ok:
             return 1
         plans[volume.head] = sections
-        _warn_duplicate_numbers(sections, err=stderr)
-    if _refusals(volumes, err=stderr):
+        _warn_duplicate_numbers(sections)
+    if _refusals(volumes):
         return 2
     os.makedirs(out, exist_ok=True)
     if not section:
@@ -202,7 +202,7 @@ def dice(
         sections = plans[volume.head]
         for s in sections:
             os.makedirs(os.path.join(out, posixpath.dirname(_tree_path(volume, s.path))), exist_ok=True)
-        if write_tree(sections, lines, tree, err=stderr, base=volume.directory):
+        if write_tree(sections, lines, tree, base=volume.directory):
             failed = True
     if failed:
         return 1
@@ -217,8 +217,6 @@ def dice(
                 documents,
                 out=out,
                 root=root,
-                stdout=stdout,
-                stderr=stderr,
             )
             and ok
         )
@@ -235,7 +233,7 @@ def _own(out: str, tree_path: str) -> tuple[list[str], list[str]]:
     return lines[:end], lines[end:]
 
 
-def _head_refusals(tree_dir: str, *, err: TextIO) -> bool:
+def _head_refusals(tree_dir: str) -> bool:
     """Report each head file of the tree that carries text below its Contents block, and whether
     one does. A head's own text ends at its Contents block: the dicer writes nothing below it, so
     text below it is not the document's and undice refuses the tree rather than drop it."""
@@ -249,9 +247,8 @@ def _head_refusals(tree_dir: str, *, err: TextIO) -> bool:
             continue  # a head the walk cannot read is reported there
         no = below_block(lines)
         if no >= 0:
-            print(
-                f"{f}: text below the Contents block at line {no}:" " remove it or rehome it above the Contents: line",
-                file=err,
+            _logger.error(
+                "%s: text below the Contents block at line %s: remove it or rehome it above the Contents: line", f, no
             )
             refused = True
     return refused
@@ -279,9 +276,7 @@ def _volume_documents(out: str) -> list[Volume]:
     return [sole]
 
 
-def _walk(
-    out: str, head: str, *, err: TextIO
-) -> tuple[list[tuple[str, list[str]]], list[tuple[str, int | None]], bool]:
+def _walk(out: str, head: str) -> tuple[list[tuple[str, list[str]]], list[tuple[str, int | None]], bool]:
     """A volume's parts in reading order: its head file, then each file its Contents links reach,
     depth first in link order and once each. A linked file that cannot be read is reported and left
     out. Returns each part's tree path with its own lines, each part's directory-relative path with
@@ -302,7 +297,7 @@ def _walk(
         try:
             own, contents = _own(out, tree_path)
         except OSError:
-            print(f"undice: cannot read {out}/{tree_path}", file=err)
+            _logger.error("undice: cannot read %s/%s", out, tree_path)
             all_read = False
             return
         seen.add(tree_path)
@@ -318,11 +313,11 @@ def _walk(
 
 
 def _restored(
-    head: tuple[str, list[str]], parts: list[tuple[str, str, list[str]]], tree: Tree, *, deepest: int, err: TextIO
+    head: tuple[str, list[str]], parts: list[tuple[str, str, list[str]]], tree: Tree, *, deepest: int
 ) -> list[str] | None:
     """The head's own lines and then the parts' with their heading ladders restored, their links
     restored against the sections, split at level 2 to deepest; None where a part cannot be placed,
-    which is reported on err. Each part is its file as a message names it, its document path and its
+    which is reported. Each part is its file as a message names it, its document path and its
     own lines.
 
     A part whose top heading reads level 1 is the re-based write form and has its ladder put back to
@@ -342,7 +337,7 @@ def _restored(
             return own
         level = placed_level(document_path)
         if level is None:
-            print(f"undice: {file} sits deeper than a document's last heading level", file=err)
+            _logger.error("undice: %s sits deeper than a document's last heading level", file)
             return None
         return shift_back(own, level)
 
@@ -353,7 +348,8 @@ def _restored(
             return None
         placed.append((path, ladder))
     whole = head[1] + [line for _, own in placed for line in own]
-    links, _ = plan_sections(whole, err=io.StringIO(), deepest=deepest)
+    with log.held():  # dropped: the self-check plans the restored document and reports what planning finds
+        links, _ = plan_sections(whole, deepest=deepest)
     linker = Linker(Outline(links), tree, whole)
     fence = FenceTracker()
     head_dir = parent_dir(head[0])
@@ -389,7 +385,6 @@ def _document(
     root: str,
     deepest: int,
     documents: dict[str, str],
-    err: TextIO,
 ) -> list[str] | None:
     """A volume's document: its head's own lines, then each part read after it, its ladder restored
     and its links restored against the document; None where a part cannot be placed. root is the run
@@ -404,21 +399,21 @@ def _document(
         documents=documents,
         volume=volume.directory,
     )
-    return _restored((_document_path(volume, head[0]), head[1]), relative, tree, deepest=deepest, err=err)
+    return _restored((_document_path(volume, head[0]), head[1]), relative, tree, deepest=deepest)
 
 
-def undice(tree_dir: str, out: str, *, stdout: TextIO, stderr: TextIO, deepest: int = DEEPEST_SPLIT_LEVEL) -> int:
+def undice(tree_dir: str, out: str, *, deepest: int = DEEPEST_SPLIT_LEVEL) -> int:
     """Write each document a diced tree holds into the directory out, which must be absent or empty:
     one document per volume, named for its head's directory, and a tree holding one document named
     for the tree's own directory; `_volume_documents` decides each name. Then check each document against its volume. root is the directory
     every document is written in, which its links come out relative to. 0 ok, 1 a failed check, 2 a
     refusal."""
     if not any(os.path.isfile(os.path.join(tree_dir, head)) for head in HEADS):
-        print(f"not a tree: {tree_dir}", file=stderr)
+        _logger.error("not a tree: %s", tree_dir)
         return 2
-    if not _out_ready(out, err=stderr):
+    if not _out_ready(out):
         return 2
-    if _head_refusals(tree_dir, err=stderr):
+    if _head_refusals(tree_dir):
         return 2
     os.makedirs(out, exist_ok=True)
     document_root = os.path.realpath(out)
@@ -429,16 +424,14 @@ def undice(tree_dir: str, out: str, *, stdout: TextIO, stderr: TextIO, deepest: 
     documents = {resolved_path(document_root, volume.source): volume.head for volume in volumes if volume.directory}
     ok = True
     for volume in volumes:
-        parts, reads, all_read = _walk(tree_dir, volume.head, err=stderr)
-        lines = _document(
-            volume, parts, out=tree_dir, root=document_root, deepest=deepest, documents=documents, err=stderr
-        )
+        parts, reads, all_read = _walk(tree_dir, volume.head)
+        lines = _document(volume, parts, out=tree_dir, root=document_root, deepest=deepest, documents=documents)
         if lines is None:
             ok = False
             continue
         document = os.path.join(out, volume.source)
         write_lines(document, lines)
-        print(f"=== {document}", file=stdout)
+        _logger.info("=== %s", document)
         checks = [
             all_read,
             _self_check(
@@ -451,8 +444,6 @@ def undice(tree_dir: str, out: str, *, stdout: TextIO, stderr: TextIO, deepest: 
                 root=document_root,
                 tree_root=tree_root,
                 deepest=deepest,
-                stdout=stdout,
-                stderr=stderr,
             ),
         ]
         ok = all(checks) and ok
@@ -470,16 +461,14 @@ def _write_check(
     *,
     out: str,
     root: str,
-    stdout: TextIO,
-    stderr: TextIO,
 ) -> bool:
     """One document just written against its volume: the reassembly check (the sections reproduce
     the document line for line) and the link check. documents maps the dice's own documents to the
     heads their links resolve to."""
     tree = _volume_tree(out, root, volume.directory)
     tree.documents = documents
-    rebuilt = check_reassembly(sections, lines, tree, out=stdout, err=stderr)
-    linked = check_links(sections, tree, out=stdout, err=stderr)
+    rebuilt = check_reassembly(sections, lines, tree)
+    linked = check_links(sections, tree)
     return rebuilt and linked
 
 
@@ -497,22 +486,20 @@ def _self_check(
     root: str,
     tree_root: str,
     deepest: int,
-    stdout: TextIO,
-    stderr: TextIO,
 ) -> bool:
     """One document against the volume it was written from: planned at the deepest split level, its
     sections must reproduce the volume's files line for line, its links must resolve, and no file of
     the volume may go unwritten. A planning failure is reported and fails the check. root is the
     directory the document was written in, which its links are relative to."""
-    sections, planned = _plan(lines, volume, err=stderr, deepest=deepest)
-    _warn_duplicate_numbers(sections, err=stderr)
+    sections, planned = _plan(lines, volume, deepest=deepest)
+    _warn_duplicate_numbers(sections)
     if not planned:
         return False
     tree = _volume_tree(tree_root, root, volume.directory)
     tree.documents = documents
-    rebuilt = check_reassembly(sections, lines, tree, out=stdout, err=stderr)
-    linked = check_links(sections, tree, out=stdout, err=stderr)
-    reproduced = _reproduced(volume, sections, reads, out=out, err=stderr, deepest=deepest)
+    rebuilt = check_reassembly(sections, lines, tree)
+    linked = check_links(sections, tree)
+    reproduced = _reproduced(volume, sections, reads, out=out, deepest=deepest)
     return rebuilt and linked and reproduced
 
 
@@ -522,7 +509,6 @@ def _reproduced(
     reads: list[tuple[str, int | None]],
     *,
     out: str,
-    err: TextIO,
     deepest: int,
 ) -> bool:
     """Report each `.md` file of a volume the document's sections do not write, naming the remedy: a
@@ -544,18 +530,20 @@ def _reproduced(
             continue
         strays += 1
         if path in read_as:
-            print(
-                f"undice: {f} would be re-diced as {out}/{_tree_path(volume, read_as[path].path)}:"
-                " rename the file or edit its heading to match",
-                file=err,
+            _logger.warning(
+                "undice: %s would be re-diced as %s/%s: rename the file or edit its heading to match",
+                f,
+                out,
+                _tree_path(volume, read_as[path].path),
             )
         elif path in read:
-            print(
-                f"undice: {f} opens no section: start it with a heading the document splits on"
-                f" (level 2 to {deepest} in the document, written at level 1), or remove it and its Contents line",
-                file=err,
+            _logger.warning(
+                "undice: %s opens no section: start it with a heading the document splits on"
+                " (level 2 to %s in the document, written at level 1), or remove it and its Contents line",
+                f,
+                deepest,
             )
         else:
             head = os.path.join(out, volume.head)
-            print(f"undice: not reproduced: {f}: link it from {head}'s Contents, or remove it", file=err)
+            _logger.warning("undice: not reproduced: %s: link it from %s's Contents, or remove it", f, head)
     return not strays
