@@ -123,7 +123,9 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   ARCHITECTURE.md statement gives it; its tier, unit only for an interface, tricky logic or tricky
   math, and otherwise an integration test; its oracle, the source of its expected answer, never
   the code's own output; its setup, what runs real and what is faked, each fake at a
-  collaborator's public interface; and the wrong implementation it fails on; then each existing
+  collaborator's public interface, and, where that setup resembles an existing fixture, why it
+  does not use that fixture and what its own setup adds to the suite's run time; and the wrong
+  implementation it fails on; then each existing
   test the change makes obsolete or changes, and what becomes of it: deleted, or its new
   expectation. Two cases are called out: an entry whose `**CODE:**` is none and whose tests make
   an existing behavior an invariant; and a change that keeps behavior, whose `**TEST:**` is none
@@ -147,7 +149,8 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   better than adding one, or whether a larger existing test should be split; it reads tests to
   settle those questions, never to survey the suite. It judges by `clauses.TEST_REVIEW`, under
   which a missing test is a finding only where a plausible wrong implementation passes every test
-  already designed or written, the existing tests it read among them. A design whose every
+  already designed or written, the existing tests it read among them, and a test whose setup
+  resembles an existing fixture, with no stated reason, is a finding. A design whose every
   `**TEST:**` part is none has no test review. A Code delta entry whose `**TEST:**` part is not
   none, added to an accepted design, gets a test review of that entry alone, followed by the
   author's one revision. *Roadmap tickets* has it run `check-roadmap` after
