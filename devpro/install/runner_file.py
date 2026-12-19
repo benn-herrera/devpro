@@ -19,6 +19,8 @@ _logger = logging.getLogger(__name__)
 
 JUSTFILE_NAMES = ("justfile", "Justfile", ".justfile")
 MAKEFILE_NAMES = ("Makefile", "makefile", "GNUmakefile")
+# The scratch directory's .gitignore, relative to the project root.
+SCRATCH_GITIGNORE = f"{clauses.PROJECT_TEMP_DIR}/.gitignore"
 # The banner the first line of every runner file this install creates: what tells a file it created
 # from one the consumer wrote, which the install never removes.
 CREATED_MAKEFILE_BANNER = "# Makefile — created by the devpro installer."
@@ -57,9 +59,8 @@ def prepare_scratch_directory(project: Path) -> None:
     where it is missing, holding a `.gitignore` of the one line `*`, so the directory ignores itself.
     That file is written only where the directory holds none: one standing there, a link included, is
     left as it stands, whatever it holds. The project's own `.gitignore` is never read or written."""
-    scratch = project / clauses.PROJECT_TEMP_DIR
-    scratch.mkdir(exist_ok=True)
-    gitignore = scratch / ".gitignore"
+    gitignore = project / SCRATCH_GITIGNORE
+    gitignore.parent.mkdir(exist_ok=True)
     if gitignore.is_symlink() or gitignore.exists():
         return
     gitignore.write_text("*\n", encoding="utf-8", newline="")

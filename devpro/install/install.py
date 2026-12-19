@@ -82,6 +82,7 @@ from .install_target import (
 from .runner_file import (
     JUSTFILE_NAMES,
     MAKEFILE_NAMES,
+    SCRATCH_GITIGNORE,
     SnippetSet,
     check_runner,
     install_include_lines,
@@ -688,7 +689,7 @@ def _install_managed_paths(
             # The scratch directory's `.gitignore` a project install prepares: managed, so a copy
             # holding it where the project does writes nothing there, and a missing directory or file
             # reads as the file created.
-            f"{clauses.PROJECT_TEMP_DIR}/.gitignore",
+            SCRATCH_GITIGNORE,
         ]
     # The profiler's stores: each old-pattern one the install renames, and the name it renames to, so the
     # preflight sees the move it would make rather than reporting the target up to date.
