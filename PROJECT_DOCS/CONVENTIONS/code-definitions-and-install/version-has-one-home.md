@@ -11,3 +11,8 @@ manifest line in the claude and mage slots, the marker line in every slot, the r
 line in every opencode slot, and nothing else. A recipe or script reads the version from
 `python3 -m devpro --version` and a harness's values through `devtools/scripts/_harness-value.sh`,
 and writes neither down.
+
+A release cycle bumps the version once. A release is a tag `just tag` cuts, and the cycle has
+bumped where `__version__` is above the latest `v<version>` tag. The first plan that lands shipped
+work after a release bumps the patch; later plans in the same cycle do not bump again, except to
+raise the cycle's bump from patch to minor or major.

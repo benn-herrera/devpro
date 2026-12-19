@@ -41,6 +41,7 @@ Contents:
   - [A host version is checked against the host's declarations](code-definitions-and-install/a-host-version-is-checked-against-the-host-s-declarations.md)
   - [A stand-in models the API's real semantics](code-definitions-and-install/a-stand-in-models-the-api-s-real-semantics.md)
   - [A top-level key is a bare harness name](code-definitions-and-install/a-top-level-key-is-a-bare-harness-name.md)
+  - [A symbolic link is what it points at](code-definitions-and-install/a-symbolic-link-is-what-it-points-at.md)
 - [Planning and Execution](planning-and-execution/index.md)
   - [The gates](planning-and-execution/the-gates.md)
   - [`render-diff` slots and output](planning-and-execution/render-diff-slots-and-output.md)

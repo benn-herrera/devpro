@@ -62,6 +62,21 @@ states its paths from the project root, holds for its own messages.
 `undice: <file> sits deeper than a document's last heading level`
 ```
 
+### [File names and layout: the collision path](PROJECT_DOCS/SPEC/dicing-and-checks/the-diced-tree/file-names-and-layout.md)
+
+**As it stands:**
+
+```markdown
+`path collision: <path> (lines <A> and <B>)`: two sections would write the same path.
+```
+
+**Becomes:**
+
+```markdown
+`path collision: <path> (lines <A> and <B>)`: two sections would write the same path, `<path>`
+given within its document's volume, since no file is written.
+```
+
 ## Code delta
 
 ### [Shared behaviors](PROJECT_DOCS/SPEC/dicing-and-checks/shared-behaviors.md)
@@ -364,7 +379,10 @@ that file's headings.
 
 ### [dice](PROJECT_DOCS/SPEC/dicing-and-checks/dice.md)
 
-**CODE:** none
+**CODE:** `dice`'s `=== volume head <path>` and `=== section <path>` lines print each file as it
+was written, `<out-dir>/<tree path>` with `<out-dir>` as given (`devpro/dicing/split.py`, the
+`print` after `write_lines`), so the path opens the file from the current directory (*Shared
+behaviors*, *Paths in messages*). Today they print the tree path alone.
 
 **TEST:**
 
@@ -376,9 +394,12 @@ that file's headings.
   number, and no other text; `--section` heads the tree at `<out>/index.md` with no omnibus.
   Oracle: this leaf and *The model*. Setup: `A.md` titled `# 1. Alpha` and `B.md` titled `# Beta`,
   each with one section. Asserts exit 0, each case's file set, and the omnibus head's link lines
-  and texts `Alpha` and `Beta`, its only other non-blank lines `# Omnibus` and `Contents:`. Fails
-  on: carrying a volume's opening text into the omnibus; a link text with the number; writing
-  `entry-point.md` under `--section`.
+  and texts `Alpha` and `Beta`, its only other non-blank lines `# Omnibus` and `Contents:`; and
+  that the set of paths on stderr's `=== ` lines, each resolved from the test's current
+  directory, is the set of files written, less the omnibus head `<out>/entry-point.md` in the
+  two-documents case, which `dice` writes without a `=== ` line. Fails on: carrying a volume's opening text into the
+  omnibus; a link text with the number; writing `entry-point.md` under `--section`; printing a
+  `=== ` line's tree path without its `<out-dir>`, the current code.
 - **`test_dice_refusals_write_nothing`** — new; integration; parametrized. Shows the table's
   refusals, each exit 2 with `<out-dir>` untouched, and their order. Oracle: the table and *A
   refusal writes nothing*. Cases: a missing monolith (`not a file: <path>`); `<out-dir>` a file

@@ -48,7 +48,7 @@ argument only adds to pytest's collection, so pass none.
 - **Expected values come from SPEC.** Work every expected file name, line, count and message out
   by hand from the SPEC leaf the test cites. Copy each message constant from that leaf's text,
   never from the verb's output.
-- **The failures D2, D3 and B6 name, before their fixes, are the only failures this plan
+- **The failures D2, D3, B6 and B7 name, before their fixes, are the only failures this plan
   expects.**
 - **A new test that fails on code this plan does not change is a Blocker.** Before calling a
   failure a Blocker, re-derive the failing expected value from the SPEC leaf; where the derivation
@@ -85,7 +85,7 @@ the document map D3 then changes. D4 to D10 write the remaining tests, grouped b
 fixed code.
 
 D11 reviews D2 and D3, the shipped packages. D12 drafts D11's findings into items under
-*Post-plan burndown*. D13, the version bump, runs last, after every item D12 drafts has landed, so
+*Post-plan burndown*. D13, the version bump, runs last, after every burndown item has landed, so
 the bumped version ships all of this plan's work.
 
 | ID | Title | Lifetime | Rating | Runs |
@@ -106,7 +106,8 @@ the bumped version ships all of this plan's work.
 | B3 | `undice` names each document in one place | shipped | mechanical | after the row above lands |
 | B5 | A refusal case for a stray line that holds a link | persistent | mechanical | after B3 lands |
 | B6 | A path in a message opens its file from the current directory | shipped | expert | after B5 lands |
-| D13 | Patch version bump, 0.20.0 to 0.20.1 | shipped | mechanical | last, after every burndown item D12 drafts lands |
+| B7 | `dice`'s progress lines name the files written | shipped | mechanical | after B6 lands |
+| D13 | Patch version bump, 0.20.0 to 0.20.1 | shipped | mechanical | last, after every burndown item lands |
 
 ## D1 — The shared verb helper and the shared-behavior tests
 
@@ -498,7 +499,8 @@ entry's closing paragraph).
 
 ## Post-plan burndown
 
-B2, B3, B5 and B6 are drafted from `ACTIVE_PLAN_REVIEW.md`, one per finding R2, R4, R5 and R6;
+B7 is drafted from B6's message survey. B2, B3, B5 and B6 are drafted from
+`ACTIVE_PLAN_REVIEW.md`, one per finding R2, R4, R5 and R6;
 its two notes are drafted into no item. R1 is drafted into no item: a symbolic link is read as what
 it points at, a dangling one as a missing file, and nothing more is done about it. R3 is drafted
 into no item: the board and `undice` disagree only on a head already edited out of form, which
@@ -739,6 +741,59 @@ read each hit. Report any statement the change leaves false, without editing it.
 `PROJECT_DOCS/SPEC/dicing-and-checks/undice.md`, `devpro/dicing/dicedoc.py` and
 `tests/dicing/test_dicing.py`.
 
+### B7 — `dice`'s progress lines name the files written
+
+**Agent.** `devpro:python-coder`.
+
+**Finding.** B6's message survey. Under *Paths in messages*, which B6 applied, two `dice` messages
+print a path that opens no file from the current directory: the `=== volume head <path>` and
+`=== section <path>` lines (`devpro/dicing/split.py:118`), which print the tree path alone, and
+`path collision: <path>` (`devpro/dicing/outline.py:101`), which names a file never written.
+
+**Implements** [File names and layout: the collision path](ACTIVE_DESIGN.md#file-names-and-layout-the-collision-path),
+its pair applied verbatim; and [dice](ACTIVE_DESIGN.md#dice): its `**CODE:**` part, and the `=== `
+assertion and failure its `test_dice_writes_each_form` bullet adds.
+
+**Lifetime.** shipped. **Rating.** mechanical.
+
+**Scope.**
+
+- `PROJECT_DOCS/SPEC/dicing-and-checks/the-diced-tree/file-names-and-layout.md`: the one pair.
+- `devpro/dicing/split.py`: the `=== ` print. `devpro/dicing/outline.py` does not change.
+- `tests/dicing/test_dicing.py`: `test_dice_writes_each_form`.
+
+**Facts.**
+
+1. The print. `grep -n 'print(f"=== ' devpro/dicing/split.py` →
+   `118:        print(f"=== {_written_kind(s)} {posixpath.join(base, s.path) if base else s.path}", file=err)`,
+   the line after `write_lines(os.path.join(tree.out, posixpath.join(base, s.path) if base else s.path), body)`.
+   `tree.out` is `<out-dir>` as given. The new print prints the path `write_lines` is given, the
+   same expression.
+2. No test pins the line today. `grep -n '=== ' tests/dicing/test_dicing.py` → no `=== volume` or
+   `=== section` assertion.
+3. The pair's target. `grep -n 'path collision' PROJECT_DOCS/SPEC/dicing-and-checks/the-diced-tree/file-names-and-layout.md`
+   → `:29`, the from passage.
+
+**The run that fails before the fix.** Apply the pair, then write the test change. Before editing
+`split.py`, run `just test < /dev/null > .devpro-temp/B7-test-before.log 2>&1`. It exits non-zero.
+Its pytest lines show exactly three failures, the `one-document`, `two-documents` and `section`
+cases of `test_dice_writes_each_form`, and nothing else. This package names them, so they are
+expected. Any other failure is a Blocker.
+
+**The doc-set search.** After applying the pair, run
+`git grep -n 'path collision\|same path' -- PROJECT_DOCS` and read each hit. Report any statement
+the change leaves false, without editing it.
+
+**Done-line.** Run once, at the package's end:
+
+- `just dev-check-design-deltas-applied` exits 0 and reports `pairs: 4, landed: 4`.
+- `just test` passes.
+- `just lint` passes.
+
+**Commit.** One commit:
+`PROJECT_DOCS/SPEC/dicing-and-checks/the-diced-tree/file-names-and-layout.md`,
+`devpro/dicing/split.py` and `tests/dicing/test_dicing.py`.
+
 ## D13 — Patch version bump, 0.20.0 to 0.20.1
 
 **Agent.** `devpro:python-coder`.
@@ -746,7 +801,8 @@ read each hit. Report any statement the change leaves false, without editing it.
 **Why patch.** D2 and D3 fix two shipped verbs to behave as SPEC already states. Of the burndown
 items, B2 and B3 simplify code without a change of
 behavior, and B5 adds a test. B6 states that a message's path opens its file from the current
-directory and brings `undice`'s too-deep message to that. Each corrects an outcome where SPEC left
+directory and brings `undice`'s too-deep message to that, and B7 brings `dice`'s progress lines to
+the same rule. Each corrects an outcome where SPEC left
 it loose. No verb gains or loses an interface, and no definition's text changes. The plan bumps
 once, as a patch, whichever items land.
 
@@ -754,8 +810,7 @@ once, as a patch, whichever items land.
 ([Version has one home](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/version-has-one-home.md)).
 This plan carries no `Release:` line, so the bump is not a formal release, and no tag is cut.
 
-**Precondition.** Every burndown item D12 drafts is `landed`. Where D12 drafts none, D11 and D12
-are `landed`.
+**Precondition.** Every burndown item is `landed`, and D11 and D12 are `landed`.
 
 - Fact: `grep -n '__version__ = ' devpro/__init__.py` → `74:__version__ = "0.20.0"`.
 - Edit: run `just bump-version p`, which rewrites that line to `__version__ = "0.20.1"`. Edit the
