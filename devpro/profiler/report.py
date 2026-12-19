@@ -10,8 +10,8 @@ path.
 """
 
 import json
+import logging
 import os
-from typing import TextIO
 from urllib.parse import urljoin
 
 from .address import SNAPSHOT_PATH, address_file, loopback, post_json
@@ -19,23 +19,25 @@ from .capture import DESCRIPTION_TARGET
 from .read import rendered_name
 from .values import Json, project_dir
 
+_logger = logging.getLogger(__name__)
+
 HARNESS = "claude"
 SUBAGENT_STOP = "SubagentStop"
 
 
-def report(argv: list[str], text: str, *, stderr: TextIO, taken_at: str) -> None:
+def report(argv: list[str], text: str, *, taken_at: str) -> None:
     """Post one agent state of the claude session the hook payload `text` names, stamped `taken_at`, to the
     dashboard the project's address file names: the payload's `background_tasks` entries of `type` `subagent`,
     less the stopping agent's own, with `source.pid` from argv's `--pid`. Post nothing, naming the
-    reason on stderr, where argv names no pid, the payload is no JSON object or carries no
+    reason at `ERROR`, where argv names no pid, the payload is no JSON object or carries no
     `background_tasks` list, or the address file names no loopback URL."""
     pid = _pid(argv)
     if pid is None:
-        print(f"report: expected `{HARNESS} --pid <pid>`, got {argv!r}: nothing reported", file=stderr)
+        _logger.error("report: expected `%s --pid <pid>`, got %r: nothing reported", HARNESS, argv)
         return
     payload = json.loads(text)
     if not isinstance(payload, dict):
-        print("report: the payload is not a JSON object: nothing reported", file=stderr)
+        _logger.error("report: the payload is not a JSON object: nothing reported")
         return
     body = agent_state(payload, pid=pid, taken_at=taken_at)
     if body is None:
@@ -44,15 +46,15 @@ def report(argv: list[str], text: str, *, stderr: TextIO, taken_at: str) -> None
     try:
         url = file.read_text(encoding="utf-8").strip()
     except OSError as error:
-        print(f"report: no dashboard address at {file}: {error.strerror or error}", file=stderr)
+        _logger.error("report: no dashboard address at %s: %s", file, error.strerror or error)
         return
     if not loopback(url):
-        print(f"report: {file} names {url!r}, not a dashboard's loopback URL: nothing reported", file=stderr)
+        _logger.error("report: %s names %r, not a dashboard's loopback URL: nothing reported", file, url)
         return
     try:
         post_json(urljoin(url, SNAPSHOT_PATH), body)
     except OSError as error:
-        print(f"report: the dashboard at {url} took no agent state: {error}", file=stderr)
+        _logger.error("report: the dashboard at %s took no agent state: %s", url, error)
 
 
 def agent_state(payload: Json, *, pid: int, taken_at: str) -> Json | None:

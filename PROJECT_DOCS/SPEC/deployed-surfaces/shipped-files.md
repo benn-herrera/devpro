@@ -174,7 +174,9 @@ one per event (`PostToolUse`, `PostToolUseFailure`, `PreCompact`, `PostCompact`,
 `Stop`, `SubagentStart`, `SubagentStop`), each run the install directory's
 `tools/devpro.sh profiler capture claude`, append one line to the project's
 `.devpro-temp/.profiler-claude/<session-id>.jsonl`, and a capture that fails exits 0 with nothing on
-the hook's stdout, the failure named on stderr. One, on `PreToolUse` for the `Agent` tool alone,
+the hook's stdout, the failure named on stderr as the `error` line
+`capture: <failure>: nothing recorded`
+([Package and Command](../../../PROJECT_DOCS/SPEC/package-and-command.md)). One, on `PreToolUse` for the `Agent` tool alone,
 runs the dispatch gate ([Plan Status Form](../plan-status-form.md#plan-status-form)),
 which refuses through the hook a dispatch out of form and any call its own failure leaves
 unjudged, and lets every other call through. Two, on
