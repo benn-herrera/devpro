@@ -131,6 +131,30 @@ After the section pass, stderr carries one summary line:
 After the section pass, stdout carries one summary line:
 ```
 
+### [kanban](PROJECT_DOCS/SPEC/dicing-and-checks/kanban/index.md)
+
+**As it stands:**
+
+```markdown
+is not fixed by this section: the printed URL is the address. The server writes nothing per
+request: stdout carries the URL line only, and stderr carries only the diagnostics named in this
+section ([live following](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/live-following.md#live-following)).
+```
+
+**Becomes:**
+
+```markdown
+is not fixed by this section: the printed URL is the address. The server writes nothing per
+request: stdout carries the URL line only, and stderr carries only the diagnostics named in this
+section ([live following](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/live-following.md#live-following)).
+A failure the server catches is one `error` line with no traceback, and does not end the server
+early: `cannot write: <file>` where the URL cannot be written to `.devpro-temp/.dashboard.url`;
+`cannot remove: <file>` where that file, still naming the server's URL, cannot be removed as the
+server ends; and `request failed: <failure>` where answering a request fails, other than by the
+client going away mid-request
+([Package and Command](../../../../PROJECT_DOCS/SPEC/package-and-command.md)).
+```
+
 ## ARCHITECTURE delta
 
 ### [ARCHITECTURE entry point](PROJECT_DOCS/ARCHITECTURE/entry-point.md)
@@ -232,6 +256,24 @@ How the output levels and the log of SPEC.md, Package and Command are produced.
   console. Each held record is logged again at `DEBUG` as it stands. What the install leaves alone
   or skips, a held `WARNING`-and-above record, is also logged again at its own level, each scratch
   base replaced by the real one, on the up-to-date and dry-run outcomes.
+```
+
+### [Serving](PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md)
+
+**As it stands:**
+
+```markdown
+with the panel's answers. A client gone mid-request — a page reloaded during a long poll — is not an
+error; anything else gets the default traceback. The panel serves the project's kanban board at
+```
+
+**Becomes:**
+
+```markdown
+with the panel's answers. A client gone mid-request — a page reloaded during a long poll — is not an
+error. The server's `handle_error` logs any other failure at `ERROR` as `request failed: <failure>`,
+with no traceback, in place of the traceback socketserver's own `handle_error` writes to stderr.
+The panel serves the project's kanban board at
 ```
 
 ## Code delta
@@ -454,3 +496,34 @@ records with their levels and real paths, and `_print_reports` logs each at its 
 
 **TEST:** none. No existing test is expected to break, and the done-line run confirms it. The
 `log.held()` interface is tested under the Package and Command entry.
+
+### [Serving](PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md)
+
+**CODE:** Fix. `DashboardServer.handle_error` in `devpro/dashboard/server.py` logs a failure other
+than a `ConnectionError` at `ERROR` as `request failed: <failure>`, the failure's type name, `: `
+and its text, with no exception attached, so neither the console nor the log's record carries a
+traceback. Today it logs socketserver's wording with the exception attached. A `ConnectionError`
+still logs nothing, and the docstring says both. `serve` logs the URL line as an argument of a
+`%s` format, where today it passes the URL as the format string.
+
+**TEST:**
+
+- New, unit (the interface socketserver calls),
+  `tests/dashboard/test_dashboard.py::test_failed_request_is_one_error_line`.
+  - **Shows:** a request failure is the kanban leaf's `error` line `request failed: <failure>`,
+    with no traceback on the console or in the log, and a client gone mid-request logs nothing.
+  - **Setup:** a real `DashboardServer(str(tmp_path))`, port 0, with `server_close()` in a
+    `finally`. `tmp_path` holds no project files, so the board reads every document as absent.
+    `RuntimeError("boom")` is raised and caught, and inside the `except`,
+    `server.handle_error(None, ("127.0.0.1", 0))` is called, as socketserver calls it, the failure
+    read from `sys.exc_info()`. The same is then done with `ConnectionResetError()`. Stderr is read
+    through `capsys`. The test states `logged.expect("error", "request failed: RuntimeError: boom")`.
+  - **Oracle:** the kanban leaf's `request failed: <failure>` line, SPEC's `<failure>` form, and
+    SPEC's log paragraph, which puts `traceback` on a `fatal` record alone.
+  - **Asserts:** stderr is exactly `request failed: RuntimeError: boom` and its newline. The log's
+    `error` records are that one message, with no `traceback` member.
+  - **Fails on:** the exception attached, which today's code does, printing the traceback after
+    the line and writing it to the record; socketserver's wording, which today's code logs; a
+    `ConnectionError` logged.
+- `tests/dashboard/test_dashboard.py::test_placeholder` is deleted.
+- Not tested: `serve`'s `%s` format. A URL holds no `%`, so no output tells the two forms apart.

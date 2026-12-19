@@ -7,10 +7,11 @@ code scope, and the package writes the tests its `**TEST:**` part designs, as th
 and no others.
 
 The design repeats several headings across its sections, so its anchors carry suffixes: the SPEC
-delta's entries are `#package-and-command`, `#shared-behaviors`, `#shipped-files`, `#dice` and
-`#section-references`; the ARCHITECTURE delta's are `#architecture-entry-point`, `#logging` and
-`#renders-and-copies`; the Code delta's are `#package-and-command-1`, `#shared-behaviors-1`,
-`#dice-1`, `#section-references-1`, `#shipped-files-1`, `#kanban` and `#logging-1`.
+delta's entries are `#package-and-command`, `#shared-behaviors`, `#shipped-files`, `#dice`,
+`#section-references` and `#kanban`; the ARCHITECTURE delta's are `#architecture-entry-point`,
+`#logging`, `#renders-and-copies` and `#serving`; the Code delta's are `#package-and-command-1`,
+`#shared-behaviors-1`, `#dice-1`, `#section-references-1`, `#shipped-files-1`, `#kanban-1`,
+`#logging-1` and `#serving-1`.
 
 ## Kickoff
 
@@ -95,6 +96,8 @@ the measured time beside each run, and pytest's own `N passed in X.XXs` line.
   requests*.
 - **Dispatch.** Every brief opens with `devpro-dispatch: <ID>`. Its description opens with
   `[<ID>] `.
+- **Post-plan burndown items.** An item under *Post-plan burndown* also follows that section's
+  opening, which adds to these rules and changes some of them.
 
 ## Order
 
@@ -121,6 +124,12 @@ a guarantee a tool already gives.
 | L5 | The install, the preflight and the command's own lines log through the layer | shipped | expert | after L4 lands |
 | L6 | Post-plan review of L1 to L5 | persistent | expert | after L5 lands |
 | L7 | Post-plan burndown: draft L6's items | persistent | expert | after L6 lands |
+| L8 | The profiler's non-hook subcommands print on stdout | shipped | mechanical | after L7 lands |
+| L9 | The lint's stream-write search matches on this host | persistent | mechanical | after L8 lands |
+| L10 | A console stream whose write fails is written no more | shipped | expert | after L9 lands |
+| L11 | A dashboard request failure is one `error` line | shipped | mechanical | after L10 lands |
+| L12 | Held records are logged again whatever the install does | shipped | mechanical | after L11 lands |
+| L13 | Three corrections to the logging tests | persistent | mechanical | after L12 lands |
 
 ## L1 — The logging layer, the `logged` fixture and `main`'s wiring
 
@@ -407,7 +416,7 @@ of each.
 
 **Precondition.** L3 is `landed`.
 
-**Implements** [kanban](ACTIVE_DESIGN.md#kanban): its `**CODE:**` part. Its `**TEST:**` part is
+**Implements** [kanban](ACTIVE_DESIGN.md#kanban-1): its `**CODE:**` part. Its `**TEST:**` part is
 none: no existing test is expected to break, which the done-line run confirms. It also overrides
 `DashboardServer.handle_error`'s fallback, which the user decided at plan review and no design
 entry carries.
@@ -612,6 +621,642 @@ searches corrected.
 
 ## Post-plan burndown
 
+L8 to L13 are drafted from `ACTIVE_PLAN_REVIEW.md`, one per root-cause group: L8 from R1 and R8's
+second note, L9 from R2 and R3, L10 from R4 and R8's first note, L11 from R5, L12 from R6 and L13
+from R7. R8's third note, in `devpro/profiler/capture.py`, is drafted into no item, because no item
+touches that file. The review's *Seen, outside this plan's changes* items are not burndown work.
+Every `file:line` in these items is HEAD `694946c9`'s. An item that runs after another may find
+lines moved; the quoted text and the named symbol are the locators.
+
+The Kickoff's rules hold for every item, with these additions and changes:
+
+- **Test entries.** L11 implements design entries, which its **Implements** line cites. The other
+  items fix code against SPEC and ARCHITECTURE as they stand, and no design entry covers those
+  fixes. So each of them states its test entry under **Tests**, in the form of a Code delta entry's
+  `**TEST:**` part. The item writes those tests and no others.
+- **Line text.** The Kickoff's rule that a converted line's "text stays exactly as it is" holds,
+  except for the lines an item gives new text.
+- **Document corrections.** An item that corrects a project document gives the passage as it
+  stands and what it becomes. Write the Becomes over the As-it-stands, byte for byte, then run the
+  doc-set search the item names and report each hit. L10 and L12 correct
+  `PROJECT_DOCS/ARCHITECTURE/logging.md` this way, not through a design entry.
+- **The design's pairs.** `just dev-check-design-deltas-applied` reads
+  `pairs: 9, landed: 7, pending: 2` and exits 1 until L11 applies the kanban and Serving pairs. No
+  item before L11 runs it.
+- **Battery cost.** `just test` takes about 6 s, of which pytest's 193 tests take about 0.95 s.
+  `just lint` takes about 1.5 s and `just sweep-python` under 1 s. Each document check takes about
+  0.2 s.
+
 ### L7 — Post-plan burndown: draft L6's items
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+### L8 — The profiler's non-hook subcommands print on stdout
+
+**Agent.** `devpro:python-coder`.
+
+**Finding.** R1 and R8's second note in `ACTIVE_PLAN_REVIEW.md`. `run` calls
+`log.console_to_stderr()` before it dispatches on the subcommand. So `tree`, `init` and the usage
+text print their `info` lines on stderr. SPEC's output levels
+([Package and Command](PROJECT_DOCS/SPEC/package-and-command.md)) send `info` to stdout except
+under the three hook subcommands. Separately, `report`'s failure line and the gate's own-failure
+line show the failure as its repr, where `capture` and `fatal` use the `<failure>` form.
+
+**Lifetime.** shipped. **Rating.** mechanical.
+
+**Scope.** `devpro/profiler/cli.py`, `run`:
+
+- The `log.console_to_stderr()` call (`:82`) moves into the `capture`, `report` and `gate`
+  branches, as each branch's first statement. `tree`, `init`, the `error: <message>` line and the
+  usage text keep the default routing.
+- `report: %r: nothing reported` (`:104`) becomes `report: <failure>: nothing reported`. Here
+  `<failure>` is the error's type name, `: ` and its text, formed as `capture`'s line forms it
+  (`:91`).
+- The gate's own-failure line (`:115` to `:119`) names the failure in the same `<failure>` form in
+  place of `%r`. The rest of its text stays.
+
+`tests/profiler/test_profiler.py` gains the test below.
+
+**Facts.**
+
+1. The call. `sed -n 82p devpro/profiler/cli.py` → `    log.console_to_stderr()`, which comes
+   before `if command == "capture":` (`:86`).
+2. Every caller. `git grep -n 'console_to_stderr' -- devpro tests` → `devpro/log.py:121` (the
+   definition), `devpro/profiler/cli.py:82` and `tests/test_log.py:98`. The signature does not
+   change.
+3. The two failure forms. `sed -n 91p devpro/profiler/cli.py` →
+   `_logger.error("capture: %s: %s: nothing recorded", type(error).__name__, error)`.
+   `sed -n 104p devpro/profiler/cli.py` → `_logger.error("report: %r: nothing reported", error)`.
+4. Nothing pins the two failure lines.
+   `git grep -n -e 'nothing reported' -e 'dispatch gate failed' -- PROJECT_DOCS tests` → nothing,
+   exit 1.
+5. The usage. `sed -n 55p devpro/profiler/hooks.py` → `USAGE = """Usage:`. `run` logs it through
+   `_info_lines(USAGE)` (`:136`) and returns 0 where no subcommand is given (`:137`).
+6. `init` in a test. `sed -n 179,229p devpro/profiler/hooks.py` → `init` finds the repository as the
+   nearest directory holding a `.git` (`git_root`, `devpro/profiler/values.py:173`), refuses one
+   inside `PACKAGE_ROOT` (`devpro/identity.py:18`, the `devpro/` package directory, which
+   `tmp_path` is not under), reads `.claude/settings.json` only where it exists, and writes the
+   skill and that file under the repository.
+
+**Tests.**
+
+- New, integration, `tests/profiler/test_profiler.py::test_non_hook_output_prints_on_stdout`,
+  parametrized over two runs: the usage, and `init`.
+  - **Shows:** outside the three hook subcommands, `info` lines go to stdout, as SPEC's output
+    levels state.
+  - **Setup:** the usage case is `run_verb(["profiler"])`. The `init` case makes `tmp_path / ".git"`
+    a directory, calls `monkeypatch.chdir(tmp_path)`, then `run_verb(["profiler", "init",
+    "claude"])`; `init` writes only under `tmp_path` and reads no settings file there, since none
+    exists. Nothing is faked.
+  - **Oracle:** SPEC's output levels. The usage case's expected text is read from
+    `devpro.profiler.hooks.USAGE`, one line per line, never copied by hand.
+  - **Asserts:** the usage case: exit 0, stdout is each line of `USAGE` followed by a newline, and
+    stderr is `""`. The `init` case: exit 0, stdout is not empty, and stderr is `""`; it does not
+    pin `init`'s wording.
+  - **Fails on:** `console_to_stderr()` called before the dispatch for every subcommand, which is
+    today's code and prints both on stderr; the routing set anywhere on the path `tree` and `init`
+    share, with the usage alone special-cased to stdout.
+- Not tested: whether each hook branch calls `console_to_stderr()`. No hook branch logs at `INFO`
+  today, so no run shows that routing, and `test_console_routes_by_level` covers
+  `console_to_stderr()` itself. Nor are the two failure lines' forms tested: no SPEC statement
+  names either line, so a test of their wording would pin form.
+
+**Done-line.** Run once, at the package's end:
+
+- `just test` passes.
+- `just lint` passes.
+- `just sweep-python` runs. Report each candidate pair that touches a changed file, with a verdict.
+
+**Commit.** One commit: `devpro/profiler/cli.py` and `tests/profiler/test_profiler.py`.
+
+### L9 — The lint's stream-write search matches on this host
+
+**Agent.** `devpro:shell-dsl-coder`.
+
+**Finding.** R2 and R3 in `ACTIVE_PLAN_REVIEW.md`. The `lint` recipe's stream-write search relies on
+`\b`. macOS `git grep -E` reads POSIX ERE, which has no `\b`, so the search never matches and the
+step always passes. The step also skips untracked files and opens git's pager on a terminal. It
+reports git's own failure as a stream write found. Its pathspec recurses only under git's default
+pathspec matching. The CONVENTIONS leaf
+[A lint recipe is read-only](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-lint-recipe-is-read-only.md)
+misnames which variable a flake8 code goes in. Its "The checker caches" sentence now reads as
+flake8, though the checker is mypy. Its list of what `lint` runs omits `lint-runner-typescript`, the
+check of the tests' TypeScript, which `lint` depends on. The justfile comment above `lint` puts mypy's cache at the
+root, which `pyproject.toml` does not.
+
+**Lifetime.** persistent. **Rating.** mechanical.
+
+**Scope.**
+
+- `devtools/scripts/_lint-stream-writes.sh`: new, mode `100755`, with this text exactly:
+
+  ```bash
+  #!/usr/bin/env bash
+  # `_lint-stream-writes`' body. Fails on a direct `stdout`/`stderr` write under `devpro/` outside the
+  # logging layer (`devpro/log.py`) and the Python-version refusal (`devpro/__init__.py`), which runs
+  # before the layer can load. The search is textual: `stdout.write(` or `stderr.write(` with no
+  # letter, digit or underscore before it, in tracked and untracked files alike. macOS git reads `-E`
+  # as POSIX ERE, which has no `\b`, so the boundary is a bracket class.
+  set -euo pipefail
+  : "${PROJECT_ROOT:?PROJECT_ROOT is empty or unset — run this script through its justfile recipe}"
+  cd "${PROJECT_ROOT}"
+  status=0
+  git --no-pager grep --untracked -n -E '(^|[^[:alnum:]_])std(out|err)\.write\(' \
+    -- ':(glob)devpro/**/*.py' ':!devpro/__init__.py' ':!devpro/log.py' || status=$?
+  case "${status}" in
+    1) exit 0 ;;
+    0) printf '%s\n' "error: a direct stream write under devpro/ above; log through devpro/log.py" >&2 ;;
+    *) printf '%s\n' "error: git grep failed (exit ${status}); the stream-write search did not run" >&2 ;;
+  esac
+  exit 1
+  ```
+
+- `justfile`:
+  - A new private recipe directly after `_lint-shell`, with its note above it:
+
+    ```just
+    # A direct `stdout`/`stderr` write under `devpro/` fails the lint; the script states the search.
+    _lint-stream-writes:
+        @PROJECT_ROOT="{{PROJECT_ROOT}}" ./devtools/scripts/_lint-stream-writes.sh
+    ```
+
+  - `lint`'s dependency list (`:230`) becomes
+    `lint: _venv _lint-shell _lint-stream-writes _lint-typescript lint-runner-typescript`.
+  - `lint`'s last body line (`:235`, the `git grep -n -E '\b(sys\.)?std(out|err)\.write\('` step)
+    is deleted.
+  - The comment above `lint`, from `:224` to `:228`:
+
+    **As it stands:**
+
+    ```
+    # its strict mode over the package and the dev tool, then a search for direct `stdout`/`stderr`
+    # writes under `devpro/` outside the logging layer and the Python-version refusal, which fails on
+    # any match and prints it. mypy writes its cache to `.mypy_cache/` at the
+    # repository root — gitignored, a run artifact and never a check input. A reviewer runs this one,
+    # and `format-python` is what fixes what it reports.
+    ```
+
+    **Becomes:**
+
+    ```
+    # its strict mode over the package and the dev tool, then `_lint-stream-writes`, which fails on a
+    # direct `stdout`/`stderr` write under `devpro/` and prints it. mypy writes its cache to
+    # `.devpro-temp/.mypy_cache`, as `pyproject.toml` sets — a run artifact and never a check input. A
+    # reviewer runs this one, and `format-python` is what fixes what it reports.
+    ```
+
+- `PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-lint-recipe-is-read-only.md`:
+
+  **As it stands:**
+
+  ```markdown
+  installs the declarations it reads and emits nothing, with a second `bunx tsc -p devtools/tsconfig.json
+  --noEmit` over the repository's own dev tool, `devtools/screenshot.ts`, a file checked though it does
+  not ship, and mypy in its strict mode over `devpro/` and `devtools/`, configured in `pyproject.toml`,
+  its arguments the gate's paths — `tests/` stays outside them; a checker release changes what the
+  gate reports only with a change to the group line, the pin being the record as the other tools' are.
+  Last, a `git grep` for direct `stdout`/`stderr` writes under `devpro/` outside `devpro/log.py` and
+  `devpro/__init__.py` fails the lint on any match.
+  `flake8`'s live rule set is the justfile's `FLAKE8_IGNORE` and `FLAKE8_PER_FILE_IGNORES`, its ignore
+  list and its per-path ignores together the whole of what the check leaves out; a rule added to
+  either or dropped is that line's change, and nothing else states which codes the lint reports. The checker caches its analysis under the scratch directory and writes no
+  source.
+  ```
+
+  **Becomes:**
+
+  ```markdown
+  installs the declarations it reads and emits nothing, with a second `bunx tsc -p devtools/tsconfig.json
+  --noEmit` over the repository's own dev tool, `devtools/screenshot.ts`, a file checked though it does
+  not ship, and a third, `bunx tsc -p tests/tsconfig.json --noEmit`, over the tests' TypeScript, which
+  no other program compiles, and mypy in its strict mode over `devpro/` and `devtools/`, configured
+  in `pyproject.toml`, its arguments the gate's paths — `tests/` stays outside them; a checker
+  release changes what the gate reports only with a change to the group line, the pin being the
+  record as the other tools' are.
+  Last, a search of the tracked and untracked `.py` files under `devpro/`, outside `devpro/log.py`
+  and `devpro/__init__.py`, for the text `stdout.write(` or `stderr.write(` with no letter, digit or
+  underscore before it fails the lint on any match and prints the matches; the search's own failure
+  fails the lint too.
+  `flake8`'s live rule set is the justfile's `FLAKE8_IGNORE` and `FLAKE8_PER_FILE_IGNORES`, its ignore
+  list and its per-path ignores together the whole of what the check leaves out. A code ignored
+  everywhere is a change to `FLAKE8_IGNORE`, and a code ignored under some paths alone is a change
+  to `FLAKE8_PER_FILE_IGNORES`; nothing else states which codes the lint reports. mypy caches its
+  analysis under the scratch directory, as `pyproject.toml`'s `cache_dir` sets, and writes no
+  source.
+  ```
+
+**Facts.**
+
+1. The step today. `sed -n 235p justfile` → `@git grep -n -E '\b(sys\.)?std(out|err)\.write\(' …`.
+   It finds nothing on this host:
+   `git grep -n -E '\b(sys\.)?std(out|err)\.write\(' -- 'devpro/**.py'` → nothing, exit 1.
+2. The new pattern matches. With only `devpro/log.py` excluded,
+   `git --no-pager grep --untracked -n -E '(^|[^[:alnum:]_])std(out|err)\.write\(' -- ':(glob)devpro/**/*.py' ':!devpro/log.py'`
+   → `devpro/__init__.py:71:    sys.stderr.write("error: devpro needs Python 3.11 …`, exit 0.
+   With `':!devpro/__init__.py'` added, as the script runs it → nothing, exit 1.
+3. The precedent. The `_render-slot` recipe (`justfile:140` to `:141`) runs
+   `devtools/scripts/_render-slot.sh` with an env prefix. `git ls-files -s devtools/scripts/_render-slot.sh`
+   → mode `100755`.
+4. The cache. `sed -n 60p pyproject.toml` → `cache_dir = ".devpro-temp/.mypy_cache"`.
+5. `_lint-shell` checks tracked scripts alone. `sed -n 240p justfile` →
+   `@git ls-files -z '*.sh' | xargs -0 shellcheck`. So stage the new script
+   (`git add devtools/scripts/_lint-stream-writes.sh`) before the done-line run, and shellcheck
+   reads it.
+6. The doc-set search. `git grep -n -e 'stream write' -e 'mypy_cache' -e 'direct `stdout`' -- PROJECT_DOCS justfile`
+   → the leaf's line 11 and `justfile:224`, `:226`, `:229` and `:235`. Read each hit after the
+   edits. The `[doc]` string at `:229` ("no print or stream write in the package") stays true.
+7. The TypeScript checks. `sed -n 230p justfile` →
+   `lint: _venv _lint-shell _lint-typescript lint-runner-typescript`. `sed -n 247,256p justfile` →
+   `_lint-typescript` runs `bunx tsc --noEmit` and `bunx tsc -p devtools/tsconfig.json --noEmit`,
+   and `lint-runner-typescript` runs `bunx tsc -p tests/tsconfig.json --noEmit`, whose note says
+   that without it "the tests' TypeScript compiles nowhere". The leaf names the first two alone.
+
+**Tests.** None. The step's own run over the real tree is its case
+([A repository-wide check runs a real-tree case](PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-repository-wide-check-runs-a-real-tree-case.md)).
+Fact 2 is the record that the pattern matches on this host. No probe goes under `devpro/`.
+
+**Done-line.** Run once, at the package's end, with the new script staged:
+
+- `just lint` passes, with `_lint-stream-writes` and shellcheck over the new script among its steps.
+- `just test` passes. It runs the link check over the changed leaf.
+
+**Commit.** One commit: `justfile`, `devtools/scripts/_lint-stream-writes.sh` and
+`PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-lint-recipe-is-read-only.md`.
+
+### L10 — A console stream whose write fails is written no more
+
+**Agent.** `devpro:python-coder`.
+
+**Finding.** R4 and R8's first note in `ACTIVE_PLAN_REVIEW.md`. `_ConsoleHandler.emit` passes a
+failed write, `BrokenPipeError` included, to `handleError`. That prints a `--- Logging error ---`
+traceback for every later record: `devpro dice <a 3000-section document> | head -1` left 3002 such
+blocks on stderr. SPEC's output levels put no traceback on a line that is not `fatal`. The
+Logging leaf's File bullet already gives the standard answer for a failed write: stop writing
+there, and never print `handleError`'s traceback. Separately, a log call whose arguments do not
+match its format fails differently with `DEVPRO_LOG` set and unset, against SPEC's "What the
+command prints is the same with `DEVPRO_LOG` set or unset". No such call exists today.
+
+**Lifetime.** shipped. **Rating.** expert.
+
+**Scope.**
+
+- `devpro/log.py`, `_ConsoleHandler`:
+  - `emit` catches a failed write or flush of the stream it looked up: `OSError`, and `ValueError`,
+    which a closed file raises. That stream is written no more for the run: the handler keeps the
+    streams that failed and skips them. Where the failed stream has a file descriptor, that
+    descriptor is pointed at the null device, as the Python documentation's note on SIGPIPE in the
+    `signal` module does. Then the interpreter's flush of the stream at exit prints nothing either.
+    Nothing is printed about the failure, and `handleError` is never called. The other stream is
+    still written.
+  - Formatting stays outside the catch. A record whose message cannot be formatted from its
+    arguments raises from the logging call. The console handler runs first, so the run fails the
+    same way whether `DEVPRO_LOG` is set or not, and `main` reports it as `fatal`.
+  - The class docstring states both.
+- `tests/test_log.py`: the three tests below.
+- `PROJECT_DOCS/ARCHITECTURE/logging.md`, the Console bullet:
+
+  **As it stands:**
+
+  ```markdown
+  - **Console.** One handler formats a record as its bare message. It writes `INFO` to stdout and
+    `WARNING` and above to stderr, writes nothing for `DEBUG`, and flushes after each record. It
+    looks up `sys.stdout` and `sys.stderr` at each record, never at configuration, so pytest's capture
+    and any `contextlib` redirect receive the lines. `log.console_to_stderr()` sends `INFO` to stderr
+    as well, until the next `configure()`, which restores the default routing. The profiler verb's
+    dispatch calls it before running `capture`, `gate` or `report`.
+  ```
+
+  **Becomes:**
+
+  ```markdown
+  - **Console.** One handler formats a record as its bare message. It writes `INFO` to stdout and
+    `WARNING` and above to stderr, writes nothing for `DEBUG`, and flushes after each record. It
+    looks up `sys.stdout` and `sys.stderr` at each record, never at configuration, so pytest's capture
+    and any `contextlib` redirect receive the lines. `log.console_to_stderr()` sends `INFO` to stderr
+    as well, until the next `configure()`, which restores the default routing. The profiler verb's
+    dispatch calls it before running `capture`, `gate` or `report`, and for no other subcommand. A
+    stream whose write or flush fails, as a pipe's does once its reader has closed it, is written no
+    more for the run, and nothing is printed about it, then or as the run exits; the other stream is
+    still written. The standard `Handler.handleError` traceback is never printed. A record whose
+    message cannot be formatted from its arguments raises from the logging call, as a failure of
+    devpro itself, whether `DEVPRO_LOG` is set or not.
+  ```
+
+**Facts.**
+
+1. The handler today. `sed -n 34,41p devpro/log.py` → `emit`, whose `try` holds the format, the
+   write and the flush, and whose `except Exception:` calls `self.handleError(record)`.
+2. The file handler. `sed -n 77p devpro/log.py` → `"message": record.getMessage(),`, outside its
+   `try`, which catches `OSError` alone (`:84`). It is unchanged.
+3. Every reference to the class. `git grep -n '_ConsoleHandler' -- devpro tests` →
+   `devpro/log.py:24`, `:109` and `:124`. No signature changes.
+4. A child run imports the checkout. `sed -n 11,15p devtools/scripts/test.sh` → `export TMPDIR=…`
+   and `PYTHONPATH="${PROJECT_ROOT}" "${VENV_PYTHON}" -m pytest`, so a child started as
+   `sys.executable -m devpro` inherits both. `ls devpro/__main__.py` → the file exists.
+5. No test starts a process yet. `git grep -l subprocess -- tests devtools/tests` → nothing,
+   exit 1. The closed-stdout test is the suite's first: the exit flush happens only as a process
+   ends, which no in-process run reaches.
+6. The doc-set search. `git grep -n -e 'handleError' -e 'closed pipe' -e 'BrokenPipe' -- PROJECT_DOCS`
+   → `PROJECT_DOCS/ARCHITECTURE/logging.md:38`, the File bullet, which stays true.
+
+**Tests.**
+
+- New, unit (the `devpro/log.py` interface), `tests/test_log.py::test_failed_stream_is_written_no_more`.
+  - **Shows:** a stream whose write fails is written no more and nothing is printed about it,
+    while the other stream is still written (the Console bullet as corrected).
+  - **Setup:** under the `logged` fixture's configuration, inside
+    `contextlib.redirect_stdout(stream)`, `stream` an `io.StringIO` subclass whose `write` counts
+    its calls and raises `BrokenPipeError`; its `fileno()` raises `io.UnsupportedOperation`, as a
+    real stream without a descriptor does. Through `logging.getLogger("devpro.test")`, `info`
+    "one", `warning` "two" and `info` "three" are logged. The test states
+    `logged.expect("warning", "two")`.
+  - **Oracle:** the corrected Console bullet, and SPEC's output levels, which put no traceback on
+    a `warning`.
+  - **Asserts:** the failing stream's `write` was called once. Stderr, read through `capsys`, is
+    exactly `two` and its newline. The log holds all three records.
+  - **Fails on:** `handleError`'s traceback on stderr, which is today's code; the whole handler
+    silenced, which loses the warning; the failed stream written again.
+- New, integration, `tests/test_log.py::test_closed_stdout_prints_nothing`.
+  - **Shows:** a run whose stdout is a pipe with no reader prints nothing on stderr, goes on to the
+    end, and exits as it would otherwise.
+  - **Setup:** `tmp_path` holds `d.md`, a level-1 heading and two level-2 sections. An `os.pipe()`
+    has its read end closed at once. `subprocess.run([sys.executable, "-m", "devpro", "dice",
+    "d.md", "--out", "tree"], cwd=tmp_path, stdin=subprocess.DEVNULL, stdout=<the write end>,
+    stderr=subprocess.PIPE, text=True, timeout=60)` runs. The pipe's ends are opened and closed in
+    a `try`/`finally`, so a `TimeoutExpired` leaks no descriptor. The child inherits the fixture's
+    `DEVPRO_LOG`. Nothing is faked.
+  - **Oracle:** the corrected Console bullet; SPEC's output levels; SPEC dice's lines on stdout,
+    the last of them its `links checked:` summary.
+  - **Asserts:** exit 0 and empty stderr. The run's last stdout line, the `links checked:` summary,
+    has its `info` record in the log, so the run kept logging to the end after stdout failed.
+  - **Facts:** the run costs about 0.05 s (measured). The child imports `devpro` only through the
+    absolute `PYTHONPATH` that `test.sh` exports.
+  - **Fails on:** today's `handleError` flood; the interpreter's `Exception ignored … BrokenPipeError`
+    line at exit, where the stream is skipped but its descriptor is left on the pipe; today's exit
+    120 from the interpreter's failed exit flush; the run stopped at the failed write.
+- New, unit (the `devpro/log.py` interface), `tests/test_log.py::test_unformattable_record_raises`,
+  parametrized over `DEVPRO_LOG` set and unset.
+  - **Shows:** a record whose message cannot be formatted raises from the logging call, the same
+    with `DEVPRO_LOG` set or unset (the Console bullet as corrected, and SPEC's "the same with
+    `DEVPRO_LOG` set or unset").
+  - **Setup:** for the unset case, `monkeypatch.delenv(log.LOG_PATH_VARIABLE)` then
+    `log.configure()`. For the set case, the fixture's configuration. Then
+    `logging.getLogger("devpro.test").info("%s %s", "one")` runs inside `pytest.raises(TypeError)`.
+  - **Oracle:** the corrected Console bullet.
+  - **Asserts:** `TypeError` is raised, and stderr, read through `capsys`, is empty.
+  - **Fails on:** today's console handler, which passes the failure to `handleError`. That prints
+    `--- Logging error ---` in both cases and raises nothing where `DEVPRO_LOG` is unset.
+- Not tested: a failed write on stderr itself. It follows the same path as stdout, and making
+  pytest's stderr fail would hide the test's own report.
+
+**Done-line.** Run once, at the package's end:
+
+- `just test` passes.
+- `just lint` passes.
+- `just sweep-python` runs. Report each candidate pair that touches a changed file, with a verdict.
+
+**Commit.** One commit: `devpro/log.py`, `tests/test_log.py` and
+`PROJECT_DOCS/ARCHITECTURE/logging.md`.
+
+### L11 — A dashboard request failure is one `error` line
+
+**Agent.** `devpro:python-coder`.
+
+**Finding.** R5 in `ACTIVE_PLAN_REVIEW.md`. `DashboardServer.handle_error` logs a caught request
+failure at `ERROR` with the exception attached. So the console prints a traceback and the log's
+record carries `traceback`, which SPEC puts on a `fatal` record alone. The kanban leaf names
+neither that line nor the two `.devpro-temp/.dashboard.url` lines. `serving.md` still says
+"anything else gets the default traceback". `serve` passes the URL to the logger as its format
+string. The review's fix also names the Logging leaf's Servers bullet. That bullet stays as it is:
+it states the request lines' `DEBUG` level, which stays true, and the request-failure line is
+stated in `serving.md` and the kanban leaf, so a third statement would be a second home.
+
+**Implements**
+
+- [kanban](ACTIVE_DESIGN.md#kanban), the SPEC pair, and [Serving](ACTIVE_DESIGN.md#serving), the
+  ARCHITECTURE pair.
+- [Serving](ACTIVE_DESIGN.md#serving-1), the Code delta entry: its `**CODE:**` part and its
+  `**TEST:**` part.
+
+**Lifetime.** shipped. **Rating.** mechanical.
+
+**Scope.**
+
+- `devpro/dashboard/server.py`: `DashboardServer.handle_error`, its body and docstring, and
+  `serve`'s URL line.
+- `tests/dashboard/test_dashboard.py`: `test_placeholder` deleted, the new test added.
+- `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/index.md` and
+  `PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md`: the pairs.
+
+**Facts.**
+
+1. The handler. `sed -n 264,269p devpro/dashboard/server.py` → `def handle_error(self, request:
+   Any, client_address: Any) -> None:`, its docstring, `error = sys.exc_info()[1]`, and
+   `_logger.error("Exception occurred during processing of request from %s", client_address,
+   exc_info=error)` under `if not isinstance(error, ConnectionError):`.
+2. The one `handle_error`. `git grep -n 'def handle_error' -- devpro` →
+   `devpro/dashboard/server.py:264` alone. No signature changes.
+3. The URL line. `sed -n 412p devpro/dashboard/server.py` → `        _logger.info(server.url)`.
+4. Construction in a test. `DashboardServer.__init__` binds `HOST` at the given port and builds
+   `KanbanServer(root, after=self)`. `_take_over` (`:104`) returns `None` where
+   `<root>/.devpro-temp/.dashboard.url` cannot be read, so an empty `tmp_path` posts nothing.
+5. The test file. `cat tests/dashboard/test_dashboard.py` → `test_placeholder` alone.
+6. The doc-set searches. `git grep -n -F 'default traceback' -- PROJECT_DOCS` →
+   `PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md:145` alone, the pair's target.
+   `git grep -n -F 'Exception occurred' -- devpro PROJECT_DOCS` → `devpro/dashboard/server.py:269`
+   alone. `git grep -n -F 'dashboard.url' -- PROJECT_DOCS/SPEC` →
+   `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/index.md:31` alone. Run each again after the pairs
+   land and read each hit.
+
+**Done-line.** Run once, at the package's end:
+
+- `just test` passes.
+- `just lint` passes.
+- `just sweep-python` runs. Report each candidate pair that touches a changed file, with a verdict.
+- `just dev-check-design-deltas-applied` reads `pairs: 9, landed: 9, pending: 0, drifted: 0,
+  conflicting: 0, problems: 0` and exits 0.
+
+**Commit.** One commit: `devpro/dashboard/server.py`, `tests/dashboard/test_dashboard.py`,
+`PROJECT_DOCS/SPEC/dicing-and-checks/kanban/index.md` and
+`PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md`.
+
+### L12 — Held records are logged again whatever the install does
+
+**Agent.** `devpro:python-coder`.
+
+**Finding.** R6 in `ACTIVE_PLAN_REVIEW.md`. `preflight` logs the held records again at `DEBUG` only
+after a run that returns. A refusal or a crash raises first, so its records are lost, against the
+Logging leaf's Held records bullet. The records it logs again carry `devpro.preflight` as their
+`source`, not the source that produced them. The leaf does not state `held()`'s second use, in
+`undice`, or that it serves single-threaded code alone. `renders-and-copies.md:182` still calls
+the shadow report a "stderr line".
+
+**Lifetime.** shipped. **Rating.** mechanical.
+
+**Scope.**
+
+- `devpro/preflight.py`, `preflight`:
+  - `held` is bound to an empty `list[logging.LogRecord]` before the `try` that holds
+    `with log.held() as held:`.
+  - The loop that logs the held records again moves into a `finally` on that `try`. So it runs
+    whether `install` returns, raises an `InputError` or `OSError` (converted as now) or raises
+    anything else.
+  - Each held record is logged again at `DEBUG` through `logging.getLogger(record.name)`, its own
+    source, with `"%s"` and `record.getMessage()`, as now.
+  - The `reports` computation stays after the `try`, reached only when `install` returns.
+  - In the docstring, "each is logged again at `DEBUG` as it stands" becomes "each is logged again
+    at `DEBUG` as it stands, under its own source, whether the run returns or raises".
+- `tests/install/test_install.py`: `test_placeholder` deleted, the new test added.
+- `PROJECT_DOCS/ARCHITECTURE/logging.md`, the Held records bullet:
+
+  **As it stands:**
+
+  ```markdown
+  - **Held records.** `log.held()` is a context in which the `devpro` logger's records reach neither
+    the console nor the file: they are kept, each with its level, and the context yields them. The
+    preflight runs the install into its scratch copy inside it, in place of its stream redirects. It
+    then logs each held record at `DEBUG`, with its message as it stands, so the log keeps the scratch
+    run's sequence and the console never shows it. It also logs each held `WARNING`-and-above record
+    again at that record's own level, with each scratch base replaced by the real one, on the
+    outcomes that print the reports today.
+  ```
+
+  **Becomes:**
+
+  ```markdown
+  - **Held records.** `log.held()` is a context in which the `devpro` logger's records reach neither
+    the console nor the file: they are kept, each with its level, and the context yields them. It
+    swaps the logger's handlers for its own while it is open, so it serves single-threaded code
+    alone: a record another thread logs meanwhile is held with the rest. The preflight runs the
+    install into its scratch copy inside it, in place of its stream redirects. It then logs each held
+    record at `DEBUG`, through the logger that produced it and with its message as it stands, whether
+    the install returned or raised, so the log keeps the scratch run's sequence under each record's
+    own `source`, and the console never shows it. It also logs each held `WARNING`-and-above record
+    again at that record's own level, with each scratch base replaced by the real one, on the
+    outcomes that print the reports today. `undice` plans the document it restores inside it, for
+    the document's links alone, and drops the held records.
+  ```
+
+- `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`:
+
+  **As it stands:**
+
+  ```markdown
+  and its stderr line reaches the up-to-date and dry-run outcomes. `Harness.reload_rule`, where
+  ```
+
+  **Becomes:**
+
+  ```markdown
+  and its `WARNING` record reaches the up-to-date and dry-run outcomes. `Harness.reload_rule`, where
+  ```
+
+**Facts.**
+
+1. The run today. `sed -n 172,180p devpro/preflight.py` → the `try`, `_copy_managed(…)`,
+   `before = …`, `with log.held() as held:`, `install(scratch_bases)`, the
+   `except (InputError, OSError) as exc:` that raises `InputError`, and after the `try`,
+   `for record in held:` / `_logger.debug("%s", record.getMessage())`.
+2. Every caller. `git grep -n -F 'preflight(' -- devpro tests devtools` →
+   `devpro/preflight.py:152` (the definition) and `:308` (`run_preflighted`). The signature does
+   not change.
+3. The swap. `sed -n 143,154p devpro/log.py` → `held()` removes the `devpro` logger's handlers,
+   adds its holding handler, and restores them in its `finally`.
+4. `undice`'s use. `sed -n 351,352p devpro/dicing/dicedoc.py` → `with log.held():` and
+   `links, _ = plan_sections(whole, deepest=deepest)`.
+5. The test file. `cat tests/install/test_install.py` → `test_placeholder` alone.
+6. The doc-set search. `git grep -n -F 'stderr line' -- PROJECT_DOCS/ARCHITECTURE` →
+   `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md:182` alone.
+   `git grep -n -e 'held()' -e 'held records' -- PROJECT_DOCS` →
+   `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md:150` and
+   `PROJECT_DOCS/ARCHITECTURE/logging.md:26`. Run both again after the edits and read each hit.
+
+**Tests.**
+
+- New, unit (the `preflight` interface),
+  `tests/install/test_install.py::test_held_records_are_logged_again_under_their_source`,
+  parametrized over how the install ends: it returns; it raises `InputError("refused")`; it raises
+  `RuntimeError("boom")`.
+  - **Shows:** every held record is logged again at `DEBUG`, with its message as it stands and its
+    own `source`, whether the install returned or raised (the Held records bullet as corrected).
+  - **Setup:** `tmp_path / "target"` is a directory, and `managed` is `[(target, [])]`. The
+    `install` argument, the preflight's own parameter, is a function that logs `warning`
+    `left alone: x` through `logging.getLogger("devpro.test")` and then ends as the case says.
+    Nothing else is faked.
+  - **Oracle:** the corrected Held records bullet.
+  - **Asserts:** `preflight` returns, raises `InputError`, or raises `RuntimeError`, as the case
+    says. The log holds exactly one record whose message is `left alone: x`, at level `debug`, with
+    `source` `devpro.test`. The test states no `logged.expect`, so a held warning that reached the
+    log at its own level fails the test at teardown.
+  - **Fails on:** logging the records again only after the `try`, which is today's code and loses
+    the record in both raising cases; logging them through the preflight's own logger, which is
+    today's code and gives `source` `devpro.preflight`.
+
+**Done-line.** Run once, at the package's end:
+
+- `just test` passes.
+- `just lint` passes.
+- `just sweep-python` runs. Report each candidate pair that touches a changed file, with a verdict.
+
+**Commit.** One commit: `devpro/preflight.py`, `tests/install/test_install.py`,
+`PROJECT_DOCS/ARCHITECTURE/logging.md` and
+`PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`.
+
+### L13 — Three corrections to the logging tests
+
+**Agent.** `devpro:python-coder`.
+
+**Finding.** R7 in `ACTIVE_PLAN_REVIEW.md`. First, no row of `test_reconcile` tells a maximum
+matching from first-fit. Second, `test_diced_design_breaches_follow_document_order`'s second run
+expects every stderr line at `error` after only an `any()` check, so it absorbs any extra error
+line. Third, two `tests/test_log.py` tests call `log.configure()` again after the autouse fixture
+has.
+
+**Lifetime.** persistent. **Rating.** mechanical.
+
+**Scope.**
+
+- `tests/test_logcheck.py`: `test_reconcile` gains one row.
+- `tests/dicing/test_check_design.py`: `test_diced_design_breaches_follow_document_order`, its
+  second run's assertions and expectations.
+- `tests/test_log.py`: `test_console_routes_by_level` and `test_held_records_reach_no_handler` each
+  lose their first line, `log.configure()`.
+
+**Facts.**
+
+1. The rows. `sed -n 19,44p tests/test_logcheck.py` → eight `pytest.param` rows, ids
+   `unexpected-warning` to `order-ignored`, none with two expectations that compete for one record.
+2. The second run. `sed -n 389,392p tests/dicing/test_check_design.py` → `assert status == 2`,
+   `assert any(line.startswith("cannot read: ") and line.endswith("gone.md") …)`, then a loop that
+   expects every stderr line at `error`.
+3. The calls. `git grep -n 'log.configure()' -- tests/test_log.py` → `:79` and `:115`, the first
+   lines of the two tests. `sed -n 18p tests/conftest.py` → `    log.configure()`, in the autouse
+   `logged` fixture.
+
+**Tests.**
+
+- Changes `tests/test_logcheck.py::test_reconcile`: a new row, id `maximum-matching`. Its records
+  are `warning` `a` and `warning` `b`, its expectations `warning` `{a, b}` then `warning` `{a}`, and
+  it expects no unconsumed record and no unmet expectation.
+  - **Shows:** each expectation consumes one record, and the pairing leaves nothing unmet where a
+    pairing exists (the Logging leaf's Tests bullet; `reconcile`'s docstring).
+  - **Oracle:** worked by hand: `{a, b}` takes `b` and `{a}` takes `a`.
+  - **Fails on:** first-fit, which gives `{a, b}` the record `a`, leaving `{a}` unmet and `b`
+    unconsumed.
+- Changes `tests/dicing/test_check_design.py::test_diced_design_breaches_follow_document_order`:
+  after `assert status == 2`, stderr is exactly one line, which opens with `cannot read: ` and ends
+  with `gone.md`. The test states one `logged.expect("error", <that line>)`. The `any()` and the
+  loop go.
+  - **Shows:** a Contents link to a file that cannot be read is the one `cannot read: <file>` line,
+    exit 2 (SPEC [check-design](PROJECT_DOCS/SPEC/dicing-and-checks/check-design.md), Exit status).
+  - **Oracle:** that paragraph.
+  - **Fails on:** a second error line beside it, which today's loop accepts as expected.
+- Changes `tests/test_log.py::test_console_routes_by_level` and
+  `tests/test_log.py::test_held_records_reach_no_handler`: the redundant `log.configure()` goes.
+  Their assertions stay, and both still pass, which the done-line run confirms.
+
+**Done-line.** Run once, at the package's end:
+
+- `just test` passes.
+- `just lint` passes.
+
+**Commit.** One commit: `tests/test_logcheck.py`, `tests/dicing/test_check_design.py` and
+`tests/test_log.py`.
