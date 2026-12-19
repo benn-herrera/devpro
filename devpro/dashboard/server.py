@@ -263,10 +263,11 @@ class DashboardServer(ThreadingHTTPServer):
 
     def handle_error(self, request: Any, client_address: Any) -> None:
         """A client gone mid-request (a page reloaded during a long poll) is not an error; anything
-        else is logged at ERROR with its traceback attached, never written to a stream directly."""
+        else is logged at ERROR as `request failed: <type>: <text>`, with no traceback, never written
+        to a stream directly."""
         error = sys.exc_info()[1]
         if not isinstance(error, ConnectionError):
-            _logger.error("Exception occurred during processing of request from %s", client_address, exc_info=error)
+            _logger.error("request failed: %s: %s", type(error).__name__, error)
 
     def server_close(self) -> None:
         """Close the board panel and the socket, once each, and withdraw the address the server
@@ -409,7 +410,7 @@ def serve(directory: str | None, port: int) -> None:
         signal.signal(signal.SIGTERM, _interrupt)
         if hasattr(signal, "SIGHUP"):  # native Windows defines no SIGHUP
             signal.signal(signal.SIGHUP, _interrupt)
-        _logger.info(server.url)
+        _logger.info("%s", server.url)
         server.start()
         server.serve_forever()
     except KeyboardInterrupt:
