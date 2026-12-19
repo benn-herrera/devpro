@@ -438,11 +438,49 @@ No existing test changes.
 
 ### [Plugins](PROJECT_DOCS/SPEC/deployed-surfaces/plugins.md)
 
-**CODE:** none
+**CODE:** A fix. The leaf says a line already naming a set's snippets under this install's
+top-level directory "is updated in place". It names only two cases as "reported and left": a line
+naming another top-level directory's snippets, and more than one line for the same set.
+`runner_file._with_include_line` also reports a line that is already canonical, at `WARNING`
+through `report_left_alone`, in its `if rewritten == prior:` branch, so every rerun of a correct
+install logs a left-alone warning. In that branch it now returns `text, None` with no report: an
+update that changes nothing. The two other `report_left_alone` calls stay as they are.
 
 **TEST:**
 
 The setup is the common setup the Write Safety entry of this delta states.
+
+- The over-report fails `test_rerun_is_up_to_date_and_touches_nothing` and
+  `test_dry_run_lists_stray_files_as_removed_and_writes_nothing`, in the Write Safety entry. Both
+  run the install over a tree whose `Makefile` already holds the canonical line, and the `logged`
+  reconcile fails on the unexpected `warning`. Neither test changes.
+- **`test_include_lines_report_only_a_line_naming_another_tree`** — new; unit. The
+  line-recognition logic is tricky logic with four outcomes for an existing line: more than one
+  line for the set, a line naming another tree, a stale line under this install's tree rewritten,
+  and the canonical line left as it is. The install runs above reach only the last. This test
+  covers three: another tree, the rewrite and the canonical line. Shows: a line already naming
+  this install's snippets "is updated in place", and "a line naming another top-level directory's
+  snippets … is reported and left". Oracle: those statements. Setup: three project directories
+  under `tmp_path`, each holding a `Makefile` with a line of the test's own text above the
+  include line:
+  - one holds the canonical line
+    `-include .claude/skills/devpro/tools/runner-snippets/devpro.mk`;
+  - one holds `-include .opencode/plugins/devpro/tools/runner-snippets/devpro.mk`;
+  - one holds `-include .claude/old/runner-snippets/devpro.mk`.
+
+  For each, `runner_file.install_include_lines(project, [<the devpro set below the install
+  directory>], harness_relpath=".claude/skills/devpro")` runs; nothing is faked. Asserts the first
+  two `Makefile`s' bytes are unchanged. Asserts the third's include line is now the canonical
+  line, and its other line unchanged. Asserts one `warning` record names the second `Makefile`,
+  found as *Messages* states, and expects it. The autouse reconcile then fails on any warning for
+  the first or the third. Fails on:
+  - a fix that drops every report;
+  - the canonical line still reported;
+  - a canonical line rewritten or appended twice;
+  - a stale line under this install's tree left unrewritten, as a fix returning `text, None` for
+    every line under that tree would leave it. The set passed is the one `install.SHIPPED_PACKAGES`' runner-snippets
+  row gives through `installed_snippets()`, read from that row, not restated. Setup cost: a few
+  milliseconds, with no install run.
 
 - **`test_opencode_install_includes_its_snippets_in_the_justfile`** — new; integration. Shows:
   every project install of a nested plugin writes the `devpro` runner include line, `import?

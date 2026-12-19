@@ -113,7 +113,8 @@ T1 lands the left-store warning, a fix that retires no mechanism, and the one ex
 moves. T2 lands the scratch directory's new preparation, which retires the project `.gitignore`
 line and `prepared_directories`. It lands that change together with the suite whose tests show
 the new preparation doing the job, so no commit leaves the job unshown. Its SPEC and ARCHITECTURE
-pairs all describe that preparation. T3 lands the README and its SPEC pair. T4 reviews T1 to T3. T5
+pairs all describe that preparation. T2 also lands the fix that lets a rerun pass a canonical
+include line without a report. T3 lands the README and its SPEC pair. T4 reviews T1 to T3. T5
 drafts T4's findings into items under *Post-plan burndown*.
 
 | ID | Title | Lifetime | Rating | Runs |
@@ -223,6 +224,37 @@ devpro/install/install.py tests/profiler/test_profiler.py`.
   `tests/install/test_install.py`.
 - The five pairs' target leaves named under **Implements**.
 
+**Additions after T2's Blocker.** T2's first run reported a Blocker: the rerun and dry-run tests
+failed their `logged` reconcile on one record,
+`no include line written: <copy>/Makefile line 4 already names the installed devpro snippets for harness 'claude'`.
+The work already in the tree stays. T2 also takes in:
+
+- **Implements:** [Plugins](ACTIVE_DESIGN.md#plugins), the Code delta entry's `**CODE:**` part, and
+  the new test its `**TEST:**` part designs,
+  `test_include_lines_report_only_a_line_naming_another_tree`, in
+  `tests/install/test_install.py`. That entry's opencode test is already T2's.
+- **Scope:** `devpro/install/runner_file.py`, `_with_include_line`'s `if rewritten == prior:`
+  branch. `sed -n 160,165p devpro/install/runner_file.py` → that `if`, a `report_left_alone(`
+  call naming `already names the installed`, and `return text, None`. The branch keeps its
+  `return text, None` and loses the report. The function's docstring, at `:133` to `:134`, ends
+  "`text` unchanged and None where the line is reported and left." It becomes "`text` unchanged
+  and None where the line is already in place, or is reported and left." The two other `report_left_alone` calls in the
+  function stay: the one for more than one line naming the set, and the one for a line naming
+  another tree. `grep -n 'report_left_alone' devpro/install/runner_file.py` → `:139`, `:153` and
+  `:161`. These line numbers are the working tree's, with T2's first-run edits in place, not HEAD's.
+- **Scope:** `devpro/preflight.py:221`, the comment in `_base_difference` that reads "each
+  directory it made and left holding nothing — the scratch directory among them — which is the
+  install's own write". The scratch directory now always holds its `.gitignore`, so the
+  parenthetical is false, as T2's applied Renders and copies pair states. Lines `:220` to `:221`
+  become `# What the run wrote: each file under its own name, and each directory it made and left`
+  / `# holding nothing, which is the install's own write.` The comment's last two lines stay as
+  they stand.
+- **Facts:** no test pins the canonical-line report.
+  `git grep -n 'already names the installed' -- tests devtools` → nothing, exit 1. The design's
+  `#plugins` pair count is unchanged: the entry adds no pair, and
+  `just dev-check-design` reads `entries: 11, problems: 0`.
+- **Done:** pytest's count rises by one more, as step 4 below states.
+
 **Facts.**
 
 1. `prepared_directories` and every reference to it.
@@ -302,9 +334,9 @@ Report each hit, and whether it states the old preparation.
 2. `just dev-check-design` reads `problems: 0`.
 3. `just dev-check-links` passes.
 4. The checkpoint gate: `just test`, then `just lint`, then `just sweep-python`.
-   - pytest reports 16 more passed than T1's done-line run: 218 where that run reported 202. The
+   - pytest reports 17 more passed than T1's done-line run: 219 where that run reported 202. The
      new tests are three under Write Safety, one under Installed tree, six refusal cases and three
-     others under Install destination, one under Plugins, and two under Agents File.
+     others under Install destination, two under Plugins, and two under Agents File.
    - Read the sweep's list. For each pair that names a file this package changed, give a verdict:
      one idea, or not.
 5. `just test-durations`. Report the suite's total, and each new test's time, against the
