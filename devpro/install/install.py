@@ -793,16 +793,34 @@ def _project_and_user_level(
 def _one_project_renamed_once(project: Path) -> Callable[[Path], list[StoreMove]]:
     """The stores' rename for one project: the preflight's scratch runs rename their own copies, and the
     real project is renamed by the first real call alone, so a run for several harnesses finds nothing to
-    move on the second and the report names each rename once."""
+    move on the second and the report names each rename once.
+
+    A store left in place is reported by one call alone. Each harness's preflight logs either its scratch
+    call's report or, where it installs, its real call's, which follows that scratch call before the next
+    harness's: so a scratch call's report reaches the log exactly when the next call is another scratch
+    call, and once one has, later calls drop the store left in place."""
     renamed = False
+    left_reported = False
+    scratch_left_pending = False
 
     def rename(directory: Path) -> list[StoreMove]:
-        nonlocal renamed
+        nonlocal renamed, left_reported, scratch_left_pending
         in_preflight = Path(directory).resolve() != project.resolve()
-        if renamed and not in_preflight:
-            return []
-        renamed = renamed or not in_preflight
-        return migrate_stores(directory)
+        if in_preflight:
+            left_reported = left_reported or scratch_left_pending
+            moves = migrate_stores(directory)
+        else:
+            moves = [] if renamed else migrate_stores(directory)
+            renamed = True
+        if left_reported:
+            moves = [move for move in moves if not isinstance(move, StoreLeftInPlace)]
+        reports_left = any(isinstance(move, StoreLeftInPlace) for move in moves)
+        if in_preflight:
+            scratch_left_pending = reports_left
+        else:
+            scratch_left_pending = False
+            left_reported = left_reported or reports_left
+        return moves
 
     return rename
 
@@ -845,7 +863,8 @@ def install_for_harness(
     name, `entry` and that list, and the install run behind the preflight. `entry` is the harness's devpro
     settings file entry, None where no file names it; `components` replaces its list wherever given.
     `store_migrations` holds the run's store renames by project root, shared across a run's harnesses so
-    each project's stores are renamed once; where not given, the install renames its project's once."""
+    each project's stores are renamed, and a store left in place reported, once; where not given, the
+    install renames its project's once."""
     chosen = components_value(components, entry)
     resolved = resolve_install_target(target, harness=harness, plugin=NAME, subdir=subdir)
     migration = (

@@ -78,6 +78,42 @@ def test_rerun_is_up_to_date_and_touches_nothing(
     expect_left_store(logged, copy)
 
 
+def test_two_harness_install_reports_a_left_store_once_per_run(
+    shared_install: SharedInstall,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+    logged: Logged,
+) -> None:
+    copy = _copied(shared_install, tmp_path)
+    (copy / ".opencode").mkdir()
+    monkeypatch.setenv("HOME", str(shared_install.home))
+    stores = copy / ".devpro-temp"
+    left_store = (str(stores / "claude-profiler"), str(stores / ".profiler-claude"))
+    # Each opencode run also declines to write its include line beside claude's, once.
+    include_declined = ("no include line written", str(copy / "Makefile"))
+
+    def warnings_naming(values: tuple[str, ...]) -> list[str]:
+        return [
+            str(record["message"])
+            for record in logged.records()
+            if record["level"] == "warning" and all(value in str(record["message"]) for value in values)
+        ]
+
+    # A dry run where claude is up to date and opencode would change, the install, then a rerun where
+    # both are up to date.
+    for extra in (["--dry-run"], [], []):
+        before = len(warnings_naming(left_store))
+
+        status, _, _ = run_verb([*_argv_for(shared_install, copy), *extra])
+
+        assert status == 0
+        messages = warnings_naming(left_store)
+        assert len(messages) == before + 1, f"run {extra}: {messages[before:]}"
+        logged.expect("warning", messages[-1])
+        logged.expect("warning", warnings_naming(include_declined))
+
+
 def test_dry_run_lists_stray_files_as_removed_and_writes_nothing(
     shared_install: SharedInstall,
     tmp_path: Path,
