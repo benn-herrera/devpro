@@ -1037,10 +1037,17 @@ def test_dice_writes_each_form(
     (tmp_path / "A.md").write_text(ALPHA_DOC, encoding="utf-8")
     (tmp_path / "B.md").write_text(BETA_DOC, encoding="utf-8")
 
-    status, _, _ = run_verb(["dice", *options, *documents, "--out", "tree"])
+    status, _, err = run_verb(["dice", *options, *documents, "--out", "tree"])
 
     assert status == 0
     assert _written(tmp_path / "tree") == files
+    reported = {
+        Path(match[1]).resolve()
+        for line in err.splitlines()
+        if (match := re.fullmatch(r"=== (?:volume head|section) (.+)", line))
+    }
+    unreported = {"entry-point.md"} if len(documents) > 1 else set()
+    assert reported == {(tmp_path / "tree" / name).resolve() for name in files - unreported}
     if head_lines is not None:
         text = (tmp_path / "tree" / head).read_text(encoding="utf-8")
         assert [line for line in text.splitlines() if line.strip()] == head_lines

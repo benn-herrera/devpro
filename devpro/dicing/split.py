@@ -114,8 +114,9 @@ def write_tree(sections: list[Section], lines: list[str], tree: Tree, *, err: Te
             body.append(line)
         if s.kind != "L":
             body += contents_block(outline, s)
-        write_lines(os.path.join(tree.out, posixpath.join(base, s.path) if base else s.path), body)
-        print(f"=== {_written_kind(s)} {posixpath.join(base, s.path) if base else s.path}", file=err)
+        written = os.path.join(tree.out, posixpath.join(base, s.path) if base else s.path)
+        write_lines(written, body)
+        print(f"=== {_written_kind(s)} {written}", file=err)
     distinct = "".join(f" §{number}({count})" for number, count in linker.dangling.items())
     print(f"refs linked: {linker.resolved}; dangling: {len(linker.dangling)} distinct:{distinct}", file=err)
     return unrebased
