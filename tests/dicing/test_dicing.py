@@ -1121,7 +1121,12 @@ Three text.
 
 REASSEMBLE_OK = "reassemble ok: {count} lines"
 FIRST_DIFFERENCE = "reassemble: first difference at monolith line {line} ({file})"
-REASSEMBLE_FAULT = "reassemble: "
+LEAVES_HOLD = "reassemble: leaves hold {leaves} lines, monolith {monolith}"
+# a line appended past the monolith's end (19 lines) is reported by either SPEC message
+APPENDED_LINE_FAULTS = [
+    [FIRST_DIFFERENCE.format(line=20, file="tree/three.md"), "  want: ", "  got:  Extra."],
+    [LEAVES_HOLD.format(leaves=20, monolith=19)],
+]
 
 
 def _change_the_third_leaf(tree: Path) -> None:
@@ -1192,8 +1197,7 @@ def test_reassembly_reports_the_first_difference(
     assert result is passes
     assert out.getvalue().splitlines() == expected_out
     if expected_err is None:
-        # an extra line past the monolith's end is reported by either of two SPEC messages
-        assert any(line.startswith(REASSEMBLE_FAULT) for line in err.getvalue().splitlines())
+        assert err.getvalue().splitlines() in APPENDED_LINE_FAULTS
     else:
         assert err.getvalue().splitlines() == expected_err
 
