@@ -812,3 +812,167 @@ def test_a_ladder_without_a_rebased_form_keeps_source_levels(
     section = (tmp_path / "tree" / "a.md").read_text(encoding="utf-8").splitlines()
     assert section[0] == "## A"
     assert kept_line in section
+
+
+CODE_DOC = """\
+# Doc
+
+## 1. A
+
+Span `[t](f.md)` stays.
+Double `` x ` [t](f.md) `` stays.
+
+```text
+[t](f.md) and §1
+```
+
+`unmatched [t](f.md)
+"""
+
+
+def test_code_is_never_rewritten(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "f.md").write_text("# F\n", encoding="utf-8")
+    (tmp_path / "doc.md").write_text(CODE_DOC, encoding="utf-8")
+
+    status, _, _ = run_verb(["dice", "doc.md", "--out", "T"])
+
+    assert status == 0
+    lines = (tmp_path / "T" / "1-a.md").read_text(encoding="utf-8").splitlines()
+    for unchanged in [
+        "Span `[t](f.md)` stays.",
+        "Double `` x ` [t](f.md) `` stays.",
+        "[t](f.md) and §1",
+    ]:
+        assert unchanged in lines
+    assert "`unmatched [t](../f.md)" in lines
+
+
+def test_only_inline_links_are_links(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "present.md").write_text("# Present\n", encoding="utf-8")
+    (tmp_path / "doc.md").write_text(
+        "![img](missing.png)\n"
+        '[a](present.md "t")\n'
+        "[r][ref]\n"
+        "<absent.md>\n"
+        "[x]y](absent.md)\n"
+        "\n"
+        "[ref]: absent.md\n",
+        encoding="utf-8",
+    )
+
+    status, out, err = run_verb(["check-links", "doc.md"])
+
+    assert status == 1
+    assert "links checked: 2, broken: 2" in out.splitlines()
+    problems = [line.split(":", 1)[1] for line in err.splitlines()]
+    assert problems == ["1: missing.png: missing file", '2: present.md "t": missing file']
+
+
+REFS_DOC = """\
+# Doc
+
+## 1. A
+
+### 1.1 B
+
+Ref §1 here.
+End §1.1.
+See §2 `beta` now.
+See §2 `gamma` now.
+SPEC §3 and ARCHITECTURE.md §3 stay.
+Lost §9.
+Lost §9 again.
+Lost §8.
+Code `§1` stays.
+Text [§1 text](https://example.org) stays.
+
+## 2. C
+
+### Use `beta`
+
+### Also `beta`
+
+### Other
+"""
+
+
+def test_section_references_link_their_sections(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "doc.md").write_text(REFS_DOC, encoding="utf-8")
+
+    status, _, err = run_verb(["dice", "doc.md", "--out", "T"])
+
+    assert status == 0
+    lines = (tmp_path / "T" / "1-a" / "1.1-b.md").read_text(encoding="utf-8").splitlines()
+    for expected in [
+        "Ref [§1](index.md) here.",
+        "End [§1.1](1.1-b.md).",
+        "See [§2 `beta`](../2-c/use-beta.md) now.",
+        "See [§2](../2-c/index.md) `gamma` now.",
+        "SPEC §3 and ARCHITECTURE.md §3 stay.",
+        "Lost §9.",
+        "Lost §9 again.",
+        "Lost §8.",
+        "Code `§1` stays.",
+        "Text [§1 text](https://example.org) stays.",
+    ]:
+        assert expected in lines
+    assert "refs linked: 4; dangling: 2 distinct: §9(2) §8(1)" in err.splitlines()
+
+
+ANCHORS_DOC = """\
+### [Plan Status Form](https://example.org)
+
+## Über Straße
+
+## Title ##
+
+   ## Indented
+
+    ## Code block
+
+## C++ & Rust!
+
+## Setup
+
+## Setup
+
+## Setup
+
+```text
+## Fenced
+```
+
+[a](#plan-status-form)
+[b](#über-straße)
+[c](#title)
+[d](#indented)
+[e](#c--rust)
+[f](#setup-2)
+[g](#code-block)
+[h](#setup-3)
+[i](#Setup)
+[j](#fenced)
+"""
+
+
+def test_anchors_follow_the_github_rule(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "doc.md").write_text(ANCHORS_DOC, encoding="utf-8")
+    lines = ANCHORS_DOC.splitlines()
+    broken = {
+        "[g](#code-block)": "#code-block",
+        "[h](#setup-3)": "#setup-3",
+        "[i](#Setup)": "#Setup",
+        "[j](#fenced)": "#fenced",
+    }
+
+    status, _, err = run_verb(["check-links", "doc.md"])
+
+    assert status == 1
+    problems = [line.split(":", 1)[1] for line in err.splitlines()]
+    assert problems == [f"{lines.index(link) + 1}: {target}: missing anchor" for link, target in broken.items()]
