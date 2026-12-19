@@ -5,7 +5,7 @@
 | Package | State | Rating | Lifetime | Dispatch | Notes |
 |---|---|---|---|---|---|
 | D1 | landed | expert | persistent | a279702d7c9c22ddf |  |
-| D2 | dispatchable | expert | shipped |  |  |
+| D2 | landed | expert | shipped | a3668c82a2bcca6bc |  |
 | D3 | dispatchable | expert | shipped |  |  |
 | D4 | dispatchable | mechanical | persistent |  |  |
 | D5 | dispatchable | mechanical | persistent |  |  |
