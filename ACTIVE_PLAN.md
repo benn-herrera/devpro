@@ -460,7 +460,8 @@ PROJECT_DOCS README.md`. It answers nothing once both edits are in. Report each 
 ## Post-plan burndown
 
 The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, one per finding group that needs a fix,
-R1 to R6. Each item names its group. The review's "Recorded, no fix proposed" findings get no item.
+R1 to R6. T12 reworks R1 after T6 landed. Each item names its group. The review's "Recorded, no fix
+proposed" findings get no item.
 These items correct the doc set and the code. None of them is a design delta, and none edits
 `ACTIVE_DESIGN.md`.
 
@@ -477,14 +478,15 @@ with these changes:
   `shasum ACTIVE_DESIGN.md ACTIVE_PLAN.md ACTIVE_PLAN_REVIEW.md`.
 - **Code a landed package wrote.** The Kickoff rule on a new test failing against a landed package's
   code covers code outside the item's **Scope**. Code the item's **Scope** names is the item's to
-  change. T6's new test fails against the code T1 landed, and T6 changes that code.
+  change. T6's new test fails against the code T1 landed, and T6 changes that code. T12 rewrites the
+  code T6 landed and replaces T6's test, both in its **Scope**.
 - **The design checks.** T9 rewrites text that two of the design's landed ARCHITECTURE pairs wrote,
   and T8 may rewrite a third pair's text. After that, `just dev-check-design` reports those pairs
   and `just dev-check-design-deltas-applied` reads them as `drifted`. That is expected: these are
   corrections, and the landing commit deletes the design. No item's done-line runs either check. At
   this base, `just dev-check-design-deltas-applied` reads
   `pairs: 8, landed: 8, pending: 0, drifted: 0, conflicting: 0, problems: 0` and exits 0.
-- **Reference retakes.** T6, T7, T8 and T9 change files under `devpro/`, which the reference slots
+- **Reference retakes.** T6, T7, T8, T9 and T12 change files under `devpro/`, which the reference slots
   carry in their copy of the package (Kickoff, **Reference retakes**). After the session accepts
   each of them, it runs `just retake-reference`. The retake comes before the next item is
   dispatched. T10 and T11 change nothing under `devpro/` and get no retake. No item edits
@@ -495,7 +497,10 @@ with these changes:
   T8 and T9 both edit `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`. T6 and T10 both
   edit the install suite. So T6 to T10 run serially, in that order, each after the one before it
   lands and its retake, where it has one, is done. T11 edits `README.md` only, and its done-line runs
-  only a document check. It may run beside any one of them.
+  only a document check. It may run beside any one of them. T12 edits `devpro/install/install.py`,
+  `devpro/profiler/stores.py`, the install suite and
+  `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-stores-and-their-rename.md`, and shares T6 to T10's
+  build. It runs last, after T10 lands.
 
 | ID | Group | Title | Agent | Lifetime | Rating |
 | --- | --- | --- | --- | --- | --- |
@@ -505,12 +510,13 @@ with these changes:
 | T9 | R4 | The install ARCHITECTURE wording and the include-line comment | `devpro:python-coder` | shipped | mechanical |
 | T10 | R5 | The tests read a verb's exit status in one place | `devpro:python-coder` | persistent | mechanical |
 | T11 | R6 | The README's install section on the scratch directory | `devpro:tech-writer` | shipped | mechanical |
+| T12 | R1 | A left store is reported from outside the preflight | `devpro:python-coder` | shipped | expert |
 
 ### T5 — Post-plan burndown: draft T4's items
 
 **Lifetime.** persistent. **Rating.** expert.
 
-Drafts T6 to T11 from `ACTIVE_PLAN_REVIEW.md`. Then one `devpro:prompt-engineer` usability review
+Drafts T6 to T11 from `ACTIVE_PLAN_REVIEW.md`, and T12 after T6 landed. Then one `devpro:prompt-engineer` usability review
 covers them together, the revision is applied, and the session sets each item's row by its state.
 
 ### T6 — A left store is reported once per run per project
@@ -1034,3 +1040,221 @@ the project' -- README.md PROJECT_DOCS`. It answers nothing once both edits are 
 **Done.** Run `just dev-check-links` once, after the last edit.
 
 **Commit.** `git commit -- README.md`.
+
+### T12 — A left store is reported from outside the preflight
+
+**Agent.** `devpro:python-coder`. **Group.** R1.
+
+**Lifetime.** shipped. **Rating.** expert: the docstrings' wording is the executor's.
+
+**Base.** HEAD `0e746d61` (T10 landed). Every `file:line` below is that HEAD's. The quoted text
+and the named symbol are the locators.
+
+**The fix.** T6 (`0ce90dc1`) made `_one_project_renamed_once` infer which call's report reaches the
+log from the order of the preflight's calls. That ties the store migration to the preflight's
+internals. A store left in place is a property of the project, not of one harness's install. So
+T12 reports it once per run per project from outside the preflight, by a read that renames nothing.
+The per-harness rename stops reporting it. One `devpro install` invocation still logs the
+left-store warning once for each project, on a changing run, an up-to-date run and a dry run, and
+through either install entry point.
+
+**Scope.**
+
+- `devpro/profiler/stores.py`: a private walk helper, a new `stores_left_in_place`, and
+  `rename_stores` rewritten over the helper, its return unchanged.
+- `devpro/install/install.py`: its `devpro.profiler.stores` imports; `install` (the
+  `store_migration` parameter, its docstring sentence, and the store loop under "# The profiler's
+  stores from before their rename"); `preflighted_install` (the `store_migration` parameter, its
+  docstring sentence, and the lambda's `store_migration=` keyword and the comment above it);
+  `_one_project_renamed_once`, deleted; `install_for_harness` and `install_selected` (the
+  `store_migrations` parameter and local, and `install_for_harness`'s docstring).
+- `tests/install/test_install.py`: `test_two_harness_install_reports_a_left_store_once_per_run`
+  replaced (**Test** below).
+- `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-stores-and-their-rename.md`: one pair (**Edits**,
+  item 5).
+- Not in scope: `devpro/preflight.py`, `devpro/profiler/hooks.py`, `devpro/cli.py`, and
+  `_install_managed_paths`, whose rename pairs still show the preflight a move.
+
+**Facts.**
+
+1. T6's closure. `git show 0ce90dc1 -- devpro/install/install.py` adds `left_reported` and
+   `scratch_left_pending` to `_one_project_renamed_once` (`devpro/install/install.py:794` to
+   `:826`). Its docstring: "a scratch call's report reaches the log exactly when the next call is
+   another scratch call".
+2. Without the left store, the closure is a plain call. `rename_stores`
+   (`devpro/profiler/stores.py:57` to `:76`) moves each old store whose new name is free. Its
+   docstring says "a second run touches nothing". A second harness's real call meets the first
+   harness's renames, and a later harness's scratch copy is staged from the real tree as that tree
+   stands. So the second real call returns no `StoreRenamed`, closure or not. The closure came in
+   at `4ddc9a28`. `git show 4ddc9a28:devpro/profiler/hooks.py`, lines `:137` to `:159`, shows that
+   `rename_stores` then returned the "left … in place" line on every call. Once `install` logs only
+   renames, nothing remains for the closure to suppress. It, the `store_migration` parameter and the
+   `store_migrations` map all go, and `install` calls `migrate_stores(project)` itself.
+3. Every reference to a changed name.
+   `git grep -n -e 'store_migration' -e '_one_project_renamed_once' -e 'StoreMove' -e
+   'StoreLeftInPlace' -e 'StoreRenamed' -e 'migrate_stores' -- devpro tests devtools PROJECT_DOCS
+   README.md` → `devpro/install/install.py:53`, `:54`, `:511`, `:521`, `:647`, `:648`, `:751`, `:758`,
+   `:777`, `:794`, `:807`, `:812`, `:814`, `:817`, `:818`, `:860`, `:866`, `:872`, `:873`, `:874`,
+   `:883`, `:927`, `:944`, and `devpro/profiler/stores.py:28`, `:40`, `:54`, `:57`, `:61`, `:62`,
+   `:66`, `:72`, `:75`. No test, devtools file or document names any of them. The callers of the
+   changed functions: `git grep -n -e 'preflighted_install(' -e 'install_for_harness(' -e
+   'install_selected(' -e 'install=lambda bases: install(' -- devpro tests devtools` →
+   `devpro/cli.py:197` (`install_for_harness`), `:209` (`install_selected`),
+   `devpro/install/install.py:743`, `:767`, `:849`, `:876`, `:887` and `:934`. Neither cli call
+   passes `store_migrations`, so `devpro/cli.py` does not change.
+4. The entry points that reach a project's old stores.
+   - `devpro install --harness=NAME`, or with no settings file: `devpro/cli.py:197` calls
+     `install_for_harness` with no shared state.
+   - `devpro install` with a settings file naming harnesses: `devpro/cli.py:209` calls
+     `install_selected`, which calls `install_for_harness` once per selected harness
+     (`devpro/install/install.py:934`).
+   - `devpro install-agents-file` renames nothing:
+     `git grep -n -e store -e rename -- devpro/install/agents_file.py` → nothing, exit 1.
+   - `devpro profiler init claude` prints its own text:
+     `sed -n 228p devpro/profiler/hooks.py` → `*(move.line for move in rename_stores(repo)),`.
+     `test_non_hook_output_prints_on_stdout[init]` (`tests/profiler/test_profiler.py:10`) pins one
+     claude line (left) before one opencode line (renamed).
+5. The project root is the harness's. `sed -n 159,167p devpro/install/install_target.py` →
+   `project_root = target`, then `project_root = target.parent` where the target is the harness's
+   own directory. So the check keys on `resolve_install_target`'s `project_root`, read inside
+   `install_for_harness`. A check before `install_selected`'s loop would repeat the loop's harness
+   selection and that resolution.
+6. Incumbent search for a read of the stores left in place:
+   `git grep -n -e 'old_store_name' -e 'OLD_STORE_SUFFIX' -e 'stores_left' -- devpro devtools` →
+   `devpro/profiler/stores.py:11`, `:19`, `:22`, `:23`, `:67`, `:68`, and
+   `devpro/install/install.py:53` and `:698` (the managed rename pairs). The old-store walk lives
+   only inside `rename_stores` (`stores.py:65` to `:69`), and nothing reads it without renaming.
+7. The tests that pin the left-store report.
+   `git grep -n 'expect_left_store' -- tests` → `tests/install/conftest.py:52` (the helper), `:106`
+   (the shared fixture: a changing claude-only run, one warning), `tests/install/test_install.py:12`
+   (import), `:78` (`test_rerun_is_up_to_date_and_touches_nothing`: an up-to-date claude-only run,
+   one warning). T6's test is `tests/install/test_install.py:81` to `:114`, and it makes three runs.
+
+**Edits.**
+
+1. `devpro/profiler/stores.py`.
+   - A private helper, `_old_stores(directory: Path | str) -> list[tuple[Path, Path]]`, returns each
+     old-pattern store under `directory`'s `.devpro-temp/` beside the path of its new name, in walk
+     order. It holds the walk now in `rename_stores`: the `sorted(stores.glob(...))`, the
+     `old_store_name` check and the `old.is_dir()` check.
+   - A new `stores_left_in_place(directory: Path | str) -> list[StoreLeftInPlace]` returns a
+     `StoreLeftInPlace` for each `(old, new)` of `_old_stores` whose `new` exists. It reads, and
+     renames nothing. Its docstring says it names the stores `rename_stores` leaves in place.
+   - `rename_stores` iterates `_old_stores`. Its signature, return, order and docstring stay as
+     they are.
+2. `devpro/install/install.py`, imports. `StoreLeftInPlace` and `StoreMove` leave the
+   `devpro.profiler.stores` import. `StoreRenamed` and `stores_left_in_place` join it.
+   `rename_stores as migrate_stores` stays.
+3. `devpro/install/install.py`, `install` and `preflighted_install`.
+   - Both drop the `store_migration` parameter, and each docstring drops its `store_migration`
+     sentence. `install`'s docstring says instead that the project's old stores are renamed, each
+     rename logged at `INFO`, and that a store left in place is not reported here.
+   - The store loop becomes:
+
+     ```python
+         # The profiler's stores from before their rename, for the project written: the preflight's scratch run
+         # renames its copy, which is what shows the preflight a move. A store left in place is reported once
+         # per project per run, before the preflight, so only the renames are logged here.
+         for move in migrate_stores(project):
+             if isinstance(move, StoreRenamed):
+                 _logger.info("%s", move.line)
+     ```
+
+   - In `preflighted_install`'s lambda, the comment "# The preflight's scratch run renames its own
+     copy, and the real run renames the real project." and `store_migration=store_migration,` go.
+4. `devpro/install/install.py`, the per-project report.
+   - `_one_project_renamed_once` is deleted.
+   - `install_for_harness` replaces `store_migrations` with
+     `stores_checked: set[Path] | None = None`, the project roots whose left stores this run has
+     already reported. After `resolved = resolve_install_target(...)`, and before
+     `preflighted_install`:
+
+     ```python
+         checked = set() if stores_checked is None else stores_checked
+         if resolved.project_root not in checked:
+             checked.add(resolved.project_root)
+             for store in stores_left_in_place(resolved.project_root):
+                 report_left_alone(store.line)
+     ```
+
+     The `migration = (...)` assignment and `store_migration=migration,` go. The docstring's
+     `store_migrations` sentence becomes one on `stores_checked`. It says that where `stores_checked`
+     is not given, the install reports its own project's stores.
+   - `install_selected`: `store_migrations: dict[...] = {}` becomes `stores_checked: set[Path] =
+     set()`, passed as `stores_checked=stores_checked`.
+   - A refusal in `preflighted_install` now follows the warning. The store stands left in place
+     whatever the install does, so that order is accepted.
+5. `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-stores-and-their-rename.md`, lines `:12` to `:13`.
+
+   **As it stands:**
+
+   ```markdown
+   name is already taken, the old one is left in place and named instead — the stores' contents are
+   never merged, and merging or deleting the old store is the operator's call. A second run touches
+   ```
+
+   **Becomes:**
+
+   ```markdown
+   name is already taken, the old one is left in place and named instead — the stores' contents are
+   never merged, and merging or deleting the old store is the operator's call. `devpro install` names
+   it once per run for each project, from a read made before that project's first harness installs, and
+   its per-harness rename names only the moves; `init` names it among its moves. A second run touches
+   ```
+
+   `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md` gets no pair.
+   `git grep -n -i store -- PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md` → `:130`,
+   `:136` and `:164`: the rename pairs and the comparison's reading of a rename, which T12 does not
+   change. Its held-record passage covers every held `WARNING` record and names none.
+
+**The type split.** `StoreRenamed` and `StoreLeftInPlace` (T1) stay, and so does `StoreMove`.
+`profiler init` prints both kinds from one `rename_stores` call, in walk order (Fact 4). The
+install keeps only `StoreRenamed`. Splitting `rename_stores` into renames-only plus
+`stores_left_in_place` would reorder `init`'s lines wherever a renamed store sorts before a store
+left in place. What changes is the install's use of the split: its `isinstance` test now selects
+`StoreRenamed`.
+
+**Doc-set search.** After the edits, run `git grep -n -e '_one_project_renamed_once' -e
+'store_migration' -e 'StoreMove' -- devpro tests devtools PROJECT_DOCS README.md`. It answers
+`devpro/profiler/stores.py` alone: `StoreMove`'s alias definition (`:54` at this base) and
+`rename_stores`' return type (`:57`), plus the local (`:66`), where the rewrite keeps it. The rewrite
+may move these lines.
+Report each hit.
+
+**Test.** `test_two_harness_install_reports_a_left_store_once_per_run` is deleted.
+`test_two_harness_dry_run_reports_a_left_store_once` takes its place.
+
+- Shows: one invocation over two harnesses of one project logs the store left in place once
+  (ARCHITECTURE, Harness profiler, The stores and their rename, as Edit 5 leaves it).
+- Tier: integration, through `devpro install` with `run_verb`.
+- Setup: `_copied(shared_install, tmp_path)`, then `.opencode/` made in the copy, and `HOME` set to
+  `shared_install.home`, as T6's test does. Nothing is faked.
+- Run: one, `[*_argv_for(shared_install, copy), "--dry-run"]`, expected to exit 0. Claude is up to
+  date there, and opencode would change.
+- Oracle: `expect_left_store(logged, copy)`, exactly one left-store warning. Then
+  `expect_one(logged, "warning", "no include line written", str(copy / "Makefile"), "for harness
+  'claude'")`: SPEC's other-tree case, which opencode's run reports once. The `logged` fixture's
+  teardown fails on any other warning.
+- Why one dry run suffices. It reaches both re-log paths: claude's up-to-date scratch call and
+  opencode's dry-run scratch call. A changing run's real call is the one path it leaves out. The
+  shared fixture's setup shows that path (one changing claude run, one warning). Only a store left in
+  place that `install` still logs could make that call report twice, and that defect already fails
+  this test through the scratch calls. A second, changing run would add about 0.5 s and catch no
+  further defect.
+- Fails on: a check with no run-scoped `stores_checked`, which logs two; an `install` still logging
+  `StoreLeftInPlace`, which logs three; and a check that is missing, which logs none.
+- Not shown: the `--harness` entry point's own check. It runs the same lines with a fresh set, and
+  showing it would cost one more one-harness dry run.
+
+**Done.** Run these once, after the last edit, in this order:
+
+1. The checkpoint gate: `just test`, then `just lint`, then `just sweep-python`. pytest reports
+   220 passed, the count T6 to T10 leave, since the new test replaces T6's.
+   `test_non_hook_output_prints_on_stdout[init]` passes unchanged. Read the sweep's list. For each
+   pair that names a file this item changed, give a verdict: one idea, or not.
+2. `just test-durations`. Report the new test's time, which should be about 0.3 s, and pytest's
+   total against T10's done-line run, `220 passed in 4.39s`.
+
+**Commit.** `git commit -- devpro/profiler/stores.py devpro/install/install.py
+tests/install/test_install.py PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-stores-and-their-rename.md`.
+After the session accepts T12, it runs `just retake-reference` (**Reference retakes**).
