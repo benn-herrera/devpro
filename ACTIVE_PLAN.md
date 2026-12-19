@@ -48,7 +48,7 @@ argument only adds to pytest's collection, so pass none.
 - **Expected values come from SPEC.** Work every expected file name, line, count and message out
   by hand from the SPEC leaf the test cites. Copy each message constant from that leaf's text,
   never from the verb's output.
-- **The failures D2, D3, B1, B4 and B6 name, before their fixes, are the only failures this plan
+- **The failures D2, D3, B4 and B6 name, before their fixes, are the only failures this plan
   expects.**
 - **A new test that fails on code this plan does not change is a Blocker.** Before calling a
   failure a Blocker, re-derive the failing expected value from the SPEC leaf; where the derivation
@@ -102,8 +102,7 @@ the bumped version ships all of this plan's work.
 | D10 | Tests of `edit-plan-ticket` | persistent | expert | after D9 lands |
 | D11 | Post-plan review of D2 and D3 | persistent | expert | after D10 lands |
 | D12 | Post-plan burndown: draft D11's items | persistent | expert | after D11 lands |
-| B1 | `dice` reads `..` in a second document's path as text | shipped | mechanical | after D12 lands, and the user's decision |
-| B2 | `below_block` drops the guard `block_end` made dead | shipped | mechanical | after the row above lands |
+| B2 | `below_block` drops the guard `block_end` made dead | shipped | mechanical | after D12 lands |
 | B3 | `undice` names each document in one place | shipped | mechanical | after the row above lands |
 | B4 | The kanban board reads a Contents list as `undice` does | shipped | expert | after the row above lands, and the user's decision |
 | B5 | A refusal case for a stray line that holds a link | persistent | mechanical | after the row above lands, and the user's decision |
@@ -500,8 +499,9 @@ entry's closing paragraph).
 
 ## Post-plan burndown
 
-B1 to B6 are drafted from `ACTIVE_PLAN_REVIEW.md`, one per finding R1 to R6; its two notes are
-drafted into no item. Their `file:line`s are HEAD `76ca2c63`'s.
+B2 to B6 are drafted from `ACTIVE_PLAN_REVIEW.md`, one per finding R2 to R6; its two notes are
+drafted into no item. R1 is drafted into no item: a symbolic link is read as what it points at, a
+dangling one as a missing file, and nothing more is done about it. Their `file:line`s are HEAD `76ca2c63`'s.
 
 An item headed **Needs the user's decision** runs only after the user says yes to its question.
 An item the user declines is deleted, its section and its status row, in the turn the user
@@ -512,100 +512,6 @@ there verbatim, then replaces the quoted blocks here with a link to the entry, a
 entry the item cites as code into a link. The design's copy is the one the item implements.
 
 ### D12 — Post-plan burndown: draft D11's items
-
-### B1 — `dice` reads `..` in a second document's path as text
-
-**Needs the user's decision:** Should the design's `test_a_link_to_a_second_document_targets_its_head` gain a fifth case, a link `docs/sub/../B.md` with `docs/sub` a symbolic link, which fails until B1's fix to `resolved_path` lands?
-
-**Agent.** `devpro:python-coder`.
-
-**Finding.** R1 in `ACTIVE_PLAN_REVIEW.md`. `resolved_path` follows a symbolic link before it
-applies a `..` after it. `_rebase`'s other branch, `_unrebase` and markdown renderers read `..` as
-text. So with `docs/sub` a symbolic link, a link `docs/sub/../B.md` is not matched to the run's
-`docs/B.md`, and `dice`'s own reassembly check fails on its own output, exit 1.
-
-**Precondition.** The user has said yes to the question above. In
-[Link targets](ACTIVE_DESIGN.md#link-targets), the session has appended the paragraph below to
-the `**CODE:**` part, and the bullet below has replaced the
-`test_a_link_to_a_second_document_targets_its_head` bullet in the `**TEST:**` part. The entry's
-test review (the development skill's *Design*) is done, and `just dev-check-design` reports
-`problems: 0`. This package edits no `ACTIVE_*` file.
-
-```markdown
-`resolved_path` (`devpro/dicing/linkrewrite.py`) normalizes the joined path before it resolves
-symbolic links, `os.path.realpath(os.path.normpath(os.path.join(root, path)))`, so a `..` in a
-link's path is read as text, as `_rebase`'s other branch and `_unrebase` read it, whatever
-symbolic link stands before it. Today it resolves symbolic links first: with `docs/sub` a symbolic
-link, `docs/sub/../B.md` misses the run's `docs/B.md`, and `dice`'s reassembly check fails on its
-own output.
-```
-
-```markdown
-- **`test_a_link_to_a_second_document_targets_its_head`** — new; integration; parametrized. Shows
-  step 3's second-document rule: a relative path naming a second document given to the same run
-  becomes the tree path of that document's head, fragment dropped; any other path is rebased. A
-  `..` in the path is read as text, as the rebase reads it, whatever symbolic link stands before
-  it. Oracle: this leaf, *Shared behaviors*' current directory, and *Reassembly*, which `dice`
-  runs over its own output. Setup: the current directory holds `docs/A.md`, `docs/B.md`, an
-  unrelated `B.md`, the directory `elsewhere/deep`, and `docs/sub`, a symbolic link to it written
-  `../elsewhere/deep`; the run is `dice docs/A.md docs/B.md --out T`. Cases, each a link in a
-  section of `A`: `docs/B.md`, linking `../B/entry-point.md` from `T/A/<section>.md`;
-  `docs/B.md#part`, the same with no fragment; `B.md`, rebased to the current directory's `B.md`
-  and not to the volume; `./docs/B.md`, spelled otherwise than the command line's `docs/B.md` but
-  naming the same file, linking `../B/entry-point.md`; `docs/sub/../B.md`, which read as text
-  names `docs/B.md`, linking `../B/entry-point.md`. Asserts exit 0 and the link line. Fails on:
-  matching documents by base name, which fails every case; comparing path text rather than
-  resolved paths, which fails the fourth; resolving symbolic links before reading `..`, which
-  fails the fifth, `dice` writing `../../docs/B.md` and its reassembly check exiting 1; keeping
-  the fragment.
-```
-
-**Implements** [Link targets](ACTIVE_DESIGN.md#link-targets) as the session enters it: the
-paragraph appended to its `**CODE:**` part, and the fifth case of
-`test_a_link_to_a_second_document_targets_its_head`.
-
-**Lifetime.** shipped. **Rating.** mechanical.
-
-**Scope.**
-
-- `devpro/dicing/linkrewrite.py`: `resolved_path`, its body and its docstring. Its signature does
-  not change.
-- `tests/dicing/test_dicing.py`: `test_a_link_to_a_second_document_targets_its_head`, its setup
-  and its parametrize list.
-
-**Facts.**
-
-1. The rule today. `sed -n 37,40p devpro/dicing/linkrewrite.py` → `resolved_path`, whose body is
-   `return os.path.realpath(os.path.join(root, path))`.
-2. Every reference. `git grep -n 'resolved_path' -- devpro devtools tests` → `linkrewrite.py:37`
-   (the definition), `:46` (`Tree`'s docstring) and `:215` (`_rebase`'s lookup); `dicedoc.py:33`
-   (the import), `:197` (`dice`'s map) and `:425` (`undice`'s map). Keys and lookups all go
-   through it, so they change together, and no other file changes.
-3. The other branch reads `..` as text. `sed -n 220p devpro/dicing/linkrewrite.py` →
-   `destination = posixpath.normpath(f"{self.tree.root}/{path}")`.
-4. The cases today. `sed -n 464,472p tests/dicing/test_dicing.py` → four `pytest.param`s:
-   `command-line-spelling`, `fragment-dropped`, `same-base-name-elsewhere` and
-   `other-spelling-same-file`.
-
-**The run that fails before the fix.** Write the case first. Before editing `linkrewrite.py`, run
-`just test < /dev/null > .devpro-temp/B1-test-before.log 2>&1`. It exits non-zero. Its pytest
-lines show exactly one failure: the new case. This package names that failure, so it is expected,
-as the Kickoff expects D2's and D3's. Any other failure is a Blocker. Report the run under
-Verification.
-
-**The real-tree runs.** As in D3: `just test-undice-spec`, `just test-undice-architecture` and
-`just test-undice-conventions`, before the first code edit and after the last, each to
-`.devpro-temp/B1-<target>-before.log` and `.devpro-temp/B1-<target>-after.log`. A non-zero exit is
-a Blocker: quote the line it names and edit no `PROJECT_DOCS/` file. Report each exit.
-
-**Done-line.** Run once, at the package's end:
-
-- `just test` passes.
-- `just lint` passes.
-- `just sweep-python` runs. Report each candidate pair that touches a changed file, with a verdict.
-- The three real-tree runs, after the fix, exit 0.
-
-**Commit.** One commit: `devpro/dicing/linkrewrite.py` and `tests/dicing/test_dicing.py`.
 
 ### B2 — `below_block` drops the guard `block_end` made dead
 
@@ -687,7 +593,9 @@ the change; the change removes the second computation.
    `test_undice_reports_what_it_cannot_reproduce` (a single volume written as `out/tree.md`,
    `sed -n 408p tests/dicing/test_dicing.py` → `assert (tmp_path / "out" / "tree.md").is_file() == written`).
 
-**The real-tree runs.** As in B1, each to `.devpro-temp/B3-<target>-before.log` and
+**The real-tree runs.** As in D3: `just test-undice-spec`, `just test-undice-architecture` and
+`just test-undice-conventions`, before the first code edit and after the last, each to
+`.devpro-temp/B3-<target>-before.log` and
 `.devpro-temp/B3-<target>-after.log`.
 
 **Done-line.** Run once, at the package's end:
@@ -1074,7 +982,9 @@ file from the verb's current directory. Do not change any that does not.
 `git grep -n -i 'document path\|path in the document\|relative to its volume' -- PROJECT_DOCS` and
 read each hit. Report any statement the change leaves false, without editing it.
 
-**The real-tree runs.** As in B1, each to `.devpro-temp/B6-<target>-before.log` and
+**The real-tree runs.** As in D3: `just test-undice-spec`, `just test-undice-architecture` and
+`just test-undice-conventions`, before the first code edit and after the last, each to
+`.devpro-temp/B6-<target>-before.log` and
 `.devpro-temp/B6-<target>-after.log`.
 
 **Done-line.** Run once, at the package's end:
@@ -1095,7 +1005,7 @@ read each hit. Report any statement the change leaves false, without editing it.
 **Agent.** `devpro:python-coder`.
 
 **Why patch.** D2 and D3 fix two shipped verbs to behave as SPEC already states. Of the burndown
-items, B1 fixes `dice` against SPEC as written, B2 and B3 simplify code without a change of
+items, B2 and B3 simplify code without a change of
 behavior, and B5 adds a test. B4 narrows the Contents list a kanban move adds to and removes from
 to the head's Contents block, and B6 states that a message's path opens its file from the current
 directory and brings `undice`'s too-deep message to that. Each corrects an outcome where SPEC left
