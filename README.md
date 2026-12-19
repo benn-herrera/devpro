@@ -87,13 +87,11 @@ that names harnesses installs for each of them instead, one install apiece.
 
 Add the installed tree and the agents file's backup to the project's `.gitignore`, listing the lines of
 the harness you installed: each install replaces the plugin directory whole, so the tree is output,
-not source, and keeping it out of git keeps the diff to what you wrote. The install writes the
-`.devpro-temp/` line itself, once, to the one directory of that name; leave it to the install, and run
-the install again if you write it by hand in another form:
+not source, and keeping it out of git keeps the diff to what you wrote. The scratch directory,
+`.devpro-temp/`, needs no line: the install writes a `.gitignore` inside it that ignores everything
+there. A `.devpro-temp/` line an earlier install wrote stays where it is, and no install removes it:
 
 ```text
-# the install wrote:
-.devpro-temp/
 # claude
 .claude/
 # opencode: .opencode/ instead
