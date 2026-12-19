@@ -7,5 +7,5 @@
 | T1 | landed | expert | shipped | adfe34659f6174867 |  |
 | T2 | landed | expert | shipped | ad153647d4eaa04ee a220e6676be8c462e aaa3295e64b7840c8 |  |
 | T3 | landed | mechanical | shipped | aeae830e166638702 |  |
-| T4 | dispatchable | expert | persistent |  |  |
+| T4 | landed | expert | persistent | ad4ba3da903c91d78 a9865a021efbfe6f2 ad89ad5e9b178027c afa962f9a16c0fd35 |  |
 | T5 | dispatchable | expert | persistent |  |  |
