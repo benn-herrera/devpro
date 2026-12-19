@@ -434,8 +434,9 @@ classification and undice's volume list (`devpro/dicing/dicedoc.py:258-273`), re
   defective dicer reaches its failure branches through the verbs, so no verb test can fail on a
   check that always passes. Shows: success prints `reassemble ok: <N> lines` to the output stream;
   a changed line prints `reassemble: first difference at monolith line <N> (<file>)` with its
-  `want` and `got` lines; an extra line in the last leaf prints `reassemble: leaves hold <K> lines,
-  monolith <M>`; lines after a head's Contents block are not checked. Oracle: this leaf. Setup: a
+  `want` and `got` lines; an extra line in the last leaf fails the check, reported by either
+  SPEC message that describes it: a first difference at the monolith line past its last, naming that
+  leaf, or the line count; lines after a head's Contents block are not checked. Oracle: this leaf. Setup: a
   monolith diced by `dice`, its sections planned by `devpro.dicing.outline.plan_sections`, the
   check given a `devpro.dicing.linkrewrite.Tree` over the tree and `io.StringIO` streams; cases:
   as written; one line changed in the third leaf in document order, a file after the first, the

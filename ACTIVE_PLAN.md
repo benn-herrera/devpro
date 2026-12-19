@@ -54,7 +54,11 @@ argument only adds to pytest's collection, so pass none.
   Report the test, the SPEC statement it holds, and what the verb did instead. Do not edit code to
   make it pass. Do not loosen the test or write the verb's output into it. The session enters the
   finding in the design as a new entry once the user decides it.
+- **A test that pins one message where the SPEC gives another that also truthfully reports the same
+  fault is not a Blocker.** Correct the test to assert the fault — the failing exit and what the
+  SPEC messages share — and report the correction under Verification.
 - **A test that cannot be written as its entry designs it is a Blocker.** Do not redesign it.
+- **A package that reports a Blocker commits nothing.**
 - **The real `ACTIVE_*` files stay untouched.** Record
   `shasum ACTIVE_DESIGN.md ACTIVE_PLAN.md ACTIVE_PLAN_STATUS.md` at the package's start, before any
   recipe run, and again after the done-line run. The two outputs match. Report both.
