@@ -10,7 +10,8 @@ from typing import NamedTuple
 
 import pytest
 
-from devpro import cli, log
+from devpro import log
+from tests.conftest import cli_status
 from tests.logcheck import Logged, reconcile
 
 STORE_LINE = '{"seeded": "by the install suite"}\n'
@@ -98,11 +99,7 @@ def shared_install(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SharedI
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("HOME", str(home))
         patch.setenv(log.LOG_PATH_VARIABLE, str(log_path))
-        try:
-            cli.main(argv)
-            status = 0
-        except SystemExit as exit_info:
-            status = exit_info.code
+        status = cli_status(argv)
     if status != 0:
         pytest.fail(f"the shared install exited {status}", pytrace=False)
     logged = Logged(log_path)

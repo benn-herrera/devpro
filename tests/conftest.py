@@ -8,6 +8,18 @@ from devpro import cli, log
 from tests.logcheck import Logged, reconcile
 
 
+def cli_status(argv: list[str]) -> int:
+    """Run `devpro.cli.main` on an argv and return the status a process would exit with: 0 where
+    `main` returns, else the `SystemExit` code, read as the interpreter reads it."""
+    try:
+        cli.main(argv)
+    except SystemExit as exit_info:
+        if exit_info.code is None:
+            return 0
+        return exit_info.code if isinstance(exit_info.code, int) else 1
+    return 0
+
+
 @pytest.fixture(autouse=True)
 def logged(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Iterator[Logged]:
     """Point `DEVPRO_LOG` at the test's own file, outside its `tmp_path`, and configure the log; at
@@ -32,11 +44,7 @@ def run_verb(capsys: pytest.CaptureFixture[str]) -> Callable[[list[str]], tuple[
     another run collects both runs' output."""
 
     def run(argv: list[str]) -> tuple[int, str, str]:
-        try:
-            cli.main(argv)
-            status = 0
-        except SystemExit as exit_info:
-            status = exit_info.code
+        status = cli_status(argv)
         captured = capsys.readouterr()
         return status, captured.out, captured.err
 
