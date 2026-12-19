@@ -158,14 +158,13 @@ part.
   base replaced by the real one, on the up-to-date and dry-run outcomes. An `InputError` or `OSError` from the scratch copy or the run is raised as an
   `InputError` with each scratch base replaced by the real one, so no refusal and no printed path
   names the scratch copy.
-- **The comparison** is of files and of the directories the run makes. A file in the scratch copy
+- **The comparison** is of files and of the directories the run removes. A file in the scratch copy
   only is created, in the real paths only is removed, and in both is changed when
-  `filecmp.cmp(shallow=False)` is false or `stat.S_IMODE` differs. A directory the run made and left
-  holding nothing is created, while a directory made to hold
-  a file the run wrote is that file's, named by the file alone. One in the scratch copy before the run
+  `filecmp.cmp(shallow=False)` is false or `stat.S_IMODE` differs. A directory the run made is the
+  files it holds, named by them alone. A directory in the scratch copy before the run
   and gone after it is removed, and a store the install renamed reads as its old directory removed and each of its files created under the new name, the new directory named by its files alone. The scratch
-  copy never creates a directory the real tree does not hold: the run makes it, and that is what the
-  comparison reads.
+  copy never creates a directory the real tree does not hold: the run makes it, and the files the
+  run writes there are what the comparison reads.
 - **The outcome** (`run_preflighted`): with no difference it returns before the real install, and
   with `--dry-run` it prints the comparison and the
   captured reports, then returns. Otherwise the real install runs as `install` always has.

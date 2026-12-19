@@ -22,18 +22,16 @@ _logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Difference:
-    """What an install would do to its target, each path a real one: the files it would create and the
-    directories, those files whose bytes or mode it would change, the files and directories it would
-    remove, and the `WARNING`-and-above records it would log — what it would leave alone or skip — each
-    as its level and its message naming the real target. `created` and `removed` hold every path,
-    `created_directories` and `removed_directories` the ones that are directories, which the dry run
-    prints with a trailing `/`."""
+    """What an install would do to its target, each path a real one: the files it would create, those
+    files whose bytes or mode it would change, the files and directories it would remove, and the
+    `WARNING`-and-above records it would log — what it would leave alone or skip — each as its level and
+    its message naming the real target. `removed` holds every removed path, `removed_directories` the ones
+    that are directories, which the dry run prints with a trailing `/`."""
 
     created: tuple[Path, ...]
     changed: tuple[Path, ...]
     removed: tuple[Path, ...]
     reports: tuple[tuple[int, str], ...]
-    created_directories: tuple[Path, ...] = ()
     removed_directories: tuple[Path, ...] = ()
 
     def is_empty(self) -> bool:
@@ -194,7 +192,6 @@ def preflight(
         changed=tuple(path for part in parts for path in part.changed),
         removed=tuple(path for part in parts for path in part.removed),
         reports=reports,
-        created_directories=tuple(path for part in parts for path in part.created_directories),
         removed_directories=tuple(path for part in parts for path in part.removed_directories),
     )
 
@@ -217,25 +214,16 @@ def _base_difference(base: Path, *, scratch_base: Path, before: tuple[set[Path],
     # Named so a moved store's files do not read as a second set of removals beside the directory that
     # held them.
     moved_away = set(moves) | {path for old in moves for path in prior if path.is_relative_to(old)}
-    # What the run wrote: each file under its own name, and each directory it made and left
-    # holding nothing, which is the install's own write.
-    # A directory made to hold a file the run wrote is that file's, and the dry run names the
-    # file, as it always has.
-    made = after_directories - prior_directories
-    left_empty = {
-        relative
-        for relative in made - set(moves.values())
-        if not any(other != relative and other.is_relative_to(relative) for other in after | after_directories)
-    }
+    # What the run wrote: each file under its own name; a directory made to hold one is that file's, and
+    # the dry run names the file.
     removed_at = (prior - after - moved_away) | (prior_directories - after_directories)
     return Difference(
-        created=tuple(base / relative for relative in sorted(after - prior - set(moves.values()) | left_empty)),
+        created=tuple(base / relative for relative in sorted(after - prior - set(moves.values()))),
         changed=tuple(
             base / relative for relative in sorted(after & prior) if _differs(scratch_base / relative, base / relative)
         ),
         removed=tuple(base / relative for relative in sorted(removed_at)),
         reports=(),
-        created_directories=tuple(base / relative for relative in sorted(left_empty)),
         # A path the run no longer holds as a directory reads as one where it stood as a directory:
         # a directory link is a file to the comparison — never followed — and the directory it was
         # to the operator, which a created one reads as too.
@@ -285,7 +273,7 @@ def _same_files(base: Path, old: Path, files: Sequence[Path], copy: Path) -> boo
 def _shown(path: Path, *, report_root: Path, directory: bool = False) -> str:
     """`path` relative to `report_root` where it sits below it, else whole, with the trailing `/` a
     directory reads with. Which paths are directories is the difference's to say, never the path on disk:
-    a created directory is not there yet, and a removed one is gone. A removed directory link is one of
+    a removed directory is gone. A removed directory link is one of
     them, named by the difference — reading it back would follow it to whatever stands at its target."""
     shown = str(path.relative_to(report_root)) if path.is_relative_to(report_root) else str(path)
     return f"{shown}/" if directory else shown
@@ -314,7 +302,7 @@ def run_preflighted(
         return
     _logger.info("dry run, nothing written — the install would change these files under %s:", report_root)
     for group, paths, is_directory in (
-        ("created", difference.created, difference.created_directories),
+        ("created", difference.created, ()),
         ("changed", difference.changed, ()),
         ("removed", difference.removed, difference.removed_directories),
     ):
