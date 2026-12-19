@@ -79,11 +79,11 @@ def run(args: argparse.Namespace) -> int:
     arguments = args.arguments
     command = arguments[0] if arguments else None
     rest = arguments[1:]
-    log.console_to_stderr()
     # The never-block contract, owned here for `capture` and `report` alike: a profiler must never break
     # or slow down the session it watches, so the payload read is bounded, the child's stdout never
     # reaches the hook's own — Claude Code reads hook JSON there — and no error leaves either.
     if command == "capture":
+        log.console_to_stderr()
         silent_stdout()
         try:
             capture(rest[0] if rest else "unknown", read_stdin())
@@ -91,6 +91,7 @@ def run(args: argparse.Namespace) -> int:
             _logger.error("capture: %s: %s: nothing recorded", type(error).__name__, error)
         return 0
     if command == "report":
+        log.console_to_stderr()
         from datetime import datetime, timezone
 
         taken_at = datetime.now(timezone.utc).isoformat()
@@ -101,20 +102,22 @@ def run(args: argparse.Namespace) -> int:
 
             report(rest, read_stdin(), taken_at=taken_at)
         except Exception as error:
-            _logger.error("report: %r: nothing reported", error)
+            _logger.error("report: %s: %s: nothing reported", type(error).__name__, error)
         return 0
     # The dispatch gate holds the opposite contract: it runs in band, nothing reaches stdout, and a call
     # it cannot judge is refused like one out of form — claude lets through only a call whose hook
     # exits 0, or one whose hook runs past its timeout.
     if command == "gate":
+        log.console_to_stderr()
         try:
             from .gate import dispatch_refusal
 
             refusal = dispatch_refusal(read_stdin())
         except Exception as error:
             _logger.error(
-                "refused: the dispatch gate failed, not the brief: %r. A reissued call is refused the"
+                "refused: the dispatch gate failed, not the brief: %s: %s. A reissued call is refused the"
                 " same way until the gate is fixed: report the failure rather than retry.",
+                type(error).__name__,
                 error,
             )
             return 2
