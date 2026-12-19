@@ -75,7 +75,7 @@ def below_block(lines: list[str]) -> int:
     cut = contents_cut(lines)
     if cut < 0:
         return -1
-    for no in range(max(block_end(lines, cut), cut + 1), len(lines)):
+    for no in range(block_end(lines, cut), len(lines)):
         if lines[no].strip():
             return no + 1
     return -1
