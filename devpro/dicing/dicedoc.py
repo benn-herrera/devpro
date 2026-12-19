@@ -261,7 +261,9 @@ def _volume_documents(out: str) -> list[Volume]:
     """The documents a tree holds: one for each volume root `heads_of` reads below the root's head,
     and the root's own head as the one document where it reads none. The root's head is never
     itself a volume; `dice` writes the omnibus there. A root opening at `index.md` is a broken-out
-    section, and its head holds its document."""
+    section, and its head holds its document. Each volume's `source` is the name `undice` writes its
+    document under, decided here and nowhere else: the volume directory's base name, or the tree
+    directory's own base name for the tree's one volume. out is the tree directory."""
     root_head = INDEX if os.path.isfile(os.path.join(out, INDEX)) else ENTRY_POINT
     root = os.path.join(out, root_head)
     volumes = []
@@ -272,7 +274,9 @@ def _volume_documents(out: str) -> list[Volume]:
         volumes.append(volume)
     if volumes:
         return volumes
-    return [Volume(root_head, "", title_of(read_lines(root)))]
+    sole = Volume(root_head, "", title_of(read_lines(root)))
+    sole.source = os.path.basename(os.path.normpath(out)) + ".md"
+    return [sole]
 
 
 def _walk(
@@ -405,7 +409,7 @@ def _document(
 def undice(tree_dir: str, out: str, *, stdout: TextIO, stderr: TextIO, deepest: int = DEEPEST_SPLIT_LEVEL) -> int:
     """Write each document a diced tree holds into the directory out, which must be absent or empty:
     one document per volume, named for its head's directory, and a tree holding one document named
-    for the tree's own directory. Then check each document against its volume. root is the directory
+    for the tree's own directory; `_volume_documents` decides each name. Then check each document against its volume. root is the directory
     every document is written in, which its links come out relative to. 0 ok, 1 a failed check, 2 a
     refusal."""
     if not any(os.path.isfile(os.path.join(tree_dir, head)) for head in HEADS):
@@ -416,13 +420,12 @@ def undice(tree_dir: str, out: str, *, stdout: TextIO, stderr: TextIO, deepest: 
     if _head_refusals(tree_dir, err=stderr):
         return 2
     os.makedirs(out, exist_ok=True)
-    tree_base = os.path.basename(os.path.normpath(tree_dir))
     document_root = os.path.realpath(out)
     tree_root = os.path.realpath(tree_dir)
     volumes = _volume_documents(tree_dir)
     # a link to a volume's head in the tree restores as that volume's document name: the name a
     # monolith's link to a second document of the same dice carried
-    documents = {resolved_path(document_root, volume.source): volume.head for volume in volumes if volume.source}
+    documents = {resolved_path(document_root, volume.source): volume.head for volume in volumes if volume.directory}
     ok = True
     for volume in volumes:
         parts, reads, all_read = _walk(tree_dir, volume.head, err=stderr)
@@ -432,8 +435,7 @@ def undice(tree_dir: str, out: str, *, stdout: TextIO, stderr: TextIO, deepest: 
         if lines is None:
             ok = False
             continue
-        name = os.path.basename(volume.directory) if volume.directory else tree_base
-        document = os.path.join(out, f"{name}.md")
+        document = os.path.join(out, volume.source)
         write_lines(document, lines)
         print(f"=== {document}", file=stdout)
         checks = [
