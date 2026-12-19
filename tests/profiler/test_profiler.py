@@ -18,6 +18,11 @@ def test_non_hook_output_prints_on_stdout(
         argv = ["profiler"]
     else:
         (tmp_path / ".git").mkdir()
+        scratch = tmp_path / ".devpro-temp"
+        for store in ("claude-profiler", "opencode-profiler"):
+            (scratch / store).mkdir(parents=True)
+            (scratch / store / "session.jsonl").write_text('{"seeded": true}\n', encoding="utf-8")
+        (scratch / ".profiler-claude").mkdir()
         monkeypatch.chdir(tmp_path)
         argv = ["profiler", "init", "claude"]
     status, out, err = run_verb(argv)
@@ -27,6 +32,17 @@ def test_non_hook_output_prints_on_stdout(
         assert out == "".join(f"{line}\n" for line in USAGE.splitlines())
     else:
         assert out != ""
+        lines = out.splitlines()
+
+        def naming(*paths: str) -> list[int]:
+            return [index for index, line in enumerate(lines) if all(path in line for path in paths)]
+
+        claude = naming(".devpro-temp/claude-profiler", ".devpro-temp/.profiler-claude")
+        opencode = naming(".devpro-temp/opencode-profiler", ".devpro-temp/.profiler-opencode")
+        assert len(claude) == 1
+        assert len(opencode) == 1
+        assert naming(".devpro-temp/claude-profiler", ".devpro-temp/opencode-profiler") == []
+        assert claude[0] < opencode[0]
 
 
 def test_failed_capture_is_named_on_stderr(

@@ -50,7 +50,7 @@ from devpro.errors import InputError
 from devpro.harness import KBASE_OWNER, GuardrailHook, Harness, HarnessFile
 from devpro.identity import INSTALLED_MARK, PACKAGE_ROOT, REPO_ROOT, TOOLS_DIR, WRAPPER
 from devpro.preflight import run_preflighted
-from devpro.profiler.stores import OLD_STORE_SUFFIX, OLD_STORES
+from devpro.profiler.stores import OLD_STORE_SUFFIX, OLD_STORES, StoreLeftInPlace, StoreMove
 from devpro.profiler.stores import rename_stores as migrate_stores
 from devpro.profiler.values import NEW_STORE_PREFIX, TRACE_DIR
 from devpro.render import (
@@ -507,7 +507,7 @@ def install(
     real_harness_dir: Path | None = None,
     real_project: Path | None = None,
     global_dir: Path | None = None,
-    store_migration: Callable[[Path], list[str]],
+    store_migration: Callable[[Path], list[StoreMove]],
 ) -> None:
     """Install the set `ctx` renders into ROOT, `harness_dir / ctx.bound_harness.plugin_dir`. Every
     check runs first, so a refusal writes nothing; then the writes; then the removals.
@@ -519,7 +519,8 @@ def install(
     them, each defaulting to the path written. `global_dir` is the harness's user harness directory, or a
     scratch copy of it, defaulting to the directory itself. `store_migration` renames a project's
     `claude-profiler` and `opencode-profiler` stores to their `.profiler-*` names, called for the project
-    written and returning the lines the report names."""
+    written and returning each store renamed, reported at `INFO`, and each store left in place, reported
+    as left alone."""
     root = harness_dir / ctx.bound_harness.plugin_dir
     real_dir = harness_dir if real_harness_dir is None else real_harness_dir
     project, user_level = _project_and_user_level(
@@ -642,8 +643,11 @@ def install(
         prepare_scratch_directory(project)
     # The profiler's stores from before their rename, for the project written: the preflight's scratch run
     # renames its copy, which is what shows the preflight a move, and the real project is renamed once.
-    for line in store_migration(project):
-        _logger.info("%s", line)
+    for move in store_migration(project):
+        if isinstance(move, StoreLeftInPlace):
+            report_left_alone(move.line)
+        else:
+            _logger.info("%s", move.line)
     if guardrail_skipped is not None:
         # The replacement removed any earlier install's script, so none stands after the run; the skip
         # and its reason are reported, and no path.
@@ -743,7 +747,7 @@ def preflighted_install(
     project_root: Path | None = None,
     uncommitted: Callable[[], tuple[str, ...]],
     dry_run: bool = False,
-    store_migration: Callable[[Path], list[str]],
+    store_migration: Callable[[Path], list[StoreMove]],
 ) -> None:
     """`install` behind the preflight: run first into a scratch copy of the paths it manages, with the
     real harness directory and project root as its identity. Where that changed nothing, the harness
@@ -791,13 +795,13 @@ def _project_and_user_level(
     return project, harness.name in user_dir_harnesses(user_level_dir)
 
 
-def _one_project_renamed_once(project: Path) -> Callable[[Path], list[str]]:
+def _one_project_renamed_once(project: Path) -> Callable[[Path], list[StoreMove]]:
     """The stores' rename for one project: the preflight's scratch runs rename their own copies, and the
     real project is renamed by the first real call alone, so a run for several harnesses finds nothing to
     move on the second and the report names each rename once."""
     renamed = False
 
-    def rename(directory: Path) -> list[str]:
+    def rename(directory: Path) -> list[StoreMove]:
         nonlocal renamed
         in_preflight = Path(directory).resolve() != project.resolve()
         if renamed and not in_preflight:
@@ -839,7 +843,7 @@ def install_for_harness(
     verbose: bool,
     dry_run: bool,
     uncommitted: Callable[[], tuple[str, ...]],
-    store_migrations: dict[Path, Callable[[Path], list[str]]] | None = None,
+    store_migrations: dict[Path, Callable[[Path], list[StoreMove]]] | None = None,
 ) -> None:
     """Install for one harness into `target`: its target resolved — `harness` None has
     `resolve_install_target` infer it — its component list chosen, its render built by `tuned` from its
@@ -905,7 +909,7 @@ def install_selected(
                 f"devpro settings file '{path}', table '[{name}]': install '{setting}' is not one of "
                 f"{', '.join(INSTALL_SETTINGS)}; nothing written"
             )
-    store_migrations: dict[Path, Callable[[Path], list[str]]] = {}
+    store_migrations: dict[Path, Callable[[Path], list[StoreMove]]] = {}
     for name, setting in settings_by_harness.items():
         if setting == "never":
             continue

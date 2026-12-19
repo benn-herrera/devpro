@@ -3,6 +3,7 @@ naming before the rename. Imports the store facts alone, so the install, which r
 no other module of the package.
 """
 
+from dataclasses import dataclass
 from pathlib import Path
 
 from .values import NEW_STORE_PREFIX, TRACE_DIR
@@ -23,26 +24,53 @@ def old_store_name(store: str) -> str | None:
     return None
 
 
-def rename_stores(directory: Path | str) -> list[str]:
-    """Rename the project's old-pattern stores under `directory`'s `.devpro-temp/`, each to its
-    `.profiler-*` name, and return one line per store the rename leaves standing.
+@dataclass(frozen=True)
+class StoreRenamed:
+    """An old-pattern store moved to its new name."""
 
-    A rename is reported where it happens. A store whose new name is already taken is left as it stands
-    and named instead: the stores' contents are never merged, and merging or deleting the old store is
-    the operator's call, not this call's. Any other name is left alone, the new pattern's own included,
-    so a second run touches nothing."""
+    old: Path
+    new: Path
+
+    @property
+    def line(self) -> str:
+        return f"renamed {self.old} → {self.new}"
+
+
+@dataclass(frozen=True)
+class StoreLeftInPlace:
+    """An old-pattern store left as it stands because its new name is already taken."""
+
+    old: Path
+    new: Path
+
+    @property
+    def line(self) -> str:
+        return (
+            f"left {self.old} in place: {self.new} already exists, so its traces were not merged — "
+            "merge or delete the old store yourself"
+        )
+
+
+StoreMove = StoreRenamed | StoreLeftInPlace
+
+
+def rename_stores(directory: Path | str) -> list[StoreMove]:
+    """Rename the project's old-pattern stores under `directory`'s `.devpro-temp/`, each to its
+    `.profiler-*` name, and return what became of each old store, in the order the stores are walked.
+
+    A rename is returned as `StoreRenamed`. A store whose new name is already taken is left as it
+    stands and returned as `StoreLeftInPlace`: the stores' contents are never merged, and merging or
+    deleting the old store is the operator's call, not this call's. Any other name is left alone, the
+    new pattern's own included, so a second run touches nothing."""
     stores = Path(directory) / TRACE_DIR.parent
-    lines = []
+    moves: list[StoreMove] = []
     for old in sorted(stores.glob(f"*{OLD_STORE_SUFFIX}")) if stores.is_dir() else []:
         new = old_store_name(old.name)
         if new is None or not old.is_dir():
             continue
         if (stores / new).exists():
-            lines.append(
-                f"left {old} in place: {stores / new} already exists, so its traces were not merged — "
-                "merge or delete the old store yourself"
-            )
+            moves.append(StoreLeftInPlace(old, stores / new))
             continue
         old.rename(stores / new)
-        lines.append(f"renamed {old} → {stores / new}")
-    return lines
+        moves.append(StoreRenamed(old, stores / new))
+    return moves

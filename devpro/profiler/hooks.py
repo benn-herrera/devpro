@@ -225,7 +225,7 @@ def init(argv: list[str], cwd: Path | str) -> str:
         [
             "Added the profiler skill and registered its capture for the project's wrapper in"
             " .claude/settings.json.",
-            *rename_stores(repo),
+            *(move.line for move in rename_stores(repo)),
             "Commit them; Claude Code on the web picks the hook up in the next session:",
             "  git add " + " ".join(path.as_posix() for path in staged),
         ]
