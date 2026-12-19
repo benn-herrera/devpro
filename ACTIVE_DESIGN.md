@@ -404,13 +404,15 @@ classification and undice's volume list (`devpro/dicing/dicedoc.py:258-273`), re
 - **`test_undice_refusals_write_nothing`** — new; integration; parametrized. Shows the table's
   refusals, each exit 2 with nothing written. Cases: a directory with no head (`not a tree`);
   `<out-dir>` a file; `<out-dir>` not empty; a head with prose after its Contents block, a head
-  with a `- a stray note` line after its last Contents line, and an index with a `- a stray note`
-  line between two Contents lines, each reported as
-  `<file>: text below the Contents block at line <N>: …` with the stray line's number. Asserts exit
-  2, the stderr line, and `<out-dir>` absent or unchanged. Fails on: writing documents before the
-  head check; reading any `- ` line as a Contents line, the current code, which fails both stray
-  note cases; ending the block at its last Contents line, which passes the first stray note case
-  and fails the second.
+  with a `- a stray note` line after its last Contents line, a head with a
+  `- [A](a.md) and a note` line after its last Contents line, and an index with a
+  `- a stray note` line between two Contents lines, each reported as
+  `<file>: text below the Contents block at line <N>: …` with the stray line's number. Asserts
+  exit 2, the stderr line, and `<out-dir>` absent or unchanged. Fails on: writing documents before
+  the head check; reading any `- ` line as a Contents line, which fails both stray note cases;
+  ending the block at its last Contents line, which passes the first stray note case and fails
+  the second; reading any line opening `- [` as a Contents line, which passes both stray note
+  cases and fails the linked one.
 - **`test_undice_reports_what_it_cannot_reproduce`** — new; integration; parametrized. Shows the
   self-check table, the unreadable-link failure and the too-deep place; the documents are kept
   except for a volume with a part it cannot place. Oracle: *Content* and *Self-check*. Setup: a

@@ -105,7 +105,7 @@ the bumped version ships all of this plan's work.
 | B2 | `below_block` drops the guard `block_end` made dead | shipped | mechanical | after D12 lands |
 | B3 | `undice` names each document in one place | shipped | mechanical | after the row above lands |
 | B4 | The kanban board reads a Contents list as `undice` does | shipped | expert | after the row above lands, and the user's decision |
-| B5 | A refusal case for a stray line that holds a link | persistent | mechanical | after the row above lands, and the user's decision |
+| B5 | A refusal case for a stray line that holds a link | persistent | mechanical | after B3 lands |
 | B6 | A path in a message opens its file from the current directory | shipped | expert | after the row above lands, and the user's decision |
 | D13 | Patch version bump, 0.20.0 to 0.20.1 | shipped | mechanical | last, after every burndown item D12 drafts lands |
 
@@ -776,8 +776,6 @@ and read each hit. Report any statement the change leaves false, without editing
 
 ### B5 — A refusal case for a stray line that holds a link
 
-**Needs the user's decision:** Should the design's `test_undice_refusals_write_nothing` gain a case for a line that holds a link and text after it, `- [A](a.md) and a note`, which today's code refuses but no test holds?
-
 **Agent.** `devpro:python-coder`.
 
 **Finding.** R5 in `ACTIVE_PLAN_REVIEW.md`. Neither stray-line case of
@@ -785,24 +783,9 @@ and read each hit. Report any statement the change leaves false, without editing
 opening `- [` passes every test, and would drop `- [A](a.md) and a note` with the block. The code
 refuses that line today. The case guards against a later change that does not.
 
-**Precondition.** The user has said yes to the question above. The bullet below has replaced the
-`test_undice_refusals_write_nothing` bullet in [undice](ACTIVE_DESIGN.md#undice)'s `**TEST:**`
-part. Its test review is done, and `just dev-check-design` reports `problems: 0`.
-
-```markdown
-- **`test_undice_refusals_write_nothing`** — new; integration; parametrized. Shows the table's
-  refusals, each exit 2 with nothing written. Cases: a directory with no head (`not a tree`);
-  `<out-dir>` a file; `<out-dir>` not empty; a head with prose after its Contents block, a head
-  with a `- a stray note` line after its last Contents line, a head with a
-  `- [A](a.md) and a note` line after its last Contents line, and an index with a
-  `- a stray note` line between two Contents lines, each reported as
-  `<file>: text below the Contents block at line <N>: …` with the stray line's number. Asserts
-  exit 2, the stderr line, and `<out-dir>` absent or unchanged. Fails on: writing documents before
-  the head check; reading any `- ` line as a Contents line, which fails both stray note cases;
-  ending the block at its last Contents line, which passes the first stray note case and fails
-  the second; reading any line opening `- [` as a Contents line, which passes both stray note
-  cases and fails the linked one.
-```
+**Precondition.** Met: the `test_undice_refusals_write_nothing` bullet in
+[undice](ACTIVE_DESIGN.md#undice)'s `**TEST:**` part holds the linked case. Its test review is the
+python seat's R5, which designed the case.
 
 **Implements** [undice](ACTIVE_DESIGN.md#undice) as the session enters it: the new case of
 `test_undice_refusals_write_nothing`. Its `**CODE:**` part does not change, and no code changes.
