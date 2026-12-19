@@ -1,0 +1,19 @@
+# Status — A test suite for the dicing and check verbs
+
+## Status
+
+| Package | State | Rating | Lifetime | Dispatch | Notes |
+|---|---|---|---|---|---|
+| D1 | dispatchable | expert | persistent |  |  |
+| D2 | dispatchable | expert | shipped |  |  |
+| D3 | dispatchable | expert | shipped |  |  |
+| D4 | dispatchable | mechanical | persistent |  |  |
+| D5 | dispatchable | mechanical | persistent |  |  |
+| D6 | dispatchable | mechanical | persistent |  |  |
+| D7 | dispatchable | mechanical | persistent |  |  |
+| D8 | dispatchable | expert | persistent |  |  |
+| D9 | dispatchable | mechanical | persistent |  |  |
+| D10 | dispatchable | expert | persistent |  |  |
+| D11 | dispatchable | expert | persistent |  |  |
+| D12 | dispatchable | expert | persistent |  |  |
+| D13 | dispatchable | mechanical | shipped |  |  |
