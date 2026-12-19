@@ -89,7 +89,10 @@ Add the installed tree and the agents file's backup to the project's `.gitignore
 the harness you installed: each install replaces the plugin directory whole, so the tree is output,
 not source, and keeping it out of git keeps the diff to what you wrote. The scratch directory,
 `.devpro-temp/`, needs no line: the install writes a `.gitignore` inside it that ignores everything
-there. A `.devpro-temp/` line an earlier install wrote stays where it is, and no install removes it:
+there. A `.devpro-temp/` line an earlier install wrote to the project's `.gitignore` does no harm,
+and it is yours to delete: no install removes it.
+
+The lines to add:
 
 ```text
 # claude
@@ -120,7 +123,7 @@ scratch copies alike go, and nothing in it is yours to keep. `devpro install . -
 nothing and lists what the install would create, change and remove, a hand-written file or safety copy
 inside the directory among the removals — but the real run, which replaces the plugin directory whole
 before it writes, lists none of its removals, so a file you mean to keep lives outside the directory.
-The `.devpro-temp/` stores beside the project, the agents file's backup and your runner file's
+The scratch directory at the project root, the agents file's backup and your runner file's
 include lines all sit outside it.
 
 The install also writes the devpro block into the project's `AGENTS.md`, created with it where absent —
