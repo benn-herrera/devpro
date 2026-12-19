@@ -1,9 +1,14 @@
 """`devpro dice` and `devpro undice`: the trees they write, their links and their shared behaviors."""
 
+import io
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+
+from devpro.dicing.linkrewrite import Tree
+from devpro.dicing.outline import plan_sections
+from devpro.dicing.reassemble import check_reassembly
 
 RunVerb = Callable[[list[str]], tuple[int, str, str]]
 
@@ -976,3 +981,257 @@ def test_anchors_follow_the_github_rule(tmp_path: Path, monkeypatch: pytest.Monk
     assert status == 1
     problems = [line.split(":", 1)[1] for line in err.splitlines()]
     assert problems == [f"{lines.index(link) + 1}: {target}: missing anchor" for link, target in broken.items()]
+
+
+ALPHA_DOC = "# 1. Alpha\n\nOpening of Alpha.\n\n## Alpha section\n\nAlpha text.\n"
+BETA_DOC = "# Beta\n\nOpening of Beta.\n\n## Beta section\n\nBeta text.\n"
+
+ONE_DOCUMENT = {"entry-point.md", "alpha-section.md"}
+TWO_DOCUMENTS = {
+    "entry-point.md",
+    "A/entry-point.md",
+    "A/alpha-section.md",
+    "B/entry-point.md",
+    "B/beta-section.md",
+}
+OMNIBUS_HEAD = ["# Omnibus", "Contents:", "- [Alpha](A/entry-point.md)", "- [Beta](B/entry-point.md)"]
+
+
+@pytest.mark.parametrize(
+    ("options", "documents", "files", "head", "head_lines"),
+    [
+        pytest.param([], ["A.md"], ONE_DOCUMENT, "entry-point.md", None, id="one-document"),
+        pytest.param([], ["A.md", "B.md"], TWO_DOCUMENTS, "entry-point.md", OMNIBUS_HEAD, id="two-documents"),
+        pytest.param(["--section"], ["A.md"], {"index.md", "alpha-section.md"}, "index.md", None, id="section"),
+    ],
+)
+def test_dice_writes_each_form(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+    options: list[str],
+    documents: list[str],
+    files: set[str],
+    head: str,
+    head_lines: list[str] | None,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "A.md").write_text(ALPHA_DOC, encoding="utf-8")
+    (tmp_path / "B.md").write_text(BETA_DOC, encoding="utf-8")
+
+    status, _, _ = run_verb(["dice", *options, *documents, "--out", "tree"])
+
+    assert status == 0
+    assert _written(tmp_path / "tree") == files
+    if head_lines is not None:
+        text = (tmp_path / "tree" / head).read_text(encoding="utf-8")
+        assert [line for line in text.splitlines() if line.strip()] == head_lines
+
+
+NOT_A_FILE = "not a file: {path}"
+NO_OPENING_HEADING = "volume {name}: no opening level-1 heading"
+TWO_DOCUMENTS_OF_ONE_NAME = "volume {name}: two documents of one name"
+
+
+def _missing_monolith(tmp_path: Path) -> tuple[list[str], str]:
+    return ["missing.md"], NOT_A_FILE.format(path="missing.md")
+
+
+def _out_dir_is_a_file(tmp_path: Path) -> tuple[list[str], str]:
+    (tmp_path / "A.md").write_text(ALPHA_DOC, encoding="utf-8")
+    (tmp_path / "tree").write_text("a file\n", encoding="utf-8")
+    return ["A.md"], NOT_A_DIRECTORY.format(out="tree")
+
+
+def _out_dir_holds_a_file(tmp_path: Path) -> tuple[list[str], str]:
+    (tmp_path / "A.md").write_text(ALPHA_DOC, encoding="utf-8")
+    (tmp_path / "tree").mkdir()
+    (tmp_path / "tree" / "kept.md").write_text("# Kept\n", encoding="utf-8")
+    return ["A.md"], OUT_DIR_NOT_EMPTY.format(out="tree")
+
+
+def _second_document_has_no_title(tmp_path: Path) -> tuple[list[str], str]:
+    (tmp_path / "A.md").write_text(ALPHA_DOC, encoding="utf-8")
+    (tmp_path / "B.md").write_text("## Only\n\nText.\n", encoding="utf-8")
+    return ["A.md", "B.md"], NO_OPENING_HEADING.format(name="B")
+
+
+def _two_documents_of_one_name(tmp_path: Path) -> tuple[list[str], str]:
+    for directory in ("a", "b"):
+        (tmp_path / directory).mkdir()
+        (tmp_path / directory / "X.md").write_text(ALPHA_DOC, encoding="utf-8")
+    return ["a/X.md", "b/X.md"], TWO_DOCUMENTS_OF_ONE_NAME.format(name="X")
+
+
+def _missing_monolith_and_out_dir_not_empty(tmp_path: Path) -> tuple[list[str], str]:
+    (tmp_path / "tree").mkdir()
+    (tmp_path / "tree" / "kept.md").write_text("# Kept\n", encoding="utf-8")
+    return ["missing.md"], NOT_A_FILE.format(path="missing.md")
+
+
+@pytest.mark.parametrize(
+    "refused_setup",
+    [
+        pytest.param(_missing_monolith, id="missing-monolith"),
+        pytest.param(_out_dir_is_a_file, id="out-dir-a-file"),
+        pytest.param(_out_dir_holds_a_file, id="out-dir-not-empty"),
+        pytest.param(_second_document_has_no_title, id="second-document-no-title"),
+        pytest.param(_two_documents_of_one_name, id="two-documents-of-one-name"),
+        pytest.param(_missing_monolith_and_out_dir_not_empty, id="missing-monolith-first"),
+    ],
+)
+def test_dice_refusals_write_nothing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+    refused_setup: Callable[[Path], tuple[list[str], str]],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    documents, message = refused_setup(tmp_path)
+    before = _contents(tmp_path)
+
+    status, _, err = run_verb(["dice", *documents, "--out", "tree"])
+
+    assert status == 2
+    assert any(line.endswith(message) for line in err.splitlines())
+    assert _contents(tmp_path) == before
+
+
+REASSEMBLY_DOC = """\
+# Doc
+
+Opening.
+
+## One
+
+One text.
+
+## Two
+
+Two text.
+
+### Two a
+
+Two a text.
+
+## Three
+
+Three text.
+"""
+
+REASSEMBLE_OK = "reassemble ok: {count} lines"
+FIRST_DIFFERENCE = "reassemble: first difference at monolith line {line} ({file})"
+REASSEMBLE_FAULT = "reassemble: "
+
+
+def _change_the_third_leaf(tree: Path) -> None:
+    _replace(tree / "three.md", "Three text.", "Three changed.")
+
+
+def _append_to_the_last_leaf(tree: Path) -> None:
+    _replace(tree / "three.md", "Three text.\n", "Three text.\nExtra.\n")
+
+
+def _append_below_an_index_block(tree: Path) -> None:
+    index = tree / "two" / "index.md"
+    index.write_text(index.read_text(encoding="utf-8") + "Added below the block.\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("edit_tree", "passes", "expected_out", "expected_err"),
+    [
+        pytest.param(lambda tree: None, True, [REASSEMBLE_OK.format(count=19)], [], id="as-written"),
+        pytest.param(
+            _change_the_third_leaf,
+            False,
+            [],
+            [
+                FIRST_DIFFERENCE.format(line=19, file="tree/three.md"),
+                "  want: Three text.",
+                "  got:  Three changed.",
+            ],
+            id="changed-line-in-third-leaf",
+        ),
+        pytest.param(
+            _append_to_the_last_leaf,
+            False,
+            [],
+            None,
+            id="line-appended-to-last-leaf",
+        ),
+        pytest.param(
+            _append_below_an_index_block,
+            True,
+            [REASSEMBLE_OK.format(count=19)],
+            [],
+            id="line-appended-below-contents-block",
+        ),
+    ],
+)
+def test_reassembly_reports_the_first_difference(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+    edit_tree: Callable[[Path], None],
+    passes: bool,
+    expected_out: list[str],
+    expected_err: list[str] | None,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "doc.md").write_text(REASSEMBLY_DOC, encoding="utf-8")
+    status, _, _ = run_verb(["dice", "doc.md", "--out", "tree"])
+    assert status == 0
+    lines = REASSEMBLY_DOC.splitlines()
+    sections, _ = plan_sections(lines, err=io.StringIO())
+    tree = Tree(out="tree", outabs=str((tmp_path / "tree").resolve()), root=str(tmp_path.resolve()))
+    edit_tree(tmp_path / "tree")
+    out, err = io.StringIO(), io.StringIO()
+
+    result = check_reassembly(sections, lines, tree, out=out, err=err)
+
+    assert result is passes
+    assert out.getvalue().splitlines() == expected_out
+    if expected_err is None:
+        # an extra line past the monolith's end is reported by either of two SPEC messages
+        assert any(line.startswith(REASSEMBLE_FAULT) for line in err.getvalue().splitlines())
+    else:
+        assert err.getvalue().splitlines() == expected_err
+
+
+DEAD_LINK = "dead link: {file}:{line} -> {target}"
+LINKS_CHECKED = "links checked: {checked}, dead: {dead}"
+
+DEAD_LINKS_DOC = """\
+# Doc
+
+Opening.
+
+## Section
+
+[gone](gone.md)
+[assets](assets)
+[here](here.md)
+[nowhere](#nowhere)
+[abs](/abs.md)
+[web](https://x)
+"""
+
+
+def test_dice_reports_dead_links(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "doc.md").write_text(DEAD_LINKS_DOC, encoding="utf-8")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "here.md").write_text("# Here\n", encoding="utf-8")
+
+    status, out, err = run_verb(["dice", "doc.md", "--out", "tree"])
+
+    # section.md opens "# Section", a blank line, then the links from line 3; its directory is
+    # one level below the run directory, so each relative target gains `../`
+    assert status == 1
+    dead = [line for line in err.splitlines() if line.startswith("dead link:")]
+    assert dead == [
+        DEAD_LINK.format(file="tree/section.md", line=3, target="../gone.md"),
+        DEAD_LINK.format(file="tree/section.md", line=4, target="../assets"),
+    ]
+    assert LINKS_CHECKED.format(checked=4, dead=2) in out.splitlines()
+    assert _written(tmp_path / "tree") == {"entry-point.md", "section.md"}
