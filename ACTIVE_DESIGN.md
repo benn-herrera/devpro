@@ -105,6 +105,7 @@ the hook's stdout, the failure named on stderr as the `error` line
 ```markdown
 Stderr receives, per document, a `=== volume head <path>` line for its head and a `=== section <path>`
 line for each section file, then the `refs linked` line
+([section references](../../../PROJECT_DOCS/SPEC/dicing-and-checks/link-rewriting/section-references.md#section-references)) and any warnings of [the diced tree](../../../PROJECT_DOCS/SPEC/dicing-and-checks/the-diced-tree/index.md#the-diced-tree).
 ```
 
 **Becomes:**
@@ -112,6 +113,8 @@ line for each section file, then the `refs linked` line
 ```markdown
 Stdout receives, per document, a `=== volume head <path>` line for its head and a `=== section <path>`
 line for each section file, then the `refs linked` line
+([section references](../../../PROJECT_DOCS/SPEC/dicing-and-checks/link-rewriting/section-references.md#section-references)).
+Stderr receives any warnings of [the diced tree](../../../PROJECT_DOCS/SPEC/dicing-and-checks/the-diced-tree/index.md#the-diced-tree).
 ```
 
 ### [Section references](PROJECT_DOCS/SPEC/dicing-and-checks/link-rewriting/section-references.md)
@@ -198,11 +201,12 @@ How the output levels and the log of SPEC.md, Package and Command are produced.
 - **Servers.** The dashboard's and the board's HTTP request lines, which `log_message` receives, are
   logged at `DEBUG`: they reach a log file and never a stream.
 - **Tests.** `tests/conftest.py` gives every test, through the `logged` fixture with `autouse`, a
-  `DEVPRO_LOG` file in its `tmp_path`, and calls `log.configure()` at setup. A test that calls
-  devpro code directly, without `main`, therefore logs to its own file. A test states each
-  `warning`, `error` or `fatal` record its run should produce with `logged.expect(level, message)`.
-  The message is exact, or a set of exact
-  messages, any one of which satisfies the expectation. At teardown the fixture reads the file
+  `DEVPRO_LOG` file of its own, in a directory `tmp_path_factory` makes for it apart from its
+  `tmp_path`, and calls `log.configure()` at setup. A test's checks of what its `tmp_path` holds
+  never see the log, and a test that calls devpro code directly, without `main`, logs to its own
+  file. A test states each `warning`, `error` or `fatal` record its run should produce with
+  `logged.expect(level, message)`. The message is exact, or a set of exact messages, any one of
+  which satisfies the expectation. At teardown the fixture reads the file
   and reconciles it with the expectations through `reconcile` in `tests/logcheck.py`. Each
   expectation consumes one record of its level and message, in any order. The test fails if a
   `warning`, `error` or `fatal` record is left unconsumed, or if an expectation is left unmet.
@@ -241,7 +245,8 @@ leaf states, with the console handler and the JSON-lines file handler. `devpro.c
 `error: <message>` at `ERROR`. The `devpro/cli.py` module docstring loses its paragraph saying the
 report is `print`. The `run_verb` fixture moves unchanged from `tests/dicing/conftest.py` to a new
 `tests/conftest.py`, which also holds the `logged` fixture, as the Logging leaf's Tests bullet
-states. That fixture sets `DEVPRO_LOG` to `<tmp_path>/devpro.log` for every test.
+states. That fixture sets `DEVPRO_LOG`, for every test, to `devpro.log` in a directory
+`tmp_path_factory.mktemp` makes for the test.
 `reconcile(records, expectations)` in the new `tests/logcheck.py` returns the unconsumed
 `warning`-and-above records and the unmet expectations.
 
