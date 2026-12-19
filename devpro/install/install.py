@@ -553,9 +553,9 @@ def install(
     snippet_sets = [snippets for package in packages if (snippets := package.installed_snippets()) is not None]
     # A project install of a nested plugin touches the project's runner file: it writes each shipped
     # set's include line, whichever shipped packages it carries. Its scratch directory and the
-    # `.gitignore` inside it are prepared on the same condition but not by this write: a project already
-    # holding the line writes nothing here and is still prepared below. Nothing else — a mage or
-    # user-level install — reads or writes any of them.
+    # `.gitignore` inside it are prepared on the same condition but not by this write: a project whose
+    # runner file already holds every include line writes nothing here and is still prepared below.
+    # Nothing else — a mage or user-level install — reads or writes any of them.
     nested_project_install = _is_project_install_of_a_nested_plugin(ctx.harness, user_level=user_level)
     guardrail_skipped: str | None = None
     own_files = shipped_harness_files(ctx)

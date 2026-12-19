@@ -58,8 +58,8 @@ the project's scratch directory for the work the hooks and the agents write into
 holding the one line `*` where the directory holds no such file, so the directory ignores itself and
 the project's own `.gitignore` is never read or written. A `.gitignore` the directory already holds
 is left as it stands, whatever it holds. The preparation is the install's and not the runner file's:
-an install whose project already holds every line it writes still prepares, and its idempotence is
-what leaves a prepared directory as it stands. A mage install and a user-level install prepare
+an install whose runner file already holds every include line it writes still prepares, and its
+idempotence is what leaves a prepared directory as it stands. A mage install and a user-level install prepare
 neither: `_is_project_install_of_a_nested_plugin` excludes both, so neither creates the directory
 nor writes its `.gitignore`.
 
@@ -128,17 +128,16 @@ part.
   reads the removals it makes against that whole staging. The bases outside the install directory
   keep the managed paths they name — the runner file and the runner-file names, the scratch
   directory's `.gitignore`, the agents files, the stores' rename pairs — so every write outside the
-  replacement stays predicted. Under the project root, on a project install: the justfile and Makefile names unless the harness
-  is a harness-directory plugin, and `.devpro-temp/.gitignore`, the file the installation prepares
+  replacement stays predicted. Under the project root, on a project install of a nested plugin
+  (`_is_project_install_of_a_nested_plugin`), never on a mage or a user-level install: the justfile
+  and Makefile names, and `.devpro-temp/.gitignore`, the file the installation prepares
   (The scratch directory). That file is managed, not left to the preparation alone, so the scratch
   copy holds it where the project does: a run that finds it standing writes nothing there and the
-  up-to-date judgment holds, while a missing directory or file reads as the file created, the
-  directory named by that file. Beyond the stores' rename pairs, nothing inside the scratch
+  up-to-date judgment holds. Beyond that file and the stores' rename pairs, nothing inside the scratch
   directory is managed, and the comparison does not read what else the project holds there. Also under the
-  project root, on the same condition, where `_installs_agents_file` decides
-  the install writes an agents file: every path of the `checked_followed_agents_file` decision that
+  project root, on the same condition: every path of the `checked_followed_agents_file` decision that
   falls inside the
-  project — the project's `AGENTS.md`, and under mage its `CLAUDE.md`, that harness's `agents_file`
+  project — the project's `AGENTS.md` among them
   — taken from that call made with `uncommitted` naming no change and returning its `paths`, so the
   check writes nothing; a path of that decision falling outside the project
   is managed under the user harness directory instead, as above. The project's
