@@ -25,15 +25,19 @@ def logged(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyP
 
 @pytest.fixture
 def run_verb(capsys: pytest.CaptureFixture[str]) -> Callable[[list[str]], tuple[int, str, str]]:
-    """A runner of an argv through `devpro.cli.main`, returning its exit status, stdout and stderr.
+    """A runner of an argv through `devpro.cli.main`, returning its exit status, stdout and stderr. A
+    return from `main`, as a successful install makes, reads as status 0.
 
     The streams are what the process wrote since the last read, so a run from a thread beside
     another run collects both runs' output."""
 
     def run(argv: list[str]) -> tuple[int, str, str]:
-        with pytest.raises(SystemExit) as exit_info:
+        try:
             cli.main(argv)
+            status = 0
+        except SystemExit as exit_info:
+            status = exit_info.code
         captured = capsys.readouterr()
-        return exit_info.value.code, captured.out, captured.err
+        return status, captured.out, captured.err
 
     return run

@@ -551,10 +551,10 @@ def install(
     resource_files = _resource_copies(root, harness=ctx.harness, user_level=user_level)
     snippet_sets = [snippets for package in packages if (snippets := package.installed_snippets()) is not None]
     # A project install of a nested plugin touches the project's runner file: it writes each shipped
-    # set's include line, whichever shipped packages it carries. Its scratch directory and `.gitignore`
-    # line are prepared on the same condition but not by this write: a project already holding the line
-    # writes nothing here and is still prepared below. Nothing else — a mage or user-level install —
-    # reads or writes any of them.
+    # set's include line, whichever shipped packages it carries. Its scratch directory and the
+    # `.gitignore` inside it are prepared on the same condition but not by this write: a project already
+    # holding the line writes nothing here and is still prepared below. Nothing else — a mage or
+    # user-level install — reads or writes any of them.
     nested_project_install = _is_project_install_of_a_nested_plugin(ctx.harness, user_level=user_level)
     guardrail_skipped: str | None = None
     own_files = shipped_harness_files(ctx)
@@ -639,7 +639,7 @@ def install(
             _logger.info("wrote %s", path)
     if nested_project_install:
         install_include_lines(project, snippet_sets, harness_relpath=harness_relpath)
-        # Idempotent: a `.gitignore` already prepared stands as it is.
+        # Idempotent: a scratch `.gitignore` already standing is left as it is.
         prepare_scratch_directory(project)
     # The profiler's stores from before their rename, for the project written: the preflight's scratch run
     # renames its copy, which is what shows the preflight a move, and the real project is renamed once.
@@ -672,7 +672,7 @@ def _install_managed_paths(
     of them — the re-entry pass-over trees and, under mage, the agents file's path included, each staged
     as it stands — and the preflight's comparison reads the removals the replacement makes against that
     whole staging. The bases outside it keep the paths they name — the runner file and the runner-file
-    names, the scratch `.gitignore`, the agents files, the stores' rename pairs — so every write outside
+    names, the scratch directory's `.gitignore`, the agents files, the stores' rename pairs — so every write outside
     the replacement stays predicted. Each decision the install takes on what only its run knows — the
     guardrail probe, the re-entry judgment — is taken here as though it went the way that writes more;
     the pass-over itself lives in the replacement's exclusions, not in this set."""
@@ -685,10 +685,10 @@ def _install_managed_paths(
         under_project += [
             *JUSTFILE_NAMES,
             *MAKEFILE_NAMES,
-            # The `.gitignore` line a project install prepares: a file that may be absent, which the
-            # copy makes where the real project holds nothing. The scratch directory is not managed:
-            # the install creates it where missing and the prediction does not contemplate it.
-            ".gitignore",
+            # The scratch directory's `.gitignore` a project install prepares: managed, so a copy
+            # holding it where the project does writes nothing there, and a missing directory or file
+            # reads as the file created.
+            f"{clauses.PROJECT_TEMP_DIR}/.gitignore",
         ]
     # The profiler's stores: each old-pattern one the install renames, and the name it renames to, so the
     # preflight sees the move it would make rather than reporting the target up to date.
@@ -761,8 +761,6 @@ def preflighted_install(
         ctx.harness, harness_dir=harness_dir, project_root=project_root, user_level_dir=harness_dir
     )
     managed = _install_managed_paths(harness_dir, ctx, project=project, user_level=user_level)
-    scratch = project / clauses.PROJECT_TEMP_DIR
-    nested_project_install = _is_project_install_of_a_nested_plugin(ctx.harness, user_level=user_level)
     run_preflighted(
         managed,
         install=lambda bases: install(
@@ -780,9 +778,6 @@ def preflighted_install(
         dry_run=dry_run,
         target=harness_dir,
         report_root=project,
-        # The scratch directory's creation is the install's own conditional, not a managed path: named
-        # in the prediction where the real tree lacks it, created by the run itself.
-        prepared_directories=(scratch,) if nested_project_install and not scratch.exists() else (),
     )
 
 

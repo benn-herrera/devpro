@@ -43,7 +43,7 @@ block (Agents File), whose one rolling backup stays the only backup an install's
 profiler stores, an install renaming an old one in place and leaving the old store alone where the
 new name already stands, never merging or deleting either (ARCHITECTURE.md, Harness profiler, The
 stores and their rename); the runner include lines and the runner file (Plugins); the scratch
-directory and its `.gitignore` line; and the hook entries `profiler init` writes into a settings
+directory and the `.gitignore` inside it; and the hook entries `profiler init` writes into a settings
 file — that verb's work, not the install's. A changing install's report ends with one line counting
 the rendered files and the copied files; harness
 resources are counted as copied. The changing install does not enumerate its removals: the dry run

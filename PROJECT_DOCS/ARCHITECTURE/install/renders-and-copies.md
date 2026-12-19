@@ -54,13 +54,14 @@ file too, since `development` ships there, and there it refuses.
 
 **The scratch directory.** A project install of a nested plugin — claude's, or opencode's — prepares
 the project's scratch directory for the work the hooks and the agents write into it: it creates
-`.devpro-temp/` under the project root when it is missing, and it adds a `.devpro-temp/` line to the
-project's `.gitignore`, creating the file holding that one line where the project has none. A
-`.gitignore` already carrying the line is left as it stands. The preparation is the install's and not
-the runner file's: an install whose project already holds every line it writes still prepares, and its
-idempotence is what leaves a prepared `.gitignore` as it stands. A mage install and a user-level install
-prepare neither: `_is_project_install_of_a_nested_plugin` excludes both, so neither creates the
-directory nor writes a `.gitignore`.
+`.devpro-temp/` under the project root when it is missing, and writes `.devpro-temp/.gitignore`
+holding the one line `*` where the directory holds no such file, so the directory ignores itself and
+the project's own `.gitignore` is never read or written. A `.gitignore` the directory already holds
+is left as it stands, whatever it holds. The preparation is the install's and not the runner file's:
+an install whose project already holds every line it writes still prepares, and its idempotence is
+what leaves a prepared directory as it stands. A mage install and a user-level install prepare
+neither: `_is_project_install_of_a_nested_plugin` excludes both, so neither creates the directory
+nor writes its `.gitignore`.
 
 The devpro tools package takes the same package copy for its two rows — `runner-snippets` to
 `tools/runner-snippets/`, and the running package, `PACKAGE_ROOT` — the wheel content the run
@@ -126,11 +127,14 @@ part.
   replacement meets what the real tree holds, passes over what it passes over, and the comparison
   reads the removals it makes against that whole staging. The bases outside the install directory
   keep the managed paths they name — the runner file and the runner-file names, the scratch
-  `.gitignore`, the agents files, the stores' rename pairs — so every write outside the
+  directory's `.gitignore`, the agents files, the stores' rename pairs — so every write outside the
   replacement stays predicted. Under the project root, on a project install: the justfile and Makefile names unless the harness
-  is a harness-directory plugin, and the `.gitignore` the installation prepares
-  (The scratch directory) — the scratch directory itself is not managed: the install creates it
-  where missing and the comparison does not read what the project holds inside it. Also under the
+  is a harness-directory plugin, and `.devpro-temp/.gitignore`, the file the installation prepares
+  (The scratch directory). That file is managed, not left to the preparation alone, so the scratch
+  copy holds it where the project does: a run that finds it standing writes nothing there and the
+  up-to-date judgment holds, while a missing directory or file reads as the file created, the
+  directory named by that file. Beyond the stores' rename pairs, nothing inside the scratch
+  directory is managed, and the comparison does not read what else the project holds there. Also under the
   project root, on the same condition, where `_installs_agents_file` decides
   the install writes an agents file: every path of the `checked_followed_agents_file` decision that
   falls inside the
@@ -157,7 +161,7 @@ part.
 - **The comparison** is of files and of the directories the run makes. A file in the scratch copy
   only is created, in the real paths only is removed, and in both is changed when
   `filecmp.cmp(shallow=False)` is false or `stat.S_IMODE` differs. A directory the run made and left
-  holding nothing is created — the project's scratch directory is one — while a directory made to hold
+  holding nothing is created, while a directory made to hold
   a file the run wrote is that file's, named by the file alone. One in the scratch copy before the run
   and gone after it is removed, and a store the install renamed reads as its old directory removed and each of its files created under the new name, the new directory named by its files alone. The scratch
   copy never creates a directory the real tree does not hold: the run makes it, and that is what the

@@ -43,13 +43,16 @@ installation's wrapper sits in the install directory's `tools/` and is named rel
 directory (`../../tools/devpro.sh`; Shipped files states which commands run through it). The
 project's scratch directory is `.devpro-temp/` under the project root, and it carries the same name
 under every harness. A project install of a nested plugin — claude's, or opencode's — prepares it:
-that install creates it when it is missing, and a `.devpro-temp/` line sits in the project's
-`.gitignore`, the file created holding that line where the project has none. The preparation is
-the install's, not the runner file's: an install whose runner file is already up to date still
-prepares a missing scratch directory. A mage install and a
-user-level install prepare neither: a mage install is no project install of a nested plugin, and a
-user-level install places nothing relative to a project, so the scratch directory and its `.gitignore`
-line are the work the agent's rule or the operator leaves them. A cross-definition reference renders
+that install creates it when it is missing, holding a `.gitignore` of the single line `*`, so git
+ignores the directory and everything in it, and adds that file where the directory stands without
+one. A `.gitignore` the directory already holds is left as it stands. The install neither reads nor
+writes the project's own `.gitignore`: a `.devpro-temp/` line an earlier install wrote there stays,
+and no later install removes it. The preparation is the install's, not the runner file's: an
+install whose runner file is already up to date still prepares a missing scratch directory, or one
+missing its `.gitignore`. A mage install and a user-level install prepare neither: a mage install is
+no project install of a nested plugin, and a user-level install places nothing relative to a
+project, so the scratch directory and its `.gitignore` are the work the agent's rule or the
+operator leaves them. A cross-definition reference renders
 with the plugin's namespace — under claude and mage `<plugin>:<name>` for an agent, a command or a
 skill, and under opencode `<plugin>-<name>`, the id the registry registers it under; a `kbase` MCP
 tool is named `mcp__plugin_devpro_kbase__<tool>` under claude, `mcp_kbase_<tool>` under mage and

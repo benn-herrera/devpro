@@ -218,7 +218,7 @@ def _base_difference(base: Path, *, scratch_base: Path, before: tuple[set[Path],
     # held them.
     moved_away = set(moves) | {path for old in moves for path in prior if path.is_relative_to(old)}
     # What the run wrote: each file under its own name, and each directory it made and left
-    # holding nothing — the scratch directory among them — which is the install's own write.
+    # holding nothing, which is the install's own write.
     # A directory made to hold a file the run wrote is that file's, and the dry run names the
     # file, as it always has.
     made = after_directories - prior_directories
@@ -298,17 +298,14 @@ def run_preflighted(
     dry_run: bool,
     target: Path,
     report_root: Path,
-    prepared_directories: Sequence[Path] = (),
 ) -> None:
     """Run `install` into the real bases only where `preflight` finds it would change something. Where
-    it would change nothing, report `target` up to date and write nothing — where `prepared_directories`
-    name real paths the install creates when missing, not even then: the run would make them. With
-    `dry_run`, print what
+    it would change nothing, report `target` up to date and write nothing. With `dry_run`, print what
     would be created, changed and removed, each path relative to `report_root`, and write nothing.
     The preflight's run is held, not printed. Where nothing is written, what the install would have
     left alone or skipped is logged at its own level; the real install logs its own."""
     difference = preflight(managed, install=install)
-    if difference.is_empty() and not prepared_directories:
+    if difference.is_empty():
         _logger.info("up to date: %s — nothing written", target)
         _print_reports(difference)
         return
@@ -316,9 +313,8 @@ def run_preflighted(
         install([base for base, _ in managed])
         return
     _logger.info("dry run, nothing written — the install would change these files under %s:", report_root)
-    created_directories = [*prepared_directories, *difference.created_directories]
     for group, paths, is_directory in (
-        ("created", difference.created, created_directories),
+        ("created", difference.created, difference.created_directories),
         ("changed", difference.changed, ()),
         ("removed", difference.removed, difference.removed_directories),
     ):

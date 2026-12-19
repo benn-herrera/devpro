@@ -180,7 +180,7 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   and replaces the install directory wholesale; `install_base.py` holds what the install modules share and nothing outside them
   reads (the kb-tools package paths, UTF-8 text reading and the report of what an
   install left alone); `runner_file.py` writes the runner include lines, one per `SnippetSet` the
-  install passes it, prepares the project's scratch directory and writes the `.gitignore` line for it;
+  install passes it, prepares the project's scratch directory and the `.gitignore` inside it;
   `preflight.py` runs that install into a scratch copy and compares (Install, Renders and copies);
   `agents_file.py` does the same for the agents file (Agents File). The imports layer: `install_base.py`
   and `install_target.py` import no install module; `preflight.py` imports no
