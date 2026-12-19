@@ -4,6 +4,6 @@
 
 | Package | State | Rating | Lifetime | Dispatch | Notes |
 |---|---|---|---|---|---|
-| U1 | dispatchable | mechanical | shipped |  |  |
+| U1 | landed | mechanical | shipped | a92ca9fe9798344e7 |  |
 | U2 | dispatchable | expert | persistent |  |  |
 | U3 | dispatchable | expert | persistent |  |  |
