@@ -312,6 +312,16 @@ def _stray_note_after_block(tmp_path: Path, run_verb: RunVerb) -> str:
     return BELOW_BLOCK.format(file="tree/entry-point.md", line=10)
 
 
+def _stray_linked_note_after_block(tmp_path: Path, run_verb: RunVerb) -> str:
+    _dice_small_doc(tmp_path, run_verb)
+    _replace(
+        tmp_path / "tree" / "entry-point.md",
+        "(alpha/two.md)\n",
+        "(alpha/two.md)\n- [A](a.md) and a note\n",
+    )
+    return BELOW_BLOCK.format(file="tree/entry-point.md", line=10)
+
+
 def _stray_note_inside_block(tmp_path: Path, run_verb: RunVerb) -> str:
     _dice_small_doc(tmp_path, run_verb)
     _replace(tmp_path / "tree" / "alpha" / "index.md", "(one.md)\n", "(one.md)\n- a stray note\n")
@@ -326,6 +336,7 @@ def _stray_note_inside_block(tmp_path: Path, run_verb: RunVerb) -> str:
         pytest.param(_out_dir_not_empty, id="out-dir-not-empty"),
         pytest.param(_prose_after_block, id="prose-after-block"),
         pytest.param(_stray_note_after_block, id="stray-note-after-block"),
+        pytest.param(_stray_linked_note_after_block, id="stray-linked-note-after-block"),
         pytest.param(_stray_note_inside_block, id="stray-note-inside-block"),
     ],
 )
