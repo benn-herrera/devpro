@@ -5,6 +5,8 @@ import io
 import logging
 import os
 import re
+import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -109,6 +111,71 @@ def test_console_routes_by_level(capsys: pytest.CaptureFixture[str], logged: Log
         ("warning", "redirected warning"),
         ("info", "hook info"),
     ]
+
+
+class _BrokenStream(io.StringIO):
+    """A stream with no descriptor whose every write fails as a pipe with no reader does."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.writes = 0
+
+    def write(self, text: str) -> int:
+        self.writes += 1
+        raise BrokenPipeError
+
+
+def test_failed_stream_is_written_no_more(capsys: pytest.CaptureFixture[str], logged: Logged) -> None:
+    stream = _BrokenStream()
+    logger = logging.getLogger("devpro.test")
+    with contextlib.redirect_stdout(stream):
+        logger.info("one")
+        logger.warning("two")
+        logger.info("three")
+    logged.expect("warning", "two")
+
+    assert stream.writes == 1
+    assert capsys.readouterr().err == "two\n"
+    assert [(record["level"], record["message"]) for record in logged.records()] == [
+        ("info", "one"),
+        ("warning", "two"),
+        ("info", "three"),
+    ]
+
+
+def test_closed_stdout_prints_nothing(logged: Logged, tmp_path: Path) -> None:
+    (tmp_path / "d.md").write_text("# Doc\n\n## One\n\nfirst\n\n## Two\n\nsecond\n", encoding="utf-8")
+    read_end, write_end = os.pipe()
+    try:
+        os.close(read_end)
+        result = subprocess.run(
+            [sys.executable, "-m", "devpro", "dice", "d.md", "--out", "tree"],
+            cwd=tmp_path,
+            stdin=subprocess.DEVNULL,
+            stdout=write_end,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=60,
+        )
+    finally:
+        os.close(write_end)
+
+    assert (result.returncode, result.stderr) == (0, "")
+    last = logged.records()[-1]
+    assert last["level"] == "info"
+    assert str(last["message"]).startswith("links checked:")
+
+
+@pytest.mark.parametrize("log_set", [True, False], ids=["DEVPRO_LOG set", "DEVPRO_LOG unset"])
+def test_unformattable_record_raises(
+    log_set: bool, capsys: pytest.CaptureFixture[str], logged: Logged, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if not log_set:
+        monkeypatch.delenv(log.LOG_PATH_VARIABLE)
+        log.configure()
+    with pytest.raises(TypeError):
+        logging.getLogger("devpro.test").info("%s %s", "one")
+    assert capsys.readouterr().err == ""
 
 
 def test_held_records_reach_no_handler(capsys: pytest.CaptureFixture[str], logged: Logged) -> None:

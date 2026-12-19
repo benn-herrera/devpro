@@ -22,7 +22,12 @@ How the output levels and the log of SPEC.md, Package and Command are produced.
   looks up `sys.stdout` and `sys.stderr` at each record, never at configuration, so pytest's capture
   and any `contextlib` redirect receive the lines. `log.console_to_stderr()` sends `INFO` to stderr
   as well, until the next `configure()`, which restores the default routing. The profiler verb's
-  dispatch calls it before running `capture`, `gate` or `report`.
+  dispatch calls it before running `capture`, `gate` or `report`, and for no other subcommand. A
+  stream whose write or flush fails, as a pipe's does once its reader has closed it, is written no
+  more for the run, and nothing is printed about it, then or as the run exits; the other stream is
+  still written. The standard `Handler.handleError` traceback is never printed. A record whose
+  message cannot be formatted from its arguments raises from the logging call, as a failure of
+  devpro itself, whether `DEVPRO_LOG` is set or not.
 - **Held records.** `log.held()` is a context in which the `devpro` logger's records reach neither
   the console nor the file: they are kept, each with its level, and the context yields them. The
   preflight runs the install into its scratch copy inside it, in place of its stream redirects. It

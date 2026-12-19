@@ -21,24 +21,45 @@ _logger = logging.getLogger(__name__)
 _formatter = logging.Formatter("%(message)s")
 
 
+def _point_at_null_device(stream: TextIO) -> None:
+    """Point `stream`'s file descriptor, where it has one, at the null device, so the interpreter's
+    flush of it at exit fails no more."""
+    try:
+        descriptor = stream.fileno()
+    except (OSError, ValueError):
+        return
+    null_device = os.open(os.devnull, os.O_WRONLY)
+    os.dup2(null_device, descriptor)
+    os.close(null_device)
+
+
 class _ConsoleHandler(logging.Handler):
     """Writes `INFO` to stdout, or to stderr once `info_to_stderr` is set, and `WARNING` and above to
     stderr. The stream is looked up at each record, so a redirect made after configuration receives it.
+
+    A stream whose write or flush fails is written no more, and nothing is printed about it; the
+    other stream is still written. A record whose message cannot be formatted raises from the
+    logging call: `handleError` is never called.
     """
 
     def __init__(self) -> None:
         super().__init__(logging.INFO)
         self.setFormatter(_formatter)
         self.info_to_stderr = False
+        self._failed: set[TextIO] = set()
 
     def emit(self, record: logging.LogRecord) -> None:
+        line = self.format(record) + "\n"
+        to_stderr = record.levelno >= logging.WARNING or self.info_to_stderr
+        stream = sys.stderr if to_stderr else sys.stdout
+        if stream in self._failed:
+            return
         try:
-            to_stderr = record.levelno >= logging.WARNING or self.info_to_stderr
-            stream = sys.stderr if to_stderr else sys.stdout
-            stream.write(self.format(record) + "\n")
+            stream.write(line)
             stream.flush()
-        except Exception:
-            self.handleError(record)
+        except (OSError, ValueError):
+            self._failed.add(stream)
+            _point_at_null_device(stream)
 
 
 def _level_word(record: logging.LogRecord) -> str:
