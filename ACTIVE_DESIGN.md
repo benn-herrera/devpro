@@ -26,6 +26,42 @@ The preceding is a summary of the detailed design below. Summaries are unavoidab
 | package without a heading | `no heading opens with the package ID` |
 ```
 
+### [Shared behaviors: paths in messages](PROJECT_DOCS/SPEC/dicing-and-checks/shared-behaviors.md)
+
+**As it stands:**
+
+```markdown
+written is terminated by `\n`, so a file whose last line was unterminated gains a final newline.
+```
+
+**Becomes:**
+
+```markdown
+written is terminated by `\n`, so a file whose last line was unterminated gains a final newline.
+
+**Paths in messages.** A path a verb's message prints to name a file — one the verb reads, writes
+or checks, or one a link of its input reaches — opens that file from the verb's current directory:
+it is relative to that directory, or absolute. A link target a message quotes, as the link check's
+`-> <target>` does, is written as the link writes it. A placeholder's name, such as `<file>`,
+states no form of its own; a section that states a path's form in words, as
+[moves between Roadmap and Design](PROJECT_DOCS/SPEC/dicing-and-checks/kanban/moves-between-roadmap-and-design.md)
+states its paths from the project root, holds for its own messages.
+```
+
+### [undice: the too-deep message](PROJECT_DOCS/SPEC/dicing-and-checks/undice.md)
+
+**As it stands:**
+
+```markdown
+`undice: <document path> sits deeper than a document's last heading level`
+```
+
+**Becomes:**
+
+```markdown
+`undice: <file> sits deeper than a document's last heading level`
+```
+
 ## Code delta
 
 ### [Shared behaviors](PROJECT_DOCS/SPEC/dicing-and-checks/shared-behaviors.md)
@@ -379,6 +415,11 @@ leading spaces, `- ` and one link (*What is a link*) ending the line. `block_end
 this is decided. `heads_of` is unchanged; through `block_end` it, and so check-tree's volume
 classification and undice's volume list (`devpro/dicing/dicedoc.py:258-273`), reads only lines before the block's end.
 
+`undice`'s too-deep message prints the part's file as `undice: cannot read` prints a tree file,
+`<tree-dir>/<tree path>` with `<tree-dir>` as given (`devpro/dicing/dicedoc.py:301`); `_document`
+gives `_restored` what the message needs. Today it prints the part's path within its document,
+which names no file from the current directory.
+
 **TEST:**
 
 - **`test_round_trip_reproduces_the_tree`** — new; integration; parametrized over a one-document
@@ -415,15 +456,19 @@ classification and undice's volume list (`devpro/dicing/dicedoc.py:258-273`), re
   cases and fails the linked one.
 - **`test_undice_reports_what_it_cannot_reproduce`** — new; integration; parametrized. Shows the
   self-check table, the unreadable-link failure and the too-deep place; the documents are kept
-  except for a volume with a part it cannot place. Oracle: *Content* and *Self-check*. Setup: a
-  tree `dice` wrote, then one edit per case: a leaf renamed with its Contents link changed to the
-  new name (`would be re-diced as <tree>/<path>`); a leaf whose heading line is deleted
-  (`opens no section`); an extra unlinked `.md` (`not reproduced: <file>`); a Contents link to a
-  missing file (`undice: cannot read <tree>/<target>`); a rebased file placed five directories
-  deep and linked from each index above it (`sits deeper than a document's last heading level`).
+  except for a volume with a part it cannot place. Oracle: *Content*, *Self-check* and *Shared
+  behaviors*' *Paths in messages*. Setup: a tree `dice` wrote, then one edit per case: a leaf
+  renamed with its Contents link changed to the new name (`would be re-diced as <tree>/<path>`); a
+  leaf whose heading line is deleted (`opens no section`); an extra unlinked `.md`
+  (`not reproduced: <file>`); a Contents link to a missing file
+  (`undice: cannot read <tree>/<target>`); a rebased file placed five directories deep and linked
+  from each index above it (`undice: <file> sits deeper than a document's last heading level`).
   Asserts exit 1, the message naming the file, and the document written in the first four cases
-  and not in the last. Fails on: dropping a stray file silently; refusing to write the document on
-  a self-check failure; writing a heading of seven `#`.
+  and not in the last. In the last case, the `<file>` read from the message names the placed file
+  from the test's current directory, whether written relative or absolute. Fails on: dropping a
+  stray file silently; refusing to write the document on a self-check failure; writing a heading
+  of seven `#`; printing the placed file's path within its document, the current code, which names
+  no file from the current directory.
 
 ### [Reassembly](PROJECT_DOCS/SPEC/dicing-and-checks/reassembly.md)
 

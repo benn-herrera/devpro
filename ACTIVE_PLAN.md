@@ -106,7 +106,7 @@ the bumped version ships all of this plan's work.
 | B3 | `undice` names each document in one place | shipped | mechanical | after the row above lands |
 | B4 | The kanban board reads a Contents list as `undice` does | shipped | expert | after the row above lands, and the user's decision |
 | B5 | A refusal case for a stray line that holds a link | persistent | mechanical | after B3 lands |
-| B6 | A path in a message opens its file from the current directory | shipped | expert | after the row above lands, and the user's decision |
+| B6 | A path in a message opens its file from the current directory | shipped | expert | after B5 lands |
 | D13 | Patch version bump, 0.20.0 to 0.20.1 | shipped | mechanical | last, after every burndown item D12 drafts lands |
 
 ## D1 — The shared verb helper and the shared-behavior tests
@@ -815,8 +815,6 @@ and its `pytest.param` in `test_undice_refusals_write_nothing`'s list.
 
 ### B6 — A path in a message opens its file from the current directory
 
-**Needs the user's decision:** Should SPEC state that a path a dicing or check verb's message prints for a file opens that file from the verb's current directory, relative or absolute, and should `undice`'s too-deep message print its file that way rather than as a path within the document?
-
 **Agent.** `devpro:python-coder`.
 
 **Finding.** R6 in `ACTIVE_PLAN_REVIEW.md`. No SPEC leaf says how a path in a verb's message is
@@ -827,90 +825,14 @@ prints a resolved absolute path. Each of these opens its file from the current d
 message does not: `undice`'s too-deep message prints the file's path within its document, as in
 `alpha/b/c/d/e/x.md` for `tree/alpha/b/c/d/e/x.md`.
 
-**Precondition.** The user has said yes to the question above. The session has entered in
-`ACTIVE_DESIGN.md`:
+**Precondition.** Met. The design holds B6's entries, as these citations name them.
 
-- under `## SPEC delta`, two entries, one per pair below, headed
-  `### [Shared behaviors: paths in messages](PROJECT_DOCS/SPEC/dicing-and-checks/shared-behaviors.md)`
-  and `### [undice: the too-deep message](PROJECT_DOCS/SPEC/dicing-and-checks/undice.md)`. Their
-  anchors are `#shared-behaviors-paths-in-messages` and `#undice-the-too-deep-message`. The
-  heading text differs from the Code delta entries' so it takes none of the anchors
-  `#shared-behaviors` and `#undice`, which D1, D2 and B5 cite;
-- in [undice](ACTIVE_DESIGN.md#undice), the `**CODE:**` paragraph below appended to its
-  `**CODE:**` part, and the bullet below in place of the
-  `test_undice_reports_what_it_cannot_reproduce` bullet in its `**TEST:**` part.
+**Implements** [Shared behaviors: paths in messages](ACTIVE_DESIGN.md#shared-behaviors-paths-in-messages)
+and [undice: the too-deep message](ACTIVE_DESIGN.md#undice-the-too-deep-message), each pair
+applied verbatim with its links rebased to the leaf; and [undice](ACTIVE_DESIGN.md#undice): the
+too-deep paragraph of its `**CODE:**` part, and the last case of
+`test_undice_reports_what_it_cannot_reproduce` as its bullet states it.
 
-The entry's test review is done, and `just dev-check-design` reports `problems: 0`.
-
-In `PROJECT_DOCS/SPEC/dicing-and-checks/shared-behaviors.md`, an addition:
-
-**As it stands:**
-
-```markdown
-written is terminated by `\n`, so a file whose last line was unterminated gains a final newline.
-```
-
-**Becomes:**
-
-```markdown
-written is terminated by `\n`, so a file whose last line was unterminated gains a final newline.
-
-**Paths in messages.** A path a verb's message prints to name a file — one the verb reads, writes
-or checks, or one a link of its input reaches — opens that file from the verb's current directory:
-it is relative to that directory, or absolute. A link target a message quotes, as the link check's
-`-> <target>` does, is written as the link writes it. A placeholder's name, such as `<file>`,
-states no form of its own; a section that states a path's form in words, as
-[moves between Roadmap and Design](PROJECT_DOCS/SPEC/dicing-and-checks/kanban/moves-between-roadmap-and-design.md)
-states its paths from the project root, holds for its own messages.
-```
-
-In `PROJECT_DOCS/SPEC/dicing-and-checks/undice.md`:
-
-**As it stands:**
-
-```markdown
-`undice: <document path> sits deeper than a document's last heading level`
-```
-
-**Becomes:**
-
-```markdown
-`undice: <file> sits deeper than a document's last heading level`
-```
-
-The code and the test:
-
-```markdown
-`undice`'s too-deep message prints the part's file as `undice: cannot read` prints a tree file,
-`<tree-dir>/<tree path>` with `<tree-dir>` as given (`devpro/dicing/dicedoc.py:301`); `_document`
-gives `_restored` what the message needs. Today it prints the part's path within its document,
-which names no file from the current directory.
-```
-
-```markdown
-- **`test_undice_reports_what_it_cannot_reproduce`** — new; integration; parametrized. Shows the
-  self-check table, the unreadable-link failure and the too-deep place; the documents are kept
-  except for a volume with a part it cannot place. Oracle: *Content*, *Self-check* and *Shared
-  behaviors*' *Paths in messages*. Setup: a tree `dice` wrote, then one edit per case: a leaf
-  renamed with its Contents link changed to the new name (`would be re-diced as <tree>/<path>`); a
-  leaf whose heading line is deleted (`opens no section`); an extra unlinked `.md`
-  (`not reproduced: <file>`); a Contents link to a missing file
-  (`undice: cannot read <tree>/<target>`); a rebased file placed five directories deep and linked
-  from each index above it (`undice: <file> sits deeper than a document's last heading level`).
-  Asserts exit 1, the message naming the file, and the document written in the first four cases
-  and not in the last. In the last case, the `<file>` read from the message names the placed file
-  from the test's current directory, whether written relative or absolute. Fails on: dropping a
-  stray file silently; refusing to write the document on a self-check failure; writing a heading
-  of seven `#`; printing the placed file's path within its document, the current code, which names
-  no file from the current directory.
-```
-
-**Implements** the two SPEC entries the session enters, cited here as code until they exist, so
-`check-links` passes meanwhile: `ACTIVE_DESIGN.md#shared-behaviors-paths-in-messages` and
-`ACTIVE_DESIGN.md#undice-the-too-deep-message`, each pair applied
-verbatim with its links rebased to the leaf; and [undice](ACTIVE_DESIGN.md#undice) as the session
-enters it: the paragraph appended to its `**CODE:**` part, and the last case of
-`test_undice_reports_what_it_cannot_reproduce` as its revised bullet states it.
 
 **Lifetime.** shipped. **Rating.** expert.
 
