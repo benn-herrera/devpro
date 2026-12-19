@@ -48,7 +48,7 @@ argument only adds to pytest's collection, so pass none.
 - **Expected values come from SPEC.** Work every expected file name, line, count and message out
   by hand from the SPEC leaf the test cites. Copy each message constant from that leaf's text,
   never from the verb's output.
-- **The failures D2, D3, B4 and B6 name, before their fixes, are the only failures this plan
+- **The failures D2, D3 and B6 name, before their fixes, are the only failures this plan
   expects.**
 - **A new test that fails on code this plan does not change is a Blocker.** Before calling a
   failure a Blocker, re-derive the failing expected value from the SPEC leaf; where the derivation
@@ -104,7 +104,6 @@ the bumped version ships all of this plan's work.
 | D12 | Post-plan burndown: draft D11's items | persistent | expert | after D11 lands |
 | B2 | `below_block` drops the guard `block_end` made dead | shipped | mechanical | after D12 lands |
 | B3 | `undice` names each document in one place | shipped | mechanical | after the row above lands |
-| B4 | The kanban board reads a Contents list as `undice` does | shipped | expert | after the row above lands, and the user's decision |
 | B5 | A refusal case for a stray line that holds a link | persistent | mechanical | after B3 lands |
 | B6 | A path in a message opens its file from the current directory | shipped | expert | after B5 lands |
 | D13 | Patch version bump, 0.20.0 to 0.20.1 | shipped | mechanical | last, after every burndown item D12 drafts lands |
@@ -499,9 +498,11 @@ entry's closing paragraph).
 
 ## Post-plan burndown
 
-B2 to B6 are drafted from `ACTIVE_PLAN_REVIEW.md`, one per finding R2 to R6; its two notes are
-drafted into no item. R1 is drafted into no item: a symbolic link is read as what it points at, a
-dangling one as a missing file, and nothing more is done about it. Their `file:line`s are HEAD `76ca2c63`'s.
+B2, B3, B5 and B6 are drafted from `ACTIVE_PLAN_REVIEW.md`, one per finding R2, R4, R5 and R6;
+its two notes are drafted into no item. R1 is drafted into no item: a symbolic link is read as what
+it points at, a dangling one as a missing file, and nothing more is done about it. R3 is drafted
+into no item: the board and `undice` disagree only on a head already edited out of form, which
+`undice` refuses with the line named. Their `file:line`s are HEAD `76ca2c63`'s.
 
 An item headed **Needs the user's decision** runs only after the user says yes to its question.
 An item the user declines is deleted, its section and its status row, in the turn the user
@@ -606,173 +607,6 @@ the change; the change removes the second computation.
 - The three real-tree runs, after the change, exit 0.
 
 **Commit.** One commit: `devpro/dicing/dicedoc.py`.
-
-### B4 — The kanban board reads a Contents list as `undice` does
-
-**Needs the user's decision:** Should SPEC's kanban leaf define the Contents list a move adds to and removes from as the Contents lines of the head's Contents block, which ends at its first line that is neither blank nor a Contents line (a list item that is not one included), so the board and `undice` read a head by one rule?
-
-**Agent.** `devpro:python-coder`.
-
-**Finding.** R3 in `ACTIVE_PLAN_REVIEW.md`. `devpro/kanban/board.py` holds a second definition of a
-Contents block. `_ITEM` takes any `-`, `*` or `+` list item as a block line, and `_listing` ends the
-list at the first line that is not one, a blank line included. `heads.block_end` reads blank lines
-as part of the block, and ends the block at its first line that is neither blank nor a Contents
-line. So a move into a head holding a stray `- a stray note` after its Contents lines writes its
-new Contents line after the note. The fix gives the rule one home: `_listing` reads the block's
-end from `heads.block_end`. SPEC's kanban leaf says "the list under the last `Contents:` line",
-which this narrows, so the leaf changes with it.
-
-**Precondition.** The user has said yes to the question above. The session has entered in
-`ACTIVE_DESIGN.md` two entries, each headed
-`### [Moves between Roadmap and Design](PROJECT_DOCS/SPEC/dicing-and-checks/kanban/moves-between-roadmap-and-design.md)`:
-under `## SPEC delta`, one holding the four pairs below; under `## Code delta`, one holding the
-`**CODE:**` paragraph and the `**TEST:**` bullet below. Their anchors are
-`#moves-between-roadmap-and-design` and `#moves-between-roadmap-and-design-1`. The Code delta
-entry's test review is done, and `just dev-check-design` reports `problems: 0`.
-
-The pairs, their links written from the repository root:
-
-**As it stands:**
-
-```markdown
-In a diced design, a **leaf** is a file other than a head file
-```
-
-**Becomes:**
-
-```markdown
-In a diced design, a head file's **Contents list** is the Contents lines of its Contents block
-([the head files](PROJECT_DOCS/SPEC/dicing-and-checks/the-diced-tree/the-head-files.md#the-head-files)):
-the block opens at its last `Contents:` line and ends at its first line that is neither blank nor
-a Contents line, a list item that is not one included. The list's end is just after its last
-Contents line. A **leaf** is a file other than a head file
-```
-
-**As it stands:**
-
-```markdown
-and the **full listing** is the list under the last
-`Contents:` line of `entry-point.md`, where that list holds a line linking a file that is not
-```
-
-**Becomes:**
-
-```markdown
-and the **full listing** is the Contents list of `entry-point.md`, where that list holds a line
-linking a file that is not
-```
-
-**As it stands:**
-
-```markdown
-is added at the end of the list under that `index.md`'s last `Contents:` line
-```
-
-**Becomes:**
-
-```markdown
-is added at the end of that `index.md`'s Contents list
-```
-
-**As it stands:**
-
-```markdown
-are added at the end of the list under the last `Contents:` line of `entry-point.md`, or in a Contents block added at its end where it has none
-```
-
-**Becomes:**
-
-```markdown
-are added at the end of the Contents list of `entry-point.md`, or in a Contents block added at its end where it has none
-```
-
-The code and the test:
-
-```markdown
-`devpro/kanban/board.py` reads a head's Contents list by the rule `undice` reads a Contents block
-by: `_listing` takes the block's end from `heads.block_end`, the list ending after the block's last
-Contents line, and `_ITEM`, which takes any `-`, `*` or `+` list item as a Contents line, is
-deleted. Today a move into a head holding a stray `- a stray note` after its Contents lines writes
-its new Contents line after the note.
-```
-
-```markdown
-- **`test_a_move_adds_at_the_end_of_the_contents_list`** — new; integration through
-  `devpro.kanban.board.move_to_design`. Shows: the line a move adds for a new leaf goes at the end
-  of its head's Contents list, whose block ends at its first line that is neither blank nor a
-  Contents line, a list item among them. Oracle: this leaf's row for a diced tree whose `## Drafts` heading opens an
-  `index.md`, and *The head files*. Setup: a project root in `tmp_path` holding `ROADMAP.md`
-  (`# ROADMAP`, `## General`, `### Ticket` and a line of text) and a diced design:
-  `ACTIVE_DESIGN/entry-point.md`, `# Design` and a Contents block of `- [Drafts](drafts/index.md)`
-  and `  - [Old](drafts/old.md)`; `ACTIVE_DESIGN/drafts/index.md`, `## Drafts` and a Contents block
-  of `- [Old](old.md)` then `- a stray note`; `ACTIVE_DESIGN/drafts/old.md`, `# Old` and a line of
-  text. The board is read with `read_board`, and the roadmap card titled `Ticket` is moved with
-  the board's `sha256`. Asserts the move returns, and that `drafts/index.md`'s non-blank lines
-  after `Contents:` are `- [Old](old.md)`, `- [Ticket](ticket.md)` and `- a stray note`, in that
-  order. Fails on: reading any list item as a Contents line, the current code, which writes
-  `- [Ticket](ticket.md)` after the note.
-```
-
-**Implements** the two entries the session enters, cited here as code until they exist, so
-`check-links` passes meanwhile: `ACTIVE_DESIGN.md#moves-between-roadmap-and-design`, its four
-pairs applied verbatim to the leaf with their links rebased to it, and
-`ACTIVE_DESIGN.md#moves-between-roadmap-and-design-1`, its `**CODE:**` part and its one test. In `_listing`, `first` stays as today, the first non-blank line
-after the cut. `end` is `block_end(lines, cut)` stepped back over blank lines, never past `first`.
-The docstrings of `_listing`, `_items_added` and `_listed` that say "the list under the last
-`Contents:` line" say "Contents list".
-
-**Lifetime.** shipped. **Rating.** expert.
-
-**Scope.**
-
-- `PROJECT_DOCS/SPEC/dicing-and-checks/kanban/moves-between-roadmap-and-design.md`: the four pairs.
-- `devpro/kanban/board.py`: the import from `..dicing.heads`, `_ITEM`, `_listing` and the three
-  docstrings. `devpro/dicing/heads.py` does not change.
-- `tests/kanban/test_board.py`: new, the one test.
-
-**Facts.**
-
-1. The second rule. `sed -n 72p devpro/kanban/board.py` →
-   `_ITEM = re.compile(r" *[-*+] ")  # a list item, as a Contents block's lines are`.
-   `sed -n 580p devpro/kanban/board.py` →
-   `end = next((k for k in range(first, len(lines)) if not _ITEM.match(lines[k])), len(lines))`.
-2. Its references. `git grep -n '_ITEM\b' -- devpro` → `board.py:72` and `:580` alone.
-   `git grep -n '_listing(' -- devpro` → `board.py:572` (the definition), `:587` (`_listing_line`),
-   `:597` (`_items_added`) and `:610` (`_listed`). Their signatures do not change.
-3. The rule to read. `sed -n 61,68p devpro/dicing/heads.py` → `block_end(lines, start)`, which
-   starts at `end = start + 1` and steps on while a line is blank or a Contents line
-   (`while end < len(lines) and (not lines[end].strip() or _is_contents_line(lines[end])):`), so it
-   returns the index of the block's first line that is neither, or `len(lines)`. A blank line
-   neither ends the block nor counts as a list line.
-4. The import. `sed -n 21p devpro/kanban/board.py` →
-   `from ..dicing.heads import CONTENTS, ENTRY_POINT, HEADS, INDEX, contents_cut, contents_line, section_head, volume_head`.
-5. No kanban test exists. `git grep -ln 'devpro.kanban\|move_to_design' -- tests` → nothing, exit 1.
-   `tests/kanban/` does not exist.
-6. The passages' targets. `git grep -n 'list under the last\|Contents list' -- PROJECT_DOCS` →
-   `moves-between-roadmap-and-design.md:14` and `:39`, which hold the second and fourth from
-   passages, and `:59` and `:90`, which already say "Contents list". The third from passage is on
-   `:38`.
-
-**The run that fails before the fix.** Apply the pairs, then write the test. Before editing code,
-run `just test < /dev/null > .devpro-temp/B4-test-before.log 2>&1`. It exits non-zero. Its pytest
-lines show exactly one failure: the new test. This package names that failure, so it is expected.
-Any other failure is a Blocker. Report the run under Verification.
-
-**The doc-set search.** After applying the pairs, run `git grep -n 'list under' -- PROJECT_DOCS`
-and read each hit. Report any statement the change leaves false, without editing it.
-
-**Done-line.** Run once, at the package's end:
-
-- `just dev-check-design-deltas-applied` reports each of this package's four pairs `landed`, and
-  `drifted: 0, conflicting: 0, problems: 0`. Where B6's entries are in the design, their pairs read
-  `pending` and the run exits 1; that is expected.
-- `just test` passes. Its `check-links` covers the edited leaf.
-- `just lint` passes.
-- `just sweep-python` runs. Report each candidate pair that touches a changed file, with a verdict.
-
-**Commit.** One commit:
-`PROJECT_DOCS/SPEC/dicing-and-checks/kanban/moves-between-roadmap-and-design.md`,
-`devpro/kanban/board.py` and `tests/kanban/test_board.py`.
 
 ### B5 — A refusal case for a stray line that holds a link
 
@@ -911,8 +745,7 @@ read each hit. Report any statement the change leaves false, without editing it.
 
 **Why patch.** D2 and D3 fix two shipped verbs to behave as SPEC already states. Of the burndown
 items, B2 and B3 simplify code without a change of
-behavior, and B5 adds a test. B4 narrows the Contents list a kanban move adds to and removes from
-to the head's Contents block, and B6 states that a message's path opens its file from the current
+behavior, and B5 adds a test. B6 states that a message's path opens its file from the current
 directory and brings `undice`'s too-deep message to that. Each corrects an outcome where SPEC left
 it loose. No verb gains or loses an interface, and no definition's text changes. The plan bumps
 once, as a patch, whichever items land.
