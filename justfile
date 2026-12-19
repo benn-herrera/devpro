@@ -221,23 +221,25 @@ format-python *paths: _venv
 # `devpro/` — then the shipped TypeScript resources against the
 # host's published declarations, the version `package.json` pins, `@opencode/plugin`, then the tests'
 # TypeScript against `tests/tsconfig.json`'s program (`lint-runner-typescript`), then mypy in
-# its strict mode over the package and the dev tool, then a search for direct `stdout`/`stderr`
-# writes under `devpro/` outside the logging layer and the Python-version refusal, which fails on
-# any match and prints it. mypy writes its cache to `.mypy_cache/` at the
-# repository root — gitignored, a run artifact and never a check input. A reviewer runs this one,
-# and `format-python` is what fixes what it reports.
+# its strict mode over the package and the dev tool, then `_lint-stream-writes`, which fails on a
+# direct `stdout`/`stderr` write under `devpro/` and prints it. mypy writes its cache to
+# `.devpro-temp/.mypy_cache`, as `pyproject.toml` sets — a run artifact and never a check input. A
+# reviewer runs this one, and `format-python` is what fixes what it reports.
 [doc("[dev] check the shell, the python (no print or stream write in the package), the types, the shipped TypeScript and the tests' TypeScript are clean, writing nothing")]
-lint: _venv _lint-shell _lint-typescript lint-runner-typescript
+lint: _venv _lint-shell _lint-stream-writes _lint-typescript lint-runner-typescript
     @{{VENV_PYTHON}} -m black --check --line-length=120 tests devpro devtools
     @{{VENV_PYTHON}} -m isort --profile black --check-only --line-length 120 tests devpro devtools
     @{{VENV_PYTHON}} -m flake8 --ignore="{{FLAKE8_IGNORE}}" --per-file-ignores="{{FLAKE8_PER_FILE_IGNORES}}" devpro devtools tests
     @{{VENV_PYTHON}} -m mypy devpro devtools
-    @git grep -n -E '\b(sys\.)?std(out|err)\.write\(' -- 'devpro/**.py' ':!devpro/__init__.py' ':!devpro/log.py'; [[ $? -eq 1 ]] || { printf '%s\n' "error: a direct stream write under devpro/ above; log through devpro/log.py" >&2; exit 1; }
 
 # A missing shellcheck fails the lint, never skips the step.
 _lint-shell:
     @command -v shellcheck > /dev/null || { printf '%s\n' "error: just lint requires shellcheck on PATH" >&2; exit 1; }
     @git ls-files -z '*.sh' | xargs -0 shellcheck
+
+# A direct `stdout`/`stderr` write under `devpro/` fails the lint; the script states the search.
+_lint-stream-writes:
+    @PROJECT_ROOT="{{PROJECT_ROOT}}" ./devtools/scripts/_lint-stream-writes.sh
 
 # A missing bun, or an install that cannot reach the registry, fails the recipe that needs it,
 # through `_js-deps`, never as a skip. The declarations the resources import arrive through
