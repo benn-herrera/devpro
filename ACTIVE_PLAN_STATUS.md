@@ -13,5 +13,5 @@
 | T7 | landed | mechanical | shipped | a4217690203ab60fe |  |
 | T8 | landed | expert | shipped | aacc713db46cb2946 |  |
 | T9 | landed | mechanical | shipped | af644e11933976026 |  |
-| T10 | dispatchable | mechanical | persistent |  |  |
+| T10 | landed | mechanical | persistent | aef219f224d9f6646 |  |
 | T11 | landed | mechanical | shipped | a7758f78dd3e84cd4 |  |
