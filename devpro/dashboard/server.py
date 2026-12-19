@@ -34,6 +34,7 @@ Endpoints:
 """
 
 import json
+import logging
 import os
 import signal
 import sys
@@ -43,7 +44,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from types import FrameType
-from typing import Any, TextIO
+from typing import Any
 from urllib.parse import unquote, urljoin, urlsplit
 
 from devpro import __version__
@@ -56,6 +57,8 @@ from devpro.profiler.values import Json, git_root
 
 from ..errors import InputError
 from ..kanban.server import HOST, KanbanServer
+
+_logger = logging.getLogger(__name__)
 
 BOARD_PATH = "/board/"
 # How long a takeover waits for the stopped dashboard's port to come free, and how often it tries.
@@ -142,9 +145,8 @@ class DashboardServer(ThreadingHTTPServer):
 
     daemon_threads = True
 
-    def __init__(self, root: str, *, stderr: TextIO, port: int = 0) -> None:
+    def __init__(self, root: str, *, port: int = 0) -> None:
         self.root = root
-        self._stderr = stderr
         self._closed = threading.Event()
         self._published = False
         super().__init__((HOST, port), _Handler, bind_and_activate=False)
@@ -154,7 +156,7 @@ class DashboardServer(ThreadingHTTPServer):
             self.server_close()
             raise InputError(f"cannot listen: {e.strerror or e}") from e
         try:
-            self.board = KanbanServer(root, stderr=stderr, after=self)
+            self.board = KanbanServer(root, after=self)
         except OSError as e:
             self.server_close()
             raise InputError(f"cannot read: {e.filename if e.filename is not None else root}") from e
@@ -244,7 +246,7 @@ class DashboardServer(ThreadingHTTPServer):
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(self.url + "\n", encoding="utf-8")
         except OSError:
-            print(f"cannot write: {file}", file=self._stderr, flush=True)
+            _logger.error("cannot write: %s", file)
             return
         self._published = True
 
@@ -257,13 +259,14 @@ class DashboardServer(ThreadingHTTPServer):
         except FileNotFoundError:
             pass  # removed already: nothing names this server
         except OSError:
-            print(f"cannot remove: {file}", file=self._stderr, flush=True)
+            _logger.error("cannot remove: %s", file)
 
     def handle_error(self, request: Any, client_address: Any) -> None:
         """A client gone mid-request (a page reloaded during a long poll) is not an error; anything
-        else gets the default traceback."""
-        if not isinstance(sys.exc_info()[1], ConnectionError):
-            super().handle_error(request, client_address)
+        else is logged at ERROR with its traceback attached, never written to a stream directly."""
+        error = sys.exc_info()[1]
+        if not isinstance(error, ConnectionError):
+            _logger.error("Exception occurred during processing of request from %s", client_address, exc_info=error)
 
     def server_close(self) -> None:
         """Close the board panel and the socket, once each, and withdraw the address the server
@@ -282,7 +285,8 @@ class _Handler(BaseHTTPRequestHandler):
     server: DashboardServer
 
     def log_message(self, format: str, *args: Any) -> None:
-        """Nothing is written per request."""
+        """Each request line is logged at DEBUG."""
+        _logger.debug(format, *args)
 
     def do_GET(self) -> None:
         if not self._local_host():
@@ -400,12 +404,12 @@ def serve(directory: str | None, port: int) -> None:
     """Serve the dashboard of the project directory is in, or with None the project the current
     directory is in, until interrupted or stopped, the URL printed once on stdout. A port that
     cannot be bound and a board file that cannot be read refuse as InputError, before the URL."""
-    server = DashboardServer(dashboard_root(directory), stderr=sys.stderr, port=port)
+    server = DashboardServer(dashboard_root(directory), port=port)
     try:
         signal.signal(signal.SIGTERM, _interrupt)
         if hasattr(signal, "SIGHUP"):  # native Windows defines no SIGHUP
             signal.signal(signal.SIGHUP, _interrupt)
-        print(server.url, flush=True)
+        _logger.info(server.url)
         server.start()
         server.serve_forever()
     except KeyboardInterrupt:
