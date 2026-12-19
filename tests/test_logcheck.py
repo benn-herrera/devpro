@@ -42,6 +42,13 @@ def _expect(level: str, *messages: str) -> Expectation:
             [],
             id="order-ignored",
         ),
+        pytest.param(
+            [_record("warning", "a"), _record("warning", "b")],
+            [_expect("warning", "a", "b"), _expect("warning", "a")],
+            [],
+            [],
+            id="maximum-matching",
+        ),
     ],
 )
 def test_reconcile(

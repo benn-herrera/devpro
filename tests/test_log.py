@@ -78,7 +78,6 @@ def test_unwritable_log_is_reported_once(run_verb: RunVerb, monkeypatch: pytest.
 
 
 def test_console_routes_by_level(capsys: pytest.CaptureFixture[str], logged: Logged) -> None:
-    log.configure()
     logger = logging.getLogger("devpro.test")
     logger.debug("d")
     logger.info("i")
@@ -179,7 +178,6 @@ def test_unformattable_record_raises(
 
 
 def test_held_records_reach_no_handler(capsys: pytest.CaptureFixture[str], logged: Logged) -> None:
-    log.configure()
     logger = logging.getLogger("devpro.test")
     with log.held() as kept:
         logger.info("held info")

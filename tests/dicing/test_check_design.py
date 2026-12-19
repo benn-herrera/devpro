@@ -387,6 +387,7 @@ def test_diced_design_breaches_follow_document_order(
     status, _, err = run_verb(["check-design", "tree/entry-point.md"])
 
     assert status == 2
-    assert any(line.startswith("cannot read: ") and line.endswith("gone.md") for line in err.splitlines())
-    for err_line in err.splitlines():
-        logged.expect("error", err_line)
+    (err_line,) = err.splitlines()
+    assert err_line.startswith("cannot read: ")
+    assert err_line.endswith("gone.md")
+    logged.expect("error", err_line)
