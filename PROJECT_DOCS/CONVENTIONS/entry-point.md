@@ -57,6 +57,7 @@ Contents:
   - [Source line width is not enforced](planning-and-execution/source-line-width-is-not-enforced.md)
   - [A dispatched run adds no tooling](planning-and-execution/a-dispatched-run-adds-no-tooling.md)
   - [A renamed leaf takes its contents entries](planning-and-execution/a-renamed-leaf-takes-its-contents-entries.md)
+  - [Browser tests run on request](planning-and-execution/browser-tests-run-on-request.md)
 - [Adding Definitions](adding-definitions/index.md)
   - [Where it goes](adding-definitions/where-it-goes.md)
   - [What it is called](adding-definitions/what-it-is-called.md)
