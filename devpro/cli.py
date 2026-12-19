@@ -1,15 +1,12 @@
-"""`devpro <verb>` (or `python3 -m devpro <verb>`): the argparse surface and dispatch.
-
-The report is `print`: a short-lived CLI whose exit code is its contract, where
-a logging setup would be a second reporting regime.
-"""
+"""`devpro <verb>` (or `python3 -m devpro <verb>`): the argparse surface and dispatch."""
 
 import argparse
+import logging
 import os
 import sys
 from pathlib import Path
 
-from devpro import __version__
+from devpro import __version__, log
 from devpro.components import COMPONENTS, NAME, Components, selection
 from devpro.context import (
     DEFAULT_FAMILY,
@@ -26,6 +23,8 @@ from devpro.context import (
 from devpro.doccheck.cli import VERBS as CHECK_VERBS
 from devpro.errors import InputError
 from devpro.vocabulary import HarnessText, key
+
+_logger = logging.getLogger(__name__)
 
 _DRY_RUN_HELP = "print what the install would create, change and remove; write nothing"
 
@@ -252,11 +251,17 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Run the verb. An InputError or OSError prints `error: <msg>` on stderr and exits 2."""
+    """Run the verb. An InputError or OSError logs `error: <msg>` at ERROR and exits 2. Any other
+    exception escaping the verb, bar SystemExit and KeyboardInterrupt, logs `fatal: <failure>` with its
+    traceback at CRITICAL and exits 1."""
+    log.configure()
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
         _run(args, parser=parser)
     except (InputError, OSError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        _logger.error("error: %s", exc)
         sys.exit(2)
+    except Exception as exc:
+        _logger.critical("fatal: %s: %s", type(exc).__name__, exc, exc_info=exc)
+        sys.exit(1)
