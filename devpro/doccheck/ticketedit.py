@@ -9,8 +9,8 @@ every other character kept, and replaces the file whole, so a failure leaves the
 
 import argparse
 import fcntl
+import logging
 import os
-import sys
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -34,6 +34,8 @@ from .planform import (
     read_file,
     status_table,
 )
+
+_logger = logging.getLogger(__name__)
 
 SET_STATE_WORDS = (*STATE_WORDS, "in-progress")
 """The state words `--set-state` accepts: the form's own, and `in progress` written with a hyphen, so
@@ -121,7 +123,7 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
             raise _Refused(f"package ID holds a space: {args.package}")
         root = find_project_root(os.getcwd())
         if root is None:
-            print(f"no project root: run devpro {args.verb} inside a project", file=sys.stderr)
+            _logger.error("no project root: run devpro %s inside a project", args.verb)
             return 2
         edit = Edit(
             state=state.replace("-", " ") if state is not None else None,
@@ -134,15 +136,15 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
         )
         applied, _ = apply_edit(Path(root), args.package, edit)
     except _Refused as refusal:
-        print(refusal, file=sys.stderr)
+        _logger.error("%s", refusal)
         return 1
     except _Unreadable as unreadable:
-        print(unreadable, file=sys.stderr)
+        _logger.error("%s", unreadable)
         return 2
     except _Unwritable as unwritable:
-        print(f"cannot write: {unwritable.path}", file=sys.stderr)
+        _logger.error("cannot write: %s", unwritable.path)
         return 2
-    print(f"plan-ticket edited: {args.package} {', '.join(str(change) for change in applied)}")
+    _logger.info("plan-ticket edited: %s %s", args.package, ", ".join(str(change) for change in applied))
     return 0
 
 

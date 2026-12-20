@@ -149,12 +149,12 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   revision follows once all of its dispatches have returned. Its brief gives, for each
   `{CODE_DELTA_TERM}` entry whose `**TEST:**` part is not none, only the entry's `**CODE:**` part,
   its `**TEST:**` part and the SPEC.md or ARCHITECTURE.md statement its tests show. The coder may
-  look up and read existing tests near the code the `**CODE:**` part changes, to judge whether a
-  designed test overlaps one, whether changing an existing test serves better than adding one, or
-  whether a larger existing test should be split; it reads tests to settle those questions, never
-  to survey the suite. It judges by the test-review clause its definition carries, the existing
-  tests it read among those already written. A design whose every `**TEST:**` part is none has no
-  test review. A `{CODE_DELTA_TERM}` entry whose `**TEST:**` part is not none, added to an
+  look up and read existing tests and fixtures near the code the `**CODE:**` part changes, to judge
+  whether a designed test overlaps one, whether changing an existing test serves better than adding
+  one, or whether a larger existing test should be split; it reads them to settle those questions,
+  never to survey the suite. It judges by the test-review clause its definition carries, the
+  existing tests it read among those already written. A design whose every `**TEST:**` part is none
+  has no test review. A `{CODE_DELTA_TERM}` entry whose `**TEST:**` part is not none, added to an
   accepted design, gets a test review of that entry alone, followed by the author's one revision.
   *Purpose:* the tests are judged for test quality alone, by the seat that will write them, while
   a sentence of the design can still change them.
@@ -334,9 +334,14 @@ A work package is dispatchable only when:
   in the same form (`references/design.md`). A package implementing a settled test entry is rated
   as any other: mechanical where the entry leaves no choice. *Purpose:* the coder writes the tests
   designed with the change, and decides none of them;
+- each check command it names for new behavior states the failure it gives once enough of the
+  change stands that it cannot fail trivially — such as on a missing file or function — and the
+  package requires that failure observed before the edit that completes the change. *Purpose:* a
+  check that cannot fail reports success on a wrong change;
 - its done-line names, from the project's runner targets, those that check what the package changes
   (a package that changes only documents names only document checks, such as a link check or a delta
-  check), run once, at the package's end; the package is done when that run passes, or fails only
+  check), run once, at the package's end, apart from observing the failure the bullet above
+  requires; the package is done when that run passes, or fails only
   where the plan names the breakage the package leaves and the later package or `ROADMAP.md` item
   that resolves it. *Purpose:* done is a run anyone can repeat, not a judgment, and no package hands
   on a breakage the plan does not account for;
@@ -399,9 +404,8 @@ A work package is dispatchable only when:
   that records who authorized it is history. *Purpose:* history read as direction reopens settled
   choices.
 - A package whose code calls a network API carries that API's usage guidelines in its brief; where
-  none is published, the brief's defaults are 3 seconds between calls to the same API and no
-  concurrent calls to it, and retry, backoff, identification and a per-run cap are the brief's to
-  set. *Purpose:* the agent writing the code cannot comply with limits it was never given.
+  none is published, its brief carries the defaults the rule *Code that calls a network API
+  follows the usage guidelines provided for it* sets. *Purpose:* the agent writing the code cannot comply with limits it was never given.
 - Packages that share a build run serially in the shared tree. *Purpose:* one package's half-done
   edit does not fail another's build.
 - When dispatches are concurrent, a package stages and commits only its own paths
@@ -427,8 +431,9 @@ A work package is dispatchable only when:
 - A report that flags a departure from scope is redispatched or escalated, never accepted on your
   own reading of the scope. *Purpose:* a scope change is decided by the scope's owner, not settled by
   whoever accepts the work.
-- An acceptance claim names which done-line items and audit classes it checked; a green run alone is
-  not acceptance. *Purpose:* a skipped check shows as a missing name.
+- An acceptance claim names which done-line items and audit classes it checked, and the failure
+  each check command for new behavior gave before the edit that completes the change; a green
+  run alone is not acceptance. *Purpose:* a skipped check shows as a missing name.
 
 ## Gates and checkpoints
 

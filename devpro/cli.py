@@ -1,16 +1,13 @@
-"""`devpro <verb>` (or `python3 -m devpro <verb>`): the argparse surface and dispatch.
-
-The report is `print`: a short-lived CLI whose exit code is its contract, where
-a logging setup would be a second reporting regime.
-"""
+"""`devpro <verb>` (or `python3 -m devpro <verb>`): the argparse surface and dispatch."""
 
 import argparse
+import logging
 import os
 import sys
 from pathlib import Path
 
-from devpro import __version__
-from devpro.components import COMPONENTS, NAME, Components, selection
+from devpro import __version__, log
+from devpro.components import COMPONENTS, NAME, selection
 from devpro.context import (
     DEFAULT_FAMILY,
     DEFAULT_HARNESS,
@@ -26,6 +23,8 @@ from devpro.context import (
 from devpro.doccheck.cli import VERBS as CHECK_VERBS
 from devpro.errors import InputError
 from devpro.vocabulary import HarnessText, key
+
+_logger = logging.getLogger(__name__)
 
 _DRY_RUN_HELP = "print what the install would create, change and remove; write nothing"
 
@@ -90,7 +89,7 @@ def _add_maintainer_verbs(verbs: "argparse._SubParsersAction[argparse.ArgumentPa
 
 def build_parser() -> argparse.ArgumentParser:
     """One verb, required: `install TARGET [--subdir DIR] [--verbose] [--dry-run]` with the tuning flags;
-    `install-agents-file DIR [--harness NAME] [--dry-run]`; the four dicing verbs
+    the four dicing verbs
     `devpro.dicing.cli.add_verbs` adds, the four check and plan-ticket verbs
     `devpro.doccheck.cli.add_verbs` adds, the `profiler` verb `devpro.profiler.cli.add_verbs` adds, the
     `dashboard` verb `devpro.dashboard.cli.add_verbs` adds; and, only where the environment's `DEVPRO_DEV`
@@ -129,17 +128,6 @@ def build_parser() -> argparse.ArgumentParser:
             "detected from TARGET"
         ),
     )
-    agents_file = verbs.add_parser("install-agents-file", help="install the agents file block", allow_abbrev=False)
-    agents_file.add_argument("directory", type=Path, metavar="DIR")
-    agents_file.add_argument(
-        "--harness",
-        metavar="NAME",
-        default=None,
-        help="inferred, when absent or empty, from DIR being a harness's user directory",
-    )
-    agents_file.add_argument(
-        "--dry-run", action="store_true", help="print which files the install would create or change; write nothing"
-    )
     add_verbs(verbs)
     add_check_verbs(verbs)
     add_profiler_verbs(verbs)
@@ -159,9 +147,13 @@ def _tuned(args: argparse.Namespace, *, harness: str, entry: HarnessSettings | N
         pins=None if entry is None else entry.pins,
     )
     primary, step_down = pins_spec(ctx.agent_pins)
-    print(
-        f"tuning: family={ctx.family.name} category[{map_spec(ctx.category_map)}] "
-        f"pins[{primary}] step-down-pins[{step_down}] harness={ctx.harness.name}"
+    _logger.info(
+        "tuning: family=%s category[%s] pins[%s] step-down-pins[%s] harness=%s",
+        ctx.family.name,
+        map_spec(ctx.category_map),
+        primary,
+        step_down,
+        ctx.harness.name,
     )
     return ctx
 
@@ -181,9 +173,9 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
             _tuned(args, harness=args.harness, entry=_settings_entry(settings, args.harness), components=components)
         )
         for path in write_renders(args.out, renders):
-            print(f"wrote {path}")
+            _logger.info("wrote %s", path)
     elif args.verb == "install":
-        from devpro.install.install import install_for_harness, install_selected, uncommitted_sources
+        from devpro.install.install import install_for_harness, install_selected
 
         settings, settings_path = read_settings(args.config_file)
 
@@ -200,7 +192,6 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
                 subdir=args.subdir,
                 verbose=args.verbose,
                 dry_run=args.dry_run,
-                uncommitted=uncommitted_sources,
             )
         else:
             install_selected(
@@ -212,24 +203,14 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
                 subdir=args.subdir,
                 verbose=args.verbose,
                 dry_run=args.dry_run,
-                uncommitted=uncommitted_sources,
             )
-    elif args.verb == "install-agents-file":
-        from devpro.install.agents_file import preflighted_agents_file_install
-        from devpro.install.install import uncommitted_sources
-        from devpro.install.install_target import agents_file_harness
-
-        harness = harness_named(agents_file_harness(args.directory, args.harness))
-        preflighted_agents_file_install(
-            args.directory, harness, Components(), uncommitted=uncommitted_sources, dry_run=args.dry_run
-        )
     elif args.verb == "render-agents-file":
         from devpro.render import render_agents_file, scope_name
 
         harness = harness_named(args.harness)
         text = render_agents_file(harness, selection(args.components or ""), scope=scope_name(harness, args.out.parent))
         args.out.write_text(text, encoding="utf-8")
-        print(f"wrote {args.out}")
+        _logger.info("wrote %s", args.out)
     elif args.verb == DASHBOARD_VERB:
         from devpro.dashboard.cli import run as run_dashboard
 
@@ -248,15 +229,23 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
         sys.exit(run_profiler(args))
     else:
         bound = harness_named(args.name).bound(NAME)
-        print(bound.text(HarnessText("_".join(args.key.split("-")))))
+        # One record per line; split on "\n" rather than splitlines() so an empty value still prints its line.
+        for line in bound.text(HarnessText("_".join(args.key.split("-")))).split("\n"):
+            _logger.info("%s", line)
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Run the verb. An InputError or OSError prints `error: <msg>` on stderr and exits 2."""
+    """Run the verb. An InputError or OSError logs `error: <msg>` at ERROR and exits 2. Any other
+    exception escaping the verb, bar SystemExit and KeyboardInterrupt, logs `fatal: <failure>` with its
+    traceback at CRITICAL and exits 1."""
+    log.configure()
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
         _run(args, parser=parser)
     except (InputError, OSError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        _logger.error("error: %s", exc)
         sys.exit(2)
+    except Exception as exc:
+        _logger.critical("fatal: %s: %s", type(exc).__name__, exc, exc_info=exc)
+        sys.exit(1)

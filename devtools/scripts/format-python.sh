@@ -7,6 +7,7 @@
 set -euo pipefail
 : "${VENV_PYTHON:?VENV_PYTHON is empty or unset — run this script through its justfile recipe}"
 : "${FLAKE8_IGNORE:?FLAKE8_IGNORE is empty or unset — run this script through its justfile recipe}"
+: "${FLAKE8_PER_FILE_IGNORES:?FLAKE8_PER_FILE_IGNORES is empty or unset — run this script through its justfile recipe}"
 
 if [[ "$#" -eq 0 ]]; then
     black_isort_paths=(tests devpro devtools)
@@ -17,4 +18,4 @@ else
 fi
 "${VENV_PYTHON}" -m black --line-length=120 "${black_isort_paths[@]}"
 "${VENV_PYTHON}" -m isort --profile black --line-length 120 "${black_isort_paths[@]}"
-"${VENV_PYTHON}" -m flake8 --ignore="${FLAKE8_IGNORE}" "${flake8_paths[@]}"
+"${VENV_PYTHON}" -m flake8 --ignore="${FLAKE8_IGNORE}" --per-file-ignores="${FLAKE8_PER_FILE_IGNORES}" "${flake8_paths[@]}"

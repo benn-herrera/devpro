@@ -14,6 +14,6 @@ reference `§1.1`). Outside link text and code spans, each reference is handled 
    (``[§2 `beta`](...)``); with no such child only `§<number>` is linked and the name stays as
    text. The first matching child wins.
 
-After the section pass, stderr carries one summary line:
+After the section pass, stdout carries one summary line:
 `refs linked: <R>; dangling: <D> distinct:` followed by ` §<number>(<count>)` for each distinct
 dangling number in order of first occurrence.

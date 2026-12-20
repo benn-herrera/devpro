@@ -3,12 +3,13 @@ form a design holds, or of the ticket layout a roadmap holds, each reported with
 text found there and the form accepted in its place, so that the fix can be made from the message.
 """
 
+import logging
 import os
 import posixpath
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Protocol, TextIO, TypeVar
+from typing import Protocol, TypeVar
 
 from ..dicing.linkrewrite import rebase_links
 from ..dicing.textfile import read_text
@@ -32,6 +33,8 @@ from .planform import (
     read_roadmap,
     roadmap_file,
 )
+
+_logger = logging.getLogger(__name__)
 
 _PROBLEMS = {
     BreachKind.ID_REPEATED: "package ID repeated in the status table",
@@ -137,8 +140,6 @@ def _check(
     read: Callable[[str], _Report],
     empty: str,
     start: str,
-    stdout: TextIO,
-    stderr: TextIO,
     monolith: str | None = None,
 ) -> int:
     """The check driver of check_plan, check_design and check_roadmap: noun names the document kind,
@@ -149,34 +150,38 @@ def _check(
     if document is None:
         root = find_project_root(start)
         if root is None:
-            print(
-                f"no project root: neither {start} nor any directory above it holds .git;"
-                f" run devpro check-{noun} inside a project, or name the {noun} to check:"
-                f" devpro check-{noun} <{noun}>",
-                file=stderr,
+            _logger.error(
+                "no project root: neither %s nor any directory above it holds .git;"
+                " run devpro check-%s inside a project, or name the %s to check:"
+                " devpro check-%s <%s>",
+                start,
+                noun,
+                noun,
+                noun,
+                noun,
             )
             return 2
         if monolith is not None:
             refusal = _both_forms_refusal(root, monolith, noun)
             if refusal is not None:
-                print(refusal, file=stderr)
+                _logger.error("%s", refusal)
                 return 2
         document = find(root)
         if document is None:
-            print(f"no {absent} in {root}", file=stdout)
+            _logger.info("no %s in %s", absent, root)
             return 0
     try:
         report = read(document)
     except OSError as e:
-        print(f"cannot read: {e.filename if e.filename is not None else document}", file=stderr)
+        _logger.error("cannot read: %s", e.filename if e.filename is not None else document)
         return 2
     for breach in report.breaches:
-        print(_breach_line(breach, empty=empty), file=stderr)
+        _logger.warning("%s", _breach_line(breach, empty=empty))
         if breach.interference is not None:
-            print(breach.interference, file=stderr)
+            _logger.warning("%s", breach.interference)
     for line in report.lines:
-        print(line, file=stdout)
-    print(report.summary, file=stdout)
+        _logger.info("%s", line)
+    _logger.info("%s", report.summary)
     return report.status
 
 
@@ -344,7 +349,7 @@ def _read_plan_with_status(path: str) -> Plan:
     return read_plan(path, status_document=plan_status(path))
 
 
-def check_plan(plan: str | None, *, start: str, stdout: TextIO, stderr: TextIO) -> int:
+def check_plan(plan: str | None, *, start: str) -> int:
     """Check the plan at plan, or with None the active plan of the project the directory start is
     in; 0 when it holds no breach or there is no active plan, 1 on any breach, 2 when the project
     root is not found, both forms of the active plan exist, a file of the plan cannot be read, or
@@ -359,15 +364,11 @@ def check_plan(plan: str | None, *, start: str, stdout: TextIO, stderr: TextIO) 
         read=lambda path: _report(path, reader=_read_plan_with_status, summary=_plan_summary),
         empty="cell",
         start=start,
-        stdout=stdout,
-        stderr=stderr,
         monolith=ACTIVE_PLAN,
     )
 
 
-def check_design(
-    design: str | None, *, start: str, stdout: TextIO, stderr: TextIO, deltas_applied: bool = False
-) -> int:
+def check_design(design: str | None, *, start: str, deltas_applied: bool = False) -> int:
     """Check the design at design, or with None the active design of the project the directory start
     is in; without deltas_applied every pair's from must match its target or, where it does not, its
     becomes must, so a landed pair passes; with it every pair must have landed. The design's own
@@ -385,13 +386,11 @@ def check_design(
         read=lambda path: _design_report(path, deltas_applied=deltas_applied),
         empty="line",
         start=start,
-        stdout=stdout,
-        stderr=stderr,
         monolith=ACTIVE_DESIGN,
     )
 
 
-def check_roadmap(roadmap: str | None, *, start: str, stdout: TextIO, stderr: TextIO) -> int:
+def check_roadmap(roadmap: str | None, *, start: str) -> int:
     """Check the roadmap at roadmap, or with None the `ROADMAP.md` of the project the directory start
     is in; 0 when it holds no breach or there is no `ROADMAP.md`, 1 on any breach, 2 when the project
     root is not found or the roadmap cannot be read."""
@@ -403,6 +402,4 @@ def check_roadmap(roadmap: str | None, *, start: str, stdout: TextIO, stderr: Te
         read=lambda path: _report(path, reader=read_roadmap, summary=_roadmap_summary),
         empty="line",
         start=start,
-        stdout=stdout,
-        stderr=stderr,
     )

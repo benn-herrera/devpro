@@ -7,6 +7,19 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Features
 
+### A project install leaves the global agents file alone
+
+A claude or opencode project install keeps the agents-file block in the global agents file wherever
+that file holds a marker line, and removes the project's copy. Projects at different devpro
+versions then share one block, whichever installed last. A project install is to write the block
+only into its own `AGENTS.md`, and never read or write the global agents file.
+
+### devpro has no `uninstall` verb
+
+Nothing removes an installation: its plugin directory and the agents-file block it wrote stay until
+removed by hand. Superseding a project installation with a user-level one requires uninstalling the
+project's, since a project install is refused beside a user-level plugin of the same name.
+
 ### Antigravity TUI harness support
 
 Add the ability to install as a plugin to Google's antigravity under `.agents/`
@@ -127,14 +140,6 @@ where opencode's background service has never run a session, models a provider p
 there; the run fails or falls back to opencode's free models. Whether the composed agent file's
 `"*": deny` blocks every tool is therefore unconfirmed by a live run.
 
-### devpro has no central logging
-
-Nothing under `devpro/` writes through a logging layer: each module that reports a diagnostic
-writes it to stderr itself (`print(..., file=sys.stderr)`, `stderr.write`). The rebuilt suite's
-integration tests are to read check violations from one log instead of asserting each condition,
-and that needs the layer first. The check verbs' stderr breach lines are output SPEC states, and
-keep their form.
-
 ## Testing
 
 ### The opencode capture's host-shape read is verified by live dispatch alone
@@ -154,13 +159,6 @@ an opencode dispatch on each covered release that fires a subagent call, the chi
 the result the hook receives, and the observation dated and recorded where the harness-profiler
 leaf's account of the capture cites it. That the top level is still where the current releases report
 it, and that the floor still earns itself there, is what the dispatch answers.
-
-### The double-delivery check fills only the claude family under the claude harness
-
-`tests/test_devpro.py` `_prompts` fills with `_CLAUDE_RENDER`, so family overlay text and other
-harnesses' text go unchecked. The sentence check the previous ticket adds raises the stakes:
-overlay text and other harnesses escape at sentence granularity, where a shared sentence is small
-enough to hide inside a paragraph that differs.
 
 ### test-changed reads every uncommitted path, so co-dispatched packages run each other's surfaces
 

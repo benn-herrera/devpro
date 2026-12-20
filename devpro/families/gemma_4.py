@@ -15,10 +15,10 @@ FAMILY = Family(
     },
     overlays={
         # ask-vs-stipulate: observed behavior — silently filling axiom gaps with textbook
-        # conventions; model — Gemma 4 31B-it, probe data 2026-04-29. The anchor renders as a
-        # trailing note on the "Ask for what you need" bullet, so the text opens by extending that
-        # ask; it stays authored in applied-mathematician.tmpl.md, the interactive seat, the only
-        # one with a channel to ask on.
+        # conventions; model — Gemma 4 31B-it, probe data 2026-04-29. The anchor renders as its own
+        # paragraph after the "Ask for what you need" bullet, so the text opens by extending that ask;
+        # its source is applied_mathematician.py, the interactive seat, the only one with a channel to
+        # ask on.
         Anchor.ASK_VS_STIPULATE: Overlay(
             text=r"""The ask above extends to functional forms and boundary conditions. Do not invent values, default forms, or boundary conditions to make a derivation close: ask for the missing piece, and where you cannot ask, the gap itself is what you deliver. A closure of your own is not a lesser evil for being labeled."""
         ),

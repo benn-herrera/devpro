@@ -87,13 +87,14 @@ that names harnesses installs for each of them instead, one install apiece.
 
 Add the installed tree and the agents file's backup to the project's `.gitignore`, listing the lines of
 the harness you installed: each install replaces the plugin directory whole, so the tree is output,
-not source, and keeping it out of git keeps the diff to what you wrote. The install writes the
-`.devpro-temp/` line itself, once, to the one directory of that name; leave it to the install, and run
-the install again if you write it by hand in another form:
+not source, and keeping it out of git keeps the diff to what you wrote. The scratch directory,
+`.devpro-temp/`, needs no line: the install writes a `.gitignore` inside it that ignores everything
+there. A `.devpro-temp/` line an earlier install wrote to the project's `.gitignore` does no harm,
+and it is yours to delete: no install removes it.
+
+The lines to add:
 
 ```text
-# the install wrote:
-.devpro-temp/
 # claude
 .claude/
 # opencode: .opencode/ instead
@@ -122,7 +123,7 @@ scratch copies alike go, and nothing in it is yours to keep. `devpro install . -
 nothing and lists what the install would create, change and remove, a hand-written file or safety copy
 inside the directory among the removals — but the real run, which replaces the plugin directory whole
 before it writes, lists none of its removals, so a file you mean to keep lives outside the directory.
-The `.devpro-temp/` stores beside the project, the agents file's backup and your runner file's
+The scratch directory at the project root, the agents file's backup and your runner file's
 include lines all sit outside it.
 
 The install also writes the devpro block into the project's `AGENTS.md`, created with it where absent —
@@ -270,5 +271,5 @@ Claude Code plugin, whose source was adapted for our own activity profiler.
 - [pytest](https://github.com/pytest-dev/pytest) (the pytest developers, MIT): Python test runner
 - [black](https://github.com/psf/black) (Łukasz Langa and contributors, MIT): Python formatter
 - [isort](https://github.com/pycqa/isort) (Timothy Crosley and contributors, MIT): Python import sorter
-- [flake8](https://github.com/PyCQA/flake8-import-order) (Tarek Ziadé and contributors, Python Code Quality Authority, MIT): Python linter
+- [flake8](https://github.com/PyCQA/flake8) (Tarek Ziadé and contributors, Python Code Quality Authority, MIT): Python linter
 - [kbase](https://github.com/benn-herrera/kbase) (Benn Herrera, MIT): the knowledge-base program and MCP server the kbase component drives

@@ -34,13 +34,14 @@ into one project root the same store rename, so a run renames a project's stores
 passes the harness directory to `preflighted_install`, whose scratch run hands `install` the scratch
 copy to write and the real harness directory as `real_harness_dir`. `install` computes
 `root = harness_dir / harness.plugin_dir` from the directory it writes and decides user-level from
-`user_dir_harnesses(real_dir)` naming the harness, `real_dir` being the real harness directory,
+`install_target.is_user_dir(harness, real_dir)`, `real_dir` being the real harness directory,
 whatever the route to it, and then renders
 and skips the packages, guardrail and the runner include lines, and the harness resources but the
 entry that registers the plugin and the guardrail resource beside it (Install, Renders and copies). The wholesale replacement is in terms of
 the install directory, and the agents file in terms of the harness directory, which holds the
-install directory. `install.py` writes the agents file in the harness directory for a harness-directory
-plugin whose harness directory is not the project root. A claude or opencode project install also
+install directory. `install.py` writes the agents file in the harness directory on a user-level
+install and for a harness-directory plugin whose harness directory is not the project root. A
+claude or opencode project install also
 runs `agents_file.checked_followed_agents_file` (Agents File). `resolve_install_target` makes the
 target, harness and `--subdir` refusals of SPEC.md, Install destination, before anything is written;
 the `--subdir` refusal is judged as typed. It adds the unexpanded-`~` hint to the target refusal

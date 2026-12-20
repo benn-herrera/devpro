@@ -7,9 +7,9 @@ stdout and exits 0 on every path.
 """
 
 import json
+import logging
 import os
 import re
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -98,6 +98,8 @@ def response_text(response: object) -> str:
 
 # Claude Code may open a subagent's reply with the tools it used:
 #   <tools-used-before-summary>Bash</tools-used-before-summary>\nS  => S
+_logger = logging.getLogger(__name__)
+
 TOOLS_USED = re.compile(r"^\s*<tools-used-before-summary>.*?</tools-used-before-summary>", re.DOTALL)
 
 
@@ -161,7 +163,7 @@ def header_target(payload: Json) -> str | None:
     line = first_line(brief_of(payload))
     target = header_line_target(line)
     if target is None and line.startswith(HEADER_WORD):
-        print(f"no header line, so no note for the call {payload.get('tool_use_id')}: {line}", file=sys.stderr)
+        _logger.warning("no header line, so no note for the call %s: %s", payload.get("tool_use_id"), line)
     return target
 
 
@@ -176,7 +178,7 @@ def write_dispatch_note(root: Path, *, package: str, agent_id: str) -> None:
         reason = str(error)
     except Exception as error:  # the capture must never fail the call that fired it
         reason = repr(error)
-    print(f"cannot write the note for {package} {agent_id}: {reason}", file=sys.stderr)
+    _logger.error("cannot write the note for %s %s: %s", package, agent_id, reason)
 
 
 def _child_agent_type(payload: Json, response: Json, child_id: str | None) -> str | None:
@@ -295,7 +297,7 @@ def session_stamp(directory: Path) -> Json:
         stamp, digests = read_stamp(directory)
         write_manifest(directory, digests)
     except Exception as error:  # the capture must never fail the call that fired it
-        print(f"cannot stamp the session at {directory}: {error!r}", file=sys.stderr)
+        _logger.error("cannot stamp the session at %s: %r", directory, error)
         return {"plan": None, "directives": None}
     plan = stamp.get("plan")
     # `plan` is free text — the active plan's title — so it takes the mask; `directives` is a sha256 of

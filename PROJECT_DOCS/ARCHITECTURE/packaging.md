@@ -49,8 +49,7 @@ devpro project root is the whole build configuration.
   source, and `check-wheel` checks only that the sdist exists.
 - **Check.** `just check-wheel [python]` builds, then installs the wheel into a throwaway venv under
   `.devpro-temp/` made from `python` (default `python3`); a `python` below the floor is refused
-  before that venv is made. With `PYTHONPATH` unset and
-  `GIT_CEILING_DIRECTORIES` at that scratch directory, it checks that `devpro` imports from the
+  before that venv is made. With `PYTHONPATH` unset, it checks that `devpro` imports from the
   venv, that the console script and `python -m devpro` print the same `--help` and the checkout's
   version, that the wheel's METADATA carries no `Requires-Dist` entry — the package declares no
   runtime dependency — that the wheel carries none of this repository's own project documents, that
@@ -58,16 +57,6 @@ devpro project root is the whole build configuration.
   the wheel's own files byte for byte, and that a mage install writes `devpro/CLAUDE.md`. It is the last
   step of `just test`.
 
-**The checkout premise.** devpro runs from a checkout when `PACKAGE_ROOT.parent` holds a `.git` entry: a directory in a
-clone, a file in a worktree. `devpro/identity.py`'s `checkout_root` tests for it
-without running a subprocess, and `REPO_ROOT` is that parent, or `None` outside a checkout.
-An editable install's `PACKAGE_ROOT` is inside the clone. A wheel's, in site-packages, is not,
-and `git` there would answer for the surrounding project. `PACKAGE_ROOT` and `REPO_ROOT` are
-defined in `devpro/identity.py` alone.
-
-| check | in a checkout | outside |
-|---|---|---|
-| `uncommitted_sources`, before an agents-file write into a user harness directory | refuses on uncommitted sources; a failed `git status` refuses with `InputError` | returns `()` without running git |
-| the refused write — the no-write paths (`.claude/settings*`, `opencode.json`, `opencode.jsonc`) | refuses the install, naming each path | the same refusal; git is not run |
-
-Only a missing premise stands a check down: in a checkout nothing changes.
+**No commit-state check.** No install runs `git` or asks whether devpro runs from a checkout of
+this repository (SPEC.md, Package and Command).
+`PACKAGE_ROOT` is defined in `devpro/identity.py` alone.

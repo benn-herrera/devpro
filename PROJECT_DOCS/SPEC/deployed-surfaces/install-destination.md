@@ -50,7 +50,8 @@ however the target reached it, and names the plugin's directory: `~/.claude/skil
 carries — the plugin's set with its components on — and the harness-rendered files (the plugin
 manifest and `.mcp.json` where `kbase` ships, or
 the registry `registry.json`), replaces the install directory wholesale as any install does
-(SPEC.md, Write Safety), and writes nothing else but the devpro tools package (Shipped files) and,
+(SPEC.md, Write Safety), and writes nothing else but the agents-file block in the global agents file
+and its rolling backup (SPEC.md, Agents File), the devpro tools package (Shipped files) and,
 under opencode, the plugin entry and the guardrail resource beside it, both rewritten on every
 user-level run, never deleted — so the entry runs the guardrail at user level as it does in a
 project. No install-time probe or guardrail registration (Shipped files), no other shipped package
@@ -58,12 +59,18 @@ project. No install-time probe or guardrail registration (Shipped files), no oth
 file; and the capture `profiler.ts` is not copied, the activity capture staying a project install's. A user-level install with the kbase
 component under opencode registers the `kbase` MCP server through the registry ([Plugins](plugins.md)).
 
-A user-level claude install and a project's of the same plugin share a name, and Claude Code loads the
-user-level one alone. A claude install reports this on stderr and never refuses over it: a
-user-level install says it takes precedence over every project's copy of that plugin; a project
-install says its plugin does not load where a user-level install of it is already
-present. The install report is made on a dry run and on an up-to-date run as on a changing one. No
-other harness reports it.
+A claude or opencode project install is refused with nothing written where a user-level install of
+the same plugin is present for that harness. A user-level install is present where its install
+directory holds the harness-rendered file every install of the plugin
+writes, carrying its ownership marker (Installed tree): the plugin manifest under claude,
+`registry.json` under opencode. The refusal names that directory and the remedy: remove the
+user-level plugin, or work from it alone. Mage has no user harness directory, and no mage install
+is refused for it.
+
+A user-level claude install and a project's of the same plugin share a name, and Claude Code loads
+the user-level one alone. A user-level claude install reports on stderr that it takes precedence
+over the copy of that plugin in every project installed before it, on a dry run and on an
+up-to-date run as on a changing one. No other harness reports it.
 
 A claude install that writes the plugin prints one sentence after it: "If the new agents are not
 available after using `devpro install`, `/reload-plugins` rescans the agent list." The installed

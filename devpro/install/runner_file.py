@@ -1,8 +1,9 @@
 """The include lines an install writes into the consumer's runner file (justfile or Makefile) so the
 project can reach the runner snippets its shipped packages carry, and the project's scratch directory
-and its `.gitignore` line. Which snippet sets exist is the caller's: each function here takes the sets
+with the `.gitignore` inside it. Which snippet sets exist is the caller's: each function here takes the sets
 it is given."""
 
+import logging
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path, PurePosixPath
@@ -14,8 +15,12 @@ from devpro.render import appended_paragraph, write_text_verbatim
 
 from .install_base import report_left_alone, utf8_text
 
+_logger = logging.getLogger(__name__)
+
 JUSTFILE_NAMES = ("justfile", "Justfile", ".justfile")
 MAKEFILE_NAMES = ("Makefile", "makefile", "GNUmakefile")
+# The scratch directory's .gitignore, relative to the project root.
+SCRATCH_GITIGNORE = f"{clauses.PROJECT_TEMP_DIR}/.gitignore"
 # The banner the first line of every runner file this install creates: what tells a file it created
 # from one the consumer wrote, which the install never removes.
 CREATED_MAKEFILE_BANNER = "# Makefile — created by the devpro installer."
@@ -51,22 +56,15 @@ def check_runner(project: Path) -> None:
 
 def prepare_scratch_directory(project: Path) -> None:
     """The scratch directory a project install leaves ready: `project / clauses.PROJECT_TEMP_DIR` created
-    where it is missing, and `project/.gitignore` carrying the one line `.devpro-temp/`, the
-    file created holding that line where the project has none. A `.gitignore` already carrying the line
-    is left as it stands, its text kept byte for byte otherwise."""
-    temp = clauses.PROJECT_TEMP_DIR
-    (project / temp).mkdir(exist_ok=True)
-    gitignore = project / ".gitignore"
-    if not gitignore.exists():
-        gitignore.write_text(f"{temp}/\n", encoding="utf-8", newline="")
-        print(f"created {gitignore} with the {temp}/ line")
+    where it is missing, holding a `.gitignore` of the one line `*`, so the directory ignores itself.
+    That file is written only where the directory holds none: one standing there, a link included, is
+    left as it stands, whatever it holds. The project's own `.gitignore` is never read or written."""
+    gitignore = project / SCRATCH_GITIGNORE
+    gitignore.parent.mkdir(exist_ok=True)
+    if gitignore.is_symlink() or gitignore.exists():
         return
-    text = utf8_text(gitignore)
-    # The line's own ending alone, not the trailing spaces a wider strip would take too: a line the
-    # file holds with spaces after it may be the operator's, and that errs toward touching nothing.
-    if any(line.rstrip("\r\n") == f"{temp}/" for line in text.splitlines()):
-        return
-    write_text_verbatim(gitignore, appended_paragraph(text, f"{temp}/", ending="\r\n" if "\r\n" in text else "\n"))
+    gitignore.write_text("*\n", encoding="utf-8", newline="")
+    _logger.info("created %s", gitignore)
 
 
 def _snippets_path(snippet_set: SnippetSet, *, runner: str, harness_relpath: str) -> str:
@@ -134,7 +132,7 @@ def _with_include_line(
     text: str, snippet_set: SnippetSet, *, runner: str, path: Path, harness_relpath: str
 ) -> tuple[str, str | None]:
     """`text` with `snippet_set`'s include line in place, and the message naming the change; `text`
-    unchanged and None where the line is reported and left."""
+    unchanged and None where the line is already in place, or is reported and left."""
     label = snippet_set.label
     named = _named_harnesses(text, snippet_set, runner=runner)
     if len(named) > 1:
@@ -161,10 +159,6 @@ def _with_include_line(
     canonical = _snippets_path(snippet_set, runner=runner, harness_relpath=harness_relpath)
     rewritten = f"{prior[: named_line.start]}{canonical}{prior[named_line.end :]}"
     if rewritten == prior:
-        report_left_alone(
-            f"no include line written: {path} line {named_line.index + 1} already names the installed "
-            f"{label} snippets for harness '{named_line.name}'"
-        )
         return text, None
     lines[named_line.index] = rewritten
     return "".join(lines), f"rewrote the {label} include line in {path}"
@@ -208,7 +202,7 @@ def install_include_lines(
             f"({labels}); add project targets below them.\n\n{lines}",
             encoding="utf-8",
         )
-        print(f"created {path} with the include lines for {labels}")
+        _logger.info("created %s with the include lines for %s", path, labels)
         return
     runner, path = found
     prior = utf8_text(path)
@@ -221,4 +215,4 @@ def install_include_lines(
     if text != prior:
         write_text_verbatim(path, text)
     for message in messages:
-        print(message)
+        _logger.info("%s", message)

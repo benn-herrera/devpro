@@ -11,14 +11,15 @@ at INDEX. A one-document tree has no volume directory, so its top-level director
 its root's own head is a volume's whichever of the two it opens at, INDEX under `dice --section`.
 
 volume_head gives a volume directory's head file's path and section_head a broken-out section's.
-contents_cut is where a head's Contents block stands, and heads_of reads the block's lines for the
+contents_cut is where a head's Contents block opens and block_end where it ends, at its first line
+that is neither blank nor a Contents line; heads_of reads the block's lines for the
 volume roots a root head declares; a directory of a one-document tree is a section, its head link or
 not. contents_line spells each line a block lists.
 """
 
 import os
 
-from .linkscan import link_targets
+from .linkscan import link_targets, scan
 from .textfile import read_lines
 
 ENTRY_POINT = "entry-point.md"
@@ -41,23 +42,40 @@ def contents_cut(lines: list[str]) -> int:
     return cut
 
 
+def _is_contents_line(line: str) -> bool:
+    """Whether line is one a Contents block lists: after leading spaces, `- ` and one link ending
+    the line."""
+    item = line.lstrip(" ")
+    if not item.startswith("- "):
+        return False
+    links: list[str] = []
+
+    def collect(raw: str, text: str, target: str, after: str) -> str:
+        links.append(raw)
+        return raw
+
+    scan(item[2:], collect)
+    return links == [item[2:]]
+
+
 def block_end(lines: list[str], start: int) -> int:
-    """One past the last list item a Contents block holds, the block opening at start: the block
-    runs to its last list item, and lines after it are not the block's."""
-    end = len(lines)
-    while end > start and not lines[end - 1].lstrip().startswith("- "):
-        end -= 1
+    """Index of the first line below a Contents block, the block opening at start; len(lines) where
+    the block runs to the end. The block's lines are Contents lines and blank lines, so the first
+    other line ends it, a list item that is not a Contents line included."""
+    end = start + 1
+    while end < len(lines) and (not lines[end].strip() or _is_contents_line(lines[end])):
+        end += 1
     return end
 
 
 def below_block(lines: list[str]) -> int:
-    """The 1-based number of a head file's first non-blank line below its Contents block's list,
-    -1 where the file holds no block or carries none. A head's own text ends at its Contents
-    block: the dicer writes nothing below it, so a line below it is not the document's."""
+    """The 1-based number of a head file's first non-blank line below its Contents block, -1 where
+    the file holds no block or carries none. A head's own text ends at its Contents block: the
+    dicer writes nothing below it, so a line below it is not the document's."""
     cut = contents_cut(lines)
     if cut < 0:
         return -1
-    for no in range(max(block_end(lines, cut), cut + 1), len(lines)):
+    for no in range(block_end(lines, cut), len(lines)):
         if lines[no].strip():
             return no + 1
     return -1

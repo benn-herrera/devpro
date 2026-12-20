@@ -40,6 +40,7 @@ Contents:
   - [Harnesses and families](rendering/harnesses-and-families.md)
   - [Structural rules](rendering/structural-rules.md)
 - [Packaging](packaging.md)
+- [Logging](logging.md)
 - [Homebrew Delivery](homebrew-delivery.md)
 - [Banner](banner.md)
 - [The package lifetime scale](the-package-lifetime-scale.md)

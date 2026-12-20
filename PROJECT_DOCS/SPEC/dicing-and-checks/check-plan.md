@@ -107,6 +107,7 @@ this section. The `<problem>` wording is current wording:
 | release line without a version | `` `Release:` line names no version `` |
 | review without burndown | `post-plan review has no post-plan burndown package` |
 | burndown without review | `post-plan burndown has no post-plan review package` |
+| package without a heading | `no heading opens with the package ID` |
 
 Problems are printed in the plan's file order (the entry point first, Terms): by file, then by
 line within a file.

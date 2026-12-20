@@ -9,14 +9,16 @@ reported as one. A document's parent is its directory's head; a head's parent is
 directory's head; the root's own head has none.
 """
 
+import logging
 import os
 from collections import deque
-from typing import TextIO
 
 from .heads import ENTRY_POINT, HEADS, INDEX, heads_of
 from .linkcheck import markdown_files, prose_links
 from .linkrewrite import URL_SCHEME
 from .textfile import read_lines
+
+_logger = logging.getLogger(__name__)
 
 
 def _head(directory: str) -> str | None:
@@ -69,11 +71,11 @@ def _reachable(links: dict[str, set[str]], *, entry: str, entry_real: str, real:
     return seen
 
 
-def check_tree(root: str, *, err: TextIO) -> tuple[int, int]:
-    """(documents checked, problems) for one tree, each problem reported on err."""
+def check_tree(root: str) -> tuple[int, int]:
+    """(documents checked, problems) for one tree, each problem reported."""
     entry = os.path.join(root, ENTRY_POINT)
     if not os.path.isfile(entry):
-        print(f"{root}: no {ENTRY_POINT}", file=err)
+        _logger.warning("%s: no %s", root, ENTRY_POINT)
         return 0, 1
     root = root.rstrip(os.sep) or os.sep
     entry = os.path.join(root, ENTRY_POINT)
@@ -91,32 +93,34 @@ def check_tree(root: str, *, err: TextIO) -> tuple[int, int]:
         own_head = _head(directory)
         is_head = own_head is not None and real_path[own_head] == real_path[f]
         if is_head and os.path.realpath(directory) in misplaced:
-            print(
-                f"{f}: a volume directory of this tree opens at {ENTRY_POINT}, not {INDEX}: a volume's sections sit below it",
-                file=err,
+            _logger.warning(
+                "%s: a volume directory of this tree opens at %s, not %s: a volume's sections sit below it",
+                f,
+                ENTRY_POINT,
+                INDEX,
             )
             problems += 1
         parent = _head(os.path.dirname(directory)) if is_head else own_head
         if parent is None or not os.path.realpath(os.path.dirname(parent)).startswith(root_real):
-            print(f"{f}: no parent document (an {INDEX} or {ENTRY_POINT} beside it or above it)", file=err)
+            _logger.warning("%s: no parent document (an %s or %s beside it or above it)", f, INDEX, ENTRY_POINT)
             problems += 1
             continue
         if real_path[f] not in links[parent]:
-            print(f"{f}: not linked from its parent {parent}", file=err)
+            _logger.warning("%s: not linked from its parent %s", f, parent)
             problems += 1
     reachable = _reachable(links, entry=entry, entry_real=real_path[entry], real=real)
     for f in files:
         if real_path[f] not in reachable:
-            print(f"{f}: not reachable from {entry}", file=err)
+            _logger.warning("%s: not reachable from %s", f, entry)
             problems += 1
     return len(files), problems
 
 
-def check_trees(roots: list[str], *, out: TextIO, err: TextIO) -> bool:
+def check_trees(roots: list[str]) -> bool:
     checked = problems = 0
     for root in roots:
-        n, p = check_tree(root, err=err)
+        n, p = check_tree(root)
         checked += n
         problems += p
-    print(f"documents checked: {checked}, problems: {problems}", file=out)
+    _logger.info("documents checked: %s, problems: %s", checked, problems)
     return problems == 0

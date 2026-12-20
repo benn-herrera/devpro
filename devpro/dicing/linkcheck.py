@@ -2,15 +2,17 @@
 every relative link in a set of markdown files names an existing path and, given a `#fragment`, a
 heading of the target whose GitHub anchor equals it."""
 
+import logging
 import os
 from collections.abc import Iterator
-from typing import TextIO
 
 from .anchors import heading_anchors
 from .linkrewrite import URL_SCHEME, Tree, parent_dir
 from .linkscan import link_targets
 from .outline import Section
 from .textfile import FenceTracker, read_lines
+
+_logger = logging.getLogger(__name__)
 
 
 def prose_links(lines: list[str]) -> Iterator[tuple[int, str]]:
@@ -22,7 +24,7 @@ def prose_links(lines: list[str]) -> Iterator[tuple[int, str]]:
                 yield no, target
 
 
-def check_links(sections: list[Section], tree: Tree, *, out: TextIO, err: TextIO) -> bool:
+def check_links(sections: list[Section], tree: Tree) -> bool:
     """Probe every relative link of the sections' files, each section's path written under tree.out
     and its target resolved from the directory that file sits in."""
     links = []  # (path to probe, "file:line" of the link, target as written)
@@ -42,9 +44,9 @@ def check_links(sections: list[Section], tree: Tree, *, out: TextIO, err: TextIO
     dead = 0
     for probe, where, target in links:
         if not (os.path.isfile(probe) and os.access(probe, os.R_OK)):
-            print(f"dead link: {where} -> {target}", file=err)
+            _logger.warning("dead link: %s -> %s", where, target)
             dead += 1
-    print(f"links checked: {len(links)}, dead: {dead}", file=out)
+    _logger.info("links checked: %s, dead: %s", len(links), dead)
     return dead == 0
 
 
@@ -61,7 +63,7 @@ def markdown_files(roots: list[str]) -> list[str]:
     return files
 
 
-def check_markdown_links(roots: list[str], *, out: TextIO, err: TextIO) -> bool:
+def check_markdown_links(roots: list[str]) -> bool:
     """Report each broken relative link in the markdown files under roots, then the count."""
     anchors: dict[str, set[str]] = {}
 
@@ -90,7 +92,7 @@ def check_markdown_links(roots: list[str], *, out: TextIO, err: TextIO) -> bool:
                 problem = "missing anchor"
             else:
                 continue
-            print(f"{path}:{no}: {target}: {problem}", file=err)
+            _logger.warning("%s:%s: %s: %s", path, no, target, problem)
             broken += 1
-    print(f"links checked: {checked}, broken: {broken}", file=out)
+    _logger.info("links checked: %s, broken: %s", checked, broken)
     return broken == 0

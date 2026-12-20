@@ -19,24 +19,27 @@ from there too.
 `devpro/install/agents_file.py` implements the install SPEC.md specifies. It finds the agents-file block
 by the stripped ends of the marker lines (`identity.AGENTS_FILE_BEGIN`, `identity.AGENTS_FILE_END`, devpro's alone, which the agents-file definition's marker lines are formatted from), replaces it with the rendered agents-file block, and
 writes every other byte back as read; a file with no marker line gets the rendered agents-file
-block appended instead. Every check runs before the first write. `checked_agents_file` makes the
-checks of the destination and carries no commit-state check. The git-status refusal over
-`devpro/` is `agents_file.refuse_uncommitted`, applied by the callers only where the destination
-is the agents file in a user harness directory, so a project directory is never refused.
+block appended instead. Every check runs before the first write; `checked_agents_file` makes the
+checks of the destination.
 
-`install` uses it in two places. For a harness-directory plugin (mage) installed below its project root,
-it writes into the harness directory (`_installs_agents_file`). On every project install of a
+`install` uses it in two places. On a user-level install, and for a harness-directory plugin
+(mage) installed below its project root, it writes into the harness directory
+(`_installs_agents_file`). On every project install of a
 nested plugin (`_is_project_install_of_a_nested_plugin`: claude and
 opencode) it keeps the agents-file block current in one place (`checked_followed_agents_file`,
 `write_followed_agents_file`). Each runs its checks (`checked_agents_file`,
 `checked_followed_agents_file`) among the install's own pre-write checks and writes after its
-rendered definitions, so a refusal leaves the install unwritten. It calls `refuse_uncommitted` only
-where the placement lands in the global agents file, so the plugin below a project and the
-project's `AGENTS.md` are not refused. Where the file's text is identical to what the destination
+rendered definitions, so a refusal leaves the install unwritten. Where the file's text is
+identical to what the destination
 holds, `write_agents_file` writes nothing, so no backup is made.
 
+On a user-level install the harness directory is the user harness directory, so the paths of the
+`checked_agents_file` call that decides the write — the global agents file and its rolling backup —
+are managed under the harness directory base of the install preflight (Install, Renders and
+copies), and a dry run and an up-to-date run judge the global agents file as they judge the plugin.
+
 **Placement.** The block is kept in one of the global agents file and the project file, never both,
-because both load into one session and no shared clause appears twice in one prompt (SPEC.md,
+because both load into one session and no passage appears twice in one prompt (SPEC.md,
 Rendering). `checked_followed_agents_file` takes the global agents file in `global_dir`,
 `harness.user_dir` (`Path(user_harness_dir).expanduser()`, so `HOME` decides), unless the caller
 passes a scratch copy. Where that file, or the file a redirect there names, holds any marker line
@@ -58,8 +61,8 @@ every other first word — the absent one of the harness-neutral marker, a retir
 of no plugin. `_release` reads the version: the second word of a stamp naming this install's plugin,
 the first version-shaped word of a block of no plugin, and none for a stamp naming a retired plugin.
 A block of no plugin thus keeps its release, so `checked_followed_agents_file` keeps a global block
-current as `_block_plugin` reads it from its begin line (`install-agents-file` into the user harness
-directory is what changes it). A block of no plugin's content matches the render's, so it is left as
+current as `_block_plugin` reads it from its begin line (a user-level install is what changes it).
+A block of no plugin's content matches the render's, so it is left as
 it stands whatever its stamp; one that differs is replaced unless its stamp is a later release,
 which is reported and left. Mage writes the plugin's block into `devpro/CLAUDE.md` in its own
 directory, so no conflict arises.
@@ -69,16 +72,4 @@ directory, so no conflict arises.
 the rendered one, marker lines excluded, and decides by `_release` (dot-separated digits, `None` for
 anything else). A kept block's report travels in `AgentsFileWrite.left`. The marker lines are
 recognized by their fixed ends, so a stamped, an unstamped and a non-version-stamped line all parse.
-
-The `install-agents-file` verb is reached through `agents_file.preflighted_agents_file_install`, the
-agents-file counterpart of the install preflight (Install, Renders and copies).
-After the directory check and the git-status refusal, which applies only when
-`install_target.user_dir_harnesses(directory)` names a harness (it matches absolute user harness
-directories, so mage's relative `.` never matches), a first `checked_agents_file` call, which
-writes nothing, yields the `path`, `destination`, `backup` and `native` of the run. Those paths,
-relative to the directory, are the managed set of `preflight.run_preflighted`, whose scratch copy
-takes the directory's basename. The real `install_agents_file` runs on the scratch copy with
-`real_directory` set to the real directory, which `checked_agents_file` reads for the
-user-harness-directory test and for the scope name the file is titled with, since a scratch copy
-would answer both differently. Its outcomes are `run_preflighted`'s.
 

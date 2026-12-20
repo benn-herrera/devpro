@@ -44,8 +44,7 @@ Read a reference only when its row is reached.""",
                 path="references/installing.md",
                 body=f"""How the `devpro` installer puts the {clauses.PLUGIN_NAME} plugin into a project or a user's
 harness setup — under claude (Claude Code), opencode or mage — and how the installed set is updated,
-inspected and changed. `devpro install --help` and `devpro install-agents-file --help` give each
-flag's grammar. Below, `<repository>` is the devpro repository, {clauses.REPOSITORY_URL}, and
+inspected and changed. `devpro install --help` gives each flag's grammar. Below, `<repository>` is the devpro repository, {clauses.REPOSITORY_URL}, and
 `v<version>` a release tag.
 
 ## Running devpro
@@ -114,9 +113,15 @@ writes `~/.config/opencode/plugins/<plugin>/`. It installs the definitions and t
 package, with no development scripts package, no kb-tools package and no include line; under opencode
 it also copies the plugin entry and the guardrail resource beside it, so the entry runs the guardrail
 at user level as it does in a project, while under claude it copies no claude resource and registers
-no guardrail. `devpro install-agents-file <dir>`
-installs the agents file into `<dir>`: a user harness directory (`~/.claude`, `~/.config/opencode`),
-whose harness it infers, or a project root, given `--harness`. Both verbs take `--dry-run`.
+no guardrail. It also keeps the agents-file block current in the global agents file
+(`~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`).
+
+While a user-level install stands, a project install of the same plugin under that harness is
+refused (Install refusals, below). A project installed before the user-level install keeps its plugin
+and its `AGENTS.md` block. Superseding that project's installation with the user-level one means
+uninstalling it by hand, since no devpro verb uninstalls: remove the project's plugin directory
+(`.claude/skills/<plugin>/` or `.opencode/plugins/<plugin>/`) and the devpro block, its marker lines
+included, from the project's `AGENTS.md`.
 
 ## The agents file
 
@@ -125,8 +130,9 @@ is follows.
 
 - A claude or opencode project install keeps the block in one place: the global agents file
   (`~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`) where that already holds the block, and
-  otherwise the project's `AGENTS.md`, created where absent. Only `install-agents-file` into the user
-  harness directory puts the block in the global agents file first.
+  otherwise the project's `AGENTS.md`, created where absent. A user-level install puts the block in
+  the global agents file; a project's own copy stays, and that project's next install is refused while
+  the user-level install is present.
 - Under claude, with the block in the project, the project's `CLAUDE.md` is the one-line
   `@AGENTS.md` redirect, created where absent.
 - Under mage the block is in the plugin directory's `CLAUDE.md`, which the install writes.
@@ -189,15 +195,15 @@ An install that refuses writes nothing and names each path at fault.
   no devpro installed marker — a file the project wrote, or one a devpro release before 0.17.0 wrote:
   move or remove it, then install again.
 - A directory at a path the install writes a file to: move or remove it, then install again.
+- A claude or opencode project install where a user-level install of the plugin is present for that
+  harness (`~/.claude/skills/<plugin>/`, `~/.config/opencode/plugins/<plugin>/`): remove the
+  user-level plugin, or work from it alone.
 - A project `CLAUDE.md` holds anything but the one-line `@AGENTS.md` redirect: move its content into
   `AGENTS.md` and make `CLAUDE.md` the redirect.
 - An agents file holds marker lines other than one begin line followed by one end line: leave one
   ordered pair around the block, or delete the stray lines.
-- An agents file is a redirect to another redirect, or to a file outside the directory named: merge
+- An agents file is a redirect to another redirect, or to a file outside the directory that holds it: merge
   them into one file by hand.
-- A write of the global agents file, run from a checkout of the devpro repository whose sources
-  have uncommitted changes, or whose commit state cannot be read: commit the changes, or install
-  from a released devpro.
 - A component given as a positional: the first positional is the target, so a lone
   `devpro install kbase` is refused where no directory `kbase` exists, and a second positional is
   refused. Name the component as `--components=NAME`.
@@ -219,9 +225,10 @@ load. By cause:
   asks.
 - Any other load error: `/plugin`'s Errors tab names it.
 
-Under claude, a user-level plugin shadows a project's plugin of the same name: the user-level one
-loads, and the project's tuning, version and `kbase` server do not. A project install reports it as
-shadowed by `~/.claude/skills/<plugin>`. Remove the user-level plugin, or work from it alone.
+Under claude, a user-level plugin shadows the plugin of the same name in a project installed before
+it: the user-level one loads, and the project's tuning, version and `kbase` server do not. A
+user-level install reports that it takes precedence. Remove the user-level plugin, or work from it
+alone.
 
 {clauses.SIDE_BY_SIDE_RULE}""",
             ),

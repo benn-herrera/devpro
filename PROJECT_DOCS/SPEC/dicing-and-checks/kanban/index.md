@@ -49,6 +49,12 @@ served. It then runs until interrupted (Ctrl-C) or stopped from the page
 is not fixed by this section: the printed URL is the address. The server writes nothing per
 request: stdout carries the URL line only, and stderr carries only the diagnostics named in this
 section ([live following](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/live-following.md#live-following)).
+A failure the server catches is one `error` line with no traceback, and does not end the server
+early: `cannot write: <file>` where the URL cannot be written to `.devpro-temp/.dashboard.url`;
+`cannot remove: <file>` where that file, still naming the server's URL, cannot be removed as the
+server ends; and `request failed: <failure>` where answering a request fails, other than by the
+client going away mid-request
+([Package and Command](../../../../PROJECT_DOCS/SPEC/package-and-command.md)).
 
 | Condition | Stream | Message | Exit |
 |---|---|---|---|

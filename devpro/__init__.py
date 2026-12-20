@@ -15,8 +15,8 @@ or a family overlay anchor, filled once by `render.filled_body`.
     harness.py       the harness dataclass, its `{plugin}` templates and their binding
     harnesses/       one module per harness, each defining HARNESS
     components.py    the one name every install takes and each optional component's member list
-    identity.py      where the package and its checkout sit, the installed wrapper's path and the marks devpro
-                     recognizes its own text by; it imports nothing from the package
+    identity.py      where the package sits, the installed wrapper's path and the marks devpro recognizes
+                     its own text by; it imports nothing from the package
     family.py        the family dataclass and its overlays, and how to author one
     families/        one module per family, each defining FAMILY
     context.py       Render, the devpro settings file and the map's grammar
@@ -44,7 +44,6 @@ runs it from the repository root with that root on PYTHONPATH:
 
     devpro install TARGET [--components=CSV] [--subdir DIR] [--verbose]
         [--dry-run] [--harness NAME] [--family NAME] [--config-file=FILE]
-    devpro install-agents-file DIR [--harness NAME] [--dry-run]
     devpro --version
 
 and, only where the environment's DEVPRO_DEV is 1, the maintainer verbs:
@@ -71,4 +70,4 @@ if getattr(sys, "version_info") < (3, 11):
     sys.stderr.write("error: devpro needs Python 3.11 or later, running under %s (%s)\n" % (_running, sys.executable))
     sys.exit(1)
 
-__version__ = "0.20.0"
+__version__ = "0.20.1"

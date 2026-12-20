@@ -1,12 +1,14 @@
 """The heading pass: which monolith lines become which file of the diced tree."""
 
+import logging
 import re
 from dataclasses import dataclass
-from typing import TextIO
 
 from .heads import ENTRY_POINT, INDEX
 from .linkscan import plain_text
 from .textfile import FenceTracker
+
+_logger = logging.getLogger(__name__)
 
 _HEADING = re.compile(r"#+ ")
 _NUMBER = re.compile(r"([0-9]+(?:\.[0-9]+)*)\.? ")
@@ -55,7 +57,6 @@ def section_name(text: str) -> str:
 def plan_sections(
     lines: list[str],
     *,
-    err: TextIO,
     deepest: int = DEEPEST_SPLIT_LEVEL,
     root_path: str = ENTRY_POINT,
     titled: bool = True,
@@ -69,7 +70,7 @@ def plan_sections(
     section's, so one keeps the level a section is written at instead. An empty slug stops planning,
     so the sections returned stop before it; same-path siblings are reported and planning goes on.
     """
-    headings = _split_headings(lines, titled=titled, deepest=deepest, err=err)
+    headings = _split_headings(lines, titled=titled, deepest=deepest)
 
     parents = []
     open_headings: list[int] = []
@@ -90,7 +91,7 @@ def plan_sections(
     for i, heading in enumerate(headings, 1):
         name = section_name(heading.text)
         if not name:
-            print(f"empty slug for heading at line {heading.line}", file=err)
+            _logger.error("empty slug for heading at line %s", heading.line)
             return sections, False
         number, title = split_number(heading.text)
         parent = parents[i - 1]
@@ -98,7 +99,7 @@ def plan_sections(
         kind = "I" if i in has_children else "L"
         path = f"{dirs[i]}/{INDEX}" if kind == "I" else f"{dirs[i]}.md"
         if path in path_line:
-            print(f"path collision: {path} (lines {path_line[path]} and {heading.line})", file=err)
+            _logger.error("path collision: %s (lines %s and %s)", path, path_line[path], heading.line)
             ok = False
         path_line[path] = heading.line
         last = headings[i].line - 1 if i < len(headings) else len(lines)
@@ -113,10 +114,10 @@ class _Heading:
     text: str  # plain text
 
 
-def _split_headings(lines: list[str], *, titled: bool, deepest: int, err: TextIO) -> list[_Heading]:
+def _split_headings(lines: list[str], *, titled: bool, deepest: int) -> list[_Heading]:
     """The headings a monolith splits at, in order: every level-1 heading where not titled, and
-    levels 2 to deepest. Where titled, each level-1 heading after the first is reported to err and
-    kept as text."""
+    levels 2 to deepest. Where titled, each level-1 heading after the first is reported and kept as
+    text."""
     headings = []
     fence = FenceTracker()
     seen_title = False
@@ -128,7 +129,7 @@ def _split_headings(lines: list[str], *, titled: bool, deepest: int, err: TextIO
         level = m.end() - 1
         if level == 1 and titled:
             if seen_title:
-                print(f"extra level-1 heading at line {no} kept as text", file=err)
+                _logger.warning("extra level-1 heading at line %s kept as text", no)
             seen_title = True
         elif level == 1 or level <= deepest:
             headings.append(_Heading(level, no, plain_text(line[m.end() :].rstrip(" "))))

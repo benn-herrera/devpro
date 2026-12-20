@@ -4,9 +4,8 @@
 own `.claude/` and `.opencode/` with the plain `install` verb run from the unpacked package —
 `PYTHONPATH` pointed at it — as the devpro plugin, naming this repository as TARGET, the
 harnesses left to the install's own resolution. The unpacked copy stands in the build product's own
-directory, there to inspect, and its parent holds no `.git` entry, so by the checkout premise
-(Packaging) `PACKAGE_ROOT` resolves outside any checkout: the install stages from wheel content,
-as every install does (Renders and copies), and no `git` check answers for this repository.
+directory, there to inspect, and an install run from it stages from wheel content (Renders and
+copies).
 
 opencode and mage need no category map: their `default_category_spec` values leave every model
 unpinned. Each install also keeps the agents-file block current, in the global agents file where

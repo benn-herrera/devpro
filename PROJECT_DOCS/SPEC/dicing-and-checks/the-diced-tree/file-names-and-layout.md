@@ -26,8 +26,8 @@ an error.
 and empty):
 
 - `empty slug for heading at line <N>`: reported for the first such heading only.
-- `path collision: <path> (lines <A> and <B>)`: two sections would write the same path. Every
-  collision is reported, each against the previous holder of the path.
+- `path collision: <path> (lines <A> and <B>)`: two sections would write the same path, `<path>`
+  given within its document's volume, since no file is written. Every collision is reported, each against the previous holder of the path.
 
 **Duplicate numbers.** Headings sharing a number are reported on stderr as
 `duplicate section number <number>`, once per document `dice` dices and per document `undice`

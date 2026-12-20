@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from devpro import cli
+from tests.logcheck import Logged
 
 ORDER_PROBLEM = "entry parts are not CODE then TEST"
 PREFACE_PROBLEM = "entry holds text before its parts"
@@ -95,12 +96,18 @@ def test_well_formed_parts_pass(tmp_path: Path, capsys: pytest.CaptureFixture[st
     ],
 )
 def test_malformed_parts_are_refused(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], entry_body: str, line_offset: int, problem: str
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    logged: Logged,
+    entry_body: str,
+    line_offset: int,
+    problem: str,
 ) -> None:
     status, breaches = run_check_design(tmp_path, entry_body, capsys)
     assert status == 1
     assert len(breaches) == 1
     assert f":{ENTRY_HEADING_LINE + line_offset}: {problem}: " in breaches[0]
+    logged.expect("warning", breaches[0])
 
 
 CODE_DESIGN = DESIGN_HEAD + "\n**CODE:** Change the thing.\n\n#### Detail\n\nMore about the change.\n\n**TEST:** none\n"
@@ -118,6 +125,7 @@ def test_design_diced_below_its_entries_is_refused(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
+    logged: Logged,
     design_text: str,
     heading: str,
     split_args: list[str],
@@ -151,3 +159,4 @@ def test_design_diced_below_its_entries_is_refused(
     assert check_exit.value.code == 1
     assert len(breaches) == 1
     assert breaches[0].startswith(f"{heading_lines[0]}: design diced below its entries: ")
+    logged.expect("warning", breaches[0])

@@ -1,26 +1,16 @@
-"""Where the running package and its checkout sit, the installed wrapper's path inside the plugin's
-install directory, and the marks by which devpro recognizes the text it wrote: the one-line banners a
-carried file and a harness resource each state their origin in, and the ownership markers a
-harness-rendered file carries. Imports nothing from the package, so every module may import it."""
+"""Where the running package sits, the installed wrapper's path inside the plugin's install directory,
+and the marks by which devpro recognizes the text it wrote: the one-line banners a carried file and a
+harness resource each state their origin in, and the ownership markers a harness-rendered file carries.
+Imports nothing from the package, so every module may import it."""
 
 import re
 from pathlib import Path
-
-
-def checkout_root(package_root: Path) -> Path | None:
-    """`package_root`'s parent when it holds a `.git` entry — a directory in a clone, a file in a
-    worktree — else None. A package installed outside a checkout of this repository, a wheel in
-    site-packages, is not in one even where another project's repository encloses it."""
-    parent = package_root.parent
-    return parent if (parent / ".git").exists() else None
-
 
 PACKAGE_ROOT = Path(__file__).resolve().parent
 """The directory the running devpro package resolves to: the one source
 `devpro.install.install_target.require_outside_package_source` refuses an install into, the
 installation's copy an install run from it refuses to replace, and the one `init` refuses a
 repository's root being."""
-REPO_ROOT = checkout_root(PACKAGE_ROOT)
 
 # Below ROOT: the devpro tools package — the installation's own copy of devpro and the runner snippets
 # — and the wrapper that runs that copy, which every installed hook and skill names by its own knowledge.
@@ -47,3 +37,7 @@ HARNESS_OWNERSHIP_MARKERS: tuple[str, ...] = ("no readable script at", '"name": 
 # formats its marker lines from them, and `devpro.install.agents_file` recognizes a marker line by them.
 AGENTS_FILE_BEGIN = ("<!-- vvv-devpro", "devpro-vvv -->")
 AGENTS_FILE_END = ("<!-- ^^^-devpro", "devpro-^^^ -->")
+# The prefix of a redirect file's only line, `@AGENTS.md`: `devpro.install.agents_file` writes it for a
+# harness that reads the agents file under another name, and the directives digest
+# (`devpro.profiler.directives`) recognizes a redirect by it.
+REDIRECT_PREFIX = "@"

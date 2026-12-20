@@ -5,16 +5,21 @@ imports only this module.
 """
 
 import argparse
+import logging
 import os
 import sys
 from io import TextIOWrapper
 from pathlib import Path
 from typing import cast
 
+from devpro import log
+
 # The hook payload a capture reads at most: a hook's stdin is bounded by what the host writes there, and
 # a read with no bound waits out a host that never closes the pipe. Every read of it is bounded, the
 # capture's included, so the bound is module scope rather than the capture's own.
 PAYLOAD_LIMIT = 8 * 1024 * 1024
+
+_logger = logging.getLogger(__name__)
 
 
 def add_verbs(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
@@ -47,9 +52,16 @@ def read_stdin() -> str:
 def silent_stdout() -> None:
     """Point this process's stdout at the null device, for the capture's duration: the child writes
     nothing to the hook's stdout, which Claude Code reads as its hook JSON. An unbuffered write still
-    reaches the terminal it was opened on, and `print(..., file=sys.stdout)` takes what is now here."""
+    reaches the terminal it was opened on, and the console handler, which looks up `sys.stdout` at each
+    record, takes what is now here."""
     sys.stdout.flush()
     sys.stdout = open(os.devnull, "w", encoding="utf-8")
+
+
+def _info_lines(text: str) -> None:
+    """Log `text` at `INFO`, one call per line."""
+    for line in text.splitlines():
+        _logger.info("%s", line)
 
 
 def run(args: argparse.Namespace) -> int:
@@ -71,13 +83,15 @@ def run(args: argparse.Namespace) -> int:
     # or slow down the session it watches, so the payload read is bounded, the child's stdout never
     # reaches the hook's own — Claude Code reads hook JSON there — and no error leaves either.
     if command == "capture":
+        log.console_to_stderr()
         silent_stdout()
         try:
             capture(rest[0] if rest else "unknown", read_stdin())
-        except Exception:
-            pass
+        except Exception as error:
+            _logger.error("capture: %s: %s: nothing recorded", type(error).__name__, error)
         return 0
     if command == "report":
+        log.console_to_stderr()
         from datetime import datetime, timezone
 
         taken_at = datetime.now(timezone.utc).isoformat()
@@ -86,39 +100,41 @@ def run(args: argparse.Namespace) -> int:
             # Imported here alone: the bridge's HTTP client is no cost the capture, run on every call, pays.
             from .report import report
 
-            report(rest, read_stdin(), stderr=sys.stderr, taken_at=taken_at)
+            report(rest, read_stdin(), taken_at=taken_at)
         except Exception as error:
-            print(f"report: {error!r}: nothing reported", file=sys.stderr)
+            _logger.error("report: %s: %s: nothing reported", type(error).__name__, error)
         return 0
     # The dispatch gate holds the opposite contract: it runs in band, nothing reaches stdout, and a call
     # it cannot judge is refused like one out of form — claude lets through only a call whose hook
     # exits 0, or one whose hook runs past its timeout.
     if command == "gate":
+        log.console_to_stderr()
         try:
             from .gate import dispatch_refusal
 
             refusal = dispatch_refusal(read_stdin())
         except Exception as error:
-            print(
-                f"refused: the dispatch gate failed, not the brief: {error!r}. A reissued call is refused the"
+            _logger.error(
+                "refused: the dispatch gate failed, not the brief: %s: %s. A reissued call is refused the"
                 " same way until the gate is fixed: report the failure rather than retry.",
-                file=sys.stderr,
+                type(error).__name__,
+                error,
             )
             return 2
         if refusal is None:
             return 0
-        print(refusal, file=sys.stderr)
+        _logger.error("%s", refusal)
         return 2
     try:
         if command == "tree":
             color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
-            print(tree(rest, project_dir(os.getcwd()), color=color))
+            _info_lines(tree(rest, project_dir(os.getcwd()), color=color))
             return 0
         if command == "init":
-            print(init(rest, Path.cwd()))
+            _info_lines(init(rest, Path.cwd()))
             return 0
     except (InputError, UsageError) as error:
-        print(f"error: {error}", file=sys.stderr)
+        _logger.error("error: %s", error)
         return 2
-    print(USAGE)
+    _info_lines(USAGE)
     return 1 if command else 0

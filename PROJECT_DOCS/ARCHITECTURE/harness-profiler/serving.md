@@ -142,7 +142,9 @@ over the dashboard's root. The seam is `panel_handler`: the dashboard reads the 
 handler over the panel's routes, and answers it on its own connection, so the guard, the reply write
 and the Content-Security-Policy the page is served under are the dashboard's one of each and travel
 with the panel's answers. A client gone mid-request — a page reloaded during a long poll — is not an
-error; anything else gets the default traceback. The panel serves the project's kanban board at
+error. The server's `handle_error` logs any other failure at `ERROR` as `request failed: <failure>`,
+with no traceback, in place of the traceback socketserver's own `handle_error` writes to stderr.
+The panel serves the project's kanban board at
 `/board/` and, at the board's own root paths, its payload, its moves, its stop and, at
 `/api/agent-state`, the bridges' agent states of the sessions' running sets (SPEC.md, Dicing and Checks,
 Kanban; [the agents column](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md#the-agents-column)): its two moves write the project's `ROADMAP.md` and the active design, and its

@@ -31,9 +31,10 @@ Order of effects and failures:
 
 A refusal writes nothing: every document is planned before anything is written, and a refusal found
 there leaves `<out-dir>` untouched. Otherwise `<out-dir>` is created if absent and the tree written.
-Stderr receives, per document, a `=== volume head <path>` line for its head and a `=== section <path>`
+Stdout receives, per document, a `=== volume head <path>` line for its head and a `=== section <path>`
 line for each section file, then the `refs linked` line
-([section references](../../../PROJECT_DOCS/SPEC/dicing-and-checks/link-rewriting/section-references.md#section-references)) and any warnings of [the diced tree](../../../PROJECT_DOCS/SPEC/dicing-and-checks/the-diced-tree/index.md#the-diced-tree).
+([section references](../../../PROJECT_DOCS/SPEC/dicing-and-checks/link-rewriting/section-references.md#section-references)).
+Stderr receives any warnings of [the diced tree](../../../PROJECT_DOCS/SPEC/dicing-and-checks/the-diced-tree/index.md#the-diced-tree).
 The [reassembly](reassembly.md) and [link checks](reassembly.md) then run over each
 volume; their messages go to stderr and their summaries to stdout. Exit 0 only when every check
 passes. Files already written remain on failure.

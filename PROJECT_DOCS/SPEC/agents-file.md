@@ -9,15 +9,15 @@ The installed content is one **agents-file block**, from a begin marker line
 `<!-- vvv-devpro <version> … devpro-vvv -->` to an end marker line
 `<!-- ^^^-devpro … devpro-^^^ -->`. The version is the release that last changed the block's
 content, and the begin marker carries no plugin word. A file holds one block. Marker lines are
-recognized by their fixed ends alone, whether or not they carry a version. `install-agents-file`
-into a user harness directory leaves a project's copy in place; the next project install removes it.
+recognized by their fixed ends alone, whether or not they carry a version. A user-level install
+leaves a project's copy in place, and that project's next install is refused while the user-level
+install is present (Deployed Surfaces, Install destination).
 A **redirect file** is a one-line `@AGENTS.md` under another name a harness reads.
 
-`devpro install-agents-file DIR [--harness=NAME]` installs the devpro plugin's agents file into the
-directory the operator names — the harness's user harness directory or a project's own — and is the
-only way the agents-file block first reaches a user harness directory. `install`
-also writes it, under the same rules as `install-agents-file`, in two cases:
+`devpro install` writes the devpro plugin's agents file in three cases:
 
+- on every user-level install (Deployed Surfaces, Install destination), into the harness's user
+  harness directory, as the global agents file;
 - for mage installed below its project root, whose agents file belongs in its harness directory,
   inside that plugin's own directory;
 - on every claude or opencode project install, which keeps the agents-file block in exactly one
@@ -37,12 +37,11 @@ also writes it, under the same rules as `install-agents-file`, in two cases:
 
 For any other install it never writes the agents file.
 
-The block names the `development` skill. `install-agents-file` installs no skill, so a
-harness directory that holds only the agents file lacks the skill it names.
+The block names the `development` skill, which every install that writes the block also installs.
 
 Agent directives live in `AGENTS.md`. Installed into the harness's user harness directory, the file
 takes the name that harness reads there — `CLAUDE.md` for Claude Code, `AGENTS.md` for opencode —
-and nothing else is written. Mage has no user harness directory: its agents file is `CLAUDE.md`
+and no redirect file is written. Mage has no user harness directory: its agents file is `CLAUDE.md`
 wherever it is installed, and it never reaches the `AGENTS.md` redirect rule below. Installed
 anywhere else, it is `AGENTS.md`; a harness that reads another name gets that file as the one-line
 redirect file `@AGENTS.md`, created when absent and left alone when already present. A file of that other
@@ -64,8 +63,8 @@ replaces that block and keeps every other byte of the file as the operator's, wr
 whole, appends the block at the end of a file with no marker line, every existing byte kept, and
 refuses with nothing written a file with any other marker lines than one ordered pair. A
 destination whose only content is one `@<path>` import is a redirect followed one hop, within the
-named directory, and never rewritten itself; a longer chain, or a redirect target outside that
-directory, is refused with nothing written.
+directory that holds the destination, and never rewritten itself; a longer chain, or a redirect
+target outside that directory, is refused with nothing written.
 
 The begin marker line carries the version of devpro that last changed the block's content. Content
 identical but for the marker lines writes nothing, whatever the version stamp, and the stamp stays.
@@ -76,14 +75,4 @@ rewritten when its content differs. A change that would alter only the marker li
 
 Edits made inside the block are not preserved. A write that changes the file keeps one rolling
 backup of the prior content beside it; identical output writes nothing, so installing twice changes
-nothing. `install-agents-file` says so: where the run would change nothing it reports the agents
-file up to date and touches no file, a backup and a redirect file included. With `--dry-run` it
-prints whether the agents file, and any redirect file it would create, would be created or changed,
-writes nothing and exits 0; its paths are relative to the directory named. Run from a checkout,
-two writes are refused while the generator's sources carry uncommitted changes:
-`install-agents-file` into a harness's user harness directory, and a project install's write of the
-block into the global agents file. Where the commit state cannot be read, those writes are
-refused too. No other project write is refused: the project's
-`AGENTS.md` and its redirect are not, nor is `install-agents-file` into a project directory, a mage
-plugin below a project included. An installed package has no uncommitted state and is not refused
-(Package and Command).
+nothing.

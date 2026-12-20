@@ -33,6 +33,7 @@ Endpoints, each answering JSON but the page's files and the served documents:
 """
 
 import json
+import logging
 import os
 import threading
 from collections.abc import Callable
@@ -40,7 +41,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler
 from importlib.resources import files
-from typing import Any, ClassVar, TextIO
+from typing import Any, ClassVar
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from .. import __version__
@@ -62,6 +63,8 @@ from .board import (
     sha256,
     watched_files,
 )
+
+_logger = logging.getLogger(__name__)
 
 HOST = "127.0.0.1"
 POLL_SECONDS = 0.25
@@ -219,12 +222,11 @@ class KanbanServer:
     takes a handler over the request it has read, `panel_handler`, and answers with the panel's routes
     the paths its page calls. Its own `GET` or `POST /api/stop` stops the dashboard serving it."""
 
-    def __init__(self, root: str, *, stderr: TextIO, after: Any) -> None:
+    def __init__(self, root: str, *, after: Any) -> None:
         """after is the dashboard server the panel answers onto, whose address it reports, which its
         `POST /api/stop` asks to stop, which this panel's handler sends its replies through, and whose
         guard stands before either panel's routes."""
         self.root = root
-        self._stderr = stderr
         self._lock = threading.Condition()
         self._stop = threading.Event()
         self._poller = threading.Thread(target=self._poll, name="kanban-poll", daemon=True)
@@ -399,7 +401,7 @@ class KanbanServer:
 
     def _report(self, path: str) -> None:
         if path != self._reported:
-            print(f"cannot read: {path}", file=self._stderr, flush=True)
+            _logger.error("cannot read: %s", path)
             self._reported = path
 
 
@@ -483,7 +485,8 @@ class _Handler(BaseHTTPRequestHandler):
     _STOP = STOP_PATH
 
     def log_message(self, format: str, *args: Any) -> None:
-        """Nothing is written per request."""
+        """Each request line is logged at DEBUG."""
+        _logger.debug(format, *args)
 
     def do_GET(self) -> None:
         if not self._local_host():

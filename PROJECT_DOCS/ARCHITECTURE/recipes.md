@@ -1,8 +1,8 @@
 # Recipes
 
 `just agents`, `just render`, `just retake-reference`, `just tag`, `just check-wheel` and
-`just dev-dashboard` reach `python3 -m devpro`; no recipe stands in front of `install` or
-`install-agents-file`, which are reached as verbs of the command alone (Install, Install entry).
+`just dev-dashboard` reach `python3 -m devpro`; no recipe stands in front of `install`, which is
+reached as a verb of the command alone (Install, Install entry).
 `agents` builds the wheel and installs this repository's own set from the built package beside it
 (Install, Installing this repository), the target alone and any `install` flags it passes through —
 an alternate `--config-file` among them — with no

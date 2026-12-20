@@ -476,7 +476,7 @@ const INSTALLED_BANNER_LINES = 10
 // `HARNESS_OWNERSHIP_MARKERS` in `devpro/identity.py` is the list.
 const OWNERSHIP_MARKERS = ["no readable script at", '"name": "', '"command": "', '"plugin":']
 // A redirect's only non-blank line opens with this: `@AGENTS.md`, a harness reading the agents file under
-// another name. `devpro/install/agents_file.py` reads one the same way.
+// another name. `devpro/identity.py`'s `REDIRECT_PREFIX` is the Python side's.
 const REDIRECT_PREFIX = "@"
 // A directory deeper than this is not one an install writes below a harness directory, and is not walked.
 const WALK_DEPTH = 8

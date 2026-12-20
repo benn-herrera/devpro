@@ -31,3 +31,4 @@ Contents:
 - [A host version is checked against the host's declarations](a-host-version-is-checked-against-the-host-s-declarations.md)
 - [A stand-in models the API's real semantics](a-stand-in-models-the-api-s-real-semantics.md)
 - [A top-level key is a bare harness name](a-top-level-key-is-a-bare-harness-name.md)
+- [A symbolic link is what it points at](a-symbolic-link-is-what-it-points-at.md)

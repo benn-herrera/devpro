@@ -12,7 +12,7 @@ import hashlib
 import os
 from pathlib import Path
 
-from devpro.identity import GENERATED_MARK, HARNESS_OWNERSHIP_MARKERS, INSTALLED_BANNER
+from devpro.identity import GENERATED_MARK, HARNESS_OWNERSHIP_MARKERS, INSTALLED_BANNER, REDIRECT_PREFIX
 
 from .values import Json, _json, read_text
 
@@ -34,10 +34,6 @@ HEADING = "# "
 GENERATED_BANNER_HEAD = 2
 # A carried file's installed banner sits on one of the file's first ten lines.
 BANNER_LINES = 10
-# The prefix of a redirect file's only line: `@AGENTS.md`, written by a harness that reads the agents file
-# under another name. `devpro.install.agents_file.REDIRECT_PREFIX` holds it, named here because that module is the
-# install's and a capture imports none of it.
-REDIRECT_PREFIX = "@"
 
 
 def directive_files(root: Path) -> list[Path]:

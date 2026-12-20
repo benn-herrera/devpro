@@ -18,13 +18,18 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   a rendered definition shares text with another, that text is identical.
 - **Kind membership.** Every definition of a kind carries the clauses that kind carries. An omission
   is admitted only where the definition is named with its reason, and a stale exemption is a defect.
-- **No shared clause twice in one prompt.** No prompt delivers one shared clause, paragraph or list
-  item twice. A prompt is one rendered definition taken together with the installed agents file, and
-  for a command or skill also every rendered definition reached from it through `@<path>` lines,
-  following on from each reached command or skill (an agent or supporting file reached loads
-  nothing further); the agents file's own rendered definition is a prompt alone. The property covers a
-  definition's base text; tuning text and the values a rendering or a clause fills into a definition
-  — a directory name, a tool spelling, the agents-file name — are not held to it.
+- **No passage twice in one prompt.** A prompt is one rendered file's text after its banner
+  carrier — the frontmatter block, or under opencode and for a supporting file the banner comment
+  and the blank line after it — a definition's own file or a skill's supporting file alike — taken
+  together with the installed agents file, and for a command or skill
+  also every rendered definition reached from it through `@<path>` lines, following on from each
+  reached command or skill (an agent or supporting file reached loads nothing further). An
+  `@<path>` line reaches the rendered definition whose rendered path its path ends in. The agents
+  file's own rendered definition is a prompt alone, never taken together with itself. No prompt
+  repeats a passage: with the prompt's text case-folded, every character that is not a letter or a
+  digit read as a space, and each run of whitespace read as one space, no run of 15 consecutive
+  words occurs twice in it. The whole rendered text counts: a family's tuning text and every value
+  a rendering fills in are held to the rule as the base text is.
 - **Additive-only tuning text.** A model family's tuning text may extend a definition's base text at
   anchors; it can never replace, suppress, or fork that text. A definition whose anchors the loaded
   family does not fill is byte-identical, below its banner, to its base text rendered under the same
