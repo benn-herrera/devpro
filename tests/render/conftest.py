@@ -24,26 +24,40 @@ SETTINGS_TEXT = """\
 "stem-mechanical" = "haiku"
 """
 
-AGENTS_FILE_HARNESSES = ("claude", "opencode", "mage")
+
+class Slot(NamedTuple):
+    """A shared render's harness, its optional components (`""` for none) and its `--family`, where it
+    passes one."""
+
+    harness: str
+    components: str
+    family: str | None = None
+
+
+SLOTS = {
+    "claude": Slot("claude", "kbase"),
+    "claude-no-kbase": Slot("claude", ""),
+    "claude-gemma-4": Slot("claude", "kbase", "gemma-4"),
+    "opencode": Slot("opencode", "kbase"),
+    "mage": Slot("mage", "kbase"),
+}
 
 
 class SharedRenders(NamedTuple):
-    """Each slot's output root by slot name, and each harness's rendered agents file by harness name."""
+    """Each slot's output root, and each slot's agents file, rendered for the slot's harness and with its
+    components as its install would write it, both by slot name."""
 
     slots: Mapping[str, Path]
     agents_files: Mapping[str, Path]
 
 
-def _slot_argvs(settings: Path) -> dict[str, list[str]]:
-    """The `dev-render` argv tail of each slot, after `--out <dir>`."""
-    claude = ["--harness=claude", "--components=kbase", f"--config-file={settings}"]
-    return {
-        "claude": claude,
-        "claude-no-kbase": ["--harness=claude", f"--config-file={settings}"],
-        "claude-gemma-4": [*claude, "--family=gemma-4"],
-        "opencode": [*claude, "--harness=opencode"],
-        "mage": [*claude, "--harness=mage"],
-    }
+def _slot_argvs(slot: Slot, *, out: Path, agents_file: Path, settings: Path) -> tuple[list[str], list[str]]:
+    """The slot's `dev-render` argv and its `render-agents-file` argv."""
+    components = [f"--components={slot.components}"] if slot.components else []
+    family = [f"--family={slot.family}"] if slot.family else []
+    harness = f"--harness={slot.harness}"
+    render_argv = ["dev-render", "--out", str(out), harness, *components, *family, f"--config-file={settings}"]
+    return render_argv, ["render-agents-file", *components, slot.harness, str(agents_file)]
 
 
 @pytest.fixture(scope="module")
@@ -55,16 +69,14 @@ def shared_renders(tmp_path_factory: pytest.TempPathFactory) -> SharedRenders:
     settings.write_text(SETTINGS_TEXT, encoding="utf-8")
     argvs: list[list[str]] = []
     slots: dict[str, Path] = {}
-    for slot, tail in _slot_argvs(settings).items():
-        slots[slot] = base / slot
-        slots[slot].mkdir()
-        argvs.append(["dev-render", "--out", str(slots[slot]), *tail])
     agents_files: dict[str, Path] = {}
-    for harness in AGENTS_FILE_HARNESSES:
-        directory = base / f"agents-file-{harness}"
+    for name, slot in SLOTS.items():
+        slots[name] = base / name
+        slots[name].mkdir()
+        directory = base / f"agents-file-{name}"
         directory.mkdir()
-        agents_files[harness] = directory / "agents-file.md"
-        argvs.append(["render-agents-file", "--components=kbase", harness, str(agents_files[harness])])
+        agents_files[name] = directory / "agents-file.md"
+        argvs.extend(_slot_argvs(slot, out=slots[name], agents_file=agents_files[name], settings=settings))
     home = tmp_path_factory.mktemp("renders-home")
     log_path = tmp_path_factory.mktemp("renders-log") / "devpro.log"
     with pytest.MonkeyPatch.context() as patch:

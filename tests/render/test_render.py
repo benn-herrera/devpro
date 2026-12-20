@@ -12,15 +12,14 @@ import pytest
 import devpro
 from devpro import render
 from devpro.components import NAME
-from devpro.context import build_render, families, harness_named, harnesses
+from devpro.context import DEFAULT_FAMILY, build_render, families, harness_named, harnesses
 from devpro.definition import Definition
-from devpro.definitions import discover
 from devpro.errors import InputError
 from devpro.identity import GENERATED_MARK
 from devpro.render import agent_fields
-from devpro.vocabulary import CATEGORIES, Kind, Tool, optional_reference, reference
+from devpro.vocabulary import CATEGORIES, Kind, Tool, hole, optional_reference, reference
 from tests.logcheck import Logged, expect_one
-from tests.render.conftest import SharedRenders
+from tests.render.conftest import SLOTS, SharedRenders
 
 RunVerb = Callable[[list[str]], tuple[int, str, str]]
 
@@ -37,7 +36,7 @@ class RenderedFile(NamedTuple):
     supporting: bool
 
 
-def rendered_definitions(root: Path) -> list[RenderedFile]:
+def rendered_files(root: Path) -> list[RenderedFile]:
     """Every `.md` file under `root`'s `agents/`, `commands/` and `skills/`; a file under
     `skills/<name>/` other than its `SKILL.md` is a supporting file."""
     found = []
@@ -68,15 +67,21 @@ def carrier_and_body(text: str) -> tuple[str, str]:
 
 
 def _texts(root: Path) -> dict[Path, str]:
-    return {entry.path: (root / entry.path).read_text(encoding="utf-8") for entry in rendered_definitions(root)}
+    return {entry.path: (root / entry.path).read_text(encoding="utf-8") for entry in rendered_files(root)}
 
 
-def _agents() -> list[Definition]:
-    return [defn for _, entries in discover() for defn in entries if defn.kind is Kind.AGENT]
+def _shipped(slot: str) -> list[Definition]:
+    """The definitions the slot's render ships. The shipped set does not depend on the family, and the
+    default family is the one every harness accepts without a settings supply."""
+    stated = SLOTS[slot]
+    ctx = build_render(harness=stated.harness, components=stated.components, family=DEFAULT_FAMILY)
+    return [defn for _, defn in render.rendered_definitions(ctx)]
 
 
-def _mark_line(text: str) -> str:
-    return next(line for line in text.splitlines() if GENERATED_MARK in line)
+def _mark_line(text: str, where: object) -> str:
+    line = next((line for line in text.splitlines() if GENERATED_MARK in line), None)
+    assert line is not None, where
+    return line
 
 
 def _below_banner(text: str, where: object) -> list[str]:
@@ -216,14 +221,30 @@ def test_references_carry_the_harness_namespace(shared_renders: SharedRenders) -
 
 def test_tuning_text_only_adds_at_anchors(shared_renders: SharedRenders) -> None:
     assert not families()["claude"].overlays, "a claude overlay makes the claude render more than the base text"
+    overlays = families()["gemma-4"].overlays
+    overlay_texts = {
+        text for overlay in overlays.values() for text in (overlay.text, *overlay.members.values()) if text is not None
+    }
+    sources: dict[Path, str] = {}
+    for defn in _shipped("claude-gemma-4"):
+        sources[Path(defn.output_path)] = defn.body
+        sources.update((Path(defn.file_output_path(file)), file.body) for file in defn.files)
+    holes = [hole(anchor) for anchor in overlays]
+    carried = {path: sum(body.count(placeholder) for placeholder in holes) for path, body in sources.items()}
+    carrying = {path: count for path, count in carried.items() if count}
     base = {path: _below_banner(text, path) for path, text in _texts(shared_renders.slots["claude"]).items()}
     tuned = {path: _below_banner(text, path) for path, text in _texts(shared_renders.slots["claude-gemma-4"]).items()}
     assert base.keys() == tuned.keys()
-    differing = [path for path in base if base[path] != tuned[path]]
+    differing = {path for path in base if base[path] != tuned[path]}
     assert differing, "gemma-4 fills an anchor, so some file differs"
+    assert differing == carrying.keys(), (sorted(differing), sorted(carrying))
     for path in differing:
         changes = _changes(base[path], tuned[path])
         assert {tag for tag, *_ in changes} == {"insert"}, (path, changes)
+        assert len(changes) == carrying[path], (path, changes)
+        for _, _, _, start, end in changes:
+            block = "\n".join(tuned[path][start:end]).strip("\n")
+            assert block in overlay_texts, (path, block)
 
 
 def test_a_component_only_adds(shared_renders: SharedRenders) -> None:
@@ -337,20 +358,23 @@ def _fields(text: str) -> dict[str, str]:
 
 
 def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRenders) -> None:
-    agents = _agents()
     mage_inherit = harness_named("mage").inherit_text
     for slot in ("claude", "mage"):
         root = shared_renders.slots[slot]
-        for agent in agents:
-            fields = _fields((root / "agents" / f"{agent.name}.md").read_text(encoding="utf-8"))
-            assert {"name", "description", "model"} <= fields.keys(), (slot, agent.name, fields)
+        for agent in (defn for defn in _shipped(slot) if defn.kind is Kind.AGENT):
+            path = root / agent.output_path
+            assert path.is_file(), (slot, agent.name, path)
+            fields = _fields(path.read_text(encoding="utf-8"))
+            assert {"name", "description"} <= fields.keys(), (slot, agent.name, fields)
             assert fields["name"] == agent.name and fields["description"], (slot, agent.name, fields)
             if slot == "claude":
                 pinned = fnmatch(agent.name, "*-coder") and agent.name != "python-coder"
                 wanted = "haiku" if pinned else "sonnet"
             else:
                 wanted = "haiku" if agent.category == "stem-mechanical" else mage_inherit
-            assert fields["model"] == wanted, (slot, agent.name, fields["model"])
+            assert ("model" in fields) == bool(wanted), (slot, agent.name, fields)
+            if wanted:
+                assert fields["model"] == wanted, (slot, agent.name, fields["model"])
         for skill in sorted(path for path in (root / "skills").iterdir() if path.is_dir()):
             fields = _fields((skill / "SKILL.md").read_text(encoding="utf-8"))
             assert fields.keys() == {"name", "description"}, (slot, skill.name, fields)
@@ -358,9 +382,12 @@ def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRe
     root = shared_renders.slots["opencode"]
     registry = json.loads((root / "registry.json").read_text(encoding="utf-8"))
     records = {kind: {record["id"]: record for record in registry[kind]} for kind in ("agents", "skills")}
-    for agent in agents:
-        record = records["agents"][f"{NAME}-{agent.name}"]
-        assert record["description"] and record["mode"] == "subagent" and "model" not in record, record
+    opencode_inherit = harness_named("opencode").inherit_text
+    for agent in (defn for defn in _shipped("opencode") if defn.kind is Kind.AGENT):
+        record = records["agents"].get(f"{NAME}-{agent.name}")
+        assert record is not None, agent.name
+        assert record["description"] and record["mode"] == "subagent", record
+        assert ("model" in record) == bool(opencode_inherit), record
     for skill in (path for path in (root / "skills").iterdir() if path.is_dir()):
         assert records["skills"][f"{NAME}-{skill.name}"]["description"], skill.name
 
@@ -375,13 +402,11 @@ def _windows(words: list[str]) -> Iterator[tuple[str, ...]]:
 
 
 def test_no_prompt_repeats_a_passage(shared_renders: SharedRenders) -> None:
-    # An agents file renders under the default family whatever the invocation's, so gemma-4 takes claude's.
-    harness_of = {"claude": "claude", "claude-gemma-4": "claude", "mage": "mage", "opencode": "opencode"}
     repeats = []
-    for slot, harness in harness_of.items():
-        agents_file = shared_renders.agents_files[harness]
+    for slot, root in shared_renders.slots.items():
+        agents_file = shared_renders.agents_files[slot]
         agents_windows = Counter(_windows(_words(agents_file.read_text(encoding="utf-8"))))
-        for path, text in _texts(shared_renders.slots[slot]).items():
+        for path, text in _texts(root).items():
             _, body = carrier_and_body(text)
             assert not re.search(
                 r"^@\S", body, re.MULTILINE
@@ -397,7 +422,7 @@ def test_every_banner_names_its_source(shared_renders: SharedRenders) -> None:
     for slot in ("claude", "mage", "opencode"):
         for path, text in _texts(shared_renders.slots[slot]).items():
             carrier, _ = carrier_and_body(text)
-            tokens = _mark_line(carrier).split()
+            tokens = _mark_line(carrier, (slot, path)).split()
             named = [
                 token
                 for token in tokens
@@ -410,9 +435,9 @@ def test_every_banner_names_its_source(shared_renders: SharedRenders) -> None:
 
 def test_no_rendered_definition_passes_the_line_cap(shared_renders: SharedRenders) -> None:
     for slot in ("claude", "claude-gemma-4", "mage", "opencode"):
-        for entry in rendered_definitions(shared_renders.slots[slot]):
+        for entry in rendered_files(shared_renders.slots[slot]):
             if entry.supporting:
                 continue
-            lines = (shared_renders.slots[slot] / entry.path).read_text(encoding="utf-8").splitlines()
-            mark = next(index for index, line in enumerate(lines) if GENERATED_MARK in line)
-            assert len(lines) - mark - 1 <= LINE_CAP, (slot, entry.path, len(lines) - mark - 1)
+            text = (shared_renders.slots[slot] / entry.path).read_text(encoding="utf-8")
+            below = len(_below_banner(text, (slot, entry.path)))
+            assert below <= LINE_CAP, (slot, entry.path, below)
