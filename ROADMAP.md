@@ -7,6 +7,13 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Features
 
+### A project install writes the global agents file
+
+A claude or opencode project install keeps the agents-file block in the global agents file wherever
+that file holds a marker line, and removes the project's copy. Projects at different devpro
+versions then share one block, whichever installed last. A project install is to write the block
+only into its own `AGENTS.md`, and never read or write the global agents file.
+
 ### devpro has no `uninstall` verb
 
 Nothing removes an installation: its plugin directory and the agents-file block it wrote stay until
