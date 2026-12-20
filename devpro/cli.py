@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from devpro import __version__, log
-from devpro.components import COMPONENTS, NAME, Components, selection
+from devpro.components import COMPONENTS, NAME, selection
 from devpro.context import (
     DEFAULT_FAMILY,
     DEFAULT_HARNESS,
@@ -89,7 +89,7 @@ def _add_maintainer_verbs(verbs: "argparse._SubParsersAction[argparse.ArgumentPa
 
 def build_parser() -> argparse.ArgumentParser:
     """One verb, required: `install TARGET [--subdir DIR] [--verbose] [--dry-run]` with the tuning flags;
-    `install-agents-file DIR [--harness NAME] [--dry-run]`; the four dicing verbs
+    the four dicing verbs
     `devpro.dicing.cli.add_verbs` adds, the four check and plan-ticket verbs
     `devpro.doccheck.cli.add_verbs` adds, the `profiler` verb `devpro.profiler.cli.add_verbs` adds, the
     `dashboard` verb `devpro.dashboard.cli.add_verbs` adds; and, only where the environment's `DEVPRO_DEV`
@@ -127,17 +127,6 @@ def build_parser() -> argparse.ArgumentParser:
             "the harness to install for; without it, every harness the devpro settings file names, else "
             "detected from TARGET"
         ),
-    )
-    agents_file = verbs.add_parser("install-agents-file", help="install the agents file block", allow_abbrev=False)
-    agents_file.add_argument("directory", type=Path, metavar="DIR")
-    agents_file.add_argument(
-        "--harness",
-        metavar="NAME",
-        default=None,
-        help="inferred, when absent or empty, from DIR being a harness's user directory",
-    )
-    agents_file.add_argument(
-        "--dry-run", action="store_true", help="print which files the install would create or change; write nothing"
     )
     add_verbs(verbs)
     add_check_verbs(verbs)
@@ -186,7 +175,7 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
         for path in write_renders(args.out, renders):
             _logger.info("wrote %s", path)
     elif args.verb == "install":
-        from devpro.install.install import install_for_harness, install_selected, uncommitted_sources
+        from devpro.install.install import install_for_harness, install_selected
 
         settings, settings_path = read_settings(args.config_file)
 
@@ -203,7 +192,6 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
                 subdir=args.subdir,
                 verbose=args.verbose,
                 dry_run=args.dry_run,
-                uncommitted=uncommitted_sources,
             )
         else:
             install_selected(
@@ -215,17 +203,7 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
                 subdir=args.subdir,
                 verbose=args.verbose,
                 dry_run=args.dry_run,
-                uncommitted=uncommitted_sources,
             )
-    elif args.verb == "install-agents-file":
-        from devpro.install.agents_file import preflighted_agents_file_install
-        from devpro.install.install import uncommitted_sources
-        from devpro.install.install_target import agents_file_harness
-
-        harness = harness_named(agents_file_harness(args.directory, args.harness))
-        preflighted_agents_file_install(
-            args.directory, harness, Components(), uncommitted=uncommitted_sources, dry_run=args.dry_run
-        )
     elif args.verb == "render-agents-file":
         from devpro.render import render_agents_file, scope_name
 

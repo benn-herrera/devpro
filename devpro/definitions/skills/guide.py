@@ -44,8 +44,7 @@ Read a reference only when its row is reached.""",
                 path="references/installing.md",
                 body=f"""How the `devpro` installer puts the {clauses.PLUGIN_NAME} plugin into a project or a user's
 harness setup — under claude (Claude Code), opencode or mage — and how the installed set is updated,
-inspected and changed. `devpro install --help` and `devpro install-agents-file --help` give each
-flag's grammar. Below, `<repository>` is the devpro repository, {clauses.REPOSITORY_URL}, and
+inspected and changed. `devpro install --help` gives each flag's grammar. Below, `<repository>` is the devpro repository, {clauses.REPOSITORY_URL}, and
 `v<version>` a release tag.
 
 ## Running devpro
@@ -114,9 +113,8 @@ writes `~/.config/opencode/plugins/<plugin>/`. It installs the definitions and t
 package, with no development scripts package, no kb-tools package and no include line; under opencode
 it also copies the plugin entry and the guardrail resource beside it, so the entry runs the guardrail
 at user level as it does in a project, while under claude it copies no claude resource and registers
-no guardrail. `devpro install-agents-file <dir>`
-installs the agents file into `<dir>`: a user harness directory (`~/.claude`, `~/.config/opencode`),
-whose harness it infers, or a project root, given `--harness`. Both verbs take `--dry-run`.
+no guardrail. It also keeps the agents-file block current in the global agents file
+(`~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`), and takes `--dry-run`.
 
 ## The agents file
 
@@ -125,8 +123,8 @@ is follows.
 
 - A claude or opencode project install keeps the block in one place: the global agents file
   (`~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`) where that already holds the block, and
-  otherwise the project's `AGENTS.md`, created where absent. Only `install-agents-file` into the user
-  harness directory puts the block in the global agents file first.
+  otherwise the project's `AGENTS.md`, created where absent. A user-level install puts the block in
+  the global agents file first.
 - Under claude, with the block in the project, the project's `CLAUDE.md` is the one-line
   `@AGENTS.md` redirect, created where absent.
 - Under mage the block is in the plugin directory's `CLAUDE.md`, which the install writes.
@@ -195,9 +193,6 @@ An install that refuses writes nothing and names each path at fault.
   ordered pair around the block, or delete the stray lines.
 - An agents file is a redirect to another redirect, or to a file outside the directory named: merge
   them into one file by hand.
-- A write of the global agents file, run from a checkout of the devpro repository whose sources
-  have uncommitted changes, or whose commit state cannot be read: commit the changes, or install
-  from a released devpro.
 - A component given as a positional: the first positional is the target, so a lone
   `devpro install kbase` is refused where no directory `kbase` exists, and a second positional is
   refused. Name the component as `--components=NAME`.

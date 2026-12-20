@@ -186,19 +186,3 @@ def user_dir_harnesses(directory: Path) -> list[str]:
         for name, harness in harnesses().items()
         if (user_dir := _absolute_user_dir(harness)) is not None and user_dir.resolve() == resolved
     ]
-
-
-def agents_file_harness(directory: Path, harness: str | None) -> str:
-    """`harness`, or — when it is None or "" — the one harness whose user harness directory is
-    `directory`; none or several are refused, naming the harnesses inference covers."""
-    if harness:
-        return harness
-    matches = user_dir_harnesses(directory)
-    if len(matches) == 1:
-        return matches[0]
-    inferable = ", ".join(name for name, entry in harnesses().items() if _absolute_user_dir(entry) is not None)
-    if matches:
-        cause = f"it is the user directory of {' and '.join(matches)}"
-    else:
-        cause = "it is no harness's user directory"
-    raise InputError(f"cannot infer the harness for '{directory}': {cause} — pass --harness, one of {inferable}")

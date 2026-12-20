@@ -67,9 +67,9 @@ directly under the install directory, inside no skill's directory. It holds:
 
 Every installed file that runs devpro, and every command a definition gives a session to run
 devpro, runs it through the wrapper, never the `devpro` command from `PATH` — except
-`devpro install`, `devpro install-agents-file` and `devpro --version`, which install, update by
-installing again, and report the version that would install, and so name the `devpro` command on
-`PATH`. The `devpro` command on `PATH` never hands off to an installation's copy, and only an
+`devpro install` and `devpro --version`, which install, update by installing again, and report the
+version that would install, and so name the `devpro` command on `PATH`. The `devpro` command on
+`PATH` never hands off to an installation's copy, and only an
 install replaces the copy. An install run from an installation's own copy, into the installation
 holding that copy, installs: it passes over two things only — the devpro package under
 `tools/devpro/` and the wrapper `tools/devpro.sh` that runs it — writing nothing at either and

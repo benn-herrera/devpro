@@ -1,5 +1,5 @@
-"""`python3 -m devpro install-agents-file DIR [--harness NAME] [--dry-run]`: the harness agents file
-installed by replacing its block and keeping every other byte of the live file.
+"""The harness agents file installed by replacing its block and keeping every other byte of the live
+file.
 
 The block runs from the begin marker line through the end marker line. A marker line is recognized
 by its whitespace-stripped ends alone, so a block any earlier revision wrote is still found. A live
@@ -8,9 +8,7 @@ appended after a blank line; an absent file is written whole; any other file is 
 harness's user directory the file is the harness's own name; anywhere else it is AGENTS.md, and a
 harness that reads another name gets that file as the redirect `@AGENTS.md`. A destination whose only
 content is `@<path>` is followed one hop, within DIR. A write that changes the file first copies it
-to the one rolling `backup.<name>` beside it. Every check runs before the first write, and an
-install into a harness's user directory is refused, when run from a checkout, while this package has
-uncommitted changes; an install into a project directory is not.
+to the one rolling `backup.<name>` beside it. Every check runs before the first write.
 
 The begin marker line carries the version that wrote it, preceded by the name whose block it is where
 an earlier revision wrote one. A begin line whose first word is not that name is a block of no plugin:
@@ -28,7 +26,6 @@ import logging
 import os
 import re
 import shutil
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -36,11 +33,9 @@ from devpro.components import NAME, Components
 from devpro.errors import InputError
 from devpro.harness import Harness
 from devpro.identity import AGENTS_FILE_BEGIN, AGENTS_FILE_END, REDIRECT_PREFIX
-from devpro.preflight import run_preflighted
 from devpro.render import appended_paragraph, in_user_dir, render_agents_file, scope_name, write_text_verbatim
 
 from .install_base import untranslated_text
-from .install_target import user_dir_harnesses
 
 _logger = logging.getLogger(__name__)
 
@@ -165,75 +160,11 @@ class AgentsFileWrite:
         return (self.path, self.destination, self.backup, *(() if self.native is None else (self.native,)))
 
 
-def _refuse_unless_directory(directory: Path) -> None:
-    if not directory.is_dir():
-        raise InputError(f"'{directory}' is not an existing directory")
-
-
-def refuse_uncommitted(uncommitted: tuple[str, ...]) -> None:
-    """Refuse while `uncommitted` (uncommitted_sources) names any change: an install into live operator
-    configuration would publish sources nobody has committed."""
-    if uncommitted:
-        raise InputError(
-            f"{__package__}/ has uncommitted changes ({', '.join(uncommitted)}) — commit them before "
-            "installing; nothing written"
-        )
-
-
-def _refuse_uncommitted_in_user_dir(directory: Path, uncommitted: Callable[[], tuple[str, ...]]) -> None:
-    """`refuse_uncommitted` where `directory` is a harness's absolute user directory; a project directory,
-    mage's relative user directory included, is never refused and `uncommitted` is not called."""
-    if user_dir_harnesses(directory):
-        refuse_uncommitted(uncommitted())
-
-
-def install_agents_file(
-    directory: Path,
-    harness: Harness,
-    plugin: Components,
-    *,
-    uncommitted: Callable[[], tuple[str, ...]],
-    real_directory: Path | None = None,
-) -> None:
-    """Install `harness`'s agents file for the selection `plugin` into `directory`, refusing while
-    `uncommitted` (uncommitted_sources) names any change and the directory is a harness's user directory;
-    nothing is written until every check has passed. `real_directory` is as `checked_agents_file` takes
-    it."""
-    _refuse_unless_directory(directory)
-    _refuse_uncommitted_in_user_dir(directory if real_directory is None else real_directory, uncommitted)
-    write_agents_file(checked_agents_file(directory, harness, plugin, real_directory=real_directory))
-
-
-def preflighted_agents_file_install(
-    directory: Path, harness: Harness, plugin: Components, *, uncommitted: Callable[[], tuple[str, ...]], dry_run: bool
-) -> None:
-    """`install_agents_file` behind the preflight: run first into a scratch copy of the files it would
-    read or write — the agents file, the destination it is reached through, the backup and the native
-    redirect — then, where that changed nothing, `directory` is reported up to date and nothing is
-    written; with `dry_run`, what would be created or changed is printed relative to `directory` and
-    nothing is written; otherwise the install runs. Every refusal names `directory`, never the copy.
-    `uncommitted` is called at most once, and only where `directory` is a harness's user directory."""
-    _refuse_unless_directory(directory)
-    commit_state = uncommitted() if user_dir_harnesses(directory) else ()
-    _refuse_uncommitted_in_user_dir(directory, lambda: commit_state)
-    write = checked_agents_file(directory, harness, plugin)
-    run_preflighted(
-        [(directory, [str(path.relative_to(directory)) for path in write.paths])],
-        install=lambda bases: install_agents_file(
-            bases[0], harness, plugin, uncommitted=lambda: commit_state, real_directory=directory
-        ),
-        dry_run=dry_run,
-        target=directory,
-        report_root=directory,
-    )
-
-
 def checked_agents_file(
     directory: Path, harness: Harness, plugin: Components, *, real_directory: Path | None = None
 ) -> AgentsFileWrite:
     """Every check of installing `harness`'s agents file for the selection `plugin` into `directory`, writing
-    nothing; the commit state of the sources is its callers' to check. An absent `directory` reads as an
-    empty one.
+    nothing. An absent `directory` reads as an empty one.
     `real_directory` is the directory the file is for, where `directory` is a scratch copy of it:
     whether it is the harness's user directory, and the scope the file is titled with, are read from it.
     It defaults to `directory`."""
@@ -383,23 +314,20 @@ def checked_followed_agents_file(
     plugin: Components,
     *,
     global_dir: Path,
-    uncommitted: Callable[[], tuple[str, ...]],
     real_project: Path | None = None,
 ) -> FollowedAgentsFile:
     """Every check of keeping `harness`'s block current for a project install of the selection `plugin`,
     writing nothing. Where the user-global agents file in `global_dir` holds a marker line, the block is
     kept there as `_held_plugin` reads it from its begin line, or as `plugin`'s where that names none,
-    refused while `uncommitted` (uncommitted_sources) names any change, and the project's AGENTS.md loses
-    its copy of the span; the project's native file is not read. Otherwise the block is kept in the
-    project's AGENTS.md as `checked_agents_file` keeps it, the native redirect included, whatever the
-    commit state. `global_dir` may be a scratch copy of the harness's user harness directory, and
+    and the project's AGENTS.md loses its copy of the span; the project's native file is not read.
+    Otherwise the block is kept in the project's AGENTS.md as `checked_agents_file` keeps it, the native
+    redirect included. `global_dir` may be a scratch copy of the harness's user harness directory, and
     `real_project` is as `checked_agents_file` takes `real_directory`."""
     global_text = _followed_lenient_text(global_dir / harness.agents_file)
     if _has_no_marker_line(global_text):
         return FollowedAgentsFile(
             write=checked_agents_file(project, harness, plugin, real_directory=real_project), removal=None
         )
-    refuse_uncommitted(uncommitted())
     held = _held_plugin(global_text) or plugin
     write = checked_agents_file(global_dir, harness, held, real_directory=harness.user_dir)
     return FollowedAgentsFile(write=write, removal=_checked_project_copy_removal(project))

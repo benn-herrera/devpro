@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # `check-wheel`'s body. Proves the wheel `build` left in dist/: its package data is the tree's, and,
 # installed into a throwaway venv made from $1, it runs as the shipped package rather than as the
-# checkout. Every wheel-side command runs with PYTHONPATH unset, no bytecode written and
-# GIT_CEILING_DIRECTORIES at the scratch directory, so neither the working tree nor the repository
-# around it can answer for it, and no import leaves a `__pycache__` in a tree either install stages
-# from.
+# checkout. Every wheel-side command runs with PYTHONPATH unset and no bytecode written, so the
+# working tree cannot answer for it and no import leaves a `__pycache__` in a tree either install
+# stages from.
 # From the scratch directory's creation on, HOME is a fresh, empty home inside it, removed on exit,
 # so no install here reads or writes the operator's real one.
 set -euo pipefail
@@ -100,7 +99,7 @@ export HOME="${scratch}/home"
 "${venv}/${PYBIN}/python${EXE}" -m pip install -q --disable-pip-version-check --no-index --no-compile "${wheel}"
 
 function from_wheel() {
-  env -u PYTHONPATH GIT_CEILING_DIRECTORIES="${scratch}" PYTHONDONTWRITEBYTECODE=1 "$@"
+  env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 "$@"
 }
 
 cd "${scratch}"

@@ -138,8 +138,8 @@ part.
   project root, on the same condition: every path of the `checked_followed_agents_file` decision that
   falls inside the
   project — the project's `AGENTS.md` among them
-  — taken from that call made with `uncommitted` naming no change and returning its `paths`, so the
-  check writes nothing; a path of that decision falling outside the project
+  — taken from that call's `paths`, so the check writes nothing; a path of that decision falling
+  outside the project
   is managed under the user harness directory instead, as above. The project's
   own settings files are not named: no install writes one.
 - **The scratch copy** (`preflight.preflight`) lives in a `tempfile.TemporaryDirectory`, each
@@ -149,8 +149,8 @@ part.
   the real paths, because two decisions compare a written path with a fixed location and a
   scratch copy would decide them differently: whether the harness directory is user-level, and the
   agents file's
-  user-harness-directory test and title, which `checked_agents_file` and `install_agents_file` read
-  from their `real_directory` parameter. It runs inside `log.py`'s `held()`
+  user-harness-directory test and title, which `checked_agents_file` reads from its
+  `real_directory` parameter. It runs inside `log.py`'s `held()`
   ([Logging](../../../PROJECT_DOCS/ARCHITECTURE/logging.md)), so none of its records reaches the
   console. Each held record is logged again at `DEBUG` as it stands. What the install leaves alone
   or skips, a held `WARNING`-and-above record, is also logged again at its own level, each scratch

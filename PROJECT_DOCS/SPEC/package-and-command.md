@@ -49,16 +49,17 @@ file, as hooks do, each append whole lines. A file that cannot be opened or writ
 once on stderr, as the `warning` `cannot write the log: <file>: <reason>`. The run continues without
 the log, and its output and exit status are otherwise unchanged.
 
-The install verbs — `install` and `install-agents-file` — and the maintainer verbs exit 0 on success
+The `install` verb and the maintainer verbs exit 0 on success
 and 2 on a refusal or an operating-system failure, printing `error: <message>` on stderr; the dicing and check verbs of Dicing and Checks exit 0, 1 and 2 as that section
 states; the `dashboard` verb exits 0 whenever it ends a server that was serving — an interrupt and
 the page's stop alike — and 2 on a refusal before it serves, printing `error: <message>` on stderr
-as the install verbs do. Every command that
+as `install` does. Every command that
 takes components takes them as `--components=CSV`, with the default
 Deployed Surfaces, Plugins states.
 
 devpro also runs from a checkout of this repository, as `PYTHONPATH=<clone> python3 -m devpro
-install …` (Deployed Surfaces). The install product is the same from a checkout or from an installed package.
+install …` (Deployed Surfaces). The install product is the same from a checkout or from an
+installed package, and no install is refused for the commit state of devpro's own sources.
 
 The command also carries the dicing and check surface: `devpro dice`, `devpro undice`,
 `devpro check-links`, `devpro check-tree`, `devpro check-plan`,
@@ -67,15 +68,3 @@ The command also carries the dicing and check surface: `devpro dice`, `devpro un
 web interface: its profiler view the rendering the retired `devpro profiler serve` drove, its board
 panel the board the retired `devpro kanban` served. The verbs run wherever the `devpro` command
 runs, and from an installation's own copy of devpro (Deployed Surfaces, Shipped files).
-
-A check that protects or assumes a checkout holds only when devpro runs from one. A worktree and
-an editable install of a clone count as one. The devpro package installed into a Python
-environment does not, wherever the environment sits, including inside another project's repository.
-Run from an installed package:
-
-- A project install writes its runner include lines for any project (Deployed
-  Surfaces, Plugins).
-- Installing the agents file is not refused for uncommitted changes (Agents File).
-
-From a checkout, every one of these checks holds; the uncommitted-changes refusal there covers only
-the writes Agents File names.

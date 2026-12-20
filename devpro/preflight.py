@@ -1,4 +1,4 @@
-"""The preflight `install` and `install-agents-file` run before writing anything: the unchanged install,
+"""The preflight `install` runs before writing anything: the unchanged install,
 run into a scratch copy of the paths it manages, and that copy compared with the target. The result
 decides the run: the target is up to date and untouched, or `--dry-run` prints what would change, or
 the real install runs. The install itself decides what is written, run where its writes cannot reach

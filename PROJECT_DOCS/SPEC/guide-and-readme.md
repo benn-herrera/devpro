@@ -28,7 +28,8 @@ The skill carries two reference pages, which the session reads when its starting
     harness;
   - inspecting: `devpro --version` gives the version that installs, and `devpro install … --dry-run`
     shows whether the installed set differs from what it would write;
-  - global setup: a user-level install, and `install-agents-file` for a user harness directory;
+  - global setup: a user-level install, which also keeps the agents-file block in the global agents
+    file;
   - under mage: an install into Mage's skills directory, `~/Mage/Skills`, made first where absent,
     which writes `~/Mage/Skills/devpro/`, and, with the kbase component, restarting Mage; and the
     `~/Mage/Skills/kbase/` directory an install from before the component left, which Mage loads

@@ -48,7 +48,7 @@ from devpro.components import NAME
 from devpro.context import HarnessSettings, Render, harness_named
 from devpro.errors import InputError
 from devpro.harness import KBASE_OWNER, GuardrailHook, Harness, HarnessFile
-from devpro.identity import INSTALLED_MARK, PACKAGE_ROOT, REPO_ROOT, TOOLS_DIR, WRAPPER
+from devpro.identity import INSTALLED_MARK, PACKAGE_ROOT, TOOLS_DIR, WRAPPER
 from devpro.preflight import run_preflighted
 from devpro.profiler.stores import OLD_STORE_SUFFIX, OLD_STORES, StoreRenamed
 from devpro.profiler.stores import rename_stores as migrate_stores
@@ -91,20 +91,6 @@ from .runner_file import (
 )
 
 _logger = logging.getLogger(__name__)
-
-
-def uncommitted_sources() -> tuple[str, ...]:
-    """Every `git status --porcelain` line under this package's directory, untracked included: the
-    agents file is a function of the package, so an uncommitted change is an unpublished one. Outside
-    a checkout there is no commit state, so nothing is uncommitted and git is not run."""
-    if REPO_ROOT is None:
-        return ()
-    command = ["git", "-C", str(REPO_ROOT), "status", "--porcelain", "--", PACKAGE_ROOT.name]
-    try:
-        out = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", check=True).stdout
-    except (OSError, subprocess.CalledProcessError) as exc:
-        raise InputError(f"cannot read the commit state of {PACKAGE_ROOT}: {exc}") from exc
-    return tuple(line for line in out.splitlines() if line)
 
 
 # The development scripts package, inside the development skill's own directory: the cold-read runner.
@@ -505,7 +491,6 @@ def install(
     *,
     verbose: bool,
     project_root: Path | None = None,
-    uncommitted: Callable[[], tuple[str, ...]],
     real_harness_dir: Path | None = None,
     real_project: Path | None = None,
     global_dir: Path | None = None,
@@ -514,8 +499,7 @@ def install(
     check runs first, so a refusal writes nothing; then the writes; then the removals.
 
     `verbose` prints each file written. `project_root` is the project the harness directory belongs to,
-    defaulting to `harness_dir`. `uncommitted` names the uncommitted changes to the sources, called only
-    where a write must refuse on them. `real_harness_dir` and `real_project` are the harness directory
+    defaulting to `harness_dir`. `real_harness_dir` and `real_project` are the harness directory
     and project root the install is for, where `harness_dir` and `project_root` are a scratch copy of
     them, each defaulting to the path written. `global_dir` is the harness's user harness directory, or a
     scratch copy of it, defaulting to the directory itself. The project's `claude-profiler` and
@@ -591,7 +575,6 @@ def install(
             ctx.harness,
             ctx.plugin,
             global_dir=ctx.harness.user_dir if global_dir is None else global_dir,
-            uncommitted=uncommitted,
             real_project=real_project,
         )
 
@@ -702,9 +685,7 @@ def _install_managed_paths(
     global_dir = harness.user_dir
     under_global_dir: list[str] = []
     if nested_project_install:
-        followed = checked_followed_agents_file(
-            project, harness, ctx.plugin, global_dir=global_dir, uncommitted=lambda: ()
-        )
+        followed = checked_followed_agents_file(project, harness, ctx.plugin, global_dir=global_dir)
         for path in followed.paths:
             if path.is_relative_to(project):
                 under_project.append(path.relative_to(project).as_posix())
@@ -744,7 +725,6 @@ def preflighted_install(
     *,
     verbose: bool,
     project_root: Path | None = None,
-    uncommitted: Callable[[], tuple[str, ...]],
     dry_run: bool = False,
 ) -> None:
     """`install` behind the preflight: run first into a scratch copy of the paths it manages, with the
@@ -764,7 +744,6 @@ def preflighted_install(
             ctx,
             verbose=verbose,
             project_root=bases[0],
-            uncommitted=uncommitted,
             real_harness_dir=harness_dir,
             real_project=project,
             global_dir=bases[3],
@@ -814,7 +793,6 @@ def install_for_harness(
     subdir: str | None,
     verbose: bool,
     dry_run: bool,
-    uncommitted: Callable[[], tuple[str, ...]],
     stores_checked: set[Path] | None = None,
 ) -> None:
     """Install for one harness into `target`: its target resolved — `harness` None has
@@ -836,7 +814,6 @@ def install_for_harness(
         tuned(resolved.harness, entry, chosen),
         verbose=verbose,
         project_root=resolved.project_root,
-        uncommitted=uncommitted,
         dry_run=dry_run,
     )
 
@@ -851,7 +828,6 @@ def install_selected(
     subdir: str | None,
     verbose: bool,
     dry_run: bool,
-    uncommitted: Callable[[], tuple[str, ...]],
 ) -> None:
     """Install for every harness the devpro settings file names, in name order, each as its own install:
     the setting judged first — `never` skips, `detect` where the target holds the harness's own harness
@@ -897,7 +873,6 @@ def install_selected(
                 subdir=subdir,
                 verbose=verbose,
                 dry_run=dry_run,
-                uncommitted=uncommitted,
                 stores_checked=stores_checked,
             )
         except InputError as exc:
