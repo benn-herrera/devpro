@@ -7,6 +7,12 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Features
 
+### devpro has no `uninstall` verb
+
+Nothing removes an installation: its plugin directory and the agents-file block it wrote stay until
+removed by hand. Superseding a project installation with a user-level one requires uninstalling the
+project's, since a project install is refused beside a user-level plugin of the same name.
+
 ### Antigravity TUI harness support
 
 Add the ability to install as a plugin to Google's antigravity under `.agents/`
