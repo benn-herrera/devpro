@@ -9,5 +9,5 @@
 | U5 | landed | expert | persistent |  |  |
 | U6 | landed | mechanical | shipped | ae3aec7dd1d00449f |  |
 | U7 | landed | mechanical | shipped | a84e7086e2a31699a |  |
-| U8 | in progress | mechanical | shipped |  |  |
+| U8 | landed | mechanical | shipped | a3e0cfba27678a12b |  |
 | U9 | dispatchable | expert | shipped |  |  |
