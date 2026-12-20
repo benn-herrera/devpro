@@ -431,8 +431,9 @@ A work package is dispatchable only when:
 - A report that flags a departure from scope is redispatched or escalated, never accepted on your
   own reading of the scope. *Purpose:* a scope change is decided by the scope's owner, not settled by
   whoever accepts the work.
-- An acceptance claim names which done-line items and audit classes it checked; a green run alone is
-  not acceptance. *Purpose:* a skipped check shows as a missing name.
+- An acceptance claim names which done-line items and audit classes it checked, and the failure
+  each check command for new behavior gave before the edit that completes the change; a green
+  run alone is not acceptance. *Purpose:* a skipped check shows as a missing name.
 
 ## Gates and checkpoints
 
