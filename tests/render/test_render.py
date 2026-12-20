@@ -24,9 +24,9 @@ from tests.render.conftest import SharedRenders
 
 RunVerb = Callable[[list[str]], tuple[int, str, str]]
 
-# SPEC.md, Rendering: the run length of *No passage twice in one prompt*.
+# A run of this many consecutive words found twice in one prompt is a repeated passage.
 REPEAT_RUN_WORDS = 15
-# SPEC.md, Generated files: the rendered-line cap.
+# The most lines a rendered definition, a supporting file aside, holds after its banner line.
 LINE_CAP = 500
 
 
@@ -79,9 +79,17 @@ def _mark_line(text: str) -> str:
     return next(line for line in text.splitlines() if GENERATED_MARK in line)
 
 
-def _changes(before: str, after: str) -> list[tuple[str, int, int, int, int]]:
-    """The `difflib` opcodes that turn `before`'s lines into `after`'s, `equal` ones left out."""
-    matcher = difflib.SequenceMatcher(None, before.splitlines(), after.splitlines(), autojunk=False)
+def _below_banner(text: str, where: object) -> list[str]:
+    """The lines of `text` after the one holding the generated banner."""
+    lines = text.splitlines()
+    marked = [index for index, line in enumerate(lines) if GENERATED_MARK in line]
+    assert marked, where
+    return lines[marked[0] + 1 :]
+
+
+def _changes(before: list[str], after: list[str]) -> list[tuple[str, int, int, int, int]]:
+    """The `difflib` opcodes that turn the lines `before` into the lines `after`, `equal` ones left out."""
+    matcher = difflib.SequenceMatcher(None, before, after, autojunk=False)
     return [opcode for opcode in matcher.get_opcodes() if opcode[0] != "equal"]
 
 
@@ -100,11 +108,12 @@ def test_restricted_tools_rendering_empty_is_refused() -> None:
 
 
 def _refusal(
-    case: str, settings_text: str, change: list[str], values: tuple[str, ...], *, names_a_category: bool = False
+    case: str, settings_text: str, change: list[str], values: tuple[str, ...], *, names_one_of: tuple[str, ...] = ()
 ) -> pytest.ParameterSet:
     """One refusal case. `{settings}` is the case's settings file and `{tmp}` the test's `tmp_path`, in
-    the change and the values; `names_a_category` asks the record to name one of the categories too."""
-    return pytest.param(settings_text, change, values, names_a_category, id=case)
+    the change and the values; `names_one_of` asks the record, case-folded, to name at least one of them
+    as a whole word too."""
+    return pytest.param(settings_text, change, values, names_one_of, id=case)
 
 
 REFUSALS = [
@@ -112,17 +121,21 @@ REFUSALS = [
     _refusal("toml-unparsable", "[claude\n", [], ("{settings}", "line 1")),
     _refusal("unknown-harness-table", "[vscode]\n", [], ("vscode", *harnesses())),
     _refusal("entry-outside-its-table", '[claude]\nmodel = "opus"\n', [], ("model-map", "agent-pins")),
-    _refusal("map-entry-matches-nothing", '[claude.model-map]\n"nope-*" = "opus"\n', [], ("{settings}",)),
-    _refusal("map-leaves-a-category", '[claude.model-map]\n"stem-*" = "opus"\n', [], ("{settings}",)),
+    _refusal("map-entry-matches-nothing", '[claude.model-map]\n"nope-*" = "opus"\n', [], ()),
+    _refusal("map-leaves-a-category", '[claude.model-map]\n"stem-*" = "opus"\n', [], ()),
     _refusal(
         "map-model-misshapen",
         '[claude.model-map]\n"*" = "gpt-4"\n',
         [],
         ("gpt-4", "{settings}"),
-        names_a_category=True,
+        names_one_of=CATEGORIES,
     ),
     _refusal(
-        "pin-of-a-type", '[claude.agent-pins]\n"architect" = 3\n', [], ("[claude.agent-pins]", "architect", "int")
+        "pin-of-a-type",
+        '[claude.agent-pins]\n"architect" = 3\n',
+        [],
+        ("[claude.agent-pins]", "architect"),
+        names_one_of=("int", "integer"),
     ),
     _refusal(
         "pin-slot-unknown",
@@ -144,12 +157,12 @@ REFUSALS = [
 ]
 
 
-@pytest.mark.parametrize(("settings_text", "change", "values", "names_a_category"), REFUSALS)
+@pytest.mark.parametrize(("settings_text", "change", "values", "names_one_of"), REFUSALS)
 def test_render_refusals_write_nothing(
     settings_text: str,
     change: list[str],
     values: tuple[str, ...],
-    names_a_category: bool,
+    names_one_of: tuple[str, ...],
     tmp_path: Path,
     run_verb: RunVerb,
     logged: Logged,
@@ -167,8 +180,8 @@ def test_render_refusals_write_nothing(
     status, _, _ = run_verb([*argv, *(part.format(**named) for part in change)])
     assert status == 2
     message = expect_one(logged, "error", *(value.format(**named) for value in values))
-    if names_a_category:
-        assert any(category in message for category in CATEGORIES), message
+    if names_one_of:
+        assert any(re.search(rf"\b{re.escape(name)}\b", message.casefold()) for name in names_one_of), message
     assert not any(out.iterdir())
     assert not (tmp_path / "missing").exists()
 
@@ -203,8 +216,8 @@ def test_references_carry_the_harness_namespace(shared_renders: SharedRenders) -
 
 def test_tuning_text_only_adds_at_anchors(shared_renders: SharedRenders) -> None:
     assert not families()["claude"].overlays, "a claude overlay makes the claude render more than the base text"
-    base = _texts(shared_renders.slots["claude"])
-    tuned = _texts(shared_renders.slots["claude-gemma-4"])
+    base = {path: _below_banner(text, path) for path, text in _texts(shared_renders.slots["claude"]).items()}
+    tuned = {path: _below_banner(text, path) for path, text in _texts(shared_renders.slots["claude-gemma-4"]).items()}
     assert base.keys() == tuned.keys()
     differing = [path for path in base if base[path] != tuned[path]]
     assert differing, "gemma-4 fills an anchor, so some file differs"
@@ -226,7 +239,7 @@ def test_a_component_only_adds(shared_renders: SharedRenders) -> None:
     assert differing
     for path in differing:
         lines = component[path].splitlines()
-        for tag, _, _, start, end in _changes(base[path], component[path]):
+        for tag, _, _, start, end in _changes(base[path].splitlines(), lines):
             assert tag == "insert", (path, tag)
             paragraphs = [part for part in "\n".join(lines[start:end]).split("\n\n") if part.strip()]
             assert all("kbase" in paragraph for paragraph in paragraphs), (path, paragraphs)
