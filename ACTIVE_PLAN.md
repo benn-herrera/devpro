@@ -383,6 +383,268 @@ PROJECT_DOCS/CONVENTIONS/entry-point.md PROJECT_DOCS/CONVENTIONS/planning-and-ex
 
 ## Post-plan burndown
 
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, one per file group, and each names the
+findings it closes: U6 R1, R7 and R8; U7 R3, R4 and R5; U8 R2 and R6. The review's Dismissed item
+gets none.
+
+The Kickoff's rules, its **Commits** paragraph and its **Dispatch** paragraph apply to every item,
+with these changes:
+
+- **Base.** HEAD `13170350`. Every `file:line` below is HEAD's. An item that runs after another may
+  find lines moved; the quoted text and the named symbol are the locators.
+- **The `ACTIVE_*` documents.** The shasum rule covers `ACTIVE_PLAN.md` and `ACTIVE_PLAN_REVIEW.md`:
+  `shasum ACTIVE_PLAN.md ACTIVE_PLAN_REVIEW.md`. U6 and U7 retouch leaves an applied design pair
+  wrote, so each amends that pair in `ACTIVE_DESIGN.md` as
+  [A delta application ends verified](PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-verified.md)
+  directs: the pair's `**Becomes:**` block is re-pointed to the leaf's final wording, and its
+  `**As it stands:**` block already holds what stood when the pair was written, so it does not
+  move. Code delta entries are not amended. U8 leaves `ACTIVE_DESIGN.md` untouched, and adds it to
+  its shasum.
+- **No check for new behavior.** No item adds or changes behavior: U6 and U8 change text, and U7's
+  refactor keeps behavior. No item has a **Check**; each done-line is its verification.
+- **Tests.** No item adds, changes or deletes a test. pytest stays at 249.
+- **Reference retakes.** Each item edits `devpro/`, so the Kickoff's retake runs after each item is
+  accepted, against the item's **Expected render-diff** list.
+- **Order.** U6, U7 and U8 share one build and run serially, in table order, each after the one
+  before it lands and its reference is retaken.
+
+| ID | Findings | Title | Agent | Lifetime | Rating |
+| --- | --- | --- | --- | --- | --- |
+| U6 | R1, R7, R8 | The agents file's redirect bound, order and restatements | `devpro:prompt-engineer` | shipped | mechanical |
+| U7 | R3, R4, R5 | The install's docstrings, its ARCHITECTURE leaves, and a boolean user-directory test | `devpro:python-coder` | shipped | mechanical |
+| U8 | R2, R6 | Adopting the agents file, and acceptance names the observed failure | `devpro:prompt-engineer` | shipped | mechanical |
+
 ### U5 — Post-plan burndown: draft U4's items
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+**Lifetime.** persistent. **Rating.** expert.
+
+Drafts U6 to U8 from `ACTIVE_PLAN_REVIEW.md`. Then one `devpro:prompt-engineer` usability review
+covers them together, the revision is applied, and the session sets each item's row by its state.
+
+### U6 — The agents file's redirect bound, order and restatements
+
+**Findings.** R1, R7, R8.
+
+**Lifetime.** shipped. **Rating.** mechanical: every replacement is given below.
+
+**Edits.**
+
+1. `PROJECT_DOCS/SPEC/agents-file.md:64` to `:66` (R1). As it stands:
+
+   ```markdown
+   destination whose only content is one `@<path>` import is a redirect followed one hop, within the
+   named directory, and never rewritten itself; a longer chain, or a redirect target outside that
+   directory, is refused with nothing written.
+   ```
+
+   Becomes:
+
+   ```markdown
+   destination whose only content is one `@<path>` import is a redirect followed one hop, within the
+   directory that holds the destination, and never rewritten itself; a longer chain, or a redirect
+   target outside that directory, is refused with nothing written.
+   ```
+
+2. `PROJECT_DOCS/SPEC/agents-file.md:77` to `:79` (R8). As it stands:
+
+   ```markdown
+   backup of the prior content beside it; identical output writes nothing, so installing twice changes
+   nothing. An install run from a checkout of this repository writes the agents file as one run from
+   an installed package does (Package and Command).
+   ```
+
+   Becomes:
+
+   ```markdown
+   backup of the prior content beside it; identical output writes nothing, so installing twice changes
+   nothing.
+   ```
+
+3. `devpro/install/agents_file.py:10`, the module docstring (R1): "is followed one hop, within DIR."
+   becomes "is followed one hop, within the directory that holds it.", rewrapped to the docstring's
+   width.
+4. `devpro/definitions/skills/guide.py`, the `references/installing.md` body:
+   - `:194` (R1): "or to a file outside the directory named" becomes "or to a file outside the
+     directory that holds it";
+   - `:116` to `:117` (R8): "It also keeps the agents-file block current in the global agents file
+     (`~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`), and takes `--dry-run`." becomes "It
+     also keeps the agents-file block current in the global agents file (`~/.claude/CLAUDE.md`,
+     `~/.config/opencode/AGENTS.md`).";
+   - `:126` to `:127` (R7): "A user-level install puts the block in the global agents file first."
+     becomes "A user-level install puts the block in the global agents file; a project's own copy
+     stays until that project's next install removes it."
+5. `ACTIVE_DESIGN.md:102` to `:103`, the [Agents File](ACTIVE_DESIGN.md#agents-file) SPEC pair whose
+   `**Becomes:**` reads "nothing. An install run from a checkout of this repository writes the agents
+   file as one run from / an installed package does (Package and Command).": that `**Becomes:**`
+   block becomes `nothing.` alone.
+
+**Facts.**
+
+1. `git grep -n -e 'within DIR' -e 'outside the directory named' -e '^named directory' -- devpro PROJECT_DOCS`
+   → `PROJECT_DOCS/SPEC/agents-file.md:65`, `devpro/definitions/skills/guide.py:194`,
+   `devpro/install/agents_file.py:10`. After: nothing.
+2. The code bounds a redirect by the directory holding the destination:
+   `sed -n 132,133p devpro/install/agents_file.py` → the `is_relative_to(... directory ...)` test and
+   the refusal "…which is outside {directory} — nothing written".
+3. No test pins the changed text. `git grep -n -e 'directory named' -e 'puts the block' -e 'and takes `--dry-run`' -- tests devtools`
+   → nothing.
+4. The R8 sentence. `git grep -n 'An install run from a checkout' -- PROJECT_DOCS/SPEC/agents-file.md`
+   → `:77`. After: nothing.
+
+**Done.** Run these once, after the last edit, in this order:
+
+1. `just dev-check-design-deltas-applied` reads `pairs: 24, landed: 24` and exits 0.
+2. `just dev-check-links` passes.
+3. The checkpoint gate: `just test`, then `just lint`, then `just sweep-python`. pytest reports 249
+   passed. Read the sweep's list. For each pair that names a file this item changed, give a
+   verdict: one idea, or not.
+
+**Expected render-diff.** In both pairs: `skills/guide/references/installing.md`,
+`tools/devpro/definitions/skills/guide.py` and `tools/devpro/install/agents_file.py`.
+
+**Commit.** `git commit -- PROJECT_DOCS/SPEC/agents-file.md devpro/install/agents_file.py
+devpro/definitions/skills/guide.py ACTIVE_DESIGN.md`.
+
+### U7 — The install's docstrings, its ARCHITECTURE leaves, and a boolean user-directory test
+
+**Findings.** R3, R4, R5.
+
+**Lifetime.** shipped. **Rating.** mechanical: every edit is enumerated below.
+
+**Edits.**
+
+1. `devpro/install/install.py:21` to `:22`, the module docstring (R3): "A harness-directory install
+   below its project root also gets its agents file in its harness directory." becomes "A
+   user-level install, and a harness-directory install below its project root, also get their
+   agents file in the harness directory."
+2. `devpro/install/install.py:341` to `:342`, `_installs_agents_file`'s docstring (R3): "a user-level
+   install, or a harness-directory plugin installed below its project root, judged as both are
+   spelled." becomes "a user-level install, or a harness-directory plugin installed below its project
+   root, the harness directory and the project root compared as spelled."
+3. R5, a refactor that keeps behavior. `devpro/install/install_target.py:180`,
+   `user_dir_harnesses(directory) -> list[str]`, becomes
+   `is_user_dir(harness: Harness, directory: Path) -> bool`: whether `harness`'s absolute user
+   harness directory is `directory`, both resolved, false where the user directory is relative. Its
+   one caller, `devpro/install/install.py:763`, `harness.name in user_dir_harnesses(user_level_dir)`,
+   becomes `is_user_dir(harness, user_level_dir)`, and the import at `:81` names `is_user_dir`.
+   `_absolute_user_dir` stays, read by `is_user_dir`. `render.in_user_dir`
+   (`devpro/render.py:309`) is not a substitute: it reads mage's relative `.` as matching any
+   directory, which the user-level test must not.
+4. `PROJECT_DOCS/ARCHITECTURE/install/install-entry.md:37` (R5): "`user_dir_harnesses(real_dir)`
+   naming the harness" becomes "`install_target.is_user_dir(harness, real_dir)`".
+5. `PROJECT_DOCS/ARCHITECTURE/subsystem-map.md:184` to `:189` (R4): "`agents_file.py` does the same
+   for the agents file (Agents File)." becomes "`agents_file.py` checks and writes the agents file
+   (Agents File)."; and "`agents_file.py` imports `install_base.py`, `install_target.py` and
+   `preflight.py`;" becomes "`agents_file.py` imports `install_base.py`;".
+6. `PROJECT_DOCS/ARCHITECTURE/agents-file.md` (R4):
+   - `:25`: "`install` uses it in three places." becomes "`install` uses it in two places.";
+   - the last paragraph, "On a user-level install the harness directory is the user harness
+     directory, … as they judge the plugin.", moves whole, unchanged, to follow the paragraph ending
+     "holds, `write_agents_file` writes nothing, so no backup is made." (`:34`), before
+     **Placement.**
+7. `ACTIVE_DESIGN.md`, the [Agents File](ACTIVE_DESIGN.md#agents-file-1) ARCHITECTURE pairs:
+   - at `:251`, the `**Becomes:**` opening "`install` uses it in three places." reads "`install` uses
+     it in two places.";
+   - at `:256` to `:269`, the pair whose `**Becomes:**` reads "rendered definitions, so a refusal
+     leaves the install unwritten. Where the file's text is / identical to what the destination":
+     its `**As it stands:**` block gains, as its last line, the line that followed it when the pair
+     was written, "holds, `write_agents_file` writes nothing, so no backup is made."
+     (`git show 2dea4454:PROJECT_DOCS/ARCHITECTURE/agents-file.md`, line `:36`); its `**Becomes:**`
+     block gains that same line, then a blank line, then the whole moved paragraph "On a user-level
+     install the harness directory is the user harness directory, … as they judge the plugin.", so
+     the moved paragraph keeps a witness;
+   - at `:305` to `:311`, the `**Becomes:**` block keeps its first line, "recognized by their fixed
+     ends, so a stamped, an unstamped and a non-version-stamped line all parse.", alone.
+
+**Facts.**
+
+1. Every reference to the renamed function. `git grep -n 'user_dir_harnesses' -- devpro tests devtools PROJECT_DOCS`
+   → `devpro/install/install_target.py:180` (the definition), `devpro/install/install.py:81` (the
+   import), `:763` (the call), `PROJECT_DOCS/ARCHITECTURE/install/install-entry.md:37`. After:
+   nothing. `ACTIVE_DESIGN.md:293` and `:497` also name it and stay: each records what stood.
+2. `agents_file.py`'s install-module imports. `grep -n '^from \.' devpro/install/agents_file.py` →
+   `from .install_base import untranslated_text` alone.
+3. The "two places" count. `sed -n 25,30p PROJECT_DOCS/ARCHITECTURE/agents-file.md` → the
+   paragraph naming `_installs_agents_file` and `checked_followed_agents_file`, `install`'s two
+   uses.
+
+**Done.** Run these once, after the last edit, in this order:
+
+1. `just dev-check-design-deltas-applied` reads `pairs: 24, landed: 24` and exits 0.
+2. `just dev-check-links` passes.
+3. The checkpoint gate: `just test`, then `just lint`, then `just sweep-python`. pytest reports 249
+   passed. `test_user_level_install_writes_the_agents_file_beside_the_plugin` exercises the
+   refactored test's true case, and `test_mage_install_keeps_the_agents_file_and_removes_a_stray`
+   (`tests/install/test_install.py:319`) its false case, mage's relative user directory `.`. Read
+   the sweep's list. For each pair that names a file this item changed,
+   give a verdict.
+
+**Expected render-diff.** In both pairs: `tools/devpro/install/install.py` and
+`tools/devpro/install/install_target.py`.
+
+**Commit.** `git commit -- devpro/install/install.py devpro/install/install_target.py
+PROJECT_DOCS/ARCHITECTURE/install/install-entry.md PROJECT_DOCS/ARCHITECTURE/subsystem-map.md
+PROJECT_DOCS/ARCHITECTURE/agents-file.md ACTIVE_DESIGN.md`.
+
+### U8 — Adopting the agents file, and acceptance names the observed failure
+
+**Findings.** R2, R6.
+
+**Lifetime.** shipped. **Rating.** mechanical: both texts are given below.
+
+**Edits.**
+
+1. Replace `PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/agents-file-changes-explicitly.md`
+   whole with (R2):
+
+   ```markdown
+   # Agents file changes explicitly
+
+   The agents file reaches the operator's global configuration by explicit act, and its content
+   changes by explicit act: publishing is a manual edit, never generated. Publish by hand: edit
+   `devpro/definitions/harness_agents_file.py`, then commit. A first adoption installs devpro from
+   the Homebrew tap, then runs a user-level install, `devpro install ~ --harness=<name>`, which
+   appends the block, marker lines included, to a global agents file that has none, and installs
+   the user-level plugin. After that, `just agents`, which installs this repository from its own
+   built wheel, keeps the block current in the global agents file
+   ([Installing this repository](../../ARCHITECTURE/install/installing-this-repository.md)). Either
+   install replaces only the agents-file block between the `devpro` marker lines. Machine-local
+   sections (an auth sandbox, host-specific paths) live outside the agents-file block in the live
+   file and are never published.
+   ```
+
+2. `devpro/definitions/skills/development/skill.py`, *Acceptance*'s last bullet (R6). As it stands:
+
+   ```markdown
+   - An acceptance claim names which done-line items and audit classes it checked; a green run alone is
+     not acceptance. *Purpose:* a skipped check shows as a missing name.
+   ```
+
+   Becomes:
+
+   ```markdown
+   - An acceptance claim names which done-line items and audit classes it checked, and the failure
+     each check command for new behavior gave before the edit that completes the change; a green
+     run alone is not acceptance. *Purpose:* a skipped check shows as a missing name.
+   ```
+
+**Facts.**
+
+1. The bullet to replace. `git grep -n 'An acceptance claim names' -- devpro/definitions` →
+   `devpro/definitions/skills/development/skill.py`, one line.
+2. No test pins the changed text. `git grep -n 'An acceptance claim names' -- tests devtools` →
+   nothing.
+
+**Done.** Run these once, after the last edit, in this order:
+
+1. `just dev-check-links` passes, the new leaf link among them.
+2. The checkpoint gate: `just test`, then `just lint`, then `just sweep-python`. pytest reports 249
+   passed; `test_no_prompt_repeats_a_passage` and `test_no_rendered_definition_passes_the_line_cap`
+   among them hold the rendered skill. Read the sweep's list. For each pair that names a file this
+   item changed, give a verdict.
+
+**Expected render-diff.** In both pairs: `skills/development/SKILL.md` and
+`tools/devpro/definitions/skills/development/skill.py`.
+
+**Commit.** `git commit -- PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/agents-file-changes-explicitly.md
+devpro/definitions/skills/development/skill.py`.
