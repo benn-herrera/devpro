@@ -334,9 +334,14 @@ A work package is dispatchable only when:
   in the same form (`references/design.md`). A package implementing a settled test entry is rated
   as any other: mechanical where the entry leaves no choice. *Purpose:* the coder writes the tests
   designed with the change, and decides none of them;
+- each check command it names for new behavior states the failure it gives once enough of the
+  change stands that it cannot fail trivially — such as on a missing file or function — and the
+  package requires that failure observed before the edit that completes the change. *Purpose:* a
+  check that cannot fail reports success on a wrong change;
 - its done-line names, from the project's runner targets, those that check what the package changes
   (a package that changes only documents names only document checks, such as a link check or a delta
-  check), run once, at the package's end; the package is done when that run passes, or fails only
+  check), run once, at the package's end, apart from observing the failure the bullet above
+  requires; the package is done when that run passes, or fails only
   where the plan names the breakage the package leaves and the later package or `ROADMAP.md` item
   that resolves it. *Purpose:* done is a run anyone can repeat, not a judgment, and no package hands
   on a breakage the plan does not account for;
