@@ -7,7 +7,7 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Features
 
-### A project install writes the global agents file
+### A project install leaves the global agents file alone
 
 A claude or opencode project install keeps the agents-file block in the global agents file wherever
 that file holds a marker line, and removes the project's copy. Projects at different devpro
