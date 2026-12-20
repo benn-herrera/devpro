@@ -34,7 +34,7 @@ into one project root the same store rename, so a run renames a project's stores
 passes the harness directory to `preflighted_install`, whose scratch run hands `install` the scratch
 copy to write and the real harness directory as `real_harness_dir`. `install` computes
 `root = harness_dir / harness.plugin_dir` from the directory it writes and decides user-level from
-`user_dir_harnesses(real_dir)` naming the harness, `real_dir` being the real harness directory,
+`install_target.is_user_dir(harness, real_dir)`, `real_dir` being the real harness directory,
 whatever the route to it, and then renders
 and skips the packages, guardrail and the runner include lines, and the harness resources but the
 entry that registers the plugin and the guardrail resource beside it (Install, Renders and copies). The wholesale replacement is in terms of

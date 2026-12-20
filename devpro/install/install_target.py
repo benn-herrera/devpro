@@ -177,12 +177,8 @@ def _absolute_user_dir(harness: Harness) -> Path | None:
     return path if path.is_absolute() else None
 
 
-def user_dir_harnesses(directory: Path) -> list[str]:
-    """Every harness whose absolute user harness directory is `directory`, both resolved so two
-    spellings of one directory compare equal."""
-    resolved = directory.resolve()
-    return [
-        name
-        for name, harness in harnesses().items()
-        if (user_dir := _absolute_user_dir(harness)) is not None and user_dir.resolve() == resolved
-    ]
+def is_user_dir(harness: Harness, directory: Path) -> bool:
+    """Whether `harness`'s absolute user harness directory is `directory`, both resolved so two
+    spellings of one directory compare equal; false where the user directory is relative."""
+    user_dir = _absolute_user_dir(harness)
+    return user_dir is not None and user_dir.resolve() == directory.resolve()

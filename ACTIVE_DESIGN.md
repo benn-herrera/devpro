@@ -247,7 +247,7 @@ it writes into the harness directory (`_installs_agents_file`). On every project
 **Becomes:**
 
 ```markdown
-`install` uses it in three places. On a user-level install, and for a harness-directory plugin
+`install` uses it in two places. On a user-level install, and for a harness-directory plugin
 (mage) installed below its project root, it writes into the harness directory
 (`_installs_agents_file`). On every project install of a
 ```
@@ -258,6 +258,7 @@ it writes into the harness directory (`_installs_agents_file`). On every project
 rendered definitions, so a refusal leaves the install unwritten. It calls `refuse_uncommitted` only
 where the placement lands in the global agents file, so the plugin below a project and the
 project's `AGENTS.md` are not refused. Where the file's text is identical to what the destination
+holds, `write_agents_file` writes nothing, so no backup is made.
 ```
 
 **Becomes:**
@@ -265,6 +266,12 @@ project's `AGENTS.md` are not refused. Where the file's text is identical to wha
 ```markdown
 rendered definitions, so a refusal leaves the install unwritten. Where the file's text is
 identical to what the destination
+holds, `write_agents_file` writes nothing, so no backup is made.
+
+On a user-level install the harness directory is the user harness directory, so the paths of the
+`checked_agents_file` call that decides the write — the global agents file and its rolling backup —
+are managed under the harness directory base of the install preflight (Install, Renders and
+copies), and a dry run and an up-to-date run judge the global agents file as they judge the plugin.
 ```
 
 **As it stands:**
@@ -303,11 +310,6 @@ would answer both differently. Its outcomes are `run_preflighted`'s.
 
 ```markdown
 recognized by their fixed ends, so a stamped, an unstamped and a non-version-stamped line all parse.
-
-On a user-level install the harness directory is the user harness directory, so the paths of the
-`checked_agents_file` call that decides the write — the global agents file and its rolling backup —
-are managed under the harness directory base of the install preflight (Install, Renders and
-copies), and a dry run and an up-to-date run judge the global agents file as they judge the plugin.
 ```
 
 ### [Install entry](PROJECT_DOCS/ARCHITECTURE/install/install-entry.md)

@@ -22,7 +22,7 @@ writes every other byte back as read; a file with no marker line gets the render
 block appended instead. Every check runs before the first write; `checked_agents_file` makes the
 checks of the destination.
 
-`install` uses it in three places. On a user-level install, and for a harness-directory plugin
+`install` uses it in two places. On a user-level install, and for a harness-directory plugin
 (mage) installed below its project root, it writes into the harness directory
 (`_installs_agents_file`). On every project install of a
 nested plugin (`_is_project_install_of_a_nested_plugin`: claude and
@@ -32,6 +32,11 @@ opencode) it keeps the agents-file block current in one place (`checked_followed
 rendered definitions, so a refusal leaves the install unwritten. Where the file's text is
 identical to what the destination
 holds, `write_agents_file` writes nothing, so no backup is made.
+
+On a user-level install the harness directory is the user harness directory, so the paths of the
+`checked_agents_file` call that decides the write — the global agents file and its rolling backup —
+are managed under the harness directory base of the install preflight (Install, Renders and
+copies), and a dry run and an up-to-date run judge the global agents file as they judge the plugin.
 
 **Placement.** The block is kept in one of the global agents file and the project file, never both,
 because both load into one session and no passage appears twice in one prompt (SPEC.md,
@@ -67,9 +72,4 @@ directory, so no conflict arises.
 the rendered one, marker lines excluded, and decides by `_release` (dot-separated digits, `None` for
 anything else). A kept block's report travels in `AgentsFileWrite.left`. The marker lines are
 recognized by their fixed ends, so a stamped, an unstamped and a non-version-stamped line all parse.
-
-On a user-level install the harness directory is the user harness directory, so the paths of the
-`checked_agents_file` call that decides the write — the global agents file and its rolling backup —
-are managed under the harness directory base of the install preflight (Install, Renders and
-copies), and a dry run and an up-to-date run judge the global agents file as they judge the plugin.
 

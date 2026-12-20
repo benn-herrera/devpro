@@ -18,8 +18,9 @@ tools/ — the running package's own copy, the wrapper that runs it and the runn
 install writes the include line of each copied package carrying runner snippets into the consumer's
 runner file. Each file the installing harness ships is copied into ROOT as it stands, and the harness's
 hooks are registered in a file of their own under ROOT, its guardrail's entry only where one
-install-time run of the guardrail succeeds. A harness-directory install below its project root also
-gets its agents file in its harness directory. The project's profiler stores from before the
+install-time run of the guardrail succeeds. A
+user-level install, and a harness-directory install below its project root, also get their agents file
+in the harness directory. The project's profiler stores from before the
 `.profiler-*` rename — `claude-profiler` and `opencode-profiler` — are renamed in place, once, with the
 move printed.
 
@@ -73,12 +74,12 @@ from .agents_file import (
 )
 from .install_base import KB_TOOLS_DIR, report_left_alone
 from .install_target import (
+    is_user_dir,
     require_existing_target,
     require_outside_package_source,
     require_subdir_inside,
     resolve_install_target,
     target_holds_harness_dir,
-    user_dir_harnesses,
 )
 from .runner_file import (
     JUSTFILE_NAMES,
@@ -339,7 +340,8 @@ def _harness_relpath(root: Path, project: Path) -> str:
 
 def _installs_agents_file(harness_dir: Path, harness: Harness, *, project: Path, user_level: bool) -> bool:
     """Whether an install into `harness_dir` writes an agents file there: a user-level install, or a
-    harness-directory plugin installed below its project root, judged as both are spelled."""
+    harness-directory plugin installed below its project root, the harness directory and the project root
+    compared as spelled."""
     return user_level or (harness.is_harness_dir_plugin and _lexical(harness_dir) != project)
 
 
@@ -760,7 +762,7 @@ def _project_and_user_level(
     """`(project, user_level)` for an install of `harness`: the project root as spelled, `harness_dir`
     where none is given, and whether `user_level_dir` is a user harness directory naming `harness`."""
     project = _lexical(harness_dir if project_root is None else Path(project_root))
-    return project, harness.name in user_dir_harnesses(user_level_dir)
+    return project, is_user_dir(harness, user_level_dir)
 
 
 INSTALL_SETTINGS = ("always", "detect", "never")
