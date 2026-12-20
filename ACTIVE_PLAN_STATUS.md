@@ -10,5 +10,5 @@
 | RT4 | landed | expert | persistent | a2b19fc9fe12bdc27 ad6eba902fd2a949d |  |
 | RT5 | landed | mechanical | persistent |  |  |
 | RT6 | landed | mechanical | persistent |  |  |
-| RT7 | dispatchable | mechanical | persistent |  |  |
+| RT7 | landed | mechanical | persistent | a95eb9f47c17cfc12 |  |
 | RT8 | dispatchable | expert | persistent |  |  |
