@@ -202,7 +202,7 @@ def test_install_refusals_write_nothing(
     assert snapshot(scratch_home) == home_before
 
 
-def test_user_level_install_writes_nothing_beside_the_plugin(
+def test_user_level_install_writes_the_agents_file_beside_the_plugin(
     scratch_home: Path, run_verb: RunVerb, logged: Logged
 ) -> None:
     (scratch_home / ".claude").mkdir()
@@ -215,8 +215,19 @@ def test_user_level_install_writes_nothing_beside_the_plugin(
     assert not (plugin / "hooks").exists()
     assert not (plugin / "skills" / "development" / "scripts").exists()
     assert [path.name for path in scratch_home.iterdir()] == [".claude"]
-    assert [path.name for path in (scratch_home / ".claude").iterdir()] == ["skills"]
-    expect_one(logged, "warning", str(plugin))
+    assert sorted(path.name for path in (scratch_home / ".claude").iterdir()) == ["CLAUDE.md", "skills"]
+    agents_file = (scratch_home / ".claude" / "CLAUDE.md").read_text(encoding="utf-8")
+    _assert_one_block(agents_file)
+    assert "Global" in agents_file.splitlines()[0]
+    shadowing = expect_one(logged, "warning", str(plugin))
+    after_first = snapshot(scratch_home)
+
+    status, out, _ = run_verb(["install", str(scratch_home)])
+
+    assert status == 0
+    assert UP_TO_DATE.format(harness_dir=scratch_home / ".claude") in out.splitlines()
+    assert snapshot(scratch_home) == after_first
+    logged.expect("warning", shadowing)
 
 
 def test_settings_file_installs_only_the_harness_the_target_holds(shared_install: SharedInstall) -> None:

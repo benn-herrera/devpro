@@ -351,10 +351,10 @@ def _harness_relpath(root: Path, project: Path) -> str:
     return _lexical(root).relative_to(project).as_posix()
 
 
-def _installs_agents_file(harness_dir: Path, harness: Harness, *, project: Path) -> bool:
-    """Whether an install into `harness_dir` writes an agents file there: a harness-directory plugin installed
-    below its project root, judged as both are spelled."""
-    return harness.is_harness_dir_plugin and _lexical(harness_dir) != project
+def _installs_agents_file(harness_dir: Path, harness: Harness, *, project: Path, user_level: bool) -> bool:
+    """Whether an install into `harness_dir` writes an agents file there: a user-level install, or a
+    harness-directory plugin installed below its project root, judged as both are spelled."""
+    return user_level or (harness.is_harness_dir_plugin and _lexical(harness_dir) != project)
 
 
 def _is_project_install_of_a_nested_plugin(harness: Harness, *, user_level: bool) -> bool:
@@ -582,7 +582,7 @@ def install(
     if nested_project_install:
         check_runner(project)
     agents_file: AgentsFileWrite | None = None
-    if _installs_agents_file(harness_dir, ctx.harness, project=project):
+    if _installs_agents_file(harness_dir, ctx.harness, project=project, user_level=user_level):
         agents_file = checked_agents_file(harness_dir, ctx.harness, ctx.plugin, real_directory=real_harness_dir)
     followed: FollowedAgentsFile | None = None
     if nested_project_install:
@@ -696,7 +696,7 @@ def _install_managed_paths(
         (f"{store_dir}/{store}{OLD_STORE_SUFFIX}", f"{store_dir}/{NEW_STORE_PREFIX}{store}") for store in OLD_STORES
     ]
     under_project += [path for pair in renamed for path in pair]
-    if _installs_agents_file(harness_dir, harness, project=project):
+    if _installs_agents_file(harness_dir, harness, project=project, user_level=user_level):
         write = checked_agents_file(harness_dir, harness, ctx.plugin)
         under_harness_dir += [path.relative_to(harness_dir).as_posix() for path in write.paths]
     global_dir = harness.user_dir
