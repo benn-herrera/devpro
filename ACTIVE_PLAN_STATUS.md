@@ -5,5 +5,5 @@
 | U1 | landed | mechanical | shipped | a3fca5cb12801e4cb |  |
 | U2 | landed | expert | shipped | a1d02a5aef30633d9 |  |
 | U3 | landed | mechanical | shipped | a341aac81e39b10c6 |  |
-| U4 | in progress | expert | persistent |  |  |
+| U4 | landed | expert | persistent | a1515e4cf06090766 a09644c09cf3be2e5 aa7b614daaba787fc |  |
 | U5 | dispatchable | expert | persistent |  |  |
