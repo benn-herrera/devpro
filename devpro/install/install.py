@@ -40,7 +40,7 @@ import shutil
 import stat
 import subprocess
 import sys
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
@@ -48,7 +48,7 @@ from devpro import __version__, clauses
 from devpro.components import NAME
 from devpro.context import HarnessSettings, Render, harness_named
 from devpro.errors import InputError
-from devpro.harness import KBASE_OWNER, GuardrailHook, Harness, HarnessFile
+from devpro.harness import KBASE_OWNER, GuardrailHook, Harness
 from devpro.identity import INSTALLED_MARK, PACKAGE_ROOT, TOOLS_DIR, WRAPPER
 from devpro.preflight import run_preflighted
 from devpro.profiler.stores import OLD_STORE_SUFFIX, OLD_STORES, StoreRenamed
@@ -59,7 +59,6 @@ from devpro.render import (
     GENERATED_NOTICE,
     harness_file_text,
     render_all,
-    shipped_harness_files,
     tuning_table,
     write_renders,
 )
@@ -282,8 +281,9 @@ def stamped(data: bytes, *, origin: str) -> bytes:
 
 def _is_our_harness_file(path: Path, *, marker: str) -> bool:
     """A harness-rendered file this repository wrote: the marker the file states about itself appears in
-    it. A file that cannot be read or decoded is not ours. Its one reader is `_report_shadowing`, which
-    reads a user harness directory outside the replacement: no install gates a write or a removal on it."""
+    it. A file that cannot be read or decoded is not ours. Its one reader is
+    `_refuse_beside_user_level_plugin`, which reads the real user harness directory, outside the
+    replacement: it decides a refusal, never which file a write or a removal touches."""
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
@@ -467,23 +467,28 @@ def _package_copy_mode(source: Path) -> int:
     return 0o666 | (stat.S_IMODE(source.stat().st_mode) & 0o111)
 
 
-def _report_shadowing(root: Path, *, harness: Harness, files: Iterable[HarnessFile], user_level: bool) -> None:
-    """Report a plugin the harness loads in place of another of the same name, for a harness whose
-    user-level plugin does so: a user-level install always shadows every project's; a project install
-    is shadowed where the user-level ROOT holds every one of `files`, the harness's own files this
-    install renders, each carrying the marker that makes it ours."""
-    if not harness.user_plugin_shadows:
-        return
-    if user_level:
+def _refuse_beside_user_level_plugin(harness: Harness) -> None:
+    """Refuse a project install of `harness`'s plugin where a user-level install of it is present: every
+    `harness_files` entry with no owner — the files every install of the plugin renders, whatever its
+    components — stands in the real user harness directory's plugin directory, carrying its marker."""
+    user_root = harness.user_dir / harness.plugin_dir
+    if all(
+        _is_our_harness_file(user_root / file.path, marker=file.marker)
+        for file in harness.harness_files
+        if file.owner is None
+    ):
+        raise InputError(
+            f"install refuses this project install: a user-level install of the plugin is present at "
+            f"'{user_root}' — remove the user-level plugin, or work from it alone; nothing written"
+        )
+
+
+def _report_shadowing(root: Path, *, harness: Harness, user_level: bool) -> None:
+    """Report that a user-level install's plugin loads in place of every project's of the same name, for a
+    harness whose user-level plugin does so."""
+    if user_level and harness.user_plugin_shadows:
         report_left_alone(
             f"{root} is user-level: the harness loads it in place of every project's plugin of the same name"
-        )
-        return
-    user_root = harness.user_dir / harness.plugin_dir
-    if all(_is_our_harness_file(user_root / file.path, marker=file.marker) for file in files):
-        report_left_alone(
-            f"{root} is shadowed by {user_root}, a user-level plugin of the same name: the harness loads that "
-            "one, and this project's plugin — its tuning, version and MCP server — does not load"
         )
 
 
@@ -515,8 +520,8 @@ def install(
     harness_relpath = _harness_relpath(root, project)
     # Every check runs before the replacement and the first write: a symlinked copy destination and a
     # symlinked install directory, the running copy's own installation, the render, the guardrail probe
-    # that decides whether its script is a copy, the runner file where a shipped package carries runner
-    # snippets, and the agents file's. ROOT itself is created only after all of them.
+    # that decides whether its script is a copy, a user-level plugin beside a project install, the runner
+    # file where a shipped package carries runner snippets, and the agents file's. ROOT itself is created only after all of them.
     real_root = real_dir / ctx.bound_harness.plugin_dir
     _refuse_symlinked_copy(real_root)
     _refuse_symlinked_install_directory(real_root)
@@ -543,7 +548,6 @@ def install(
     # Nothing else — a mage or user-level install — reads or writes any of them.
     nested_project_install = _is_project_install_of_a_nested_plugin(ctx.harness, user_level=user_level)
     guardrail_skipped: str | None = None
-    own_files = shipped_harness_files(ctx)
     guardrail = _guardrail_in_play(ctx.bound_harness, user_level=user_level)
     if guardrail is not None:
         script = PACKAGE_ROOT / HARNESS_RESOURCES_SOURCE / ctx.harness.name / guardrail.script
@@ -566,6 +570,7 @@ def install(
         *(target for _, target in resource_files),
     ]
     if nested_project_install:
+        _refuse_beside_user_level_plugin(ctx.bound_harness)
         check_runner(project)
     agents_file: AgentsFileWrite | None = None
     if _installs_agents_file(harness_dir, ctx.harness, project=project, user_level=user_level):
@@ -636,7 +641,7 @@ def install(
         # The replacement removed any earlier install's script, so none stands after the run; the skip
         # and its reason are reported, and no path.
         report_left_alone(f"guardrail hook skipped, neither installed nor registered: {guardrail_skipped}")
-    _report_shadowing(root, harness=ctx.bound_harness, files=own_files, user_level=user_level)
+    _report_shadowing(root, harness=ctx.bound_harness, user_level=user_level)
     if ctx.harness.reload_rule:
         _logger.info("%s", ctx.harness.reload_rule)
 

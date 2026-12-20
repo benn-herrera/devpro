@@ -10,7 +10,8 @@ The installed content is one **agents-file block**, from a begin marker line
 `<!-- ^^^-devpro … devpro-^^^ -->`. The version is the release that last changed the block's
 content, and the begin marker carries no plugin word. A file holds one block. Marker lines are
 recognized by their fixed ends alone, whether or not they carry a version. A user-level install
-leaves a project's copy in place; the next project install removes it.
+leaves a project's copy in place, and that project's next install is refused while the user-level
+install is present (Deployed Surfaces, Install destination).
 A **redirect file** is a one-line `@AGENTS.md` under another name a harness reads.
 
 `devpro install` writes the devpro plugin's agents file in three cases:

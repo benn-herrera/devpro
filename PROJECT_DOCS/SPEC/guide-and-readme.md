@@ -29,7 +29,10 @@ The skill carries two reference pages, which the session reads when its starting
   - inspecting: `devpro --version` gives the version that installs, and `devpro install … --dry-run`
     shows whether the installed set differs from what it would write;
   - global setup: a user-level install, which also keeps the agents-file block in the global agents
-    file;
+    file; while it stands, a project install of the same plugin under that harness is refused; and
+    superseding a project's installation with a user-level one, which means uninstalling the
+    project's installation by hand — its plugin directory and the devpro block in its `AGENTS.md` —
+    since no devpro verb uninstalls;
   - under mage: an install into Mage's skills directory, `~/Mage/Skills`, made first where absent,
     which writes `~/Mage/Skills/devpro/`, and, with the kbase component, restarting Mage; and the
     `~/Mage/Skills/kbase/` directory an install from before the component left, which Mage loads
@@ -54,10 +57,11 @@ The skill carries two reference pages, which the session reads when its starting
     `/reload-plugins` does not bring them, the plugin has not loaded. That happens when the session
     started away from the project root or before the trust dialog, when managed settings block it,
     when the `kbase` server is unapproved, or for an error that `/plugin`'s Errors tab shows. Each
-    cause has its remedy. A user-level plugin shadowing a consuming project's is the other claude
-    problem, also with its remedy;
+    cause has its remedy. A user-level plugin shadowing the plugin of a project installed before it
+    is the other claude problem, also with its remedy;
   - under opencode, a claude install's skills reaching the opencode session, and how to stop it;
-  - each install refusal SPEC.md specifies (Plugins, Write Safety, Agents File), with its remedy;
+  - each install refusal SPEC.md specifies (Install destination, Plugins, Write Safety, Agents
+    File), with its remedy;
   - customizing the set: the consuming project's own rules go in its CONVENTIONS.md, or in its
     agents file outside the install's markers; a lasting change is made through a vendored copy
     or a fork.

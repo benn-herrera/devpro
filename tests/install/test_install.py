@@ -230,6 +230,63 @@ def test_user_level_install_writes_the_agents_file_beside_the_plugin(
     logged.expect("warning", shadowing)
 
 
+# Each harness's user harness directory and its user-level plugin directory, below HOME, and its
+# project harness directory, below the project.
+USER_HARNESS_DIRS = {"claude": ".claude", "opencode": ".config/opencode"}
+USER_PLUGIN_DIRS = {"claude": ".claude/skills/devpro", "opencode": ".config/opencode/plugins/devpro"}
+PROJECT_HARNESS_DIRS = {"claude": ".claude", "opencode": ".opencode"}
+
+
+@pytest.mark.parametrize(
+    ("user_harness", "project_harness", "components", "refused"),
+    [
+        ("claude", "claude", ["--components=kbase"], True),
+        ("opencode", "opencode", [], True),
+        ("claude", "opencode", [], False),
+    ],
+    ids=["claude-kbase", "opencode", "other-harness"],
+)
+def test_project_install_is_refused_beside_a_user_level_plugin(
+    user_harness: str,
+    project_harness: str,
+    components: list[str],
+    refused: bool,
+    tmp_path: Path,
+    scratch_home: Path,
+    run_verb: RunVerb,
+    logged: Logged,
+) -> None:
+    (scratch_home / USER_HARNESS_DIRS[user_harness]).mkdir(parents=True)
+    status, _, _ = run_verb(["install", str(scratch_home), f"--harness={user_harness}"])
+    assert status == 0
+    user_plugin = scratch_home / USER_PLUGIN_DIRS[user_harness]
+    if user_harness == "claude":
+        expect_one(logged, "warning", str(user_plugin))
+    project = tmp_path / "project"
+    (project / PROJECT_HARNESS_DIRS[project_harness]).mkdir(parents=True)
+    before, home_before = snapshot(project), snapshot(scratch_home)
+    argv = ["install", str(project), f"--harness={project_harness}", *components]
+
+    if not refused:
+        status, _, _ = run_verb(argv)
+        assert status == 0
+        return
+
+    status, _, _ = run_verb([*argv, "--dry-run"])
+
+    assert status == 2
+    refusal = expect_one(logged, "error", str(user_plugin))
+    assert snapshot(project) == before
+    assert snapshot(scratch_home) == home_before
+
+    status, _, _ = run_verb(argv)
+
+    assert status == 2
+    logged.expect("error", refusal)
+    assert snapshot(project) == before
+    assert snapshot(scratch_home) == home_before
+
+
 def test_settings_file_installs_only_the_harness_the_target_holds(shared_install: SharedInstall) -> None:
     project = shared_install.project
     assert (project / ".claude" / "skills" / "devpro").is_dir()
@@ -316,23 +373,32 @@ def test_project_agents_file_holds_one_block_read_through_a_redirect(shared_inst
     assert (project / "CLAUDE.md").read_text(encoding="utf-8").strip() == "@AGENTS.md"
 
 
-def test_mage_install_keeps_the_agents_file_and_removes_a_stray(tmp_path: Path, run_verb: RunVerb) -> None:
+def test_mage_install_keeps_the_agents_file_and_removes_a_stray(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb
+) -> None:
     skills = tmp_path / "Mage" / "Skills"
     plugin = skills / "devpro"
     plugin.mkdir(parents=True)
     operator = "# The operator's own notes\n\nKept as written.\n"
     (plugin / "CLAUDE.md").write_text(operator, encoding="utf-8", newline="")
     (plugin / "stray.md").write_text("a file no install writes\n", encoding="utf-8")
+    # Mage's user harness directory is `.`: run from the plugin, it names the plugin itself.
+    monkeypatch.chdir(plugin)
 
     status, _, _ = run_verb(["install", str(skills)])
 
     assert status == 0
     assert not (plugin / "stray.md").exists()
+    assert (plugin / "skills" / "development" / "scripts" / "cold-read.sh").is_file()
     agents = (plugin / "CLAUDE.md").read_bytes()
     assert agents.startswith(operator.encode("utf-8"))
     _assert_one_block(agents.decode("utf-8"))
     for name in ("Makefile", "justfile", ".gitignore", ".devpro-temp"):
         assert not (skills / name).exists()
+
+    status, _, _ = run_verb(["install", str(skills)])
+
+    assert status == 0
 
 
 @pytest.mark.parametrize(

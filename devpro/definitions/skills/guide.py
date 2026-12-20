@@ -116,6 +116,13 @@ at user level as it does in a project, while under claude it copies no claude re
 no guardrail. It also keeps the agents-file block current in the global agents file
 (`~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`).
 
+While a user-level install stands, a project install of the same plugin under that harness is
+refused (Install refusals, below). A project installed before the user-level install keeps its plugin
+and its `AGENTS.md` block. Superseding that project's installation with the user-level one means
+uninstalling it by hand, since no devpro verb uninstalls: remove the project's plugin directory
+(`.claude/skills/<plugin>/` or `.opencode/plugins/<plugin>/`) and the devpro block, its marker lines
+included, from the project's `AGENTS.md`.
+
 ## The agents file
 
 The operator's working rules reach a session as one marked block in an agents file; where that file
@@ -124,7 +131,8 @@ is follows.
 - A claude or opencode project install keeps the block in one place: the global agents file
   (`~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`) where that already holds the block, and
   otherwise the project's `AGENTS.md`, created where absent. A user-level install puts the block in
-  the global agents file; a project's own copy stays until that project's next install removes it.
+  the global agents file; a project's own copy stays, and that project's next install is refused while
+  the user-level install is present.
 - Under claude, with the block in the project, the project's `CLAUDE.md` is the one-line
   `@AGENTS.md` redirect, created where absent.
 - Under mage the block is in the plugin directory's `CLAUDE.md`, which the install writes.
@@ -187,6 +195,9 @@ An install that refuses writes nothing and names each path at fault.
   no devpro installed marker — a file the project wrote, or one a devpro release before 0.17.0 wrote:
   move or remove it, then install again.
 - A directory at a path the install writes a file to: move or remove it, then install again.
+- A claude or opencode project install where a user-level install of the plugin is present for that
+  harness (`~/.claude/skills/<plugin>/`, `~/.config/opencode/plugins/<plugin>/`): remove the
+  user-level plugin, or work from it alone.
 - A project `CLAUDE.md` holds anything but the one-line `@AGENTS.md` redirect: move its content into
   `AGENTS.md` and make `CLAUDE.md` the redirect.
 - An agents file holds marker lines other than one begin line followed by one end line: leave one
@@ -214,9 +225,10 @@ load. By cause:
   asks.
 - Any other load error: `/plugin`'s Errors tab names it.
 
-Under claude, a user-level plugin shadows a project's plugin of the same name: the user-level one
-loads, and the project's tuning, version and `kbase` server do not. A project install reports it as
-shadowed by `~/.claude/skills/<plugin>`. Remove the user-level plugin, or work from it alone.
+Under claude, a user-level plugin shadows the plugin of the same name in a project installed before
+it: the user-level one loads, and the project's tuning, version and `kbase` server do not. A
+user-level install reports that it takes precedence. Remove the user-level plugin, or work from it
+alone.
 
 {clauses.SIDE_BY_SIDE_RULE}""",
             ),

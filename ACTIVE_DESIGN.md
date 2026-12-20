@@ -29,7 +29,8 @@ into a user harness directory leaves a project's copy in place; the next project
 
 ```markdown
 recognized by their fixed ends alone, whether or not they carry a version. A user-level install
-leaves a project's copy in place; the next project install removes it.
+leaves a project's copy in place, and that project's next install is refused while the user-level
+install is present (Deployed Surfaces, Install destination).
 ```
 
 **As it stands:**
@@ -257,7 +258,10 @@ runs, and from an installation's own copy of devpro (Deployed Surfaces, Shipped 
 
 ```markdown
   - global setup: a user-level install, which also keeps the agents-file block in the global agents
-    file;
+    file; while it stands, a project install of the same plugin under that harness is refused; and
+    superseding a project's installation with a user-level one, which means uninstalling the
+    project's installation by hand — its plugin directory and the devpro block in its `AGENTS.md` —
+    since no devpro verb uninstalls;
 ```
 
 **As it stands:**

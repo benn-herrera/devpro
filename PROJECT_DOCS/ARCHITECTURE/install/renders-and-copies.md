@@ -175,13 +175,19 @@ part.
 install manages no dependencies across
 packages, and needs no network.
 
-**Shadow report and reload sentence.** The last two steps of `install`, for a harness whose
-`user_plugin_shadows` is set — claude alone, the one whose user-level plugin loads in place of a
-project's of its name — (`_report_shadowing`) and for `reload_rule`. `_report_shadowing` reports
-through `report_left_alone`. A user-level plugin counts as present when every harness-rendered file
-this install renders is at `<user_harness_dir>/<plugin_dir>`, carrying its marker. The check
-reads the operator's real home, so it runs inside the preflight's scratch copy as it does for real,
-and its `WARNING` record reaches the up-to-date and dry-run outcomes. `Harness.reload_rule`, where
+**The user-level plugin refusal.** Among `install`'s pre-write checks, a project install of a
+nested plugin (`_is_project_install_of_a_nested_plugin`) is refused with an `InputError`
+(`_refuse_beside_user_level_plugin`) where a user-level plugin is present (SPEC.md, Deployed
+Surfaces, Install destination): each `harness_files` entry with no `owner` stands at
+`<user_harness_dir>/<plugin_dir>`, carrying its marker (`_is_our_harness_file`). A component's own
+file, such as `.mcp.json`, is not read. The check reads the operator's real home, not the
+preflight's scratch copy, so a dry run reports the refusal as a real run does.
+
+**Shadow report and reload sentence.** The last two steps of `install`: on a user-level install,
+for a harness whose `user_plugin_shadows` is set — claude alone, the one whose user-level plugin
+loads in place of a project's of its name — `_report_shadowing` reports through
+`report_left_alone` that it takes precedence over every project's copy, so its `WARNING` record
+reaches the up-to-date and dry-run outcomes; and `reload_rule`. `Harness.reload_rule`, where
 non-empty, is printed to stdout after the writes; an up-to-date run returns at the preflight before
 the real install and prints none.
 
