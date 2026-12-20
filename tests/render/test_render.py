@@ -1,10 +1,88 @@
+import difflib
+import json
+import re
+from collections import Counter
+from collections.abc import Callable, Iterator
+from fnmatch import fnmatch
+from pathlib import Path
+from typing import NamedTuple
+
 import pytest
 
-from devpro.context import build_render
+import devpro
+from devpro import render
+from devpro.components import NAME
+from devpro.context import build_render, families, harness_named, harnesses
 from devpro.definition import Definition
+from devpro.definitions import discover
 from devpro.errors import InputError
+from devpro.identity import GENERATED_MARK
 from devpro.render import agent_fields
-from devpro.vocabulary import Kind, Tool
+from devpro.vocabulary import CATEGORIES, Kind, Tool, optional_reference, reference
+from tests.logcheck import Logged, expect_one
+from tests.render.conftest import SharedRenders
+
+RunVerb = Callable[[list[str]], tuple[int, str, str]]
+
+# SPEC.md, Rendering: the run length of *No passage twice in one prompt*.
+REPEAT_RUN_WORDS = 15
+# SPEC.md, Generated files: the rendered-line cap.
+LINE_CAP = 500
+
+
+class RenderedFile(NamedTuple):
+    """A rendered definition's path below its slot's root, and whether it is a skill's supporting file."""
+
+    path: Path
+    supporting: bool
+
+
+def rendered_definitions(root: Path) -> list[RenderedFile]:
+    """Every `.md` file under `root`'s `agents/`, `commands/` and `skills/`; a file under
+    `skills/<name>/` other than its `SKILL.md` is a supporting file."""
+    found = []
+    for top in ("agents", "commands", "skills"):
+        for path in sorted((root / top).rglob("*.md")):
+            relative = path.relative_to(root)
+            entry = relative.parts[0] == "skills" and relative.parts[2:] == ("SKILL.md",)
+            found.append(RenderedFile(relative, relative.parts[0] == "skills" and not entry))
+    return found
+
+
+def carrier_and_body(text: str) -> tuple[str, str]:
+    """A rendered definition split into its banner carrier and its body: through the closing `---` of a
+    file that opens with `---`, else through the line closing its opening HTML comment and the blank
+    line after it."""
+    lines = text.splitlines(keepends=True)
+    assert lines, "an empty rendered file"
+    if lines[0].rstrip("\n") == "---":
+        closing = next((index for index in range(1, len(lines)) if lines[index].rstrip("\n") == "---"), None)
+        assert closing is not None, f"frontmatter that does not close: {lines[:3]}"
+        split = closing + 1
+    else:
+        closing = next((index for index, line in enumerate(lines) if "-->" in line), None)
+        assert lines[0].startswith("<!--") and closing is not None, f"neither frontmatter nor a comment: {lines[:3]}"
+        assert closing + 1 < len(lines) and not lines[closing + 1].strip(), "no blank line after the comment"
+        split = closing + 2
+    return "".join(lines[:split]), "".join(lines[split:])
+
+
+def _texts(root: Path) -> dict[Path, str]:
+    return {entry.path: (root / entry.path).read_text(encoding="utf-8") for entry in rendered_definitions(root)}
+
+
+def _agents() -> list[Definition]:
+    return [defn for _, entries in discover() for defn in entries if defn.kind is Kind.AGENT]
+
+
+def _mark_line(text: str) -> str:
+    return next(line for line in text.splitlines() if GENERATED_MARK in line)
+
+
+def _changes(before: str, after: str) -> list[tuple[str, int, int, int, int]]:
+    """The `difflib` opcodes that turn `before`'s lines into `after`'s, `equal` ones left out."""
+    matcher = difflib.SequenceMatcher(None, before.splitlines(), after.splitlines(), autojunk=False)
+    return [opcode for opcode in matcher.get_opcodes() if opcode[0] != "equal"]
 
 
 def test_restricted_tools_rendering_empty_is_refused() -> None:
@@ -19,3 +97,309 @@ def test_restricted_tools_rendering_empty_is_refused() -> None:
     ctx = build_render(harness="mage", components="", family="claude")
     with pytest.raises(InputError, match=r"'probe'.*'mage'"):
         agent_fields(defn, ctx)
+
+
+def _refusal(
+    case: str, settings_text: str, change: list[str], values: tuple[str, ...], *, names_a_category: bool = False
+) -> pytest.ParameterSet:
+    """One refusal case. `{settings}` is the case's settings file and `{tmp}` the test's `tmp_path`, in
+    the change and the values; `names_a_category` asks the record to name one of the categories too."""
+    return pytest.param(settings_text, change, values, names_a_category, id=case)
+
+
+REFUSALS = [
+    _refusal("config-file-missing", "", ["--config-file={tmp}/absent.toml"], ("{tmp}/absent.toml",)),
+    _refusal("toml-unparsable", "[claude\n", [], ("{settings}", "line 1")),
+    _refusal("unknown-harness-table", "[vscode]\n", [], ("vscode", *harnesses())),
+    _refusal("entry-outside-its-table", '[claude]\nmodel = "opus"\n', [], ("model-map", "agent-pins")),
+    _refusal("map-entry-matches-nothing", '[claude.model-map]\n"nope-*" = "opus"\n', [], ("{settings}",)),
+    _refusal("map-leaves-a-category", '[claude.model-map]\n"stem-*" = "opus"\n', [], ("{settings}",)),
+    _refusal(
+        "map-model-misshapen",
+        '[claude.model-map]\n"*" = "gpt-4"\n',
+        [],
+        ("gpt-4", "{settings}"),
+        names_a_category=True,
+    ),
+    _refusal(
+        "pin-of-a-type", '[claude.agent-pins]\n"architect" = 3\n', [], ("[claude.agent-pins]", "architect", "int")
+    ),
+    _refusal(
+        "pin-slot-unknown",
+        '[claude.agent-pins]\n"architect" = { primary = "opus", fallback = "haiku" }\n',
+        [],
+        ("fallback",),
+    ),
+    _refusal("pin-matches-no-agent", '[claude.agent-pins]\n"nobody" = "opus"\n', [], ("nobody",)),
+    _refusal(
+        "pin-model-misshapen",
+        '[claude.agent-pins]\n"architect" = { step-down = "gpt-4" }\n',
+        [],
+        ("architect", "step-down", "gpt-4", "{settings}"),
+    ),
+    _refusal("component-unknown", "", ["--components=nope"], ("kbase",)),
+    _refusal("family-unknown", "", ["--family=nope"], ()),
+    _refusal("harness-unknown", "", ["--harness=vscode"], ()),
+    _refusal("out-missing", "", ["--out", "{tmp}/missing"], ()),
+]
+
+
+@pytest.mark.parametrize(("settings_text", "change", "values", "names_a_category"), REFUSALS)
+def test_render_refusals_write_nothing(
+    settings_text: str,
+    change: list[str],
+    values: tuple[str, ...],
+    names_a_category: bool,
+    tmp_path: Path,
+    run_verb: RunVerb,
+    logged: Logged,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A refusal of the operator's input exits 2, logs its one `error` record naming the values SPEC.md
+    gives it, and writes nothing."""
+    monkeypatch.setenv("DEVPRO_DEV", "1")
+    settings = tmp_path / "devpro.toml"
+    settings.write_text(settings_text, encoding="utf-8")
+    out = tmp_path / "out"
+    out.mkdir()
+    named = {"settings": str(settings), "tmp": str(tmp_path)}
+    argv = ["dev-render", "--out", str(out), "--harness=claude", f"--config-file={settings}"]
+    status, _, _ = run_verb([*argv, *(part.format(**named) for part in change)])
+    assert status == 2
+    message = expect_one(logged, "error", *(value.format(**named) for value in values))
+    if names_a_category:
+        assert any(category in message for category in CATEGORIES), message
+    assert not any(out.iterdir())
+    assert not (tmp_path / "missing").exists()
+
+
+def test_step_down_model_omits_each_inherit_side(shared_renders: SharedRenders) -> None:
+    texts = {slot: list(_texts(shared_renders.slots[slot]).values()) for slot in ("claude", "mage", "opencode")}
+    assert any("stem-mechanical=sonnet, comm-mechanical=sonnet" in text for text in texts["claude"])
+    assert any("stem-mechanical=haiku" in text for text in texts["mage"])
+    assert not any("comm-mechanical=" in text for text in texts["mage"])
+    assert not any("stem-mechanical=" in text or "comm-mechanical=" in text for text in texts["opencode"])
+
+
+def test_references_carry_the_harness_namespace(shared_renders: SharedRenders) -> None:
+    """Every reference is the plugin's name, `:` or `-`, then a shipped name. Literals such as
+    `devpro-dispatch`, `devpro-help` and `.devpro-temp` match no shipped name, so they never count as
+    references."""
+    for slot, wanted in (("claude", ":"), ("mage", ":"), ("opencode", "-")):
+        root = shared_renders.slots[slot]
+        shipped = [path.stem for path in (root / "agents").glob("*.md")]
+        shipped += [path.name for path in (root / "skills").iterdir() if path.is_dir()]
+        names = "|".join(re.escape(name) for name in sorted(shipped, key=len, reverse=True))
+        pattern = re.compile(rf"{re.escape(NAME)}([:-])({names})\b")
+        matches = [match for text in _texts(root).values() for match in pattern.finditer(text)]
+        separators = Counter(match.group(1) for match in matches)
+        assert separators[wanted] > 0, slot
+        assert set(separators) == {wanted}, (slot, [match.group(0) for match in matches if match.group(1) != wanted])
+        if slot == "opencode":
+            registry = json.loads((root / "registry.json").read_text(encoding="utf-8"))
+            ids = {record["id"] for kind in ("agents", "commands", "skills") for record in registry[kind]}
+            assert {match.group(0) for match in matches} <= ids
+
+
+def test_tuning_text_only_adds_at_anchors(shared_renders: SharedRenders) -> None:
+    assert not families()["claude"].overlays, "a claude overlay makes the claude render more than the base text"
+    base = _texts(shared_renders.slots["claude"])
+    tuned = _texts(shared_renders.slots["claude-gemma-4"])
+    assert base.keys() == tuned.keys()
+    differing = [path for path in base if base[path] != tuned[path]]
+    assert differing, "gemma-4 fills an anchor, so some file differs"
+    for path in differing:
+        changes = _changes(base[path], tuned[path])
+        assert {tag for tag, *_ in changes} == {"insert"}, (path, changes)
+
+
+def test_a_component_only_adds(shared_renders: SharedRenders) -> None:
+    with_kbase, without = shared_renders.slots["claude"], shared_renders.slots["claude-no-kbase"]
+    paths = {
+        root: {path.relative_to(root) for path in root.rglob("*") if path.is_file()} for root in (with_kbase, without)
+    }
+    added = paths[with_kbase] - paths[without]
+    assert all(path.parts[:2] == ("skills", "kbase") or path == Path(".mcp.json") for path in added), added
+    assert not paths[without] - paths[with_kbase]
+    base, component = _texts(without), _texts(with_kbase)
+    differing = [path for path in base if path in component and base[path] != component[path]]
+    assert differing
+    for path in differing:
+        lines = component[path].splitlines()
+        for tag, _, _, start, end in _changes(base[path], component[path]):
+            assert tag == "insert", (path, tag)
+            paragraphs = [part for part in "\n".join(lines[start:end]).split("\n\n") if part.strip()]
+            assert all("kbase" in paragraph for paragraph in paragraphs), (path, paragraphs)
+
+
+TABLE_HEAD = ["| Name | Use |", "| --- | --- |"]
+TABLE_ROWS = ["| one | first |", f"| two | {optional_reference('kbase')} |"]
+PARAGRAPH = "A paragraph after the table."
+
+
+@pytest.mark.parametrize(
+    ("body", "expected", "refusal_names"),
+    [
+        pytest.param(
+            "\n".join([*TABLE_HEAD, *TABLE_ROWS, "", PARAGRAPH]),
+            "\n".join([*TABLE_HEAD, TABLE_ROWS[0], "", PARAGRAPH]),
+            (),
+            id="body-row-drops-the-row",
+        ),
+        pytest.param(
+            "\n".join([f"| Name | {optional_reference('kbase')} |", TABLE_HEAD[1], TABLE_ROWS[0], "", PARAGRAPH]),
+            PARAGRAPH,
+            (),
+            id="header-row-drops-the-table",
+        ),
+        pytest.param(f"See {reference('kbase')}.", None, ("probe", "kbase"), id="plain-reference-refused"),
+        pytest.param("Holds @!zzz-nope!@ here.", None, ("probe", "@!zzz-nope!@"), id="unknown-span-refused"),
+    ],
+)
+def test_a_placeholder_drops_its_row_or_table_or_is_refused(
+    body: str, expected: str | None, refusal_names: tuple[str, ...]
+) -> None:
+    ctx = build_render(harness="claude", components="", family="claude")
+    probe = Definition(name="probe", body=body, kind=Kind.SKILL, description="Probe skill.")
+    if expected is not None:
+        assert render.filled_body(probe, ctx) == expected
+        return
+    with pytest.raises(InputError) as refused:
+        render.filled_body(probe, ctx)
+    assert all(name in str(refused.value) for name in refusal_names), refused.value
+
+
+@pytest.mark.parametrize("devpro_dev", [None, "0"], ids=["unset", "zero"])
+def test_maintainer_verbs_exist_only_under_devpro_dev(
+    devpro_dev: str | None, tmp_path: Path, run_verb: RunVerb, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if devpro_dev is None:
+        monkeypatch.delenv("DEVPRO_DEV", raising=False)
+    else:
+        monkeypatch.setenv("DEVPRO_DEV", devpro_dev)
+    out = tmp_path / "out"
+    out.mkdir()
+    agents_file = tmp_path / "agents-file.md"
+    assert run_verb(["dev-render", "--out", str(out), "--harness=claude"])[0] == 2
+    assert run_verb(["render-agents-file", "claude", str(agents_file)])[0] == 2
+    assert not any(out.iterdir())
+    assert not agents_file.exists()
+    status, usage, _ = run_verb(["--help"])
+    assert status == 0
+    choices = re.search(r"\{([^}]*)\}", usage)
+    assert choices is not None, usage
+    verbs = {verb.strip() for verb in choices.group(1).split(",")}
+    assert "install" in verbs
+    assert not verbs & {"dev-render", "render-agents-file", "harness"}
+
+
+def test_a_rendered_body_stands_without_its_carrier(shared_renders: SharedRenders) -> None:
+    for slot in ("claude", "mage"):
+        root = shared_renders.slots[slot]
+        for path in sorted((root / "agents").glob("*.md")):
+            carrier, body = carrier_and_body(path.read_text(encoding="utf-8"))
+            carrier_lines, body_lines = carrier.splitlines(), body.splitlines()
+            assert carrier_lines[0] == "---" and GENERATED_MARK in carrier_lines[1], (slot, path)
+            assert any(line.strip() for line in body_lines), (slot, path)
+            assert not any(GENERATED_MARK in line for line in body_lines), (slot, path)
+            for model_line in (line for line in carrier_lines if line.startswith("model:")):
+                assert model_line not in body_lines, (slot, path)
+    for path, text in _texts(shared_renders.slots["opencode"]).items():
+        assert not text.startswith("---"), path
+        carrier, body = carrier_and_body(text)
+        assert carrier.startswith("<!--") and GENERATED_MARK in carrier, path
+        assert any(line.strip() for line in body.splitlines()), path
+        assert not any(GENERATED_MARK in line for line in body.splitlines()), path
+
+
+def _fields(text: str) -> dict[str, str]:
+    """The field lines of a rendered file's frontmatter carrier, the `---` fences and the banner left out,
+    each value unquoted."""
+    carrier, _ = carrier_and_body(text)
+    lines = [line for line in carrier.splitlines() if line != "---" and GENERATED_MARK not in line]
+    pairs = [line.split(":", 1) for line in lines]
+    assert all(len(pair) == 2 for pair in pairs), lines
+    assert len({key for key, _ in pairs}) == len(pairs), lines
+    return {key: value.strip().strip('"') for key, value in pairs}
+
+
+def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRenders) -> None:
+    agents = _agents()
+    mage_inherit = harness_named("mage").inherit_text
+    for slot in ("claude", "mage"):
+        root = shared_renders.slots[slot]
+        for agent in agents:
+            fields = _fields((root / "agents" / f"{agent.name}.md").read_text(encoding="utf-8"))
+            assert {"name", "description", "model"} <= fields.keys(), (slot, agent.name, fields)
+            assert fields["name"] == agent.name and fields["description"], (slot, agent.name, fields)
+            if slot == "claude":
+                pinned = fnmatch(agent.name, "*-coder") and agent.name != "python-coder"
+                wanted = "haiku" if pinned else "sonnet"
+            else:
+                wanted = "haiku" if agent.category == "stem-mechanical" else mage_inherit
+            assert fields["model"] == wanted, (slot, agent.name, fields["model"])
+        for skill in sorted(path for path in (root / "skills").iterdir() if path.is_dir()):
+            fields = _fields((skill / "SKILL.md").read_text(encoding="utf-8"))
+            assert fields.keys() == {"name", "description"}, (slot, skill.name, fields)
+            assert fields["name"] == skill.name
+    root = shared_renders.slots["opencode"]
+    registry = json.loads((root / "registry.json").read_text(encoding="utf-8"))
+    records = {kind: {record["id"]: record for record in registry[kind]} for kind in ("agents", "skills")}
+    for agent in agents:
+        record = records["agents"][f"{NAME}-{agent.name}"]
+        assert record["description"] and record["mode"] == "subagent" and "model" not in record, record
+    for skill in (path for path in (root / "skills").iterdir() if path.is_dir()):
+        assert records["skills"][f"{NAME}-{skill.name}"]["description"], skill.name
+
+
+def _words(text: str) -> list[str]:
+    """The text case-folded, every character that is not a letter or a digit read as a space, split into words."""
+    return "".join(char if char.isalnum() else " " for char in text.casefold()).split()
+
+
+def _windows(words: list[str]) -> Iterator[tuple[str, ...]]:
+    return (tuple(words[start : start + REPEAT_RUN_WORDS]) for start in range(len(words) - REPEAT_RUN_WORDS + 1))
+
+
+def test_no_prompt_repeats_a_passage(shared_renders: SharedRenders) -> None:
+    # An agents file renders under the default family whatever the invocation's, so gemma-4 takes claude's.
+    harness_of = {"claude": "claude", "claude-gemma-4": "claude", "mage": "mage", "opencode": "opencode"}
+    repeats = []
+    for slot, harness in harness_of.items():
+        agents_file = shared_renders.agents_files[harness]
+        agents_windows = Counter(_windows(_words(agents_file.read_text(encoding="utf-8"))))
+        for path, text in _texts(shared_renders.slots[slot]).items():
+            _, body = carrier_and_body(text)
+            assert not re.search(
+                r"^@\S", body, re.MULTILINE
+            ), f"{slot}/{path} carries an `@<path>` line: the test must now follow reached definitions"
+            counts = Counter(_windows(_words(body))) + agents_windows
+            repeats += [(" ".join(run), f"{slot}/{path}", agents_file.name) for run, n in counts.items() if n > 1]
+    assert not repeats, "\n".join(f"{file} with {agents}: {phrase}" for phrase, file, agents in repeats)
+
+
+def test_every_banner_names_its_source(shared_renders: SharedRenders) -> None:
+    checkout = Path(devpro.__file__).resolve().parent.parent
+    definitions = checkout / "devpro" / "definitions"
+    for slot in ("claude", "mage", "opencode"):
+        for path, text in _texts(shared_renders.slots[slot]).items():
+            carrier, _ = carrier_and_body(text)
+            tokens = _mark_line(carrier).split()
+            named = [
+                token
+                for token in tokens
+                if not Path(token).is_absolute()
+                and (checkout / token).exists()
+                and definitions in (checkout / token).resolve().parents
+            ]
+            assert named, (slot, path, tokens)
+
+
+def test_no_rendered_definition_passes_the_line_cap(shared_renders: SharedRenders) -> None:
+    for slot in ("claude", "claude-gemma-4", "mage", "opencode"):
+        for entry in rendered_definitions(shared_renders.slots[slot]):
+            if entry.supporting:
+                continue
+            lines = (shared_renders.slots[slot] / entry.path).read_text(encoding="utf-8").splitlines()
+            mark = next(index for index, line in enumerate(lines) if GENERATED_MARK in line)
+            assert len(lines) - mark - 1 <= LINE_CAP, (slot, entry.path, len(lines) - mark - 1)

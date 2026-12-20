@@ -1,6 +1,5 @@
 """Fixtures and helpers the install suite shares: the scratch `HOME` every test installs under, the one
-shared claude project install, the find of a record by the values its message names, and the snapshot
-that shows a run wrote nothing."""
+shared claude project install, and the snapshot that shows a run wrote nothing."""
 
 import os
 import stat
@@ -12,7 +11,7 @@ import pytest
 
 from devpro import log
 from tests.conftest import cli_status
-from tests.logcheck import Logged, reconcile
+from tests.logcheck import Logged, expect_one, reconcile
 
 STORE_LINE = '{"seeded": "by the install suite"}\n'
 
@@ -34,19 +33,6 @@ def scratch_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.M
     home = tmp_path_factory.mktemp("home")
     monkeypatch.setenv("HOME", str(home))
     return home
-
-
-def expect_one(logged: Logged, level: str, *values: str) -> str:
-    """Find the one `level` record whose message contains each of `values`, expect it, and return its
-    message."""
-    messages = [
-        str(record["message"])
-        for record in logged.records()
-        if record["level"] == level and all(value in str(record["message"]) for value in values)
-    ]
-    assert len(messages) == 1, f"one {level} record naming {values}, found {messages}"
-    logged.expect(level, messages[0])
-    return messages[0]
 
 
 def expect_left_store(logged: Logged, project: Path) -> str:

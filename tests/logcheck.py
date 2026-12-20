@@ -63,3 +63,16 @@ class Logged:
         if not self.path.exists():
             return []
         return [json.loads(line) for line in self.path.read_text(encoding="utf-8").splitlines()]
+
+
+def expect_one(logged: Logged, level: str, *values: str) -> str:
+    """Find the one `level` record whose message contains each of `values`, expect it, and return its
+    message."""
+    messages = [
+        str(record["message"])
+        for record in logged.records()
+        if record["level"] == level and all(value in str(record["message"]) for value in values)
+    ]
+    assert len(messages) == 1, f"one {level} record naming {values}, found {messages}"
+    logged.expect(level, messages[0])
+    return messages[0]

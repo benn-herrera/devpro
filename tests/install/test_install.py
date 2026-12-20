@@ -9,8 +9,8 @@ from devpro.errors import InputError
 from devpro.install.install import SHIPPED_PACKAGES
 from devpro.install.runner_file import install_include_lines
 from devpro.preflight import preflight
-from tests.install.conftest import STORE_LINE, SharedInstall, expect_left_store, expect_one, snapshot
-from tests.logcheck import Logged
+from tests.install.conftest import STORE_LINE, SharedInstall, expect_left_store, snapshot
+from tests.logcheck import Logged, expect_one
 
 RunVerb = Callable[[list[str]], tuple[int, str, str]]
 

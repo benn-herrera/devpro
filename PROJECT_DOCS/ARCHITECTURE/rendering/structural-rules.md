@@ -34,16 +34,11 @@ carries.
   rendered definitions carry is taken from a constant, never written out. Each file of a skill counts
   as a rendered definition in its own right, so a paragraph a skill entry file and a supporting file
   both carry is held the same way.
-- **No shared clause twice in one prompt.**
-  - A prompt is one rendered definition taken together with the installed agents file; the agents
-    file's own rendered definition is a prompt alone. A command or a skill entry file also takes
-    each rendered definition an `@<path>` line in its text names, and follows the `@` lines of each
-    such rendered definition that is itself a command or a skill entry file, transitively; a
-    skill's supporting file does not load what it names. A line names a rendered definition when
-    its path ends in that definition's rendered path.
+- **A shared clause is reached once per prompt.** The rule serves SPEC.md's *No passage twice in
+  one prompt*, and reads its prompt as that statement gives it. The render suite checks that outcome
+  over the rendered text; this rule is how a definition's source is written to meet it.
   - Each shared clause is reached once, counted through the clauses that compose it. A clause passed
     to a text function counts once for each time the function interpolates it.
-  - Each paragraph or list item appears once across every rendered definition in the prompt.
   - A `clauses.py` constant carrying a value rather than a clause is not a shared clause;
     `clauses.VALUE_CONSTANTS` declares the set, and a new value constant is added there.
 - **Clause groups.** A clause group is the definitions whose own `Definition(...)` call names its
