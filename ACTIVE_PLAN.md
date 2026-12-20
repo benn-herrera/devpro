@@ -6,17 +6,17 @@ implements a SPEC or ARCHITECTURE delta entry applies it verbatim. A Code delta 
 part is its package's code scope. The package writes the tests its `**TEST:**` part designs, as
 that part designs them, and no others.
 
-The design repeats five headings across its sections, so those anchors carry a suffix:
+The design repeats six headings across its sections, so those anchors carry a suffix:
 
 - `#agents-file` is the SPEC delta's, `#agents-file-1` the ARCHITECTURE delta's, and
   `#agents-file-2` the Code delta's;
-- `#package-and-command` and `#guide-and-readme` are the SPEC delta's, and `#package-and-command-1`
-  and `#guide-and-readme-1` the Code delta's;
+- `#package-and-command`, `#guide-and-readme` and `#install-destination` are the SPEC delta's, and
+  `#package-and-command-1`, `#guide-and-readme-1` and `#install-destination-1` the Code delta's;
 - `#recipes` and `#packaging` are the ARCHITECTURE delta's, and `#recipes-1` and `#packaging-1` the
   Code delta's.
 
-The other anchors are unique: `#install-destination`, `#shipped-files`, `#install-entry`,
-`#renders-and-copies`, `#installing-this-repository`, `#repo-layout` and `#subsystem-map`.
+The other anchors are unique: `#shipped-files`, `#install-entry`, `#renders-and-copies`,
+`#guardrail-hook`, `#installing-this-repository`, `#repo-layout` and `#subsystem-map`.
 
 ## Kickoff
 
@@ -385,7 +385,8 @@ PROJECT_DOCS/CONVENTIONS/entry-point.md PROJECT_DOCS/CONVENTIONS/planning-and-ex
 
 The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, one per file group, and each names the
 findings it closes: U6 R1, R7 and R8; U7 R3, R4 and R5; U8 R2 and R6. The review's Dismissed item
-gets none.
+gets none. U9 is not a finding: it implements a requirement entered in the design while the plan
+runs, the user-level plugin refusal.
 
 The Kickoff's rules, its **Commits** paragraph and its **Dispatch** paragraph apply to every item,
 with these changes:
@@ -393,26 +394,28 @@ with these changes:
 - **Base.** HEAD `13170350`. Every `file:line` below is HEAD's. An item that runs after another may
   find lines moved; the quoted text and the named symbol are the locators.
 - **The `ACTIVE_*` documents.** The shasum rule covers `ACTIVE_PLAN.md` and `ACTIVE_PLAN_REVIEW.md`:
-  `shasum ACTIVE_PLAN.md ACTIVE_PLAN_REVIEW.md`. U6 and U7 retouch leaves an applied design pair
+  `shasum ACTIVE_PLAN.md ACTIVE_PLAN_REVIEW.md`. U6, U7 and U9 retouch leaves an applied design pair
   wrote, so each amends that pair in `ACTIVE_DESIGN.md` as
   [A delta application ends verified](PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-verified.md)
   directs: the pair's `**Becomes:**` block is re-pointed to the leaf's final wording, and its
   `**As it stands:**` block already holds what stood when the pair was written, so it does not
   move. Code delta entries are not amended. U8 leaves `ACTIVE_DESIGN.md` untouched, and adds it to
   its shasum.
-- **No check for new behavior.** No item adds or changes behavior: U6 and U8 change text, and U7's
-  refactor keeps behavior. No item has a **Check**; each done-line is its verification.
-- **Tests.** No item adds, changes or deletes a test. pytest stays at 249.
+- **Checks for new behavior.** U6 and U8 change text, and U7's refactor keeps behavior: none of
+  them has a **Check**, and each done-line is its verification. U9 adds behavior and has one.
+- **Tests.** U6 to U8 add, change or delete no test, and pytest stays at 249. U9 adds three
+  parametrized cases and changes one test, so pytest reports 252 after it.
 - **Reference retakes.** Each item edits `devpro/`, so the Kickoff's retake runs after each item is
   accepted, against the item's **Expected render-diff** list.
-- **Order.** U6, U7 and U8 share one build and run serially, in table order, each after the one
-  before it lands and its reference is retaken.
+- **Order.** U6 to U9 share one build and run serially, in table order, each after the one before
+  it lands and its reference is retaken.
 
 | ID | Findings | Title | Agent | Lifetime | Rating |
 | --- | --- | --- | --- | --- | --- |
 | U6 | R1, R7, R8 | The agents file's redirect bound, order and restatements | `devpro:prompt-engineer` | shipped | mechanical |
 | U7 | R3, R4, R5 | The install's docstrings, its ARCHITECTURE leaves, and a boolean user-directory test | `devpro:python-coder` | shipped | mechanical |
 | U8 | R2, R6 | Adopting the agents file, and acceptance names the observed failure | `devpro:prompt-engineer` | shipped | mechanical |
+| U9 | — | A project install is refused beside a user-level plugin | `devpro:python-coder` | shipped | expert |
 
 ### U5 — Post-plan burndown: draft U4's items
 
@@ -600,17 +603,12 @@ PROJECT_DOCS/ARCHITECTURE/agents-file.md ACTIVE_DESIGN.md`.
    ```markdown
    # Agents file changes explicitly
 
-   The agents file reaches the operator's global configuration by explicit act, and its content
-   changes by explicit act: publishing is a manual edit, never generated. Publish by hand: edit
-   `devpro/definitions/harness_agents_file.py`, then commit. A first adoption installs devpro from
-   the Homebrew tap, then runs a user-level install, `devpro install ~ --harness=<name>`, which
-   appends the block, marker lines included, to a global agents file that has none, and installs
-   the user-level plugin. After that, `just agents`, which installs this repository from its own
-   built wheel, keeps the block current in the global agents file
-   ([Installing this repository](../../ARCHITECTURE/install/installing-this-repository.md)). Either
-   install replaces only the agents-file block between the `devpro` marker lines. Machine-local
-   sections (an auth sandbox, host-specific paths) live outside the agents-file block in the live
-   file and are never published.
+   The agents file's content changes by explicit act: publishing is a manual edit, never generated.
+   Publish by hand: edit `devpro/definitions/harness_agents_file.py`, then commit. Adopt with
+   `just agents`, the project install of this repository from its built wheel
+   ([Installing this repository](../../ARCHITECTURE/install/installing-this-repository.md)), which
+   replaces only the block between the `devpro` marker lines. Machine-local sections (an auth sandbox, host-specific paths) live outside the agents-file block
+   in the live file and are never published.
    ```
 
 2. `devpro/definitions/skills/development/skill.py`, *Acceptance*'s last bullet (R6). As it stands:
@@ -648,3 +646,129 @@ PROJECT_DOCS/ARCHITECTURE/agents-file.md ACTIVE_DESIGN.md`.
 
 **Commit.** `git commit -- PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/agents-file-changes-explicitly.md
 devpro/definitions/skills/development/skill.py`.
+
+### U9 — A project install is refused beside a user-level plugin
+
+**Agent.** `devpro:python-coder`.
+
+**Lifetime.** shipped. **Rating.** expert: the refusal's function and message are the executor's
+to write within the entry.
+
+**Base.** HEAD `27d34d3c` (U7's commit). The `file:line`s below are that tree's; U8 edits neither
+file this item's code touches.
+
+**Implements**
+
+- SPEC pairs: the second pair of [Agents File](ACTIVE_DESIGN.md#agents-file) ("leaves a project's
+  copy in place; the next project install removes it."), the second pair of
+  [Install destination](ACTIVE_DESIGN.md#install-destination) ("A user-level claude install and a
+  project's of the same plugin share a name, …"), and the second, third and fourth pairs of
+  [Guide and README](ACTIVE_DESIGN.md#guide-and-readme).
+- ARCHITECTURE pairs: the third pair of [Renders and copies](ACTIVE_DESIGN.md#renders-and-copies)
+  ("**Shadow report and reload sentence.** …") and [Guardrail hook](ACTIVE_DESIGN.md#guardrail-hook).
+- Code delta: [Install destination](ACTIVE_DESIGN.md#install-destination-1), its `**CODE:**` and
+  `**TEST:**` parts; and the paragraph of [Guide and README](ACTIVE_DESIGN.md#guide-and-readme-1)
+  that opens "With the user-level plugin refusal", the guide edits.
+- The amendment of the first [Agents File](ACTIVE_DESIGN.md#agents-file) SPEC pair and the first
+  [Guide and README](ACTIVE_DESIGN.md#guide-and-readme) SPEC pair, below.
+
+**Scope.**
+
+- `devpro/install/install.py`: a new `_refuse_beside_user_level_plugin`, its call beside
+  `check_runner(project)` (`:568` to `:569`); `_report_shadowing` (`:470` to `:487`) and its call
+  (`:639`); `own_files` (`:546`); `_is_our_harness_file`'s docstring (`:283` to `:286`).
+- `devpro/definitions/skills/guide.py`: *Global setup* (`:108` to `:117`), *Install refusals*
+  (`:182`), *The agents file*'s first bullet (`:124` to `:127`), and the claude shadowing paragraph
+  (`:217` to `:219`).
+- `tests/install/test_install.py`: the new parametrized test, and
+  `test_mage_install_keeps_the_agents_file_and_removes_a_stray` (`:319`), which gains the
+  `monkeypatch` fixture.
+- The pairs' target leaves: `PROJECT_DOCS/SPEC/agents-file.md`,
+  `PROJECT_DOCS/SPEC/deployed-surfaces/install-destination.md`,
+  `PROJECT_DOCS/SPEC/guide-and-readme.md`, `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`,
+  `PROJECT_DOCS/ARCHITECTURE/install/guardrail-hook.md`.
+- `ACTIVE_DESIGN.md`, the amendment below.
+
+**Facts.**
+
+1. The shadow report's callers and readers.
+   `git grep -n '_report_shadowing\|_is_our_harness_file\|user_plugin_shadows' -- devpro tests devtools`
+   → `devpro/install/install.py:283` and `:285`, `:470`, `:475`, `:483`, `:639`; `devpro/harness.py:202`;
+   `devpro/harnesses/claude.py:184`. No test reads any of them.
+2. `own_files`' one reader. `grep -n 'own_files' devpro/install/install.py` → `:546` (the
+   assignment) and `:639` (the call).
+3. The ownerless harness files. `devpro/harness.py:95` (`PLUGIN_MANIFEST`, no owner),
+   `devpro/harness.py:154` (`.mcp.json`, `owner=KBASE_OWNER`), `devpro/harnesses/opencode.py:91`
+   (`REGISTRY`, no owner); `Harness.harness_files` (`devpro/harness.py:280` to `:284`) holds the
+   rendered files then the registry.
+4. The shadow-warning expectations. `git grep -n 'shadow' -- tests` →
+   `tests/install/test_install.py:222` and `:230`, both in the user-level test, which keeps them.
+5. No render slot meets the refusal: `devtools/scripts/_render-slot.sh:28` exports `HOME` as an
+   empty scratch home, so no user-level plugin stands beside a slot's project install.
+6. The pairs' targets at drafting. `just dev-check-design-deltas-applied` reads
+   `pairs: 31, landed: 24, pending: 7`; its seven `pending:` lines are this item's.
+7. No devpro verb uninstalls. `git grep -n -i uninstall -- devpro/cli.py devpro/install` →
+   nothing; the guide's *Global setup* edit says so.
+8. The mage test's plugin directory stands before its install: the test creates
+   `tmp_path / "Mage" / "Skills" / "devpro"` (`tests/install/test_install.py:320` to `:322`), so
+   `monkeypatch.chdir(plugin)` has a directory to enter, and the replacement keeps the directory
+   itself.
+
+**Check.** `just test -k test_project_install_is_refused_beside_a_user_level_plugin`. Write the test
+first and run the check before adding the refusal: the `claude-kbase` and `opencode` cases fail on
+the dry run's assertion that the status is 2, the project install having exited 0, under claude
+with a shadow warning; `other-harness` passes. A failure on collection, an import or a name is the
+trivial one: fix the test until it fails on the status. Then add the refusal; the done-line run
+shows all three cases passing.
+
+**Edits.**
+
+1. The test, then the code the [Install destination](ACTIVE_DESIGN.md#install-destination-1) entry
+   gives, then the guide edits.
+2. Apply the seven pairs, as *Applying a delta* directs.
+3. Amend two applied SPEC pairs whose leaves this item retouches, each `**Becomes:**` block
+   becoming the leaf's final wording as the leaf wraps it:
+   - the first [Agents File](ACTIVE_DESIGN.md#agents-file) pair, its `**Becomes:**` at
+     `ACTIVE_DESIGN.md:31` to `:32`:
+
+     ```markdown
+     recognized by their fixed ends alone, whether or not they carry a version. A user-level install
+     leaves a project's copy in place, and that project's next install is refused while the user-level
+     install is present (Deployed Surfaces, Install destination).
+     ```
+
+   - the first [Guide and README](ACTIVE_DESIGN.md#guide-and-readme) pair, its `**Becomes:**` at
+     `ACTIVE_DESIGN.md:259` to `:260`:
+
+     ```markdown
+       - global setup: a user-level install, which also keeps the agents-file block in the global agents
+         file; while it stands, a project install of the same plugin under that harness is refused; and
+         superseding a project's installation with a user-level one, which means uninstalling the
+         project's installation by hand — its plugin directory and the devpro block in its `AGENTS.md` —
+         since no devpro verb uninstalls;
+     ```
+4. The doc-set search:
+   `git grep -n -i -e 'shadowed by' -e 'next install removes' -e 'next project install removes' -e 'never refuses over it' -- PROJECT_DOCS devpro`.
+   At drafting it answers `PROJECT_DOCS/SPEC/agents-file.md:13`,
+   `PROJECT_DOCS/SPEC/deployed-surfaces/install-destination.md:63`,
+   `devpro/definitions/skills/guide.py:127` and `:219`, and `devpro/install/install.py:485`. After:
+   nothing. Report each hit.
+
+**Done.** Run these once, after the last edit, in this order:
+
+1. `just dev-check-design-deltas-applied` reads `pairs: 31, landed: 31` and exits 0.
+2. `just dev-check-design` reads `problems: 0`.
+3. `just dev-check-links` passes.
+4. The checkpoint gate: `just test`, then `just lint`, then `just sweep-python`. pytest reports 252
+   passed: the three new cases added to 249. The design's `**TEST:**` part names the added
+   install runs. Read the sweep's list. For each pair that names a file
+   this item changed, give a verdict.
+
+**Expected render-diff.** In both pairs: `tools/devpro/install/install.py`,
+`tools/devpro/definitions/skills/guide.py` and `skills/guide/references/installing.md`.
+
+**Commit.** `git commit -- devpro/install/install.py devpro/definitions/skills/guide.py
+tests/install/test_install.py PROJECT_DOCS/SPEC/agents-file.md
+PROJECT_DOCS/SPEC/deployed-surfaces/install-destination.md PROJECT_DOCS/SPEC/guide-and-readme.md
+PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md
+PROJECT_DOCS/ARCHITECTURE/install/guardrail-hook.md ACTIVE_DESIGN.md`.

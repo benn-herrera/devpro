@@ -5,7 +5,9 @@ agents file from that same `devpro install`, as a project install and a mage ins
 theirs, so the rules the shipped agents and skills point to are in place wherever the plugin loads.
 The separate `install-agents-file` verb, whose only remaining case `install` now covers, is removed
 with everything that states it. No install is refused any longer for the commit state of devpro's
-own sources, and the check that refused is deleted. Separately, the `development` skill's
+own sources, and the check that refused is deleted. A claude or opencode project install is refused
+where a user-level install of the same plugin is present for that harness, so one plugin and one
+agents-file block reach a session. Separately, the `development` skill's
 *Dispatchability* requires that each check command a package names for new behavior states the non-trivial failure
 it gives while the change is incomplete, and that the executor observes that failure before the
 edit that completes the change, so a check that cannot fail never passes a wrong change.
@@ -102,6 +104,19 @@ plugin below a project included. An installed package has no uncommitted state a
 nothing.
 ```
 
+**As it stands:**
+
+```markdown
+leaves a project's copy in place; the next project install removes it.
+```
+
+**Becomes:**
+
+```markdown
+leaves a project's copy in place, and that project's next install is refused while the user-level
+install is present (Deployed Surfaces, Install destination).
+```
+
 ### [Install destination](PROJECT_DOCS/SPEC/deployed-surfaces/install-destination.md)
 
 **As it stands:**
@@ -115,6 +130,34 @@ nothing.
 ```markdown
 (SPEC.md, Write Safety), and writes nothing else but the agents-file block in the global agents file
 and its rolling backup (SPEC.md, Agents File), the devpro tools package (Shipped files) and,
+```
+
+**As it stands:**
+
+```markdown
+A user-level claude install and a project's of the same plugin share a name, and Claude Code loads the
+user-level one alone. A claude install reports this on stderr and never refuses over it: a
+user-level install says it takes precedence over every project's copy of that plugin; a project
+install says its plugin does not load where a user-level install of it is already
+present. The install report is made on a dry run and on an up-to-date run as on a changing one. No
+other harness reports it.
+```
+
+**Becomes:**
+
+```markdown
+A claude or opencode project install is refused with nothing written where a user-level install of
+the same plugin is present for that harness. A user-level install is present where its install
+directory holds the harness-rendered file every install of the plugin
+writes, carrying its ownership marker (Installed tree): the plugin manifest under claude,
+`registry.json` under opencode. The refusal names that directory and the remedy: remove the
+user-level plugin, or work from it alone. Mage has no user harness directory, and no mage install
+is refused for it.
+
+A user-level claude install and a project's of the same plugin share a name, and Claude Code loads
+the user-level one alone. A user-level claude install reports on stderr that it takes precedence
+over the copy of that plugin in every project installed before it, on a dry run and on an
+up-to-date run as on a changing one. No other harness reports it.
 ```
 
 ### [Shipped files](PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md)
@@ -215,6 +258,52 @@ runs, and from an installation's own copy of devpro (Deployed Surfaces, Shipped 
 ```markdown
   - global setup: a user-level install, which also keeps the agents-file block in the global agents
     file;
+```
+
+**As it stands:**
+
+```markdown
+  - global setup: a user-level install, which also keeps the agents-file block in the global agents
+    file;
+  - under mage:
+```
+
+**Becomes:**
+
+```markdown
+  - global setup: a user-level install, which also keeps the agents-file block in the global agents
+    file; while it stands, a project install of the same plugin under that harness is refused; and
+    superseding a project's installation with a user-level one, which means uninstalling the
+    project's installation by hand — its plugin directory and the devpro block in its `AGENTS.md` —
+    since no devpro verb uninstalls;
+  - under mage:
+```
+
+**As it stands:**
+
+```markdown
+    cause has its remedy. A user-level plugin shadowing a consuming project's is the other claude
+    problem, also with its remedy;
+```
+
+**Becomes:**
+
+```markdown
+    cause has its remedy. A user-level plugin shadowing the plugin of a project installed before it
+    is the other claude problem, also with its remedy;
+```
+
+**As it stands:**
+
+```markdown
+  - each install refusal SPEC.md specifies (Plugins, Write Safety, Agents File), with its remedy;
+```
+
+**Becomes:**
+
+```markdown
+  - each install refusal SPEC.md specifies (Install destination, Plugins, Write Safety, Agents
+    File), with its remedy;
 ```
 
 ## ARCHITECTURE delta
@@ -357,6 +446,55 @@ claude or opencode project install also
 ```markdown
   user-harness-directory test and title, which `checked_agents_file` reads from its
   `real_directory` parameter. It runs inside `log.py`'s `held()`
+```
+
+**As it stands:**
+
+```markdown
+**Shadow report and reload sentence.** The last two steps of `install`, for a harness whose
+`user_plugin_shadows` is set — claude alone, the one whose user-level plugin loads in place of a
+project's of its name — (`_report_shadowing`) and for `reload_rule`. `_report_shadowing` reports
+through `report_left_alone`. A user-level plugin counts as present when every harness-rendered file
+this install renders is at `<user_harness_dir>/<plugin_dir>`, carrying its marker. The check
+reads the operator's real home, so it runs inside the preflight's scratch copy as it does for real,
+and its `WARNING` record reaches the up-to-date and dry-run outcomes.
+```
+
+**Becomes:**
+
+```markdown
+**The user-level plugin refusal.** Among `install`'s pre-write checks, a project install of a
+nested plugin (`_is_project_install_of_a_nested_plugin`) is refused with an `InputError`
+(`_refuse_beside_user_level_plugin`) where a user-level plugin is present (SPEC.md, Deployed
+Surfaces, Install destination): each `harness_files` entry with no `owner` stands at
+`<user_harness_dir>/<plugin_dir>`, carrying its marker (`_is_our_harness_file`). A component's own
+file, such as `.mcp.json`, is not read. The check reads the operator's real home, not the
+preflight's scratch copy, so a dry run reports the refusal as a real run does.
+
+**Shadow report and reload sentence.** The last two steps of `install`: on a user-level install,
+for a harness whose `user_plugin_shadows` is set — claude alone, the one whose user-level plugin
+loads in place of a project's of its name — `_report_shadowing` reports through
+`report_left_alone` that it takes precedence over every project's copy, so its `WARNING` record
+reaches the up-to-date and dry-run outcomes; and `reload_rule`.
+```
+
+### [Guardrail hook](PROJECT_DOCS/ARCHITECTURE/install/guardrail-hook.md)
+
+**As it stands:**
+
+```markdown
+both hook commands' missing-script reports share (Shipped files). The marker is a phrase of ordinary
+English because it is read to recognize a plugin, not to refuse a file: `_is_our_harness_file`,
+whose one reader is `_report_shadowing` checking whether a user-level plugin is present, would report
+one where the operator wrote a narrow phrase's near likeness. The registration holds the guardrail's `PreToolUse` entry — matcher
+```
+
+**Becomes:**
+
+```markdown
+both hook commands' missing-script reports share (Shipped files). The marker states the file's
+origin (SPEC.md, Installed tree), and no install reads it: the user-level plugin refusal reads only
+the ownerless harness-rendered files (Renders and copies). The registration holds the guardrail's `PreToolUse` entry — matcher
 ```
 
 ### [Recipes](PROJECT_DOCS/ARCHITECTURE/recipes.md)
@@ -532,9 +670,119 @@ confirms it.
 - the refusal list drops its bullet on a write of the global agents file from a checkout with
   uncommitted changes or an unreadable commit state.
 
+With the user-level plugin refusal ([Install destination](#install-destination-1)), the same body
+also:
+
+- *Global setup* gains two statements. While a user-level install stands, a project install of the
+  same plugin under that harness is refused (*Install refusals*). A project installed before the
+  user-level install keeps its plugin and its `AGENTS.md` block; superseding that project's
+  installation with the user-level one means uninstalling it by hand, since no devpro verb
+  uninstalls: remove the project's plugin directory (`.claude/skills/<plugin>/` or
+  `.opencode/plugins/<plugin>/`) and the devpro block, its marker lines included, from the
+  project's `AGENTS.md`;
+- *Install refusals* gains a bullet: a claude or opencode project install where a user-level
+  install of the plugin is present for that harness (`~/.claude/skills/<plugin>/`,
+  `~/.config/opencode/plugins/<plugin>/`) — remove the user-level plugin, or work from it alone;
+- *The agents file*'s first bullet ends, in place of "a project's own copy stays until that
+  project's next install removes it", with the statement that a project's own copy stays, and that
+  project's next install is refused while the user-level install is present;
+- the claude shadowing paragraph ("Under claude, a user-level plugin shadows a project's plugin of
+  the same name: …") speaks of the plugin of a project installed before the user-level one, says a
+  user-level install reports that it takes precedence, and drops "A project install reports it as
+  shadowed by `~/.claude/skills/<plugin>`."; its remedy sentence stays.
+
 **TEST:** none. The rendered guide is held by the render suite's existing checks
 (`test_no_prompt_repeats_a_passage`, `test_no_rendered_definition_passes_the_line_cap`), which the
 package's done-line run confirms still pass; the reference renders are retaken after acceptance.
+
+### [Install destination](PROJECT_DOCS/SPEC/deployed-surfaces/install-destination.md)
+
+**CODE:** In `devpro/install/install.py`:
+
+- a new `_refuse_beside_user_level_plugin(harness: Harness)`, called among `install`'s pre-write
+  checks where `_is_project_install_of_a_nested_plugin` holds, raises `InputError` where every
+  `harness.harness_files` entry with no `owner` stands at `harness.user_dir / harness.plugin_dir`
+  carrying its marker (`_is_our_harness_file`), the bound harness's files being the ones read. Its
+  message names that user-level install directory and the remedy: remove the user-level plugin, or
+  work from it alone. It reads `harness.user_dir`, the real one, never the preflight's scratch
+  `global_dir`;
+- `_report_shadowing` keeps only its user-level branch: it takes the root and the harness, reports
+  where `user_level` and `harness.user_plugin_shadows` hold, and loses its `files` parameter and its
+  project-install branch; `install` stops passing `own_files` to it, and `own_files` goes where
+  nothing else reads it;
+- `_is_our_harness_file`'s docstring names the refusal as its one reader.
+
+`Harness.user_plugin_shadows` stays: the user-level report reads it, and it is true for claude
+alone.
+
+**TEST:**
+
+- New, `test_project_install_is_refused_beside_a_user_level_plugin` in
+  `tests/install/test_install.py`, parametrized over three cases, each naming the user-level
+  install's harness, the project install's harness and components, and whether the project install
+  is refused: `claude-kbase` (claude, claude with `--components=kbase`, refused), `opencode`
+  (opencode, opencode, refused) and `other-harness` (claude, opencode, not refused).
+  - Behavior: a claude or opencode project install is refused with nothing written where a
+    user-level install of the same plugin is present for that harness, whatever components either
+    was made with, and a dry run reports the refusal; a user-level install under another harness
+    refuses nothing (SPEC.md, Deployed Surfaces, Install destination).
+  - Tier: integration, through `run_verb`.
+  - Oracle: SPEC.md, Install destination for the refusal and its naming of the user-level install
+    directory, Write Safety for the dry run's foreseen refusals, and Package and Command for exit
+    status 2.
+  - Setup: the `scratch_home` fixture. The user-level harness's user harness directory is created
+    in it (`.claude`, or `.config/opencode`), and a real user-level install runs first:
+    `install <scratch_home> --harness=<name>`, status 0, its claude shadow warning expected where
+    that harness is claude. A project under `tmp_path` holds the project harness's directory
+    (`.claude`, or `.opencode`). Nothing is faked. `snapshot(project)` and `snapshot(scratch_home)`
+    are taken after the user-level install. It is not a row of `test_install_refusals_write_nothing`:
+    that test's row signature, `(tmp_path) -> (argv, named)`, cannot run a prior user-level install
+    or expect that install's warning.
+  - Expectations, in a refused case: the project install with `--dry-run` first, status 2 and one
+    `error` record naming the user-level install directory,
+    `<scratch_home>/.claude/skills/devpro` or `<scratch_home>/.config/opencode/plugins/devpro`; then
+    the real project install, the same; both snapshots unchanged after each. In `other-harness`: the
+    project install exits 0.
+  - Fails on:
+    - no refusal, today's behavior: the project install exits 0, under claude with a shadow
+      warning, so the refused cases fail on status 2;
+    - a refusal gated on `user_plugin_shadows`: the `opencode` case is not refused, so it fails on
+      status 2;
+    - a presence test that reads every file the project install renders, `.mcp.json` among them,
+      which the user-level install made without kbase lacks: the `claude-kbase` case is not
+      refused, so it fails on status 2;
+    - a presence test that reads the `global_dir` parameter, the preflight's scratch copy of the
+      user harness directory: the scratch pass is not refused, so the dry run exits 0 and fails on
+      status 2;
+    - a refusal on any harness's user-level plugin: `other-harness` is refused, so it fails on
+      status 0.
+  - Non-trivial failure, observed before the refusal is added: with the test written first, the
+    refused cases fail on the dry run's `status == 2`, the project install having exited 0. A
+    failure on collection, an import or a name is the trivial one.
+  - Cost: three user-level installs, four project installs up to their refusal (a dry run and a
+    real run per refused case) and one whole opencode project install.
+- Changes `test_mage_install_keeps_the_agents_file_and_removes_a_stray`: it takes `monkeypatch` and
+  runs `monkeypatch.chdir(plugin)` before the install, so mage's relative user directory `.`
+  resolves to the plugin directory itself; it also asserts that the plugin holds
+  `skills/development/scripts/cold-read.sh`; and it installs a second time, asserting status 0.
+  The replacement keeps the plugin directory itself, so the second run meets the first run's
+  plugin there.
+  - Behavior: a mage install below its project root is a project install, shipping the development
+    scripts package that only a user-level install omits (SPEC.md, Deployed Surfaces, Plugins), and
+    no mage install is refused for a user-level plugin (SPEC.md, Deployed Surfaces, Install
+    destination).
+  - Oracle: SPEC.md, Deployed Surfaces, Plugins and Install destination.
+  - Fails on: `install_target.is_user_dir` without its absolute-directory guard, answering true for
+    `.` where the working directory is the plugin, which makes the mage install user-level and
+    drops the development scripts package; a refusal gated only on `not user_level`, or reading
+    `harness.user_dir / harness.plugin_dir` for mage, which resolves to the plugin directory and so
+    refuses the second install. This pins an existing invariant, so it passes before and after the
+    change; it is not a check for new behavior.
+  - Cost: one more mage install.
+- The user-level test's shadow-warning expectations stay: the user-level report is unchanged. No
+  other existing test expects the project-install shadow warning
+  (`git grep -n 'shadow' -- tests` → `tests/install/test_install.py:222` and `:230`, both in the
+  user-level test).
 
 ### [Packaging](PROJECT_DOCS/ARCHITECTURE/packaging.md)
 
