@@ -10,4 +10,4 @@
 | U6 | landed | mechanical | shipped | ae3aec7dd1d00449f |  |
 | U7 | landed | mechanical | shipped | a84e7086e2a31699a |  |
 | U8 | landed | mechanical | shipped | a3e0cfba27678a12b |  |
-| U9 | in progress | expert | shipped |  |  |
+| U9 | landed | expert | shipped | a0e267a33d2c923d9 |  |
