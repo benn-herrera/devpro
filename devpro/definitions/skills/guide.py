@@ -114,7 +114,7 @@ package, with no development scripts package, no kb-tools package and no include
 it also copies the plugin entry and the guardrail resource beside it, so the entry runs the guardrail
 at user level as it does in a project, while under claude it copies no claude resource and registers
 no guardrail. It also keeps the agents-file block current in the global agents file
-(`~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`), and takes `--dry-run`.
+(`~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`).
 
 ## The agents file
 
@@ -124,7 +124,7 @@ is follows.
 - A claude or opencode project install keeps the block in one place: the global agents file
   (`~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`) where that already holds the block, and
   otherwise the project's `AGENTS.md`, created where absent. A user-level install puts the block in
-  the global agents file first.
+  the global agents file; a project's own copy stays until that project's next install removes it.
 - Under claude, with the block in the project, the project's `CLAUDE.md` is the one-line
   `@AGENTS.md` redirect, created where absent.
 - Under mage the block is in the plugin directory's `CLAUDE.md`, which the install writes.
@@ -191,7 +191,7 @@ An install that refuses writes nothing and names each path at fault.
   `AGENTS.md` and make `CLAUDE.md` the redirect.
 - An agents file holds marker lines other than one begin line followed by one end line: leave one
   ordered pair around the block, or delete the stray lines.
-- An agents file is a redirect to another redirect, or to a file outside the directory named: merge
+- An agents file is a redirect to another redirect, or to a file outside the directory that holds it: merge
   them into one file by hand.
 - A component given as a positional: the first positional is the target, so a lone
   `devpro install kbase` is refused where no directory `kbase` exists, and a second positional is

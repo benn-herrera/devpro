@@ -99,8 +99,7 @@ plugin below a project included. An installed package has no uncommitted state a
 **Becomes:**
 
 ```markdown
-nothing. An install run from a checkout of this repository writes the agents file as one run from
-an installed package does (Package and Command).
+nothing.
 ```
 
 ### [Install destination](PROJECT_DOCS/SPEC/deployed-surfaces/install-destination.md)

@@ -7,8 +7,9 @@ file with one ordered marker pair has that span replaced; one with no marker lin
 appended after a blank line; an absent file is written whole; any other file is refused. In the
 harness's user directory the file is the harness's own name; anywhere else it is AGENTS.md, and a
 harness that reads another name gets that file as the redirect `@AGENTS.md`. A destination whose only
-content is `@<path>` is followed one hop, within DIR. A write that changes the file first copies it
-to the one rolling `backup.<name>` beside it. Every check runs before the first write.
+content is `@<path>` is followed one hop, within the directory that holds it. A write that changes
+the file first copies it to the one rolling `backup.<name>` beside it. Every check runs before the
+first write.
 
 The begin marker line carries the version that wrote it, preceded by the name whose block it is where
 an earlier revision wrote one. A begin line whose first word is not that name is a block of no plugin:
