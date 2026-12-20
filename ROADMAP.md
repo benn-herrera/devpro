@@ -107,6 +107,21 @@ workflow is already in place.
 
 ## Maintenance
 
+### Durable text carries history, and stop-and-report triggers are scattered
+
+Two consolidations from [Principle candidates](ROADMAP_DESIGNS/PROCESS_NOPES_TO_PRINCIPLES.md)
+that change no rule's wording:
+
+- **History in durable text is found by a check.** Definitions and the contract documents carry no
+  commit hashes, review or package IDs, or history words such as "previously" (PC1's searchable
+  half). A check flags them; it is tuned so a plan's own package headings and other legitimate IDs
+  pass.
+- **The stop-and-report triggers are one list.** The coder definitions' scattered triggers — an
+  unvetted network API, retiring a mechanism before its replacement works, a machine guarantee
+  with no tool behind it, a commercial or copyleft dependency, scope expansion, halves that share a
+  call graph, a directive that collides with an invariant — sit under one sentence: proceeding
+  would commit what nobody gave you the authority to commit. Each trigger keeps its wording (PC6).
+
 ### (STICKY) Periodic load-bearing-ness pruning pass
 
 A pass over definition clauses, across model generations: apply strip-first-observe-patch
