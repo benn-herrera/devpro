@@ -399,9 +399,8 @@ A work package is dispatchable only when:
   that records who authorized it is history. *Purpose:* history read as direction reopens settled
   choices.
 - A package whose code calls a network API carries that API's usage guidelines in its brief; where
-  none is published, the brief's defaults are 3 seconds between calls to the same API and no
-  concurrent calls to it, and retry, backoff, identification and a per-run cap are the brief's to
-  set. *Purpose:* the agent writing the code cannot comply with limits it was never given.
+  none is published, its brief carries the defaults the rule *Code that calls a network API
+  follows the usage guidelines provided for it* sets. *Purpose:* the agent writing the code cannot comply with limits it was never given.
 - Packages that share a build run serially in the shared tree. *Purpose:* one package's half-done
   edit does not fail another's build.
 - When dispatches are concurrent, a package stages and commits only its own paths

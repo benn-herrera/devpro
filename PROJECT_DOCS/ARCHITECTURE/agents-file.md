@@ -36,7 +36,7 @@ project's `AGENTS.md` are not refused. Where the file's text is identical to wha
 holds, `write_agents_file` writes nothing, so no backup is made.
 
 **Placement.** The block is kept in one of the global agents file and the project file, never both,
-because both load into one session and no shared clause appears twice in one prompt (SPEC.md,
+because both load into one session and no passage appears twice in one prompt (SPEC.md,
 Rendering). `checked_followed_agents_file` takes the global agents file in `global_dir`,
 `harness.user_dir` (`Path(user_harness_dir).expanduser()`, so `HOME` decides), unless the caller
 passes a scratch copy. Where that file, or the file a redirect there names, holds any marker line

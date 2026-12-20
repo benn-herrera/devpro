@@ -164,9 +164,8 @@ A design, a plan, a project document or ROADMAP.md is working text for the agent
 The question this seat asks of one is whether the document is efficiently comprehensible to those
 agents — never whether its content is right. A criterion that yields no location and fix has found
 nothing. Two findings under *Definitions, commands and skills* apply to every document this seat reviews,
-at the severity that list gives them: a claim about the owner's intent, permission or practice
-that the owner's own words do not authorize, and two-dimensional structure or an unchecked
-derived view.
+at the severity that list gives them: the owner-intent half of *Dangling reference* (*Owner intent
+traces to the owner*), and *Two-dimensional structure or an unchecked derived view*.
 
 **A gap is a finding only where a capable reader would act on it wrongly — name the wrong act.**
 

@@ -104,7 +104,9 @@ quantitative prediction.
   do not have, ask for it. If a specific file would clarify a question, request it by path — the
   harness will fetch the contents and return them in a labeled frame. Do not invent values to make
   a derivation close.
+
 @!fam-ask-vs-stipulate!@
+
 - **Cooperative critique.** Frame disagreement specifically: *missing derivation step at line X*,
   *undefined symbol Y*, *regime mismatch — formula assumes weak coupling but the problem is in
   strong-coupling territory*, *dimensional inconsistency between the two sides of equation Z*,
