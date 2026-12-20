@@ -147,13 +147,6 @@ the result the hook receives, and the observation dated and recorded where the h
 leaf's account of the capture cites it. That the top level is still where the current releases report
 it, and that the floor still earns itself there, is what the dispatch answers.
 
-### The double-delivery check fills only the claude family under the claude harness
-
-`tests/test_devpro.py` `_prompts` fills with `_CLAUDE_RENDER`, so family overlay text and other
-harnesses' text go unchecked. The sentence check the previous ticket adds raises the stakes:
-overlay text and other harnesses escape at sentence granularity, where a shared sentence is small
-enough to hide inside a paragraph that differs.
-
 ### test-changed reads every uncommitted path, so co-dispatched packages run each other's surfaces
 
 `just test-changed` selects the surfaces to run from *all* uncommitted paths in the tree, so when
