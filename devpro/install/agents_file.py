@@ -18,9 +18,8 @@ whose lines between the markers already match is left as it stands, whatever its
 replaced unless its stamp is a later release than this one, which is reported and left; a block naming
 a retired plugin has no release, so it is replaced.
 
-A project install keeps the block in one place (`checked_followed_agents_file`): in the harness's
-user-global agents file where that already holds a marker line, removing the project's AGENTS.md copy of
-the span; and otherwise in the project's AGENTS.md.
+An uninstall removes the block alone (`checked_block_removal`): every other byte stays, the file
+stays even if emptied, and a file it changes is backed up as an install backs it up.
 """
 
 import logging
@@ -161,6 +160,16 @@ class AgentsFileWrite:
         return (self.path, self.destination, self.backup, *(() if self.native is None else (self.native,)))
 
 
+def agents_file_destination(directory: Path, harness: Harness, *, real_directory: Path | None = None) -> Path:
+    """The file an install of `harness`'s agents file into `directory` writes, before any redirect there
+    is followed: the harness's own name in its user directory, AGENTS.md anywhere else. `real_directory`
+    is as `checked_agents_file` takes it."""
+    identity = directory if real_directory is None else real_directory
+    if in_user_dir(harness, identity):
+        return directory / harness.agents_file
+    return directory / STANDARD_AGENTS_FILE
+
+
 def checked_agents_file(
     directory: Path, harness: Harness, plugin: Components, *, real_directory: Path | None = None
 ) -> AgentsFileWrite:
@@ -171,9 +180,9 @@ def checked_agents_file(
     It defaults to `directory`."""
     identity = directory if real_directory is None else real_directory
     native = None
-    destination = directory / harness.agents_file
-    if not in_user_dir(harness, identity) and harness.agents_file != STANDARD_AGENTS_FILE:
-        native, destination = destination, directory / STANDARD_AGENTS_FILE
+    destination = agents_file_destination(directory, harness, real_directory=identity)
+    if destination.name != harness.agents_file:
+        native = directory / harness.agents_file
         native_text = _read(native)
         if native_text is not None and _redirect(native_text) != STANDARD_AGENTS_FILE:
             raise InputError(
@@ -240,31 +249,26 @@ def write_agents_file(write: AgentsFileWrite) -> None:
 
 
 def _lenient_text(path: Path) -> str:
-    """The file's text, undecodable bytes replaced; empty where there is no file. For deciding where the
-    block lives, never for writing."""
+    """The file's text, undecodable bytes replaced; empty where there is no file. For deciding whether the
+    file holds a block, never for writing."""
     return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
 
 
-def _followed_lenient_text(destination: Path) -> str:
-    """`_lenient_text` of `destination`, or of the file a redirect there names."""
+def _followed_leniently(destination: Path) -> tuple[Path, str]:
+    """`destination`, or the file a redirect there names, and its `_lenient_text`."""
     text = _lenient_text(destination)
     reference = _redirect(text)
-    return text if reference is None else _lenient_text(destination.parent / reference)
-
-
-def _held_plugin(text: str) -> Components | None:
-    """The selection `text`'s one begin marker line names — the one name's, the marker recording no
-    component — or None where it holds no such line, or more than one, or a block of no plugin, a retired
-    plugin's among them."""
-    begins = [line for line in text.split("\n") if _is_marker(line, AGENTS_FILE_BEGIN)]
-    return Components() if len(begins) == 1 and _block_plugin(begins[0]) else None
+    if reference is None:
+        return destination, text
+    target = destination.parent / reference
+    return target, _lenient_text(target)
 
 
 @dataclass(frozen=True)
-class ProjectCopyRemoval:
-    """A project's copy of the block whose removal every check has passed: the file holding it and that
-    file's present text, the text left once the span is gone, the destination it was reached through,
-    and the rolling backup."""
+class BlockRemoval:
+    """An agents file's block removal whose every check has passed: the file holding the block and that
+    file's present text, the text left once the span is gone — the present text where the file holds no
+    marker line — the destination it was reached through, and the rolling backup."""
 
     path: Path
     existing: str
@@ -274,19 +278,21 @@ class ProjectCopyRemoval:
 
     @property
     def paths(self) -> tuple[Path, ...]:
+        """Every path the removal reads or writes."""
         return (self.path, self.destination, self.backup)
 
 
-def _checked_project_copy_removal(project: Path) -> ProjectCopyRemoval | None:
-    """The removal of the block from `project`'s AGENTS.md, a redirect there followed; None where it
-    holds no marker line, so a file without one is not read for writing."""
-    destination = project / STANDARD_AGENTS_FILE
-    if _has_no_marker_line(_followed_lenient_text(destination)):
-        return None
-    path, existing = _followed(destination, directory=project)
-    lines, first, last = marker_span(existing or "", where=str(path))
+def checked_block_removal(destination: Path, *, directory: Path) -> BlockRemoval:
+    """Every check of removing the block from the agents file at `destination`, a redirect there followed
+    within `directory` as an install follows it, writing nothing. A file holding no marker line, or none
+    at all, is read leniently and left as it is."""
+    path, lenient = _followed_leniently(destination)
     backup = path.with_name(BACKUP_PREFIX + path.name)
-    return ProjectCopyRemoval(
+    if _has_no_marker_line(lenient):
+        return BlockRemoval(path=path, existing=lenient, text=lenient, destination=destination, backup=backup)
+    path, existing = _followed(destination, directory=directory)
+    lines, first, last = marker_span(existing or "", where=str(path))
+    return BlockRemoval(
         path=path,
         existing=existing or "",
         text="\n".join([*lines[:first], *lines[last + 1 :]]),
@@ -295,56 +301,10 @@ def _checked_project_copy_removal(project: Path) -> ProjectCopyRemoval | None:
     )
 
 
-@dataclass(frozen=True)
-class FollowedAgentsFile:
-    """Where a project install keeps the block current: the write that does it, and, where that write is
-    into the user-global agents file, the removal of the project's own copy."""
-
-    write: AgentsFileWrite
-    removal: ProjectCopyRemoval | None
-
-    @property
-    def paths(self) -> tuple[Path, ...]:
-        """Every path the install reads or writes for it."""
-        return (*self.write.paths, *(() if self.removal is None else self.removal.paths))
-
-
-def checked_followed_agents_file(
-    project: Path,
-    harness: Harness,
-    plugin: Components,
-    *,
-    global_dir: Path,
-    real_project: Path | None = None,
-) -> FollowedAgentsFile:
-    """Every check of keeping `harness`'s block current for a project install of the selection `plugin`,
-    writing nothing. Where the user-global agents file in `global_dir` holds a marker line, the block is
-    kept there as `_held_plugin` reads it from its begin line, or as `plugin`'s where that names none,
-    and the project's AGENTS.md loses its copy of the span; the project's native file is not read.
-    Otherwise the block is kept in the project's AGENTS.md as `checked_agents_file` keeps it, the native
-    redirect included. `global_dir` may be a scratch copy of the harness's user harness directory, and
-    `real_project` is as `checked_agents_file` takes `real_directory`."""
-    global_text = _followed_lenient_text(global_dir / harness.agents_file)
-    if _has_no_marker_line(global_text):
-        return FollowedAgentsFile(
-            write=checked_agents_file(project, harness, plugin, real_directory=real_project), removal=None
-        )
-    held = _held_plugin(global_text) or plugin
-    write = checked_agents_file(global_dir, harness, held, real_directory=harness.user_dir)
-    return FollowedAgentsFile(write=write, removal=_checked_project_copy_removal(project))
-
-
-def write_followed_agents_file(followed: FollowedAgentsFile) -> None:
-    """Write what `checked_followed_agents_file` passed: the block, then the removal of the project's copy,
-    backed up and reported with why. The project's file stays, empty or not."""
-    write_agents_file(followed.write)
-    removal = followed.removal
-    if removal is None:
+def write_block_removal(removal: BlockRemoval) -> None:
+    """Write what `checked_block_removal` passed, backing up the file it changes; a file left as it is is
+    not written. The file stays, empty or not."""
+    if removal.text == removal.existing:
         return
     _backed_up_write(removal.path, backup=removal.backup, text=removal.text)
-    _logger.info(
-        "removed the devpro block from %s — the user-global agents file %s holds it — prior content backed up to %s",
-        removal.path,
-        followed.write.path,
-        removal.backup,
-    )
+    _logger.info("removed the devpro block from %s — prior content backed up to %s", removal.path, removal.backup)

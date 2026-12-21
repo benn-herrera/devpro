@@ -63,14 +63,7 @@ from devpro.render import (
     write_renders,
 )
 
-from .agents_file import (
-    AgentsFileWrite,
-    FollowedAgentsFile,
-    checked_agents_file,
-    checked_followed_agents_file,
-    write_agents_file,
-    write_followed_agents_file,
-)
+from .agents_file import AgentsFileWrite, checked_agents_file, write_agents_file
 from .install_base import KB_TOOLS_DIR, report_left_alone
 from .install_target import (
     is_user_dir,
@@ -281,9 +274,10 @@ def stamped(data: bytes, *, origin: str) -> bytes:
 
 def _is_our_harness_file(path: Path, *, marker: str) -> bool:
     """A harness-rendered file this repository wrote: the marker the file states about itself appears in
-    it. A file that cannot be read or decoded is not ours. Its one reader is
-    `_refuse_beside_user_level_plugin`, which reads the real user harness directory, outside the
-    replacement: it decides a refusal, never which file a write or a removal touches."""
+    it. A file that cannot be read or decoded is not ours. Its readers are
+    `_refuse_beside_user_level_plugin` and the uninstall's search for installed trees, each reading a real
+    install directory, outside any replacement: it decides a refusal or which installs an uninstall acts on,
+    never which file a write or a removal touches."""
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
@@ -347,7 +341,7 @@ def _installs_agents_file(harness_dir: Path, harness: Harness, *, project: Path,
 
 def _is_project_install_of_a_nested_plugin(harness: Harness, *, user_level: bool) -> bool:
     """Whether an install is a project install of a nested plugin. Such an install keeps the agents-file
-    block current in the one place it lives and, for each shipped package carrying runner snippets,
+    block current in the project's AGENTS.md and, for each shipped package carrying runner snippets,
     writes its include line in the project's runner file. A harness-directory plugin's agents file is its
     own, and it is no repo project, so it has no consumer runner file and none is created."""
     return not user_level and not harness.is_harness_dir_plugin
@@ -479,7 +473,8 @@ def _refuse_beside_user_level_plugin(harness: Harness) -> None:
     ):
         raise InputError(
             f"install refuses this project install: a user-level install of the plugin is present at "
-            f"'{user_root}' — remove the user-level plugin, or work from it alone; nothing written"
+            f"'{user_root}' — remove the user-level plugin with 'devpro uninstall {Path.home()} "
+            f"--harness={harness.name}', or work from it alone; nothing written"
         )
 
 
@@ -500,7 +495,6 @@ def install(
     project_root: Path | None = None,
     real_harness_dir: Path | None = None,
     real_project: Path | None = None,
-    global_dir: Path | None = None,
 ) -> None:
     """Install the set `ctx` renders into ROOT, `harness_dir / ctx.bound_harness.plugin_dir`. Every
     check runs first, so a refusal writes nothing; then the writes; then the removals.
@@ -508,8 +502,7 @@ def install(
     `verbose` prints each file written. `project_root` is the project the harness directory belongs to,
     defaulting to `harness_dir`. `real_harness_dir` and `real_project` are the harness directory
     and project root the install is for, where `harness_dir` and `project_root` are a scratch copy of
-    them, each defaulting to the path written. `global_dir` is the harness's user harness directory, or a
-    scratch copy of it, defaulting to the directory itself. The project's `claude-profiler` and
+    them, each defaulting to the path written. The project's `claude-profiler` and
     `opencode-profiler` stores are renamed to their `.profiler-*` names, each rename logged at `INFO`; a
     store left in place is not reported here."""
     root = harness_dir / ctx.bound_harness.plugin_dir
@@ -575,15 +568,9 @@ def install(
     agents_file: AgentsFileWrite | None = None
     if _installs_agents_file(harness_dir, ctx.harness, project=project, user_level=user_level):
         agents_file = checked_agents_file(harness_dir, ctx.harness, ctx.plugin, real_directory=real_harness_dir)
-    followed: FollowedAgentsFile | None = None
+    project_agents_file: AgentsFileWrite | None = None
     if nested_project_install:
-        followed = checked_followed_agents_file(
-            project,
-            ctx.harness,
-            ctx.plugin,
-            global_dir=ctx.harness.user_dir if global_dir is None else global_dir,
-            real_project=real_project,
-        )
+        project_agents_file = checked_agents_file(project, ctx.harness, ctx.plugin, real_directory=real_project)
 
     root.mkdir(parents=True, exist_ok=True)
     # The version the report names is the one standing before the replacement: the copy it names is
@@ -613,8 +600,8 @@ def install(
     written = write_renders(root, renders)
     if agents_file is not None:
         write_agents_file(agents_file)
-    if followed is not None:
-        write_followed_agents_file(followed)
+    if project_agents_file is not None:
+        write_agents_file(project_agents_file)
 
     _logger.info("installed: %d rendered files, %d copied files → %s", len(written), len(copied), root)
     if not re_entry:
@@ -654,8 +641,8 @@ def _install_managed_paths(
     user_level: bool,
 ) -> list[tuple[Path, list[str]]]:
     """(base, paths relative to it) for everything an install of `ctx` into `harness_dir` may read or
-    write: the project root as spelled, the harness directory, ROOT and the harness's user harness
-    directory, in that order, ROOT keeping its position below the harness directory.
+    write: the project root as spelled, the harness directory and ROOT, in that order, ROOT keeping its
+    position below the harness directory.
 
     ROOT is managed whole: the replacement removes every entry below it, so the managed set is every one
     of them — the re-entry pass-over trees and, under mage, the agents file's path included, each staged
@@ -689,20 +676,13 @@ def _install_managed_paths(
     if _installs_agents_file(harness_dir, harness, project=project, user_level=user_level):
         write = checked_agents_file(harness_dir, harness, ctx.plugin)
         under_harness_dir += [path.relative_to(harness_dir).as_posix() for path in write.paths]
-    global_dir = harness.user_dir
-    under_global_dir: list[str] = []
     if nested_project_install:
-        followed = checked_followed_agents_file(project, harness, ctx.plugin, global_dir=global_dir)
-        for path in followed.paths:
-            if path.is_relative_to(project):
-                under_project.append(path.relative_to(project).as_posix())
-            else:
-                under_global_dir.append(path.relative_to(global_dir).as_posix())
+        write = checked_agents_file(project, harness, ctx.plugin)
+        under_project += [path.relative_to(project).as_posix() for path in write.paths]
     return [
         (project, under_project),
         (harness_dir, under_harness_dir),
         (root, _every_entry_below(root)),
-        (global_dir, under_global_dir),
     ]
 
 
@@ -753,9 +733,9 @@ def preflighted_install(
             project_root=bases[0],
             real_harness_dir=harness_dir,
             real_project=project,
-            global_dir=bases[3],
         ),
         dry_run=dry_run,
+        verb="install",
         target=harness_dir,
         report_root=project,
     )

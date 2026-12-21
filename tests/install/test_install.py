@@ -1,5 +1,6 @@
 import logging
 import shutil
+import subprocess
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -177,12 +178,26 @@ def _linked_install_directory(tmp_path: Path) -> tuple[list[str], tuple[str, ...
     return ["install", str(project)], (str(link),)
 
 
+REFUSAL_CASES = {
+    "missing-target": _missing_target,
+    "unexpanded-home": _unexpanded_home,
+    "subdir-outside": _subdir_outside,
+    "two-harnesses": _two_harnesses,
+    "no-harness": _no_harness,
+    "linked-install-dir": _linked_install_directory,
+}
+UNINSTALL_REFUSAL_CASES = ("missing-target", "unexpanded-home", "subdir-outside", "linked-install-dir")
+
+
 @pytest.mark.parametrize(
-    "case",
-    [_missing_target, _unexpanded_home, _subdir_outside, _two_harnesses, _no_harness, _linked_install_directory],
-    ids=["missing-target", "unexpanded-home", "subdir-outside", "two-harnesses", "no-harness", "linked-install-dir"],
+    ("verb", "case"),
+    [
+        *(pytest.param("install", case, id=name) for name, case in REFUSAL_CASES.items()),
+        *(pytest.param("uninstall", REFUSAL_CASES[name], id=f"uninstall-{name}") for name in UNINSTALL_REFUSAL_CASES),
+    ],
 )
-def test_install_refusals_write_nothing(
+def test_install_and_uninstall_refusals_write_nothing(
+    verb: str,
     case: Callable[[Path], tuple[list[str], tuple[str, ...]]],
     tmp_path: Path,
     scratch_home: Path,
@@ -194,7 +209,7 @@ def test_install_refusals_write_nothing(
     argv, named = case(tmp_path)
     before, home_before = snapshot(tmp_path), snapshot(scratch_home)
 
-    status, _, _ = run_verb(argv)
+    status, _, _ = run_verb([verb, *argv[1:]])
 
     assert status == 2
     expect_one(logged, "error", *named)
@@ -399,6 +414,221 @@ def test_mage_install_keeps_the_agents_file_and_removes_a_stray(
     status, _, _ = run_verb(["install", str(skills)])
 
     assert status == 0
+
+
+# The shared project's claude install directory, relative to the project.
+PROJECT_PLUGIN = ".claude/skills/devpro"
+
+
+def _without_block(text: str) -> str:
+    """`text` with the lines from its one begin marker line through its one end marker line removed."""
+    (begin,), (end,) = _marker_lines(text, BEGIN_MARKER), _marker_lines(text, END_MARKER)
+    lines = text.splitlines(keepends=True)
+    return "".join([*lines[:begin], *lines[end + 1 :]])
+
+
+def test_project_uninstall_removes_the_plugin_and_the_block(
+    shared_install: SharedInstall,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+) -> None:
+    copy = _copied(shared_install, tmp_path)
+    monkeypatch.setenv("HOME", str(shared_install.home))
+    agents = copy / "AGENTS.md"
+    agents.write_text(
+        "# The operator's own notes\n\nKept as written.\n\n" + agents.read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    prior_text = agents.read_text(encoding="utf-8")
+    before = snapshot(copy)
+
+    status, out, _ = run_verb(["uninstall", str(copy), "--dry-run"])
+
+    assert status == 0
+    assert snapshot(copy) == before
+    assert f"{PROJECT_PLUGIN}/tools/devpro.sh" in _group(out, "removed:")
+    assert "AGENTS.md" in _group(out, "changed:")
+
+    status, _, _ = run_verb(["uninstall", str(copy)])
+
+    assert status == 0
+    assert not (copy / PROJECT_PLUGIN).exists()
+    assert (copy / ".claude").is_dir()
+    assert agents.read_text(encoding="utf-8") == _without_block(prior_text)
+    assert (copy / "backup.AGENTS.md").read_bytes() == before["AGENTS.md"][1]
+    after = snapshot(copy)
+    # A directory an entry left reads as changed by its mtime, so a directory is held to standing.
+    for path, entry in before.items():
+        if path == "AGENTS.md" or path == PROJECT_PLUGIN or path.startswith(f"{PROJECT_PLUGIN}/"):
+            continue
+        assert path in after if entry[0] == "directory" else after.get(path) == entry, path
+
+    status, out, _ = run_verb(["uninstall", str(copy)])
+
+    assert status == 0
+    assert f"not installed: {copy} — nothing removed" in out.splitlines()
+    assert snapshot(copy) == after
+
+
+def test_user_level_uninstall_follows_a_project_uninstall_beside_it(
+    shared_install: SharedInstall,
+    tmp_path: Path,
+    scratch_home: Path,
+    run_verb: RunVerb,
+    logged: Logged,
+) -> None:
+    global_file = scratch_home / ".claude" / "CLAUDE.md"
+    global_file.parent.mkdir()
+    global_file.write_text("# The operator's own global notes\n\nKept as written.\n", encoding="utf-8")
+    status, _, _ = run_verb(["install", str(scratch_home)])
+    assert status == 0
+    user_plugin = scratch_home / ".claude" / "skills" / "devpro"
+    expect_one(logged, "warning", str(user_plugin))
+    installed_text = global_file.read_text(encoding="utf-8")
+    copy = _copied(shared_install, tmp_path)
+    home_before = snapshot(scratch_home)
+
+    status, _, _ = run_verb(["uninstall", str(copy)])
+
+    assert status == 0
+    assert not (copy / PROJECT_PLUGIN).exists()
+    assert snapshot(scratch_home) == home_before
+
+    status, _, _ = run_verb(["uninstall", str(scratch_home)])
+
+    assert status == 0
+    assert not user_plugin.exists()
+    assert global_file.read_text(encoding="utf-8") == _without_block(installed_text)
+
+
+def test_mage_uninstall_keeps_the_agents_file_inside_the_plugin(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb
+) -> None:
+    skills = tmp_path / "Mage" / "Skills"
+    plugin = skills / "devpro"
+    plugin.mkdir(parents=True)
+    operator = "# The operator's own notes\n\nKept as written.\n"
+    (plugin / "CLAUDE.md").write_text(operator, encoding="utf-8", newline="")
+    # Mage's user harness directory is `.`: run from the plugin, it names the plugin itself.
+    monkeypatch.chdir(plugin)
+    status, _, _ = run_verb(["install", str(skills)])
+    assert status == 0
+    installed_text = (plugin / "CLAUDE.md").read_text(encoding="utf-8")
+
+    status, _, _ = run_verb(["uninstall", str(skills)])
+
+    assert status == 0
+    assert (plugin / "CLAUDE.md").read_text(encoding="utf-8") == _without_block(installed_text)
+    assert sorted(path.name for path in plugin.iterdir()) == ["CLAUDE.md", "backup.CLAUDE.md"]
+
+
+def test_uninstall_refuses_a_malformed_agents_file_and_removes_nothing(
+    shared_install: SharedInstall,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+    logged: Logged,
+) -> None:
+    copy = _copied(shared_install, tmp_path)
+    monkeypatch.setenv("HOME", str(shared_install.home))
+    agents = copy / "AGENTS.md"
+    text = agents.read_text(encoding="utf-8")
+    begin_line = text.splitlines()[_marker_lines(text, BEGIN_MARKER)[0]]
+    agents.write_text(f"{text}{begin_line}\n", encoding="utf-8")
+    before = snapshot(copy)
+
+    status, _, _ = run_verb(["uninstall", str(copy)])
+
+    assert status == 2
+    expect_one(logged, "error", str(agents))
+    assert snapshot(copy) == before
+
+
+def test_uninstall_from_the_installations_own_copy_is_refused(
+    shared_install: SharedInstall, tmp_path: Path, logged: Logged
+) -> None:
+    copy = _copied(shared_install, tmp_path)
+    before = snapshot(copy)
+
+    result = subprocess.run(
+        ["bash", str(copy / PROJECT_PLUGIN / "tools" / "devpro.sh"), "uninstall", str(copy)],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+    assert result.returncode == 2
+    assert "PATH" in result.stderr
+    expect_one(logged, "error", "PATH")
+    assert snapshot(copy) == before
+
+
+def test_uninstall_removes_every_installed_tree_and_narrows_to_one_harness(
+    shared_install: SharedInstall,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+    logged: Logged,
+) -> None:
+    copy = _copied(shared_install, tmp_path)
+    monkeypatch.setenv("HOME", str(shared_install.home))
+    (copy / ".opencode").mkdir()
+    opencode_install = ["install", str(copy), "--harness=opencode"]
+    claude_plugin, opencode_plugin = copy / PROJECT_PLUGIN, copy / ".opencode" / "plugins" / "devpro"
+    agents = copy / "AGENTS.md"
+    status, _, _ = run_verb(opencode_install)
+    assert status == 0
+    declined = expect_one(logged, "warning", "no include line written", str(copy / "Makefile"), "for harness 'claude'")
+    left_store = expect_left_store(logged, copy)
+    agents_before, claude_before = agents.read_bytes(), snapshot(claude_plugin)
+
+    status, _, _ = run_verb(["uninstall", str(copy), "--harness=opencode"])
+
+    assert status == 0
+    assert not opencode_plugin.exists()
+    assert snapshot(claude_plugin) == claude_before
+    assert agents.read_bytes() == agents_before
+
+    status, _, _ = run_verb(opencode_install)
+    assert status == 0
+    logged.expect("warning", declined)
+    logged.expect("warning", left_store)
+    prior_text = agents.read_text(encoding="utf-8")
+
+    status, _, _ = run_verb(["uninstall", str(copy)])
+
+    assert status == 0
+    assert not claude_plugin.exists()
+    assert not opencode_plugin.exists()
+    assert (copy / ".claude").is_dir()
+    assert (copy / ".opencode").is_dir()
+    assert agents.read_text(encoding="utf-8") == _without_block(prior_text)
+    after = snapshot(copy)
+
+    status, out, _ = run_verb(["uninstall", str(copy), "--harness=opencode"])
+
+    assert status == 0
+    assert f"not installed: {copy / '.opencode'} — nothing removed" in out.splitlines()
+    assert snapshot(copy) == after
+
+    status, _, _ = run_verb(_argv_for(shared_install, copy))
+    assert status == 0
+    logged.expect("warning", declined)
+    logged.expect("warning", left_store)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "kept.md").write_text("a file the link's target holds\n", encoding="utf-8")
+    shutil.rmtree(opencode_plugin)
+    opencode_plugin.symlink_to(elsewhere, target_is_directory=True)
+
+    status, _, _ = run_verb(["uninstall", str(copy)])
+
+    assert status == 2
+    expect_one(logged, "error", str(opencode_plugin))
+    assert not claude_plugin.exists()
+    assert opencode_plugin.is_symlink()
+    assert (elsewhere / "kept.md").is_file()
 
 
 @pytest.mark.parametrize(

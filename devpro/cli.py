@@ -26,7 +26,14 @@ from devpro.vocabulary import HarnessText, key
 
 _logger = logging.getLogger(__name__)
 
-_DRY_RUN_HELP = "print what the install would create, change and remove; write nothing"
+_SUBDIR_HELP = (
+    "the harness directory is TARGET/DIR, TARGET being the project root, DIR inside it; empty makes it TARGET itself"
+)
+
+
+def _dry_run_help(verb: str) -> str:
+    return f"print what the {verb} would create, change and remove; write nothing"
+
 
 DICING_VERBS = (
     "dice",
@@ -89,7 +96,7 @@ def _add_maintainer_verbs(verbs: "argparse._SubParsersAction[argparse.ArgumentPa
 
 def build_parser() -> argparse.ArgumentParser:
     """One verb, required: `install TARGET [--subdir DIR] [--verbose] [--dry-run]` with the tuning flags;
-    the four dicing verbs
+    `uninstall TARGET [--harness NAME] [--subdir DIR] [--dry-run]`; the four dicing verbs
     `devpro.dicing.cli.add_verbs` adds, the four check and plan-ticket verbs
     `devpro.doccheck.cli.add_verbs` adds, the `profiler` verb `devpro.profiler.cli.add_verbs` adds, the
     `dashboard` verb `devpro.dashboard.cli.add_verbs` adds; and, only where the environment's `DEVPRO_DEV`
@@ -112,14 +119,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_components(installing)
     installing.add_argument("target", type=Path, metavar="TARGET", help="an existing project or harness directory")
-    installing.add_argument(
-        "--subdir",
-        metavar="DIR",
-        default=None,
-        help="the harness directory is TARGET/DIR, TARGET being the project root, DIR inside it; empty makes it TARGET itself",
-    )
+    installing.add_argument("--subdir", metavar="DIR", default=None, help=_SUBDIR_HELP)
     installing.add_argument("--verbose", "-v", action="store_true", help="report every file written")
-    installing.add_argument("--dry-run", action="store_true", help=_DRY_RUN_HELP)
+    installing.add_argument("--dry-run", action="store_true", help=_dry_run_help("install"))
     _add_tuning_flags(
         installing,
         harness_default=None,
@@ -128,6 +130,15 @@ def build_parser() -> argparse.ArgumentParser:
             "detected from TARGET"
         ),
     )
+    removing = verbs.add_parser(
+        "uninstall",
+        help="remove the installations at TARGET: each install directory and its agents-file block",
+        allow_abbrev=False,
+    )
+    removing.add_argument("target", type=Path, metavar="TARGET", help="an existing project or harness directory")
+    removing.add_argument("--harness", default=None, metavar="NAME", help="the one harness to uninstall")
+    removing.add_argument("--subdir", metavar="DIR", default=None, help=_SUBDIR_HELP)
+    removing.add_argument("--dry-run", action="store_true", help=_dry_run_help("uninstall"))
     add_verbs(verbs)
     add_check_verbs(verbs)
     add_profiler_verbs(verbs)
@@ -204,6 +215,10 @@ def _run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> None:
                 verbose=args.verbose,
                 dry_run=args.dry_run,
             )
+    elif args.verb == "uninstall":
+        from devpro.install.uninstall import uninstall_target
+
+        uninstall_target(args.target, harness=args.harness, subdir=args.subdir, dry_run=args.dry_run)
     elif args.verb == "render-agents-file":
         from devpro.render import render_agents_file, scope_name
 
