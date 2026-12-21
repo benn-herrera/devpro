@@ -122,6 +122,13 @@ that change no rule's wording:
   call graph, a directive that collides with an invariant — sit under one sentence: proceeding
   would commit what nobody gave you the authority to commit. Each trigger keeps its wording (PC6).
 
+### A coder may kill background jobs by `$(jobs -p)`, which is empty under zsh
+
+The coder definitions' "**Nothing you start outlives your work.**" names no way to kill what was
+started. `kill $(jobs -p)`, the usual bash idiom, kills nothing under zsh: the substitution runs in a
+subshell whose job table is empty, and the kill reports no error. The paragraph gains one clause:
+kill by the PIDs recorded at spawn (`$!`), never by `$(jobs -p)`.
+
 ### (STICKY) Periodic load-bearing-ness pruning pass
 
 A pass over definition clauses, across model generations: apply strip-first-observe-patch
