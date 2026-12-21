@@ -7,25 +7,6 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Features
 
-### A project install leaves the global agents file alone
-
-A claude or opencode project install keeps the agents-file block in the global agents file wherever
-that file holds a marker line, and removes the project's copy. Projects at different devpro
-versions then share one block, whichever installed last. A project install is to write the block
-only into its own `AGENTS.md`, and never read or write the global agents file.
-
-### `undice` prints a single-volume tree to stdout
-
-`devpro undice <tree-dir> -` is to write the tree's one document to stdout as a read-only view, so a
-reviewer or model reads a whole diced document in one call. A multi-volume tree with `-` is refused
-with exit 2 and nothing written. `devpro undice <tree-dir> <out-dir>` is unchanged.
-
-### devpro has no `uninstall` verb
-
-Nothing removes an installation: its plugin directory and the agents-file block it wrote stay until
-removed by hand. Superseding a project installation with a user-level one requires uninstalling the
-project's, since a project install is refused beside a user-level plugin of the same name.
-
 ### Antigravity TUI harness support
 
 Add the ability to install as a plugin to Google's antigravity under `.agents/`
