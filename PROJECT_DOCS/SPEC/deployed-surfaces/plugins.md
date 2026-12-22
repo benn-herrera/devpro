@@ -71,8 +71,7 @@ the snippets inside the installed tree (under claude,
 in a justfile, `-include <path>` in a Makefile. A project with neither runner file gets a `Makefile`
 created to hold every line the install writes. No install edits a runner include line it did not
 write: a line naming a set this release ships and this install writes is updated as below; a line
-naming a set no install ships any more is the operator's to delete — the retired docdicer set's is
-such a line — and left as written.
+naming a set no install ships any more is the operator's to delete, and left as written.
 
 Each set is judged on its own: one set's line never counts as another's. A runner file keeps at
 most one line per set. A line already naming a set's snippets under this install's top-level
@@ -86,17 +85,10 @@ registry's record under opencode. It writes no other package, no runner include 
 file (Write Safety states which settings files no install writes).
 
 No install reads, rewrites or removes a file outside its own managed set. Under mage the install
-directory is `Mage/Skills/devpro/`; what sits beside it in `Mage/Skills/` is outside the install
-directory and stays as it is. A file the operator keeps inside `Mage/Skills/devpro/` is removed by
+directory is `Mage/Skills/devpro/`. A file the operator keeps inside `Mage/Skills/devpro/` is removed by
 the next install, whatever wrote it (Write Safety). The pass-overs hold there: the agents file,
 `Mage/Skills/devpro/CLAUDE.md`, keeps its marked-block handling, and a re-entry run's own copy under
 `Mage/Skills/devpro/` and its wrapper stand (Write Safety, Shipped files).
-
-An install from a release before the kbase component was one wrote a legacy plugin directory,
-`~/Mage/Skills/kbase/`, holding its own skills, `CLAUDE.md` and `.mcp.json`. It is outside the
-install directory, so no install writes or removes it. Mage loads it beside `~/Mage/Skills/devpro/`
-until the operator removes it, so the operator sees two sets of skills and agents and, where the
-install carries the kbase component, the `kbase` MCP server from both `.mcp.json` files.
 
 No install writes, copies, verifies or locates a `kbase` executable. The operator installs kbase
 themselves, as the `kbase` skill's `references/installing.md` walks a session through, and every harness's `kbase` MCP entry names the

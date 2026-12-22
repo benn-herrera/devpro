@@ -10,7 +10,7 @@ an alternate `--config-file` among them — with no
 `render` and `retake-reference` go through the private `_render-slot.sh`, which calls
 `python3 -m devpro install <slot>/devpro --components=kbase` with `--subdir=` once,
 into `<slot>/devpro/`, where a nested plugin's install also writes the project's `AGENTS.md` and,
-under claude, the `CLAUDE.md` redirect beside it (Agents File, Placement), and through the private
+under claude, the `CLAUDE.md` redirect beside it (Agents File), and through the private
 `render-agents-file HARNESS OUT` script, which may be an
 earlier revision's copy run inside that revision's worktree, where that worktree's own justfile
 supplies `GEN` and the worktree holds the package `GEN` names. `tag` goes through `--version`, which

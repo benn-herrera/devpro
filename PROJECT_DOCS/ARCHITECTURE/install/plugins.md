@@ -62,8 +62,7 @@ any text changed. Mage gets no line and no `Makefile`. A line is this install's 
 segment equals `harness_relpath`'s, and its path token is then spliced in place. A set's line is
 recognized by the path's shape, ending `<snippets directory name>/<snippet>` — the devpro and kb
 sets share the `runner-snippets` directory name, and the snippet file name alone tells their shapes
-apart, so no set's line ever matches another's. A line no shipped set claims — the retired docdicer
-set's among them — is no set's line and is left as written. A set whose line is reported and left does not stop the
+apart, so no set's line ever matches another's. A line no shipped set claims is no set's line and is left as written. A set whose line is reported and left does not stop the
 others. Where the project has no runner file, one `Makefile` is created holding every line.
 
 `runner_file` reads the runner file through `install_base.untranslated_text` (`newline=""`), so a

@@ -17,7 +17,7 @@ on (none in the mage slot, a harness-directory plugin), and it
 holds, where the harness ships them, its own harness resources — the whole install product, which is
 what makes a `render-diff` a comparison of installs. A nested plugin's install also
 writes the project's `AGENTS.md` at its slot project's root, and the `CLAUDE.md` redirect beside it
-under claude, because the render's scratch home holds no global block (Agents File, Placement).
+under claude (Agents File).
 A slot holds the claude hook script only where `perl` passes the probe on that machine, so a
 `render-diff` against a reference slot taken elsewhere can show it. Those four reference slots
 (`reference-claude`,

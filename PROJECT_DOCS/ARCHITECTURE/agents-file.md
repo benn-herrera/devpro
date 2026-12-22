@@ -56,7 +56,7 @@ A block of no plugin thus keeps its release.
 A block of no plugin's content matches the render's, so it is left as
 it stands whatever its stamp; one that differs is replaced unless its stamp is a later release,
 which is reported and left. Mage writes the plugin's block into `devpro/CLAUDE.md` in its own
-directory, so no conflict arises.
+directory.
 
 **Version stamp.** The begin marker line carries `@!agf-version!@`, filled by `render.filled_text` from
 `devpro.__version__` for the agents file alone. `checked_agents_file` compares the existing block with

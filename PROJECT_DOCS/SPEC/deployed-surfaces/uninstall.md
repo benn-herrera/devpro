@@ -32,10 +32,12 @@ the scratch directory and everything in it, earlier rolling backups, and the hoo
 `profiler init` wrote into a settings file.
 
 Within a harness's uninstall every check runs before the first removal, and a refusal removes
-nothing there. It is refused, naming the path: where TARGET is not an existing directory, with the
-unexpanded-`~` hint, and where `--subdir` leaves it, as Install destination refuses them, before any
-harness is judged; where the install directory is a symlink;
-where the agents file's marker lines are not one ordered pair; and where it runs from the
+nothing there. It is refused, naming the path, before any harness is judged: where TARGET is not an
+existing directory, with the unexpanded-`~` hint, and where `--subdir` leaves it, as Install
+destination refuses them; and where TARGET is the running devpro package's source or inside it,
+whose files it would remove. A harness's uninstall is refused, naming the path: where the install
+directory is a symlink; where the agents file's marker lines are not one ordered pair, or a redirect
+there is one Agents File refuses; and where it runs from the
 installation's own copy of devpro, which it would remove — that refusal says to run the `devpro`
 command on `PATH` (Shipped files). A project uninstall runs beside a user-level install of the
 plugin: it is how a project's installation is superseded by the user-level one.

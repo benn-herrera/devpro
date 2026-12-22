@@ -34,9 +34,7 @@ The skill carries two reference pages, which the session reads when its starting
   - uninstalling: `devpro uninstall`, at project or user level, previewed with `--dry-run`; what it
     removes and what it leaves;
   - under mage: an install into Mage's skills directory, `~/Mage/Skills`, made first where absent,
-    which writes `~/Mage/Skills/devpro/`, and, with the kbase component, restarting Mage; and the
-    `~/Mage/Skills/kbase/` directory an install from before the component left, which Mage loads
-    beside the current one, so it is removed once;
+    which writes `~/Mage/Skills/devpro/`, and, with the kbase component, restarting Mage;
   - the agents file: where an install keeps its block, and the `CLAUDE.md` redirect;
   - the requirements: `just` 1.33.0 or later, where the project's runner is a justfile — the
     `import?` of the devpro include line every project install of a nested plugin writes, the kb
