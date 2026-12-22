@@ -69,6 +69,15 @@ def _has_installed_tree(resolved: InstallTarget) -> bool:
     )
 
 
+def _installed_trees(target: Path, *, subdir: str | None) -> list[InstallTarget]:
+    """Each harness resolved as an install into `target` with `subdir` resolves it, in harness name order,
+    where an installed tree stands there."""
+    resolved = (
+        resolve_install_target(target, harness=name, plugin=NAME, subdir=subdir) for name in sorted(harnesses())
+    )
+    return [tree for tree in resolved if _has_installed_tree(tree)]
+
+
 def uninstall_target(target: Path, *, harness: str | None, subdir: str | None, dry_run: bool) -> None:
     """Uninstall every installed tree at `target`, or `harness`'s alone, in harness name order, each as
     its own uninstall: a refusal stops the run, naming its harness, and earlier uninstalls stand. Where
@@ -77,18 +86,19 @@ def uninstall_target(target: Path, *, harness: str | None, subdir: str | None, d
     if subdir is not None:
         require_subdir_inside(subdir)
 
-    def resolved(name: str) -> InstallTarget:
-        return resolve_install_target(target, harness=name, plugin=NAME, subdir=subdir)
-
-    trees = [found for found in map(resolved, sorted(harnesses())) if _has_installed_tree(found)]
+    trees = _installed_trees(target, subdir=subdir)
     run = trees if harness is None else [tree for tree in trees if tree.harness == harness]
     if not run:
-        where = target if harness is None else resolved(harness).harness_dir
+        where = target
+        if harness is not None:
+            where = resolve_install_target(target, harness=harness, plugin=NAME, subdir=subdir).harness_dir
         _logger.info("not installed: %s — nothing removed", where)
         return
     for index, tree in enumerate(run):
-        # The trees that stand once this one is gone: every other one but those this run removed before it.
-        standing = [other for other in trees if other not in run[: index + 1]]
+        # The trees at this one's project root that stand once it is gone. A dry run removes nothing, so
+        # those this run reaches up to and including this one are dropped here, not found missing.
+        removed = run[: index + 1]
+        standing = [other for other in _installed_trees(tree.project_root, subdir=None) if other not in removed]
         try:
             uninstall_for_harness(tree, standing=standing, dry_run=dry_run)
         except InputError as exc:

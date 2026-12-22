@@ -632,6 +632,75 @@ def test_uninstall_removes_every_installed_tree_and_narrows_to_one_harness(
 
 
 @pytest.mark.parametrize(
+    "naming",
+    [
+        pytest.param(lambda copy, harness_dir: [str(copy / harness_dir)], id="harness-dir"),
+        pytest.param(lambda copy, harness_dir: [str(copy), f"--subdir={harness_dir}"], id="subdir"),
+    ],
+)
+def test_uninstall_through_a_harness_directory_keeps_the_shared_block(
+    shared_install: SharedInstall,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+    logged: Logged,
+    naming: Callable[[Path, str], list[str]],
+) -> None:
+    copy = _copied(shared_install, tmp_path)
+    monkeypatch.setenv("HOME", str(shared_install.home))
+    (copy / ".opencode").mkdir()
+    status, _, _ = run_verb(["install", str(copy), "--harness=opencode"])
+    assert status == 0
+    expect_one(logged, "warning", "no include line written", str(copy / "Makefile"), "for harness 'claude'")
+    expect_left_store(logged, copy)
+    claude_plugin, opencode_plugin = copy / PROJECT_PLUGIN, copy / ".opencode" / "plugins" / "devpro"
+    agents, backup = copy / "AGENTS.md", copy / "backup.AGENTS.md"
+    agents_before, backup_existed = agents.read_bytes(), backup.exists()
+    prior_text = agents.read_text(encoding="utf-8")
+    before = snapshot(copy)
+
+    status, out, _ = run_verb(["uninstall", *naming(copy, ".claude"), "--dry-run"])
+
+    assert status == 0
+    assert snapshot(copy) == before
+    assert not [line for line in out.splitlines() if "AGENTS.md" in line]
+
+    status, _, _ = run_verb(["uninstall", *naming(copy, ".claude")])
+
+    assert status == 0
+    assert not claude_plugin.exists()
+    assert opencode_plugin.is_dir()
+    assert agents.read_bytes() == agents_before
+    assert backup.exists() == backup_existed
+
+    status, _, _ = run_verb(["uninstall", *naming(copy, ".opencode")])
+
+    assert status == 0
+    assert not opencode_plugin.exists()
+    assert agents.read_text(encoding="utf-8") == _without_block(prior_text)
+
+
+def test_uninstall_with_subdir_removes_the_tree_there(
+    shared_install: SharedInstall,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+) -> None:
+    copy = _copied(shared_install, tmp_path)
+    monkeypatch.setenv("HOME", str(shared_install.home))
+    (copy / ".claude").rename(copy / "alt")
+    agents = copy / "AGENTS.md"
+    prior_text = agents.read_text(encoding="utf-8")
+
+    status, _, _ = run_verb(["uninstall", str(copy), "--subdir=alt"])
+
+    assert status == 0
+    assert not (copy / "alt" / "skills" / "devpro").exists()
+    assert (copy / "alt").is_dir()
+    assert agents.read_text(encoding="utf-8") == _without_block(prior_text)
+
+
+@pytest.mark.parametrize(
     ("ending", "expected"),
     [
         (None, None),
