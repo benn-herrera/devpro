@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from devpro.profiler.directives import directive_files, read_stamp
 from devpro.profiler.hooks import USAGE
 from tests.logcheck import Logged
 
@@ -58,3 +59,13 @@ def test_failed_capture_is_named_on_stderr(
     status, _, err = run_verb(["profiler", "capture", "claude"])
     assert status == 0
     assert err == "capture: RuntimeError: boom: nothing recorded\n"
+
+
+def test_directive_files_cover_an_ordinary_agents_file(tmp_path: Path) -> None:
+    """The digest covers the project root's `AGENTS.md`, and its bytes decide the digest."""
+    agents_file = tmp_path / "AGENTS.md"
+    agents_file.write_text("# Project\n\nOrdinary directives.\n", encoding="utf-8")
+    assert agents_file in directive_files(tmp_path)
+    first = read_stamp(tmp_path)[0]["directives"]
+    agents_file.write_text("# Project\n\nOther directives.\n", encoding="utf-8")
+    assert read_stamp(tmp_path)[0]["directives"] != first

@@ -27,7 +27,9 @@ DEFINITIONS = (
   more efficiently and effectively than a tree: undicing repacks the tree into documents, not
   necessarily in the original's exact formatting, so it is no stand-in for the original where exact
   formatting matters; from then on the undiced documents and their tree convert into each other
-  exactly. It writes into a directory you name, which must be absent or empty. If a document was
+  exactly. It writes into a directory you name, which must be absent or empty. To read a
+  one-document tree whole without writing a file, undice it to stdout: `-` in place of the
+  directory. If a document was
   modified you can re-dice it back to another tree.
 - **An undice that does not dice back to the same tree** names the leaves that would dice
   differently. Fix the tree, then undice again into a new directory (the failed one stays until the

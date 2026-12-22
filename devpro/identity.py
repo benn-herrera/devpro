@@ -37,7 +37,3 @@ HARNESS_OWNERSHIP_MARKERS: tuple[str, ...] = ("no readable script at", '"name": 
 # formats its marker lines from them, and `devpro.install.agents_file` recognizes a marker line by them.
 AGENTS_FILE_BEGIN = ("<!-- vvv-devpro", "devpro-vvv -->")
 AGENTS_FILE_END = ("<!-- ^^^-devpro", "devpro-^^^ -->")
-# The prefix of a redirect file's only line, `@AGENTS.md`: `devpro.install.agents_file` writes it for a
-# harness that reads the agents file under another name, and the directives digest
-# (`devpro.profiler.directives`) recognizes a redirect by it.
-REDIRECT_PREFIX = "@"

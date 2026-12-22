@@ -64,7 +64,8 @@ the same plugin is present for that harness. A user-level install is present whe
 directory holds the harness-rendered file every install of the plugin
 writes, carrying its ownership marker (Installed tree): the plugin manifest under claude,
 `registry.json` under opencode. The refusal names that directory and the remedy: remove the
-user-level plugin, or work from it alone. Mage has no user harness directory, and no mage install
+user-level plugin with `devpro uninstall` on the home directory for that harness, or work from it
+alone. Mage has no user harness directory, and no mage install
 is refused for it.
 
 A user-level claude install and a project's of the same plugin share a name, and Claude Code loads

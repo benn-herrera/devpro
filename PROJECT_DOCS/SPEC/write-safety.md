@@ -64,7 +64,7 @@ install proceeds.
 
 `--dry-run` runs the same judgment and writes nothing, in the target or elsewhere that outlives the
 run. It prints what the install would change, grouped as created, changed and removed, each path
-relative to the project root, or absolute for a file outside it, such as the global agents file, and
+relative to the project root, or absolute for a file outside it, and
 exits 0; where nothing would change it says the harness directory is up to date. The removed group
 is where the replacement's removals are enumerated: a file standing in the install directory that
 the install would not write is listed there, whatever wrote it. Every path it prints and every

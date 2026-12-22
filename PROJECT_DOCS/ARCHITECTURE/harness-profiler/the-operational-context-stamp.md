@@ -8,9 +8,8 @@ at each session start: `plan` the active plan's title, the first level-1 heading
 of the directives in force — every file beneath each of the project's harness directories, `.claude/`,
 `.opencode/` and `devpro/`, that carries an installed banner or an ownership marker (Installed tree),
 walked whole whatever harness the session runs on, together with the project root's `AGENTS.md` — the
-set whatever stands when the stamp is taken, so the digest fingerprints state and not install history. A
-`CLAUDE.md` beside it that names it is a redirect and carries no directive of its own, and the digest
-omits it. The digest is sha256 over the sorted `(path, digest)` pairs, each file's digest sha256 of its
+set whatever stands when the stamp is taken, so the digest fingerprints state and not install history.
+The digest is sha256 over the sorted `(path, digest)` pairs, each file's digest sha256 of its
 bytes, every path project-relative; the pairs are hashed as compact JSON with the non-ASCII text in
 their paths and digests written as UTF-8 bytes, not escaped, so the two captures hash one byte string.
 A file link is followed — a symlink is hashed as the file it points at — and a directory link is not
@@ -27,8 +26,9 @@ the store holds, so a store may hold several.
 
 The manifest write each capture guards on its own side is one rule's two forms — no digest, no
 manifest: the Python capture's writes none where the stamp's per-file digests are empty
-(`devpro/profiler/directives.py:133-134`), the plugin's TypeScript's where the stamp's `directives`
-is null (`devpro/harnesses/resources/opencode/profiler.ts:715`) — a digest's absence the same `null`
+(`write_manifest` in `devpro/profiler/directives.py`), the plugin's TypeScript's where the stamp's
+`directives` is null (`writeManifest` in `devpro/harnesses/resources/opencode/profiler.ts`) — a
+digest's absence the same `null`
 a session-start record carries under either capture.
 
 No other record carries or copies a stamp. A digest's per-file digests stand in

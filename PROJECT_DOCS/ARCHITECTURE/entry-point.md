@@ -18,6 +18,7 @@ Contents:
   - [Guardrail registration](install/guardrail-registration.md)
   - [Opencode entry](install/opencode-entry.md)
   - [Installing this repository](install/installing-this-repository.md)
+  - [Uninstall](install/uninstall.md)
 - [Harness profiler](harness-profiler/index.md)
   - [The code belongs to devpro](harness-profiler/the-code-belongs-to-devpro.md)
   - [One path to the capture](harness-profiler/one-path-to-the-capture.md)

@@ -27,3 +27,4 @@ Contents:
 - [Guardrail registration](guardrail-registration.md)
 - [Opencode entry](opencode-entry.md)
 - [Installing this repository](installing-this-repository.md)
+- [Uninstall](uninstall.md)

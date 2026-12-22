@@ -42,8 +42,16 @@ devtools/               repository-maintenance tooling — never installed; impo
     report.py           headers, candidate lists, the file-pair tally
     passes.py           the `python` pass and its defaults
     cli.py              argparse surface and dispatch
-tests/                  the placeholder suite — never installed
-  test_placeholder.py   one trivial Python test, run by pytest
+tests/                  the project's test suite, imported as `tests.*` — never installed
+  conftest.py           the fixtures every test shares: the verb runner and the per-test `DEVPRO_LOG` file
+  logcheck.py           the reconciliation of a run's log records with the records a test states it expects
+  test_log.py           the logging layer: console routing, held records, the fatal report of an escaping exception
+  test_logcheck.py      `logcheck.py`'s own tests
+  dashboard/            the dashboard server's tests
+  dicing/               the dicing and check verbs' tests: `dice`, `undice`, `check-links`, `check-tree`, `check-plan`, `check-design`, `check-roadmap`, `edit-plan-ticket`
+  install/              the install's tests, with a `conftest.py` holding the scratch `HOME` they install under
+  profiler/             the profiler verb's tests
+  render/               the rendering's tests, with a `conftest.py` rendering once each slot they read
   placeholder.test.ts   one trivial bun test, run by `bun test` and not through pytest
   tsconfig.json         the program `just lint-runner-typescript` checks the tests' TypeScript under, against Bun's declarations
 ```

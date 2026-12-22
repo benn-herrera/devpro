@@ -19,6 +19,7 @@ Contents:
   - [Install destination](deployed-surfaces/install-destination.md)
   - [Installed tree](deployed-surfaces/installed-tree.md)
   - [Shipped files](deployed-surfaces/shipped-files.md)
+  - [Uninstall](deployed-surfaces/uninstall.md)
 - [Package and Command](package-and-command.md)
 - [Rendering](rendering.md)
 - [Generated files](generated-files.md)

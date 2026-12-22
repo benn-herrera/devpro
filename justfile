@@ -237,7 +237,8 @@ _lint-shell:
     @command -v shellcheck > /dev/null || { printf '%s\n' "error: just lint requires shellcheck on PATH" >&2; exit 1; }
     @git ls-files -z '*.sh' | xargs -0 shellcheck
 
-# A direct `stdout`/`stderr` write under `devpro/` fails the lint; the script states the search.
+# A direct `stdout`/`stderr` write under `devpro/` outside the files the script exempts fails the
+# lint; the script states the search and the exemptions.
 _lint-stream-writes:
     @PROJECT_ROOT="{{PROJECT_ROOT}}" ./devtools/scripts/_lint-stream-writes.sh
 

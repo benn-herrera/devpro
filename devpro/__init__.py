@@ -24,10 +24,12 @@ or a family overlay anchor, filled once by `render.filled_body`.
                      agents and skills sit in agents/ and skills/, the agents file's at the top
     render.py        definition to file text, the banner, the writer, and the agents file's text
     install/         the install modules: install_target.py, where an install lands; install_base.py,
-                     what they share; install.py, the install itself; runner_file.py, the runner
-                     include lines, one per snippet set the install passes in; agents_file.py, the
-                     agents-file install: the marker span, redirects, and the rolling backup
-    preflight.py     the install run into a scratch copy first: up to date, --dry-run, or the real run
+                     what they share; install.py, the install itself; uninstall.py, the uninstall;
+                     runner_file.py, the runner include lines, one per snippet set the install passes
+                     in; agents_file.py, the agents-file install and the block's removal: the marker
+                     span, the redirect file, and the rolling backup
+    preflight.py     the install or uninstall run into a scratch copy first: up to date, --dry-run, or the
+                     real run
     profiler/        the absorbed activity profiler: the capture, tree and page render, its hook wiring
     dashboard/       the dashboard verb's loopback server: the board and profiler views
     kanban/          the board panel the dashboard serves
@@ -44,6 +46,7 @@ runs it from the repository root with that root on PYTHONPATH:
 
     devpro install TARGET [--components=CSV] [--subdir DIR] [--verbose]
         [--dry-run] [--harness NAME] [--family NAME] [--config-file=FILE]
+    devpro uninstall TARGET [--harness=NAME] [--subdir=DIR] [--dry-run]
     devpro --version
 
 and, only where the environment's DEVPRO_DEV is 1, the maintainer verbs:
@@ -70,4 +73,4 @@ if getattr(sys, "version_info") < (3, 11):
     sys.stderr.write("error: devpro needs Python 3.11 or later, running under %s (%s)\n" % (_running, sys.executable))
     sys.exit(1)
 
-__version__ = "0.20.1"
+__version__ = "0.21.0"

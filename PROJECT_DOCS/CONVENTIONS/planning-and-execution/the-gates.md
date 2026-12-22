@@ -22,6 +22,9 @@ when its result is worth anything.
 `just test-changed` is a target a package's done-line may name; it runs the same full run as
 `just test`.
 
+A `just lint` formatting failure is fixed with `just format-python`, then the gate reruns from
+`just test`.
+
 `check-wheel` compares the wheel's package data with `git ls-files --cached --others --exclude-standard`
 (`devtools/scripts/check-wheel.sh:48`, the `in_tree` assignment), so a package-data deletion cannot pass
 `check-wheel` before it is staged — a tree whose package-data change is unstaged fails it, with the

@@ -7,19 +7,6 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Features
 
-### A project install leaves the global agents file alone
-
-A claude or opencode project install keeps the agents-file block in the global agents file wherever
-that file holds a marker line, and removes the project's copy. Projects at different devpro
-versions then share one block, whichever installed last. A project install is to write the block
-only into its own `AGENTS.md`, and never read or write the global agents file.
-
-### devpro has no `uninstall` verb
-
-Nothing removes an installation: its plugin directory and the agents-file block it wrote stay until
-removed by hand. Superseding a project installation with a user-level one requires uninstalling the
-project's, since a project install is refused beside a user-level plugin of the same name.
-
 ### Antigravity TUI harness support
 
 Add the ability to install as a plugin to Google's antigravity under `.agents/`
@@ -100,6 +87,28 @@ agentic development. It follows the development-process skill and should not ass
 workflow is already in place.
 
 ## Maintenance
+
+### Durable text carries history, and stop-and-report triggers are scattered
+
+Two consolidations from [Principle candidates](ROADMAP_DESIGNS/PROCESS_NOPES_TO_PRINCIPLES.md)
+that change no rule's wording:
+
+- **History in durable text is found by a check.** Definitions and the contract documents carry no
+  commit hashes, review or package IDs, or history words such as "previously" (PC1's searchable
+  half). A check flags them; it is tuned so a plan's own package headings and other legitimate IDs
+  pass.
+- **The stop-and-report triggers are one list.** The coder definitions' scattered triggers — an
+  unvetted network API, retiring a mechanism before its replacement works, a machine guarantee
+  with no tool behind it, a commercial or copyleft dependency, scope expansion, halves that share a
+  call graph, a directive that collides with an invariant — sit under one sentence: proceeding
+  would commit what nobody gave you the authority to commit. Each trigger keeps its wording (PC6).
+
+### A coder may kill background jobs by `$(jobs -p)`, which is empty under zsh
+
+The coder definitions' "**Nothing you start outlives your work.**" names no way to kill what was
+started. `kill $(jobs -p)`, the usual bash idiom, kills nothing under zsh: the substitution runs in a
+subshell whose job table is empty, and the kill reports no error. The paragraph gains one clause:
+kill by the PIDs recorded at spawn (`$!`), never by `$(jobs -p)`.
 
 ### (STICKY) Periodic load-bearing-ness pruning pass
 

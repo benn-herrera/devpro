@@ -7,7 +7,7 @@ components, `kbase` the only one today; the default is none. A name that is not 
 component is refused, naming the optional components; a required definition's name — `development`,
 `docdicer` — is among them and so is not a legal value. The first positional is the
 target, so a component name there is read as a target directory (a lone `devpro install kbase` is
-refused where no directory `kbase` exists: "install target 'kbase' is not an existing directory"),
+refused where no directory `kbase` exists),
 and a second positional is refused before anything is written. Every harness carries every
 definition of the plugin's set, the named components included.
 
@@ -71,9 +71,7 @@ the snippets inside the installed tree (under claude,
 in a justfile, `-include <path>` in a Makefile. A project with neither runner file gets a `Makefile`
 created to hold every line the install writes. No install edits a runner include line it did not
 write: a line naming a set this release ships and this install writes is updated as below; a line
-naming a set no install ships any more is the operator's to delete — the retired docdicer set's is
-such a line — and left as written, its `import?` path missing under `just`, which refuses a missing
-`import?` path rather than passing it.
+naming a set no install ships any more is the operator's to delete, and left as written.
 
 Each set is judged on its own: one set's line never counts as another's. A runner file keeps at
 most one line per set. A line already naming a set's snippets under this install's top-level
@@ -86,20 +84,11 @@ definitions, the devpro tools package and the `kbase` MCP entry, `.mcp.json` und
 registry's record under opencode. It writes no other package, no runner include line and no runner
 file (Write Safety states which settings files no install writes).
 
-No install reads, rewrites or removes a file outside its own managed set, and under mage the
-install directory is `Mage/Skills` itself: everything directly inside it, beside `devpro/`, is inside
-the install directory. A file the operator keeps there — a hand-made skill directory, a note, a
-script, an earlier release's plugin directory — is removed by the next install, whatever wrote it
-(Write Safety). The operator's place for such a file is outside `Mage/Skills/`. The pass-overs hold
-even there: the agents file, `Mage/Skills/CLAUDE.md`, keeps its marked-block handling, and a re-entry
-run's own copy under `Mage/Skills/devpro/` and its wrapper stand (Write Safety, Shipped files).
-
-An install from a release before the kbase component was one wrote a legacy plugin directory,
-`~/Mage/Skills/kbase/`, holding its own skills, `CLAUDE.md` and `.mcp.json`. No later install writes
-there: the next one removes it inside the replacement, and until then Mage loads it beside
-`~/Mage/Skills/devpro/`, so the operator sees two sets of skills and agents and, where the install
-carries the kbase component, the `kbase` MCP server from both `.mcp.json` files. Removing it before
-an install spares the second load's session; the install would have taken it anyway.
+No install reads, rewrites or removes a file outside its own managed set. Under mage the install
+directory is `Mage/Skills/devpro/`. A file the operator keeps inside `Mage/Skills/devpro/` is removed by
+the next install, whatever wrote it (Write Safety). The pass-overs hold there: the agents file,
+`Mage/Skills/devpro/CLAUDE.md`, keeps its marked-block handling, and a re-entry run's own copy under
+`Mage/Skills/devpro/` and its wrapper stand (Write Safety, Shipped files).
 
 No install writes, copies, verifies or locates a `kbase` executable. The operator installs kbase
 themselves, as the `kbase` skill's `references/installing.md` walks a session through, and every harness's `kbase` MCP entry names the

@@ -76,22 +76,32 @@ def _lexical_target(target: Path) -> tuple[Path, bool]:
     return normalized, normalized.resolve() == Path.home().resolve()
 
 
-def require_existing_target(target: Path) -> None:
-    """Refuse `target` where it is not an existing directory, naming an unexpanded `~` as the cause."""
+def require_existing_target(target: Path, *, verb: str) -> None:
+    """Refuse `target` where it is not an existing directory, for `verb`, the command that runs (`install`
+    or `uninstall`): the refusal names the target made absolute with `..` collapsed, and an unexpanded `~`
+    as the cause."""
     if target.is_dir():
         return
-    cause = "'~' was not expanded; pass an absolute path" if target.parts[:1] == ("~",) else "create the project first"
-    raise InputError(f"install target '{target}' is not an existing directory — {cause}")
+    if target.parts[:1] == ("~",):
+        cause = "'~' was not expanded; pass an absolute path"
+    elif verb == "install":
+        cause = "create the project first"
+    else:
+        cause = "name the directory the install was made into"
+    raise InputError(f"{verb} target '{_lexical_target(target)[0]}' is not an existing directory — {cause}")
 
 
-def require_outside_package_source(target: Path) -> None:
-    """Refuse `target` where it resolves to the running package's source or into it, naming the boundary:
-    an install there would replace the very set `devpro` is."""
+def require_outside_package_source(target: Path, *, verb: str) -> None:
+    """Refuse `target` where it resolves to the running package's source or into it, for `verb`, the
+    command that runs (`install` or `uninstall`), naming the target made absolute with `..` collapsed and
+    the boundary: an install there would replace the very set `devpro` is, an uninstall remove it."""
     resolved = target.resolve()
     if resolved == PACKAGE_ROOT or resolved.is_relative_to(PACKAGE_ROOT):
+        effect = "write into" if verb == "install" else "remove files from"
         raise InputError(
-            f"install target '{target}' is the running devpro package's source, {PACKAGE_ROOT}, or inside it: an "
-            "install there would write into the package running it — name a project outside it; nothing written"
+            f"{verb} target '{_lexical_target(target)[0]}' is the running devpro package's source, {PACKAGE_ROOT}, "
+            f"or inside it: an {verb} there would {effect} the package running it — name a project outside it; "
+            "nothing written"
         )
 
 
@@ -141,7 +151,9 @@ def _detected_harness(target: Path, *, at_home: bool) -> str:
     return found
 
 
-def resolve_install_target(target: Path, *, harness: str | None, plugin: str, subdir: str | None) -> InstallTarget:
+def resolve_install_target(
+    target: Path, *, harness: str | None, plugin: str, subdir: str | None, verb: str
+) -> InstallTarget:
     """The harness, harness directory and project root for installing the set under the one name `plugin`
     into `target`. The harness is detected from values no selection changes; the directories are then
     resolved with it bound to `plugin`. With `subdir` given, the harness directory is `<target>/<subdir>`
@@ -149,9 +161,9 @@ def resolve_install_target(target: Path, *, harness: str | None, plugin: str, su
     there; a target that is itself the nested-plugin harness's directory is the harness directory, under
     its parent as the project root; any other target holds it at `<target>/<project harness directory>`. A
     target that is not an existing directory, or that resolves into the running package's source, is
-    refused."""
-    require_existing_target(target)
-    require_outside_package_source(target)
+    refused, the refusal naming `verb`, the command that runs."""
+    require_existing_target(target, verb=verb)
+    require_outside_package_source(target, verb=verb)
     target, at_home = _lexical_target(target)
     name = _detected_harness(target, at_home=at_home) if harness is None else harness
     selected = harness_named(name).bound(plugin)

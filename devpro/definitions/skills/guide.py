@@ -113,26 +113,40 @@ writes `~/.config/opencode/plugins/<plugin>/`. It installs the definitions and t
 package, with no development scripts package, no kb-tools package and no include line; under opencode
 it also copies the plugin entry and the guardrail resource beside it, so the entry runs the guardrail
 at user level as it does in a project, while under claude it copies no claude resource and registers
-no guardrail. It also keeps the agents-file block current in the global agents file
-(`~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`).
+no guardrail. It also keeps the agents-file block current in the global agents file (*The agents
+file*, below).
 
 While a user-level install stands, a project install of the same plugin under that harness is
-refused (Install refusals, below). A project installed before the user-level install keeps its plugin
-and its `AGENTS.md` block. Superseding that project's installation with the user-level one means
-uninstalling it by hand, since no devpro verb uninstalls: remove the project's plugin directory
-(`.claude/skills/<plugin>/` or `.opencode/plugins/<plugin>/`) and the devpro block, its marker lines
-included, from the project's `AGENTS.md`.
+refused (Install refusals, below). Superseding a project's installation with the user-level one
+means `devpro uninstall <project>` first (*Uninstalling*, below).
+
+## Uninstalling
+
+`devpro uninstall TARGET` removes every devpro installation it finds at TARGET, one per harness, at
+project or user level: `devpro uninstall .` from a project root, `devpro uninstall ~` for the
+user-level ones. `--harness=NAME` narrows it to that harness's installation, and `--subdir` is as for
+the install. `--dry-run` lists what it would remove and change, and writes nothing. Where nothing is
+installed it says so and changes nothing.
+
+Each installation loses its plugin directory, whole, whatever is in it, save under mage the agents
+file the install writes there and its backup. From the
+agents file its install writes (*The agents file*, below) only the devpro block goes, marker lines
+included; every other byte of that file stays. Where claude and opencode project installs share the project's `AGENTS.md`, the block stays while the other
+harness's installation stands. The rest an install wrote stays too: the `CLAUDE.md` redirect, the include lines
+and a runner file an install created, `.devpro-temp/`, earlier backups, and the hook entries
+`profiler init` wrote.
+
+Run it as the `devpro` that *Running devpro* installs, never the installation's own copy of devpro,
+which it removes.
 
 ## The agents file
 
 The operator's working rules reach a session as one marked block in an agents file; where that file
 is follows.
 
-- A claude or opencode project install keeps the block in one place: the global agents file
-  (`~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`) where that already holds the block, and
-  otherwise the project's `AGENTS.md`, created where absent. A user-level install puts the block in
-  the global agents file; a project's own copy stays, and that project's next install is refused while
-  the user-level install is present.
+- A claude or opencode project install keeps the block in the project's `AGENTS.md`, created where
+  absent. A user-level install keeps it in the global agents file (`~/.claude/CLAUDE.md`,
+  `~/.config/opencode/AGENTS.md`).
 - Under claude, with the block in the project, the project's `CLAUDE.md` is the one-line
   `@AGENTS.md` redirect, created where absent.
 - Under mage the block is in the plugin directory's `CLAUDE.md`, which the install writes.
@@ -189,7 +203,8 @@ excepted.
 
 ## Install refusals
 
-An install that refuses writes nothing and names each path at fault.
+An install or uninstall that refuses writes nothing and names each path at fault. An uninstall's
+refusal stops its run at that harness; the harnesses it already uninstalled stay uninstalled.
 
 - A file at a path the install writes carries no devpro generated banner, or, for a harness resource,
   no devpro installed marker — a file the project wrote, or one a devpro release before 0.17.0 wrote:
@@ -197,13 +212,14 @@ An install that refuses writes nothing and names each path at fault.
 - A directory at a path the install writes a file to: move or remove it, then install again.
 - A claude or opencode project install where a user-level install of the plugin is present for that
   harness (`~/.claude/skills/<plugin>/`, `~/.config/opencode/plugins/<plugin>/`): remove the
-  user-level plugin, or work from it alone.
+  user-level plugin with `devpro uninstall ~ --harness=<harness>`, or work from it alone.
 - A project `CLAUDE.md` holds anything but the one-line `@AGENTS.md` redirect: move its content into
   `AGENTS.md` and make `CLAUDE.md` the redirect.
 - An agents file holds marker lines other than one begin line followed by one end line: leave one
   ordered pair around the block, or delete the stray lines.
-- An agents file is a redirect to another redirect, or to a file outside the directory that holds it: merge
-  them into one file by hand.
+- An install directory that is a symlink: remove the link, then run again.
+- An uninstall run from the installation's own copy of devpro: run the `devpro` that *Running devpro*
+  installs.
 - A component given as a positional: the first positional is the target, so a lone
   `devpro install kbase` is refused where no directory `kbase` exists, and a second positional is
   refused. Name the component as `--components=NAME`.
@@ -227,8 +243,8 @@ load. By cause:
 
 Under claude, a user-level plugin shadows the plugin of the same name in a project installed before
 it: the user-level one loads, and the project's tuning, version and `kbase` server do not. A
-user-level install reports that it takes precedence. Remove the user-level plugin, or work from it
-alone.
+user-level install reports that it takes precedence. Remove the user-level plugin with
+`devpro uninstall ~ --harness=claude`, or work from it alone with `devpro uninstall <project>`.
 
 {clauses.SIDE_BY_SIDE_RULE}""",
             ),
@@ -546,9 +562,8 @@ A project with code, SPEC.md and ARCHITECTURE.md, and no written process, devpro
 6. P3: the coder for the app's language, an architect and a prompt engineer review, and
    `ACTIVE_PLAN_REVIEW.md` is committed; the drafting ticket drafts its items, each fixing its
    findings and committed in its own right.
-7. The landing commit deletes `ACTIVE_PLAN.md`, `ACTIVE_PLAN_STATUS.md`, `ACTIVE_DESIGN.md` and
-   `ACTIVE_PLAN_REVIEW.md` and
-   says it lands a plan. SPEC.md and ARCHITECTURE.md hold the accepted entries, the code has the
+7. The landing commit lands the plan (*The post-plan review, the burndown section and landing*,
+   above). SPEC.md and ARCHITECTURE.md hold the accepted entries, the code has the
    export, and the root is ready for the next request.""",
             ),
         ),

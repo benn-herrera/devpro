@@ -1,8 +1,8 @@
-"""The preflight `install` runs before writing anything: the unchanged install,
-run into a scratch copy of the paths it manages, and that copy compared with the target. The result
-decides the run: the target is up to date and untouched, or `--dry-run` prints what would change, or
-the real install runs. The install itself decides what is written, run where its writes cannot reach
-the target; `install._install_managed_paths` names where it may write."""
+"""The preflight `install` and `uninstall` run before writing anything: the unchanged run, into a
+scratch copy of the paths it manages, and that copy compared with the target. The result decides the
+run: the target is up to date and untouched, or `--dry-run` prints what would change, or the real run
+goes ahead. The run itself decides what is written, run where its writes cannot reach the target; the
+verb names the paths it manages."""
 
 import filecmp
 import logging
@@ -286,10 +286,12 @@ def run_preflighted(
     dry_run: bool,
     target: Path,
     report_root: Path,
+    verb: str,
 ) -> None:
     """Run `install` into the real bases only where `preflight` finds it would change something. Where
     it would change nothing, report `target` up to date and write nothing. With `dry_run`, print what
-    would be created, changed and removed, each path relative to `report_root`, and write nothing.
+    would be created, changed and removed, each path relative to `report_root`, under a header naming
+    `verb`, the run's own name for itself, and write nothing.
     The preflight's run is held, not printed. Where nothing is written, what the install would have
     left alone or skipped is logged at its own level; the real install logs its own."""
     difference = preflight(managed, install=install)
@@ -300,7 +302,7 @@ def run_preflighted(
     if not dry_run:
         install([base for base, _ in managed])
         return
-    _logger.info("dry run, nothing written — the install would change these files under %s:", report_root)
+    _logger.info("dry run, nothing written — the %s would change these files under %s:", verb, report_root)
     for group, paths, is_directory in (
         ("created", difference.created, ()),
         ("changed", difference.changed, ()),

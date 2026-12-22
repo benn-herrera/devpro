@@ -35,7 +35,7 @@ from .linkscan import link_targets, plain_text
 from .outline import _HEADING, DEEPEST_SPLIT_LEVEL, LAST_LEVEL, Outline, Section, plan_sections, split_number
 from .reassemble import check_reassembly, own_end, shift_back, top_is_rebased
 from .split import write_tree
-from .textfile import FenceTracker, read_lines, write_lines
+from .textfile import FenceTracker, read_lines, write_lines, write_stdout
 
 _logger = logging.getLogger(__name__)
 
@@ -402,21 +402,30 @@ def _document(
     return _restored((_document_path(volume, head[0]), head[1]), relative, tree, deepest=deepest)
 
 
-def undice(tree_dir: str, out: str, *, deepest: int = DEEPEST_SPLIT_LEVEL) -> int:
+def undice(tree_dir: str, out: str | None, *, deepest: int = DEEPEST_SPLIT_LEVEL) -> int:
     """Write each document a diced tree holds into the directory out, which must be absent or empty:
     one document per volume, named for its head's directory, and a tree holding one document named
     for the tree's own directory; `_volume_documents` decides each name. Then check each document against its volume. root is the directory
     every document is written in, which its links come out relative to. 0 ok, 1 a failed check, 2 a
-    refusal."""
+    refusal.
+
+    out None prints the tree's one document to stdout instead, its links relative to the current
+    directory, and refuses a tree holding more than one."""
     if not any(os.path.isfile(os.path.join(tree_dir, head)) for head in HEADS):
         _logger.error("not a tree: %s", tree_dir)
         return 2
-    if not _out_ready(out):
+    if out is None:
+        held = len(_volume_documents(tree_dir))
+        if held > 1:
+            _logger.error("stdout takes one document: %s holds %s", tree_dir, held)
+            return 2
+    elif not _out_ready(out):
         return 2
     if _head_refusals(tree_dir):
         return 2
-    os.makedirs(out, exist_ok=True)
-    document_root = os.path.realpath(out)
+    if out is not None:
+        os.makedirs(out, exist_ok=True)
+    document_root = os.path.realpath(os.curdir if out is None else out)
     tree_root = os.path.realpath(tree_dir)
     volumes = _volume_documents(tree_dir)
     # a link to a volume's head in the tree restores as that volume's document name: the name a
@@ -429,9 +438,12 @@ def undice(tree_dir: str, out: str, *, deepest: int = DEEPEST_SPLIT_LEVEL) -> in
         if lines is None:
             ok = False
             continue
-        document = os.path.join(out, volume.source)
-        write_lines(document, lines)
-        _logger.info("=== %s", document)
+        if out is None:
+            write_stdout(lines)
+        else:
+            document = os.path.join(out, volume.source)
+            write_lines(document, lines)
+            _logger.info("=== %s", document)
         checks = [
             all_read,
             _self_check(
