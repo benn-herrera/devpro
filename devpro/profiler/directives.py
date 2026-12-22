@@ -12,7 +12,7 @@ import hashlib
 import os
 from pathlib import Path
 
-from devpro.identity import GENERATED_MARK, HARNESS_OWNERSHIP_MARKERS, INSTALLED_BANNER, REDIRECT_PREFIX
+from devpro.identity import GENERATED_MARK, HARNESS_OWNERSHIP_MARKERS, INSTALLED_BANNER
 
 from .values import Json, _json, read_text
 
@@ -23,7 +23,7 @@ from .values import Json, _json, read_text
 # project state is one digest on either capture.
 PROJECT_HARNESS_DIRS = (".claude", ".opencode", "devpro")
 # The project's agents file is the project root's `AGENTS.md`, where the install keeps its block: the
-# digest covers it whenever it stands and is no redirect, whether or not the block is in it. It is no
+# digest covers it whenever it stands, whether or not the block is in it. It is no
 # harness directory's file.
 AGENTS_FILE = Path("AGENTS.md")
 # Where a project's active plan stands: the plain plan first, then the diced plan's entry.
@@ -43,8 +43,7 @@ def directive_files(root: Path) -> list[Path]:
 
     The walk is `os.walk`'s, which enters no directory link — so it cannot leave a harness directory or
     cycle — and follows a file link's target, as the opencode capture's walk does; a file is a file where
-    what it points at is one. An `AGENTS.md` that is a redirect naming another file — its only non-blank
-    line `@<path>` — carries no directive of its own, and the digest omits it."""
+    what it points at is one."""
     files = [
         Path(directory, name)
         for harness in PROJECT_HARNESS_DIRS
@@ -53,16 +52,9 @@ def directive_files(root: Path) -> list[Path]:
         if is_installed(Path(directory, name))
     ]
     agents_file = Path(root, AGENTS_FILE)
-    if agents_file.is_file() and not is_redirect(read_text(agents_file)):
+    if agents_file.is_file():
         files.append(agents_file)
     return sorted(files)
-
-
-def is_redirect(text: str | None) -> bool:
-    """Whether `text` is a redirect — its only non-blank line `@<path>` — which names another file and
-    carries no directive of its own. Read as `devpro.install.agents_file` writes and follows one."""
-    lines = [line.strip() for line in (text or "").split("\n") if line.strip()]
-    return len(lines) == 1 and lines[0].startswith(REDIRECT_PREFIX) and len(lines[0]) > len(REDIRECT_PREFIX)
 
 
 def is_installed(path: Path) -> bool:

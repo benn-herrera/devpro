@@ -475,9 +475,6 @@ const INSTALLED_BANNER_LINES = 10
 // in `.mcp.json`, `"plugin": "<name>"` in the registry, and `no readable script at` in `hooks/hooks.json`.
 // `HARNESS_OWNERSHIP_MARKERS` in `devpro/identity.py` is the list.
 const OWNERSHIP_MARKERS = ["no readable script at", '"name": "', '"command": "', '"plugin":']
-// A redirect's only non-blank line opens with this: `@AGENTS.md`, a harness reading the agents file under
-// another name. `devpro/identity.py`'s `REDIRECT_PREFIX` is the Python side's.
-const REDIRECT_PREFIX = "@"
 // A directory deeper than this is not one an install writes below a harness directory, and is not walked.
 const WALK_DEPTH = 8
 
@@ -536,13 +533,6 @@ function isInstalled(file: string): boolean {
   return OWNERSHIP_MARKERS.some((marker) => text.includes(marker))
 }
 
-// isRedirect is the Python's `is_redirect`: the file's only non-blank line is `@<path>`, naming another
-// file and carrying no directive of its own.
-function isRedirect(text: string): boolean {
-  const lines = text.split("\n").map((line) => line.trim()).filter(Boolean)
-  return lines.length === 1 && lines[0].startsWith(REDIRECT_PREFIX) && lines[0].length > REDIRECT_PREFIX.length
-}
-
 function planTitle(root: string): string | null {
   for (const name of [PLAN_FILE, DICED_PLAN_FILE]) {
     let text: string
@@ -576,10 +566,7 @@ function readStamp(root: string): [Stamp, [string, string][]] {
   }
   const agentsFile = join(root, AGENTS_FILE)
   if (existsSync(agentsFile) && statSync(agentsFile).isFile()) {
-    const agentsBytes = readFileSync(agentsFile)
-    if (!isRedirect(agentsBytes.toString("utf8"))) {
-      pairs.push([AGENTS_FILE.split("\\").join("/"), sha256(agentsBytes)])
-    }
+    pairs.push([AGENTS_FILE.split("\\").join("/"), sha256(readFileSync(agentsFile))])
   }
   const sorted = pairs.sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
   return [
