@@ -255,12 +255,6 @@ stores from their former names to `.profiler-claude/` and `.profiler-opencode/` 
 too, and the install leaves it instead of moving it: the two are never merged, and merging or deleting
 the old one is yours.
 
-Under Mage, an install from before the kbase component wrote a second plugin directory,
-`~/Mage/Skills/kbase/`, holding its own duplicate skills, agents file and `.mcp.json`. No install
-writes there or removes it, and Mage loads it beside `~/Mage/Skills/devpro/` — two sets of skills
-and agents, and, with the kbase component on, a `kbase` MCP server from each `.mcp.json` — until
-you remove `~/Mage/Skills/kbase/` once, before or after the install, which stops the second load.
-
 ## Acknowledgments
 
 Credit to [Jason Coleman](https://github.com/sangrail) for the kanban-from-markdown idea
