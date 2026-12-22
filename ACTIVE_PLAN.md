@@ -22,7 +22,8 @@ The design repeats three headings across its sections, so those anchors carry a 
 at drafting, `git status --porcelain` → nothing beyond the untracked `ACTIVE_PLAN.md` and
 `ACTIVE_PLAN_STATUS.md`, which the session commits before P1 is dispatched. That commit touches no
 cited file, so every `file:line` below is `5dc9125a`'s and the base's alike. P2 runs after P1 and may find lines moved; the quoted text and
-the named symbol are the locators.
+the named symbol are the locators. B2 to B4 cite `f344ff0d`'s lines; an item that runs after
+another that moved them locates by the quoted text and the named symbol.
 
 **The design.** At drafting, `just dev-check-design` read `entries: 7, problems: 0`.
 `just dev-check-design-deltas-applied` read
@@ -53,7 +54,7 @@ Then run the package's doc-set search
 A hit the search leaves that still states a removed mechanism is reported, with its `file:line`,
 not rewritten.
 
-**Reference retakes.** P1 and P2 each edit `devpro/`, so each changes rendered output. After the
+**Reference retakes.** P1, P2 and B2 each edit `devpro/`, so each changes rendered output. After the
 session accepts each of them, and before the next package is dispatched, the session:
 
 1. from the project root, runs `just render`, then
@@ -81,7 +82,7 @@ each run and pytest's own `N passed in X.XXs` line; the count is reported, not h
   assertion or record it failed on, and what the code did. Do not edit code or the test to make it
   pass.
 - **A test that cannot be written as its entry designs it is a Blocker.** Do not redesign it.
-- **P1 and P2 leave the real `ACTIVE_*` documents untouched.** Record `shasum ACTIVE_DESIGN.md ACTIVE_PLAN.md`
+- **P1, P2 and B2 to B4 leave the real `ACTIVE_*` documents untouched.** Record `shasum ACTIVE_DESIGN.md ACTIVE_PLAN.md ACTIVE_PLAN_REVIEW.md`
   at the package's start, before any recipe run, and again after the done-line run. The two outputs
   match. Report both.
 - **Recipe output goes to a log.** Each runner recipe writes to `.devpro-temp/<ID>-<target>.log`.
@@ -112,7 +113,8 @@ All packages share one build: `just test` runs pytest over all of `tests/` and `
 `PROJECT_DOCS/` and the top-level `*.md`, and `just lint` covers `tests/`, `devpro/` and
 `devtools/`. They run serially, in the order below, each after the one before it lands and, where
 it edits `devpro/`, its reference is retaken. No two packages run at once; P3's four reviewers
-run at once, at the cap of 4.
+run at once, at the cap of 4. B2, B3 and B4 depend on no earlier item. They run in this order
+only because no two packages run at once.
 
 The removals have no replacement to show first: the follow's job goes away, and the agents file
 the install names is written by the code that stays.
@@ -123,6 +125,9 @@ the install names is written by the code that stays.
 | P2 | The directives digest covers the project's `AGENTS.md` whenever it stands | shipped | mechanical | after P1 lands and its reference is retaken |
 | P3 | Post-plan review of P1 and P2 | persistent | expert | after P2 lands and its reference is retaken |
 | P4 | Post-plan burndown: draft P3's items | persistent | expert | after P3 lands |
+| B2 | The `@AGENTS.md` line is one constant, and the removed form's residue goes | shipped | mechanical | after P4 lands |
+| B3 | SPEC Agents File drops the sentence that forbids an unproposed write | persistent | mechanical | after B2 lands and its reference is retaken |
+| B4 | A test holds that the directives digest covers an ordinary `AGENTS.md` | persistent | mechanical | after B3 lands |
 
 ## P1 — The install and the uninstall act on the agents file the install names
 
@@ -350,13 +355,159 @@ install.
 
 ## Post-plan burndown
 
-P4's work is one `devpro:architect` dispatch, which drafts the review's items from
-`ACTIVE_PLAN_REVIEW.md` as packages under this section. P4 is done when each of those items stands
-as a package, and once the session has added each item's status row, `just dev-check-plan` reads
-`problems: 0`.
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, one per root-cause group: B2 from R3,
+B3 from R2 and B4 from R4. R1 gets no item: the preflight's `checked_agents_file` and
+`checked_block_removal` runs against the real tree are what give the operator the first refusal,
+and they keep `--dry-run` refusing what the real run refuses. P4 is done when each item stands as a
+package and, once the session has added each item's status row, `just dev-check-plan` reads
+`problems: 0`, the prompt-engineer review has returned, and `devpro:architect`'s revision has
+answered each of its findings, applied or declined.
 
-Every item that edits code or a document holds to the Kickoff's *A removal stays a removal*.
+Every item holds to the Kickoff's *A removal stays a removal*. No item writes a test of the
+removed follow or of the removed exclusion.
 
 ### P4 — Post-plan burndown: draft P3's items
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+One `devpro:architect` dispatch drafted B2 to B4 below. One `devpro:prompt-engineer` usability
+review over them follows, then the revision.
+
+### B2 — The `@AGENTS.md` line is one constant, and the removed form's residue goes
+
+**Agent.** `devpro:python-coder`. The one TypeScript edit is a deletion, and `just lint`'s
+`tsc` reads it.
+
+**Lifetime.** shipped. **Rating.** mechanical: each edit is named below.
+
+**Review finding.** `ACTIVE_PLAN_REVIEW.md`, R3.
+
+**The change.** Behavior is kept.
+
+- `devpro/install/agents_file.py`: a module constant `REDIRECT_LINE = f"@{STANDARD_AGENTS_FILE}"`
+  beside `STANDARD_AGENTS_FILE`. It replaces `REDIRECT_PREFIX + STANDARD_AGENTS_FILE` in
+  `_is_agents_file_redirect` and the two f-string uses: `'{REDIRECT_PREFIX}{STANDARD_AGENTS_FILE}'`
+  in `checked_agents_file`'s refusal and `f"{REDIRECT_PREFIX}{STANDARD_AGENTS_FILE}\n"` in
+  `write_agents_file`. `REDIRECT_PREFIX` leaves the `devpro.identity` import.
+- `devpro/identity.py`: `REDIRECT_PREFIX` and the two-line comment above it, deleted.
+- `devpro/install/agents_file.py`: `path = destination` in `checked_agents_file` (`:165`) gives one
+  object two names. The alias goes, and the function uses one name throughout.
+- `devpro/install/agents_file.py`: `existing = _read(path) or ""` in `checked_block_removal`. The
+  absent file has returned before it, so the fallback is unreachable. It is there only to give
+  mypy a `str`. `_read` splits in two. `_text(path) -> str` holds the decode and its
+  `not UTF-8 text` refusal. `_read` returns None for an absent file, and otherwise `_text(path)`.
+  `checked_block_removal` calls `_text`.
+- `devpro/harnesses/resources/opencode/profiler.ts`: in `readStamp`,
+  `AGENTS_FILE.split("\\").join("/")` becomes `AGENTS_FILE`. The constant is the literal
+  `"AGENTS.md"` (`:462`).
+
+**TEST:** none. No existing test is expected to break. The done-line run confirms it.
+
+**Scope.** `devpro/install/agents_file.py` (`REDIRECT_LINE`, the import, `_read`, `_text`,
+`_is_agents_file_redirect`, `checked_agents_file`'s refusal message and alias, `write_agents_file`,
+`checked_block_removal`), `devpro/identity.py` (`REDIRECT_PREFIX`) and
+`devpro/harnesses/resources/opencode/profiler.ts` (`readStamp`).
+
+**Facts.** Run each search at the item's start and report its answer against the one below.
+
+1. `git grep -n -w REDIRECT_PREFIX -- devpro tests devtools PROJECT_DOCS` →
+   `devpro/identity.py:42`, and in `devpro/install/agents_file.py` the import and the three uses.
+   No project document names it. After: nothing.
+2. `grep -n -B2 '^REDIRECT_PREFIX' devpro/identity.py` → the comment
+   `# The prefix of a redirect file's only line, `@AGENTS.md`: ...` on the two lines above it.
+3. `git grep -n -F '_read(path) or ""' -- devpro` → one line, in `checked_block_removal`. After:
+   nothing. `git grep -n -w _read -- devpro/install/agents_file.py` lists every `_read` caller;
+   each but `checked_block_removal` keeps `_read`.
+4. `git grep -n -F 'split("\\")' -- devpro/harnesses/resources/opencode/profiler.ts` → `:487`
+   (`relative`'s, which stays) and `:569`. After: `:487` alone.
+5. `git grep -n -F 'path = destination' -- devpro` → `devpro/install/agents_file.py:165`. After:
+   nothing.
+
+**Done.** Run these once, after the last edit, in this order:
+
+1. The checkpoint gate: `just test`, then `just lint`, then `just sweep-python`. pytest passes;
+   report its count. `just lint`'s mypy passes over `agents_file.py`, and its type check passes
+   over `profiler.ts`. For each sweep candidate that names a file this item changed, give a
+   verdict: one idea, or not.
+2. The searches in facts 1, 3, 4 and 5 return their after answers.
+
+**Expected render-diff.** In both `render-diff` comparisons: `tools/devpro/install/agents_file.py`,
+`tools/devpro/identity.py` and `tools/devpro/harnesses/resources/opencode/profiler.ts`.
+
+**Commit.** The session commits `devpro/install/agents_file.py`, `devpro/identity.py` and
+`devpro/harnesses/resources/opencode/profiler.ts`.
+
+### B3 — SPEC Agents File drops the sentence that forbids an unproposed write
+
+**Agent.** `devpro:prompt-engineer`.
+
+**Lifetime.** persistent. **Rating.** mechanical: one sentence and the blank line before it are
+deleted.
+
+**Review finding.** `ACTIVE_PLAN_REVIEW.md`, R2.
+
+**Scope.** `PROJECT_DOCS/SPEC/agents-file.md`: line `:24`,
+`  The block never goes into the redirect file an install writes.`, and the blank line `:23` before
+it, deleted. Nothing replaces them. The bullets above already name every file the block goes into.
+
+**Facts.** Run each search at the item's start and report its answer against the one below.
+
+1. `git grep -n -F 'The block never goes into the redirect file' -- PROJECT_DOCS` →
+   `PROJECT_DOCS/SPEC/agents-file.md:24`. After: nothing.
+2. `sed -n 21,26p PROJECT_DOCS/SPEC/agents-file.md` → the last bullet's two lines
+   (`- on every claude or opencode project install, …` and `  absent.`), a blank line, `:24`, a
+   blank line, and `For any other install it never writes the agents file. …`. After the
+   deletion, `  absent.` is followed by one blank line and then that sentence.
+3. The sentence is the Becomes of a landed design pair (`ACTIVE_DESIGN.md`, *SPEC delta*,
+   *Agents File*, its second pair). Once it is deleted, `just dev-check-design-deltas-applied`
+   reads that pair `drifted` and exits 1. This item does not run it. The landing deletes
+   `ACTIVE_DESIGN.md`, and no later item or gate runs that check.
+
+**Done.** `just dev-check-links` passes, and fact 1 returns its after answer.
+
+**Commit.** The session commits `PROJECT_DOCS/SPEC/agents-file.md`.
+
+### B4 — A test holds that the directives digest covers an ordinary `AGENTS.md`
+
+**Agent.** `devpro:python-coder`.
+
+**Lifetime.** persistent. **Rating.** mechanical: the test entry below settles the test.
+
+**Review finding.** `ACTIVE_PLAN_REVIEW.md`, R4. Parity between the two captures predates this plan
+and is out of scope.
+
+**TEST:**
+
+- New: `test_directive_files_cover_an_ordinary_agents_file`, in `tests/profiler/test_profiler.py`.
+- Behavior: the digest covers the project root's `AGENTS.md` whenever it is a file, and each file's
+  digest is sha256 of its bytes
+  ([The operational-context stamp](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-operational-context-stamp.md)).
+- Tier: unit, at `directive_files` and `read_stamp` (`devpro/profiler/directives.py`), the
+  interface both stamp paths in Python read.
+- Oracle: that leaf's statement. The file is in the set, and different bytes give a different
+  digest. No expected digest is copied from the code's output.
+- Setup: a `tmp_path` project root holding only `AGENTS.md`, written as
+  `"# Project\n\nOrdinary directives.\n"`. Nothing is faked. The test asserts that
+  `tmp_path / "AGENTS.md"` is in `directive_files(tmp_path)`. It takes `read_stamp(tmp_path)[0]["directives"]`,
+  writes `"# Project\n\nOther directives.\n"` to the file, and asserts the second `directives`
+  differs from the first.
+  The fixture question: no existing fixture builds a profiler project root. The one profiler
+  test's setup (`test_non_hook_output_prints_on_stdout`) builds stores for `profiler init`, which
+  this test does not need. The run-time cost is two small file writes.
+- Wrong implementations it fails on: a `directive_files` that omits `AGENTS.md`; one that includes it
+  only when the agents-file block is in it; a digest over paths alone.
+- Existing tests made obsolete or changed: none.
+
+**Scope.** `tests/profiler/test_profiler.py`: the one test above, and the imports it needs.
+
+**Facts.** Run each search at the item's start and report its answer against the one below.
+
+1. No test reads the digest's file set. `git grep -n -w -e directive_files -e read_stamp -- tests`
+   → nothing.
+2. The interface. `grep -n -E '^def (directive_files|read_stamp)' devpro/profiler/directives.py` →
+   `39:def directive_files(root: Path) -> list[Path]:` and
+   `103:def read_stamp(root: Path) -> tuple[Json, Json]:`.
+
+**Done.** Run these once, after the last edit, in this order:
+`just test -k test_directive_files_cover_an_ordinary_agents_file` reports 1 passed; then `just test`
+passes, and report its count; then `just lint`.
+
+**Commit.** The session commits `tests/profiler/test_profiler.py`.
