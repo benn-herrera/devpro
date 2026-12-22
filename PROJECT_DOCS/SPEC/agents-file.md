@@ -21,8 +21,6 @@ A **redirect file** is a one-line `@AGENTS.md` under another name a harness read
 - on every claude or opencode project install, into the project's `AGENTS.md`, created where
   absent.
 
-  The block never goes into the redirect file an install writes.
-
 For any other install it never writes the agents file. `devpro uninstall` removes the block an
 install wrote (Deployed Surfaces, Uninstall).
 
