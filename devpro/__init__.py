@@ -27,7 +27,7 @@ or a family overlay anchor, filled once by `render.filled_body`.
                      what they share; install.py, the install itself; uninstall.py, the uninstall;
                      runner_file.py, the runner include lines, one per snippet set the install passes
                      in; agents_file.py, the agents-file install and the block's removal: the marker
-                     span, redirects, and the rolling backup
+                     span, the redirect file, and the rolling backup
     preflight.py     the install or uninstall run into a scratch copy first: up to date, --dry-run, or the
                      real run
     profiler/        the absorbed activity profiler: the capture, tree and page render, its hook wiring

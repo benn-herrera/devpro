@@ -16,12 +16,11 @@ Each harness's uninstall removes two things and nothing else:
 
 - the install directory, whole — every file and directory below it, whatever wrote them, and the
   directory itself — save, where they sit inside the install directory (mage), the agents file the
-  install writes there, the file a redirect there names, and its rolling backup, which stay, with the
-  directories that hold them;
+  install writes there and its rolling backup, which stay, with the directories that hold them;
 - the agents-file block from the agents file the install writes (Agents File): the project's
   `AGENTS.md` on a claude or opencode project install, the global agents file on a user-level
-  install, and under mage the `CLAUDE.md` in the plugin's directory, a redirect there followed as an
-  install follows it. Only the block goes, its marker lines included: every other byte of the file
+  install, and under mage the `CLAUDE.md` in the plugin's directory. Only the block goes, its marker
+  lines included: every other byte of the file
   stays, one rolling backup is made beside it, and the file stays even if emptied. A block that an
   installed tree of another harness, left standing after the run, keeps in the same file — the
   project's `AGENTS.md` that claude and opencode project installs share — stays with that tree.
@@ -36,8 +35,8 @@ nothing there. It is refused, naming the path, before any harness is judged: whe
 existing directory, with the unexpanded-`~` hint, and where `--subdir` leaves it, as Install
 destination refuses them; and where TARGET is the running devpro package's source or inside it,
 whose files it would remove. A harness's uninstall is refused, naming the path: where the install
-directory is a symlink; where the agents file's marker lines are not one ordered pair, or a redirect
-there is one Agents File refuses; and where it runs from the
+directory is a symlink; where the agents file's marker lines are not one ordered pair; and where it
+runs from the
 installation's own copy of devpro, which it would remove — that refusal says to run the `devpro`
 command on `PATH` (Shipped files). A project uninstall runs beside a user-level install of the
 plugin: it is how a project's installation is superseded by the user-level one.

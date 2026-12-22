@@ -44,8 +44,8 @@ def _install_directory(resolved: InstallTarget) -> Path:
 
 
 def _agents_file(resolved: InstallTarget) -> tuple[Path, Path] | None:
-    """The agents file an install at `resolved` writes, before any redirect there is followed, and the
-    directory holding it; None where that install writes none."""
+    """The agents file an install at `resolved` writes, and the directory holding it; None where that
+    install writes none."""
     harness, harness_dir = _bound(resolved), resolved.harness_dir
     directory = agents_file_directory(
         harness_dir, harness, project=resolved.project_root, user_level=is_user_dir(harness, harness_dir)
@@ -116,7 +116,7 @@ def uninstall_for_harness(resolved: InstallTarget, *, standing: Sequence[Install
     if block is not None:
         destination, directory = block
         under = under_project if directory == project else under_harness_dir
-        removal = checked_block_removal(destination, directory=directory)
+        removal = checked_block_removal(destination)
         under += [path.relative_to(directory).as_posix() for path in removal.paths]
     managed = [
         (project, under_project),
@@ -151,9 +151,7 @@ def _uninstalled(bases: Sequence[Path], *, real: Sequence[Path], block: tuple[Pa
     if block is not None:
         destination, directory = block
         scratch_directory = bases[list(real).index(directory)]
-        removal = checked_block_removal(
-            scratch_directory / destination.relative_to(directory), directory=scratch_directory
-        )
+        removal = checked_block_removal(scratch_directory / destination.relative_to(directory))
     keep = frozenset(
         ()
         if removal is None

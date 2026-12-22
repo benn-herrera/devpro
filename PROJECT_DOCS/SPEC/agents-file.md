@@ -21,7 +21,7 @@ A **redirect file** is a one-line `@AGENTS.md` under another name a harness read
 - on every claude or opencode project install, into the project's `AGENTS.md`, created where
   absent.
 
-  The block never goes into a redirect file.
+  The block never goes into the redirect file an install writes.
 
 For any other install it never writes the agents file. `devpro uninstall` removes the block an
 install wrote (Deployed Surfaces, Uninstall).
@@ -47,10 +47,7 @@ plugin's name has no version and is replaced rather than read for downgrade. A l
 these fixed ends is no marker line. Installation
 replaces that block and keeps every other byte of the file as the operator's, writes an absent file
 whole, appends the block at the end of a file with no marker line, every existing byte kept, and
-refuses with nothing written a file with any other marker lines than one ordered pair. A
-destination whose only content is one `@<path>` import is a redirect followed one hop, within the
-directory that holds the destination, and never rewritten itself; a longer chain, or a redirect
-target outside that directory, is refused with nothing written.
+refuses with nothing written a file with any other marker lines than one ordered pair.
 
 The begin marker line carries the version of devpro that last changed the block's content. Content
 identical but for the marker lines writes nothing, whatever the version stamp, and the stamp stays.

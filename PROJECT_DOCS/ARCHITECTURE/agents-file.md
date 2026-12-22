@@ -37,9 +37,9 @@ On a user-level install the harness directory is the user harness directory, so 
 are managed under the harness directory base of the install preflight (Install, Renders and
 copies), and a dry run and an up-to-date run judge the global agents file as they judge the plugin.
 
-**Removal.** `checked_block_removal` plans the removal of the block from an agents file, a redirect
-there followed one hop as `_followed` follows it: nothing where the file is absent or holds no marker
-line, the `marker_span` refusal where its marker lines are not one ordered pair, and otherwise the
+**Removal.** `checked_block_removal` plans the removal of the block from an agents file: nothing
+where the file is absent or holds no marker line, the `marker_span` refusal where its marker lines
+are not one ordered pair, and otherwise the
 file's text with the span's lines gone and every other line kept. `write_block_removal` makes the
 rolling backup and writes the text. The uninstall is its one caller (Install, Uninstall).
 

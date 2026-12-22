@@ -129,7 +129,7 @@ the install. `--dry-run` lists what it would remove and change, and writes nothi
 installed it says so and changes nothing.
 
 Each installation loses its plugin directory, whole, whatever is in it, save under mage the agents
-file the install writes there, the file a redirect there names, and that file's backup. From the
+file the install writes there and its backup. From the
 agents file its install writes (*The agents file*, below) only the devpro block goes, marker lines
 included; every other byte of that file stays. Where claude and opencode project installs share the project's `AGENTS.md`, the block stays while the other
 harness's installation stands. The rest an install wrote stays too: the `CLAUDE.md` redirect, the include lines
@@ -217,8 +217,6 @@ refusal stops its run at that harness; the harnesses it already uninstalled stay
   `AGENTS.md` and make `CLAUDE.md` the redirect.
 - An agents file holds marker lines other than one begin line followed by one end line: leave one
   ordered pair around the block, or delete the stray lines.
-- An agents file is a redirect to another redirect, or to a file outside the directory that holds it: merge
-  them into one file by hand.
 - An install directory that is a symlink: remove the link, then run again.
 - An uninstall run from the installation's own copy of devpro: run the `devpro` that *Running devpro*
   installs.

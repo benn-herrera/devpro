@@ -6,8 +6,7 @@ by its whitespace-stripped ends alone, so a block any earlier revision wrote is 
 file with one ordered marker pair has that span replaced; one with no marker line has the block
 appended after a blank line; an absent file is written whole; any other file is refused. In the
 harness's user directory the file is the harness's own name; anywhere else it is AGENTS.md, and a
-harness that reads another name gets that file as the redirect `@AGENTS.md`. A destination whose only
-content is `@<path>` is followed one hop, within the directory that holds it. A write that changes
+harness that reads another name gets that file as the redirect `@AGENTS.md`. A write that changes
 the file first copies it to the one rolling `backup.<name>` beside it. Every check runs before the
 first write.
 
@@ -23,7 +22,6 @@ stays even if emptied, and a file it changes is backed up as an install backs it
 """
 
 import logging
-import os
 import re
 import shutil
 from dataclasses import dataclass
@@ -111,58 +109,20 @@ def _read(path: Path) -> str | None:
         raise InputError(f"{path} is not UTF-8 text — nothing written") from exc
 
 
-def _redirect(text: str | None) -> str | None:
-    """The <path> of a text whose only non-blank line is `@<path>`, else None."""
-    lines = [line.strip() for line in (text or "").split("\n") if line.strip()]
-    if len(lines) != 1 or not lines[0].startswith(REDIRECT_PREFIX):
-        return None
-    return lines[0].removeprefix(REDIRECT_PREFIX) or None
-
-
-def _redirect_target(destination: Path, reference: str, *, directory: Path) -> Path:
-    """The file the redirect `@reference` at `destination` names, refused unless it is inside `directory`
-    and in an existing directory."""
-    target = destination.parent / reference
-    if not Path(os.path.normpath(target.absolute())).is_relative_to(os.path.normpath(directory.absolute())):
-        raise InputError(f"{destination} redirects to {target}, which is outside {directory} — nothing written")
-    if not target.parent.is_dir():
-        raise InputError(f"{destination} redirects to {target}, whose directory does not exist — nothing written")
-    return target
-
-
-def _refuse_second_hop(destination: Path, target: Path, text: str | None) -> None:
-    """Refuse a redirect at `destination` whose `target`, holding `text`, is a redirect itself."""
-    if _redirect(text) is not None:
-        raise InputError(
-            f"{destination} redirects to {target}, which is itself a redirect — one hop only; nothing written"
-        )
-
-
-def _followed(destination: Path, *, directory: Path) -> tuple[Path, str | None]:
-    """The file an install into `destination` writes and its text: `destination` itself, or the one
-    file a redirect there names, refused unless that is inside `directory`, in an existing directory,
-    and not a redirect itself."""
-    existing = _read(destination)
-    reference = _redirect(existing)
-    if reference is None:
-        return destination, existing
-    target = _redirect_target(destination, reference, directory=directory)
-    existing = _read(target)
-    _refuse_second_hop(destination, target, existing)
-    return target, existing
+def _is_agents_file_redirect(text: str) -> bool:
+    """Whether the text's only non-blank line, stripped, is the redirect `@AGENTS.md`."""
+    return [line.strip() for line in text.split("\n") if line.strip()] == [REDIRECT_PREFIX + STANDARD_AGENTS_FILE]
 
 
 @dataclass(frozen=True)
 class AgentsFileWrite:
     """An agents-file install whose every check has passed: the file it writes and that file's present
-    text, the text it writes there, the destination it reached that file through, the rolling backup,
-    the harness's native file that takes the redirect, where one does, and why a differing block is
-    left as it stands, where it is."""
+    text, the text it writes there, the rolling backup, the harness's native file that takes the
+    redirect, where one does, and why a differing block is left as it stands, where it is."""
 
     path: Path
     existing: str | None
     text: str
-    destination: Path
     backup: Path
     native: Path | None
     left: str | None = None
@@ -170,13 +130,12 @@ class AgentsFileWrite:
     @property
     def paths(self) -> tuple[Path, ...]:
         """Every path the write reads or writes."""
-        return (self.path, self.destination, self.backup, *(() if self.native is None else (self.native,)))
+        return (self.path, self.backup, *(() if self.native is None else (self.native,)))
 
 
 def agents_file_destination(directory: Path, harness: Harness, *, real_directory: Path | None = None) -> Path:
-    """The file an install of `harness`'s agents file into `directory` writes, before any redirect there
-    is followed: the harness's own name in its user directory, AGENTS.md anywhere else. `real_directory`
-    is as `checked_agents_file` takes it."""
+    """The file an install of `harness`'s agents file into `directory` writes: the harness's own name in
+    its user directory, AGENTS.md anywhere else. `real_directory` is as `checked_agents_file` takes it."""
     identity = directory if real_directory is None else real_directory
     if in_user_dir(harness, identity):
         return directory / harness.agents_file
@@ -197,15 +156,14 @@ def checked_agents_file(
     if destination.name != harness.agents_file:
         native = directory / harness.agents_file
         native_text = _read(native)
-        if native_text is not None and _redirect(native_text) != STANDARD_AGENTS_FILE:
+        if native_text is not None and not _is_agents_file_redirect(native_text):
             raise InputError(
                 f"{native} holds its own content; outside {harness.user_harness_dir} the agents file is "
                 f"{STANDARD_AGENTS_FILE} and {native.name} holds only '{REDIRECT_PREFIX}{STANDARD_AGENTS_FILE}' — "
                 f"move its content into {destination} and leave that one line; nothing written"
             )
-    path, existing = _followed(destination, directory=directory)
-    if path == native:
-        raise InputError(f"{destination} redirects to {native}, which may hold only the redirect — nothing written")
+    path = destination
+    existing = _read(path)
     backup = path.with_name(BACKUP_PREFIX + path.name)
     rendered = render_agents_file(harness, plugin, scope=scope_name(harness, identity))
     left = None
@@ -229,9 +187,7 @@ def checked_agents_file(
                 )
             else:
                 text = "\n".join([*old[:first], *block, *old[last + 1 :]])
-    return AgentsFileWrite(
-        path=path, existing=existing, text=text, destination=destination, backup=backup, native=native, left=left
-    )
+    return AgentsFileWrite(path=path, existing=existing, text=text, backup=backup, native=native, left=left)
 
 
 def _backed_up_write(path: Path, *, backup: Path, text: str) -> None:
@@ -243,11 +199,10 @@ def _backed_up_write(path: Path, *, backup: Path, text: str) -> None:
 def write_agents_file(write: AgentsFileWrite) -> None:
     """Write what `checked_agents_file` passed, backing up a file it changes."""
     path = write.path
-    via = "" if path == write.destination else f" (redirect {write.destination.name} followed)"
     if write.left is not None:
         _logger.warning("%s", write.left)
     if write.text == write.existing:
-        _logger.info("unchanged %s%s", path, via)
+        _logger.info("unchanged %s", path)
     else:
         if write.existing is None:
             write_text_verbatim(path, write.text)
@@ -255,7 +210,7 @@ def write_agents_file(write: AgentsFileWrite) -> None:
         else:
             _backed_up_write(path, backup=write.backup, text=write.text)
             note = f" — prior content backed up to {write.backup}"
-        _logger.info("wrote %s%s%s", path, via, note)
+        _logger.info("wrote %s%s", path, note)
     if write.native is not None and not write.native.exists():
         write.native.write_text(f"{REDIRECT_PREFIX}{STANDARD_AGENTS_FILE}\n", encoding="utf-8")
         _logger.info("wrote %s — redirect to %s", write.native, STANDARD_AGENTS_FILE)
@@ -267,53 +222,34 @@ def _lenient_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
 
 
-def _followed_leniently(destination: Path, *, directory: Path) -> tuple[Path, str]:
-    """`destination`, or the file a redirect there names, refused as `_followed` refuses it, and its
-    `_lenient_text`."""
-    text = _lenient_text(destination)
-    reference = _redirect(text)
-    if reference is None:
-        return destination, text
-    target = _redirect_target(destination, reference, directory=directory)
-    text = _lenient_text(target)
-    _refuse_second_hop(destination, target, text)
-    return target, text
-
-
 @dataclass(frozen=True)
 class BlockRemoval:
     """An agents file's block removal whose every check has passed: the file holding the block and that
     file's present text, the text left once the span is gone — the present text where the file holds no
-    marker line — the destination it was reached through, and the rolling backup."""
+    marker line — and the rolling backup."""
 
     path: Path
     existing: str
     text: str
-    destination: Path
     backup: Path
 
     @property
     def paths(self) -> tuple[Path, ...]:
         """Every path the removal reads or writes."""
-        return (self.path, self.destination, self.backup)
+        return (self.path, self.backup)
 
 
-def checked_block_removal(destination: Path, *, directory: Path) -> BlockRemoval:
-    """Every check of removing the block from the agents file at `destination`, a redirect there followed
-    within `directory` as an install follows it, writing nothing. A file holding no marker line, or none
-    at all, is read leniently and left as it is."""
-    path, lenient = _followed_leniently(destination, directory=directory)
+def checked_block_removal(path: Path) -> BlockRemoval:
+    """Every check of removing the block from the agents file at `path`, writing nothing. A file holding
+    no marker line, or none at all, is read leniently and left as it is."""
     backup = path.with_name(BACKUP_PREFIX + path.name)
+    lenient = _lenient_text(path)
     if _has_no_marker_line(lenient):
-        return BlockRemoval(path=path, existing=lenient, text=lenient, destination=destination, backup=backup)
-    path, existing = _followed(destination, directory=directory)
-    lines, first, last = marker_span(existing or "", where=str(path))
+        return BlockRemoval(path=path, existing=lenient, text=lenient, backup=backup)
+    existing = _read(path) or ""
+    lines, first, last = marker_span(existing, where=str(path))
     return BlockRemoval(
-        path=path,
-        existing=existing or "",
-        text="\n".join([*lines[:first], *lines[last + 1 :]]),
-        destination=destination,
-        backup=backup,
+        path=path, existing=existing, text="\n".join([*lines[:first], *lines[last + 1 :]]), backup=backup
     )
 
 
