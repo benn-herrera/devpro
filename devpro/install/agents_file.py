@@ -30,7 +30,7 @@ from pathlib import Path
 from devpro.components import NAME, Components
 from devpro.errors import InputError
 from devpro.harness import Harness
-from devpro.identity import AGENTS_FILE_BEGIN, AGENTS_FILE_END, REDIRECT_PREFIX
+from devpro.identity import AGENTS_FILE_BEGIN, AGENTS_FILE_END
 from devpro.render import appended_paragraph, in_user_dir, render_agents_file, scope_name, write_text_verbatim
 
 from .install_base import untranslated_text
@@ -38,6 +38,7 @@ from .install_base import untranslated_text
 _logger = logging.getLogger(__name__)
 
 STANDARD_AGENTS_FILE = "AGENTS.md"
+REDIRECT_LINE = f"@{STANDARD_AGENTS_FILE}"
 BACKUP_PREFIX = "backup."
 
 
@@ -99,19 +100,22 @@ def _stamp(release: tuple[int, ...]) -> str:
     return ".".join(str(part) for part in release)
 
 
-def _read(path: Path) -> str | None:
-    """The file's text with line endings untranslated, or None when there is no file."""
-    if not path.exists():
-        return None
+def _text(path: Path) -> str:
+    """The file's text with line endings untranslated; a file that is not UTF-8 is refused."""
     try:
         return untranslated_text(path)
     except UnicodeDecodeError as exc:
         raise InputError(f"{path} is not UTF-8 text — nothing written") from exc
 
 
+def _read(path: Path) -> str | None:
+    """The file's text with line endings untranslated, or None when there is no file."""
+    return _text(path) if path.exists() else None
+
+
 def _is_agents_file_redirect(text: str) -> bool:
     """Whether the text's only non-blank line, stripped, is the redirect `@AGENTS.md`."""
-    return [line.strip() for line in text.split("\n") if line.strip()] == [REDIRECT_PREFIX + STANDARD_AGENTS_FILE]
+    return [line.strip() for line in text.split("\n") if line.strip()] == [REDIRECT_LINE]
 
 
 @dataclass(frozen=True)
@@ -152,17 +156,16 @@ def checked_agents_file(
     It defaults to `directory`."""
     identity = directory if real_directory is None else real_directory
     native = None
-    destination = agents_file_destination(directory, harness, real_directory=identity)
-    if destination.name != harness.agents_file:
+    path = agents_file_destination(directory, harness, real_directory=identity)
+    if path.name != harness.agents_file:
         native = directory / harness.agents_file
         native_text = _read(native)
         if native_text is not None and not _is_agents_file_redirect(native_text):
             raise InputError(
                 f"{native} holds its own content; outside {harness.user_harness_dir} the agents file is "
-                f"{STANDARD_AGENTS_FILE} and {native.name} holds only '{REDIRECT_PREFIX}{STANDARD_AGENTS_FILE}' — "
-                f"move its content into {destination} and leave that one line; nothing written"
+                f"{STANDARD_AGENTS_FILE} and {native.name} holds only '{REDIRECT_LINE}' — "
+                f"move its content into {path} and leave that one line; nothing written"
             )
-    path = destination
     existing = _read(path)
     backup = path.with_name(BACKUP_PREFIX + path.name)
     rendered = render_agents_file(harness, plugin, scope=scope_name(harness, identity))
@@ -212,7 +215,7 @@ def write_agents_file(write: AgentsFileWrite) -> None:
             note = f" — prior content backed up to {write.backup}"
         _logger.info("wrote %s%s", path, note)
     if write.native is not None and not write.native.exists():
-        write.native.write_text(f"{REDIRECT_PREFIX}{STANDARD_AGENTS_FILE}\n", encoding="utf-8")
+        write.native.write_text(f"{REDIRECT_LINE}\n", encoding="utf-8")
         _logger.info("wrote %s — redirect to %s", write.native, STANDARD_AGENTS_FILE)
 
 
@@ -246,7 +249,7 @@ def checked_block_removal(path: Path) -> BlockRemoval:
     lenient = _lenient_text(path)
     if _has_no_marker_line(lenient):
         return BlockRemoval(path=path, existing=lenient, text=lenient, backup=backup)
-    existing = _read(path) or ""
+    existing = _text(path)
     lines, first, last = marker_span(existing, where=str(path))
     return BlockRemoval(
         path=path, existing=existing, text="\n".join([*lines[:first], *lines[last + 1 :]]), backup=backup

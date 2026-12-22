@@ -566,7 +566,7 @@ function readStamp(root: string): [Stamp, [string, string][]] {
   }
   const agentsFile = join(root, AGENTS_FILE)
   if (existsSync(agentsFile) && statSync(agentsFile).isFile()) {
-    pairs.push([AGENTS_FILE.split("\\").join("/"), sha256(readFileSync(agentsFile))])
+    pairs.push([AGENTS_FILE, sha256(readFileSync(agentsFile))])
   }
   const sorted = pairs.sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
   return [
