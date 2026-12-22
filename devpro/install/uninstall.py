@@ -16,18 +16,18 @@ from devpro.preflight import run_preflighted
 
 from .agents_file import agents_file_destination, checked_block_removal, write_block_removal
 from .install import (
-    _every_entry_below,
-    _installs_agents_file,
-    _is_our_harness_file,
-    _is_project_install_of_a_nested_plugin,
-    _refuse_symlinked_install_directory,
-    _replaced,
+    agents_file_directory,
+    every_entry_below,
+    holds_installed_plugin,
     is_the_running_copy,
+    refuse_symlinked_install_directory,
+    replaced,
 )
 from .install_target import (
     InstallTarget,
     is_user_dir,
     require_existing_target,
+    require_outside_package_source,
     require_subdir_inside,
     resolve_install_target,
 )
@@ -46,13 +46,11 @@ def _install_directory(resolved: InstallTarget) -> Path:
 def _agents_file(resolved: InstallTarget) -> tuple[Path, Path] | None:
     """The agents file an install at `resolved` writes, before any redirect there is followed, and the
     directory holding it; None where that install writes none."""
-    harness, harness_dir, project = _bound(resolved), resolved.harness_dir, resolved.project_root
-    user_level = is_user_dir(harness, harness_dir)
-    if _installs_agents_file(harness_dir, harness, project=project, user_level=user_level):
-        directory = harness_dir
-    elif _is_project_install_of_a_nested_plugin(harness, user_level=user_level):
-        directory = project
-    else:
+    harness, harness_dir = _bound(resolved), resolved.harness_dir
+    directory = agents_file_directory(
+        harness_dir, harness, project=resolved.project_root, user_level=is_user_dir(harness, harness_dir)
+    )
+    if directory is None:
         return None
     return agents_file_destination(directory, harness), directory
 
@@ -60,20 +58,16 @@ def _agents_file(resolved: InstallTarget) -> tuple[Path, Path] | None:
 def _has_installed_tree(resolved: InstallTarget) -> bool:
     """Whether an installed tree stands at `resolved`: its install directory holds each harness-rendered
     file every install of the plugin writes, carrying its marker, or is a symlink."""
-    harness = _bound(resolved)
-    root = resolved.harness_dir / harness.plugin_dir
-    return root.is_symlink() or all(
-        _is_our_harness_file(root / file.path, marker=file.marker)
-        for file in harness.harness_files
-        if file.owner is None
-    )
+    root = _install_directory(resolved)
+    return root.is_symlink() or holds_installed_plugin(root, _bound(resolved))
 
 
 def _installed_trees(target: Path, *, subdir: str | None) -> list[InstallTarget]:
     """Each harness resolved as an install into `target` with `subdir` resolves it, in harness name order,
     where an installed tree stands there."""
     resolved = (
-        resolve_install_target(target, harness=name, plugin=NAME, subdir=subdir) for name in sorted(harnesses())
+        resolve_install_target(target, harness=name, plugin=NAME, subdir=subdir, verb="uninstall")
+        for name in sorted(harnesses())
     )
     return [tree for tree in resolved if _has_installed_tree(tree)]
 
@@ -82,7 +76,8 @@ def uninstall_target(target: Path, *, harness: str | None, subdir: str | None, d
     """Uninstall every installed tree at `target`, or `harness`'s alone, in harness name order, each as
     its own uninstall: a refusal stops the run, naming its harness, and earlier uninstalls stand. Where
     none stands, report it and write nothing."""
-    require_existing_target(target)
+    require_existing_target(target, verb="uninstall")
+    require_outside_package_source(target, verb="uninstall")
     if subdir is not None:
         require_subdir_inside(subdir)
 
@@ -91,7 +86,9 @@ def uninstall_target(target: Path, *, harness: str | None, subdir: str | None, d
     if not run:
         where = target
         if harness is not None:
-            where = resolve_install_target(target, harness=harness, plugin=NAME, subdir=subdir).harness_dir
+            where = resolve_install_target(
+                target, harness=harness, plugin=NAME, subdir=subdir, verb="uninstall"
+            ).harness_dir
         _logger.info("not installed: %s — nothing removed", where)
         return
     for index, tree in enumerate(run):
@@ -124,7 +121,7 @@ def uninstall_for_harness(resolved: InstallTarget, *, standing: Sequence[Install
     managed = [
         (project, under_project),
         (harness_dir, under_harness_dir),
-        (root, _every_entry_below(root)),
+        (root, every_entry_below(root)),
     ]
     real = [base for base, _ in managed]
     run_preflighted(
@@ -144,7 +141,7 @@ def _uninstalled(bases: Sequence[Path], *, real: Sequence[Path], block: tuple[Pa
     it, or None where none goes. Every check runs before the first removal; the agents file's paths stand
     where they lie inside the install directory."""
     root, real_root = bases[2], real[2]
-    _refuse_symlinked_install_directory(real_root)
+    refuse_symlinked_install_directory(real_root, verb="uninstall")
     if is_the_running_copy(real_root):
         raise InputError(
             f"uninstall refuses '{real_root}': devpro is running from this installation's own copy, which the "
@@ -162,7 +159,7 @@ def _uninstalled(bases: Sequence[Path], *, real: Sequence[Path], block: tuple[Pa
         if removal is None
         else (path.relative_to(root).as_posix() for path in removal.paths if path.is_relative_to(root))
     )
-    _replaced(root, keep=keep)
+    replaced(root, keep=keep)
     if root.is_dir() and not any(root.iterdir()):
         root.rmdir()
         _logger.info("removed %s", root)

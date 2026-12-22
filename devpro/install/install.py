@@ -274,10 +274,7 @@ def stamped(data: bytes, *, origin: str) -> bytes:
 
 def _is_our_harness_file(path: Path, *, marker: str) -> bool:
     """A harness-rendered file this repository wrote: the marker the file states about itself appears in
-    it. A file that cannot be read or decoded is not ours. Its readers are
-    `_refuse_beside_user_level_plugin` and the uninstall's search for installed trees, each reading a real
-    install directory, outside any replacement: it decides a refusal or which installs an uninstall acts on,
-    never which file a write or a removal touches."""
+    it. A file that cannot be read or decoded is not ours. Its one reader is `holds_installed_plugin`."""
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
@@ -347,6 +344,29 @@ def _is_project_install_of_a_nested_plugin(harness: Harness, *, user_level: bool
     return not user_level and not harness.is_harness_dir_plugin
 
 
+def agents_file_directory(harness_dir: Path, harness: Harness, *, project: Path, user_level: bool) -> Path | None:
+    """The directory whose agents file an install into `harness_dir` writes: the harness directory where
+    `_installs_agents_file` holds, the project root where `_is_project_install_of_a_nested_plugin` holds,
+    else None. The two never hold together."""
+    if _installs_agents_file(harness_dir, harness, project=project, user_level=user_level):
+        return harness_dir
+    if _is_project_install_of_a_nested_plugin(harness, user_level=user_level):
+        return project
+    return None
+
+
+def holds_installed_plugin(root: Path, harness: Harness) -> bool:
+    """Whether the install directory `root` holds every `harness_files` entry of `harness` with no owner —
+    the files every install of the plugin renders, whatever its components — each carrying its marker.
+    It reads a real install directory, outside any replacement: it decides a refusal or which installs an
+    uninstall acts on, never which file a write or a removal touches."""
+    return all(
+        _is_our_harness_file(root / file.path, marker=file.marker)
+        for file in harness.harness_files
+        if file.owner is None
+    )
+
+
 def _guardrail_in_play(harness: Harness, *, user_level: bool) -> GuardrailHook | None:
     """The guardrail hook an install delivers, before the probe decides whether it registers: the
     harness's own on a project install, none on a user-level one."""
@@ -394,19 +414,25 @@ def _refuse_symlinked_copy(root: Path) -> None:
         )
 
 
-def _refuse_symlinked_install_directory(root: Path) -> None:
-    """Refuse an install whose install directory is a symlink: the wholesale replacement would clear and
-    write through the link into whatever it names. Decided on the real paths, before anything is
-    written, as the devpro copy's own refusal is."""
-    if root.is_symlink():
-        raise InputError(
-            f"install refuses '{root}': the install directory is a symlink, not a real directory — the "
-            "install replaces its contents wholesale and would clear and write through the link into "
-            "whatever it names; remove the link, then re-install; nothing written"
-        )
+def refuse_symlinked_install_directory(root: Path, *, verb: str) -> None:
+    """Refuse `verb`, the command that runs (`install` or `uninstall`), where its install directory is a
+    symlink: clearing it would follow the link into whatever it names. Decided on the real paths, before
+    anything is written, as the devpro copy's own refusal is."""
+    if not root.is_symlink():
+        return
+    if verb == "install":
+        effect = "the install replaces its contents wholesale and would clear and write through the link into"
+        remedy = "remove the link, then re-install"
+    else:
+        effect = "the uninstall removes its contents and would clear them through the link in"
+        remedy = "remove the link, then run again"
+    raise InputError(
+        f"{verb} refuses '{root}': the install directory is a symlink, not a real directory — {effect} "
+        f"whatever it names; {remedy}; nothing written"
+    )
 
 
-def _replaced(root: Path, *, keep: frozenset[str]) -> None:
+def replaced(root: Path, *, keep: frozenset[str]) -> None:
     """Empty the install directory for the fresh tree: every entry below `root` removed — a directory
     tree removed, any other entry unlinked, a symlink unlinked as the link it is and never followed —
     save the paths `keep` names, relative to `root`, which stand as they are, and a directory `keep`
@@ -418,7 +444,7 @@ def _replaced(root: Path, *, keep: frozenset[str]) -> None:
 
 
 def _replaced_below(directory: Path, *, prefix: str, keep: frozenset[str]) -> None:
-    """`_replaced` for one directory of the walk, `prefix` its path relative to the install directory."""
+    """`replaced` for one directory of the walk, `prefix` its path relative to the install directory."""
     for entry in directory.iterdir():
         relative = f"{prefix}{entry.name}"
         if entry.is_symlink() or not entry.is_dir():
@@ -466,11 +492,7 @@ def _refuse_beside_user_level_plugin(harness: Harness) -> None:
     `harness_files` entry with no owner — the files every install of the plugin renders, whatever its
     components — stands in the real user harness directory's plugin directory, carrying its marker."""
     user_root = harness.user_dir / harness.plugin_dir
-    if all(
-        _is_our_harness_file(user_root / file.path, marker=file.marker)
-        for file in harness.harness_files
-        if file.owner is None
-    ):
+    if holds_installed_plugin(user_root, harness):
         raise InputError(
             f"install refuses this project install: a user-level install of the plugin is present at "
             f"'{user_root}' — remove the user-level plugin with 'devpro uninstall {Path.home()} "
@@ -517,7 +539,7 @@ def install(
     # file where a shipped package carries runner snippets, and the agents file's. ROOT itself is created only after all of them.
     real_root = real_dir / ctx.bound_harness.plugin_dir
     _refuse_symlinked_copy(real_root)
-    _refuse_symlinked_install_directory(real_root)
+    refuse_symlinked_install_directory(real_root, verb="install")
     re_entry = is_the_running_copy(real_root)
     renders = render_all(ctx)
     packages = [
@@ -565,12 +587,11 @@ def install(
     if nested_project_install:
         _refuse_beside_user_level_plugin(ctx.bound_harness)
         check_runner(project)
+    agents_file_dir = agents_file_directory(harness_dir, ctx.harness, project=project, user_level=user_level)
     agents_file: AgentsFileWrite | None = None
-    if _installs_agents_file(harness_dir, ctx.harness, project=project, user_level=user_level):
-        agents_file = checked_agents_file(harness_dir, ctx.harness, ctx.plugin, real_directory=real_harness_dir)
-    project_agents_file: AgentsFileWrite | None = None
-    if nested_project_install:
-        project_agents_file = checked_agents_file(project, ctx.harness, ctx.plugin, real_directory=real_project)
+    if agents_file_dir is not None:
+        real_directory = real_harness_dir if agents_file_dir == harness_dir else real_project
+        agents_file = checked_agents_file(agents_file_dir, ctx.harness, ctx.plugin, real_directory=real_directory)
 
     root.mkdir(parents=True, exist_ok=True)
     # The version the report names is the one standing before the replacement: the copy it names is
@@ -580,9 +601,9 @@ def install(
     pass_over: frozenset[str] = frozenset()
     if re_entry:
         pass_over |= _re_entry_kept(copy_dir)
-    if agents_file is not None:
+    if agents_file is not None and agents_file_dir == harness_dir:
         pass_over |= {path.relative_to(root).as_posix() for path in agents_file.paths if path.is_relative_to(root)}
-    _replaced(root, keep=pass_over)
+    replaced(root, keep=pass_over)
     for package, source, target in package_files:
         data = source.read_bytes()
         if package.stamps and (source.suffix in STAMPED_SUFFIXES or source.name in STAMPED_NAMES):
@@ -600,8 +621,6 @@ def install(
     written = write_renders(root, renders)
     if agents_file is not None:
         write_agents_file(agents_file)
-    if project_agents_file is not None:
-        write_agents_file(project_agents_file)
 
     _logger.info("installed: %d rendered files, %d copied files → %s", len(written), len(copied), root)
     if not re_entry:
@@ -673,20 +692,19 @@ def _install_managed_paths(
         (f"{store_dir}/{store}{OLD_STORE_SUFFIX}", f"{store_dir}/{NEW_STORE_PREFIX}{store}") for store in OLD_STORES
     ]
     under_project += [path for pair in renamed for path in pair]
-    if _installs_agents_file(harness_dir, harness, project=project, user_level=user_level):
-        write = checked_agents_file(harness_dir, harness, ctx.plugin)
-        under_harness_dir += [path.relative_to(harness_dir).as_posix() for path in write.paths]
-    if nested_project_install:
-        write = checked_agents_file(project, harness, ctx.plugin)
-        under_project += [path.relative_to(project).as_posix() for path in write.paths]
+    agents_file_dir = agents_file_directory(harness_dir, harness, project=project, user_level=user_level)
+    if agents_file_dir is not None:
+        write = checked_agents_file(agents_file_dir, harness, ctx.plugin)
+        under = under_harness_dir if agents_file_dir == harness_dir else under_project
+        under += [path.relative_to(agents_file_dir).as_posix() for path in write.paths]
     return [
         (project, under_project),
         (harness_dir, under_harness_dir),
-        (root, _every_entry_below(root)),
+        (root, every_entry_below(root)),
     ]
 
 
-def _every_entry_below(root: Path) -> list[str]:
+def every_entry_below(root: Path) -> list[str]:
     """Every entry below `root`, relative to it: each directory and each file, the tree below a directory
     walked and its entries named one by one, so an obstacle an install's checks read anywhere in the tree
     stands in the copy at its own path. A symlink to a directory is named as the link it is and not
@@ -790,7 +808,7 @@ def install_for_harness(
     shared across a run's harnesses so each project's are reported once, before its first harness
     installs; where not given, the install reports its own project's stores."""
     chosen = components_value(components, entry)
-    resolved = resolve_install_target(target, harness=harness, plugin=NAME, subdir=subdir)
+    resolved = resolve_install_target(target, harness=harness, plugin=NAME, subdir=subdir, verb="install")
     checked = set() if stores_checked is None else stores_checked
     if resolved.project_root not in checked:
         checked.add(resolved.project_root)
@@ -825,8 +843,8 @@ def install_selected(
     the ways an install happens, on stderr, and returns without writing. Every named harness's setting is
     judged against `INSTALL_SETTINGS` before anything is written. The loop stops at the first refusal,
     naming the harness that refused; earlier harnesses' installs stand."""
-    require_existing_target(target)
-    require_outside_package_source(target)
+    require_existing_target(target, verb="install")
+    require_outside_package_source(target, verb="install")
     if subdir is not None:
         require_subdir_inside(subdir)
     if not settings:

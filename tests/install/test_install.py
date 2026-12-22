@@ -1,4 +1,5 @@
 import logging
+import re
 import shutil
 import subprocess
 from collections.abc import Callable, Sequence
@@ -7,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from devpro.errors import InputError
+from devpro.identity import PACKAGE_ROOT
 from devpro.install.install import SHIPPED_PACKAGES
 from devpro.install.runner_file import install_include_lines
 from devpro.preflight import preflight
@@ -144,6 +146,14 @@ def _missing_target(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
     return ["install", str(target)], (str(target),)
 
 
+def _relative_missing_target(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
+    return ["install", "sub/../missing"], (str(Path.cwd() / "missing"),)
+
+
+def _package_source(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
+    return ["install", str(PACKAGE_ROOT)], (str(PACKAGE_ROOT),)
+
+
 def _unexpanded_home(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
     return ["install", "~/missing-project"], ("expand",)
 
@@ -180,25 +190,46 @@ def _linked_install_directory(tmp_path: Path) -> tuple[list[str], tuple[str, ...
 
 REFUSAL_CASES = {
     "missing-target": _missing_target,
+    "relative-missing-target": _relative_missing_target,
     "unexpanded-home": _unexpanded_home,
     "subdir-outside": _subdir_outside,
     "two-harnesses": _two_harnesses,
     "no-harness": _no_harness,
     "linked-install-dir": _linked_install_directory,
 }
-UNINSTALL_REFUSAL_CASES = ("missing-target", "unexpanded-home", "subdir-outside", "linked-install-dir")
+# The package-source case runs under `uninstall` alone: an install there that its refusal failed to stop
+# would write into the package source the suite runs from.
+UNINSTALL_REFUSAL_CASES = {
+    **{
+        name: REFUSAL_CASES[name]
+        for name in (
+            "missing-target",
+            "relative-missing-target",
+            "unexpanded-home",
+            "subdir-outside",
+            "linked-install-dir",
+        )
+    },
+    "package-source": _package_source,
+}
+# The one uninstall refusal whose message names no verb.
+VERBLESS_REFUSALS = ("subdir-outside",)
 
 
 @pytest.mark.parametrize(
-    ("verb", "case"),
+    ("verb", "case", "names_uninstall"),
     [
-        *(pytest.param("install", case, id=name) for name, case in REFUSAL_CASES.items()),
-        *(pytest.param("uninstall", REFUSAL_CASES[name], id=f"uninstall-{name}") for name in UNINSTALL_REFUSAL_CASES),
+        *(pytest.param("install", case, False, id=name) for name, case in REFUSAL_CASES.items()),
+        *(
+            pytest.param("uninstall", case, name not in VERBLESS_REFUSALS, id=f"uninstall-{name}")
+            for name, case in UNINSTALL_REFUSAL_CASES.items()
+        ),
     ],
 )
 def test_install_and_uninstall_refusals_write_nothing(
     verb: str,
     case: Callable[[Path], tuple[list[str], tuple[str, ...]]],
+    names_uninstall: bool,
     tmp_path: Path,
     scratch_home: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -212,7 +243,11 @@ def test_install_and_uninstall_refusals_write_nothing(
     status, _, _ = run_verb([verb, *argv[1:]])
 
     assert status == 2
-    expect_one(logged, "error", *named)
+    message = expect_one(logged, "error", *named)
+    if names_uninstall:
+        assert "uninstall" in message
+        assert not re.search(r"\binstall target\b", message)
+        assert "re-install" not in message
     assert snapshot(tmp_path) == before
     assert snapshot(scratch_home) == home_before
 

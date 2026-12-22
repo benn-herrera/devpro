@@ -7,7 +7,7 @@ components, `kbase` the only one today; the default is none. A name that is not 
 component is refused, naming the optional components; a required definition's name — `development`,
 `docdicer` — is among them and so is not a legal value. The first positional is the
 target, so a component name there is read as a target directory (a lone `devpro install kbase` is
-refused where no directory `kbase` exists: "install target 'kbase' is not an existing directory"),
+refused where no directory `kbase` exists),
 and a second positional is refused before anything is written. Every harness carries every
 definition of the plugin's set, the named components included.
 

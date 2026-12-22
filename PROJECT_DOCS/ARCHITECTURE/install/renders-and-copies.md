@@ -173,7 +173,7 @@ packages, and needs no network.
 nested plugin (`_is_project_install_of_a_nested_plugin`) is refused with an `InputError`
 (`_refuse_beside_user_level_plugin`) where a user-level plugin is present (SPEC.md, Deployed
 Surfaces, Install destination): each `harness_files` entry with no `owner` stands at
-`<user_harness_dir>/<plugin_dir>`, carrying its marker (`_is_our_harness_file`). A component's own
+`<user_harness_dir>/<plugin_dir>`, carrying its marker (`holds_installed_plugin`). A component's own
 file, such as `.mcp.json`, is not read. The check reads the operator's real home, not the
 preflight's scratch copy, so a dry run reports the refusal as a real run does.
 
