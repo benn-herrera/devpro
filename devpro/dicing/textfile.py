@@ -7,6 +7,7 @@ keeps a document's line endings exactly as written.
 import os
 import re
 import shutil
+import sys
 import threading
 
 _TERMINATED_LINE = re.compile(r"[^\n]*\n|[^\n]+$")
@@ -50,6 +51,13 @@ def join_lines(lines: list[str]) -> str:
 
 def write_lines(path: str, lines: list[str]) -> None:
     write_text(path, join_lines(lines))
+
+
+def write_stdout(lines: list[str]) -> None:
+    """Write lines to stdout as write_lines writes them to a file. stdout must already be
+    reconfigured for utf-8 with surrogateescape, as the dicing dispatch does."""
+    sys.stdout.write(join_lines(lines))
+    sys.stdout.flush()
 
 
 def replace_lines(path: str, lines: list[str]) -> None:

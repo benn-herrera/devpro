@@ -10,6 +10,7 @@ from devpro import log
 from devpro.dicing.linkrewrite import Tree
 from devpro.dicing.outline import plan_sections
 from devpro.dicing.reassemble import check_reassembly
+from tests.conftest import cli_status
 from tests.logcheck import Logged
 
 RunVerb = Callable[[list[str]], tuple[int, str, str]]
@@ -101,6 +102,7 @@ BELOW_BLOCK = "{file}: text below the Contents block at line {line}: remove it o
 NOT_A_TREE = "not a tree: {tree}"
 NOT_A_DIRECTORY = "not a directory: {out}"
 OUT_DIR_NOT_EMPTY = "out-dir not empty: {out}"
+STDOUT_TAKES_ONE = "stdout takes one document: {tree} holds {count}"
 CANNOT_READ = "undice: cannot read {tree}/{target}"
 TOO_DEEP = re.compile(r"undice: (?P<file>.+) sits deeper than a document's last heading level")
 REDICED_AS = "undice: {file} would be re-diced as {tree}/{path}: rename the file or edit its heading to match"
@@ -284,6 +286,41 @@ def test_undice_restores_the_source(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert (tmp_path / "O" / "tree.md").read_text(encoding="utf-8") == expected
 
 
+def test_undice_to_stdout_prints_the_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_verb: RunVerb) -> None:
+    monkeypatch.chdir(tmp_path)
+    _write_notes(tmp_path)
+    (tmp_path / "source.md").write_text(RESTORE_SOURCE, encoding="utf-8")
+    dice_exit, _, _ = run_verb(["dice", "source.md", "--out", "tree"])
+    before = _contents(tmp_path)
+
+    stdout_exit, out, _ = run_verb(["undice", "tree", "-"])
+
+    assert (dice_exit, stdout_exit) == (0, 0)
+    assert out == RESTORE_SOURCE
+    assert _contents(tmp_path) == before
+
+    directory_exit, _, _ = run_verb(["undice", "tree", "./-"])
+
+    assert directory_exit == 0
+    assert (tmp_path / "-" / "tree.md").is_file()
+
+
+def test_bytes_survive_undice_to_stdout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfdbinary: pytest.CaptureFixture[bytes]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monolith = tmp_path / "doc.md"
+    monolith.write_bytes(MONOLITH)
+    tree = tmp_path / "tree"
+    assert cli_status(["dice", str(monolith), "--out", str(tree)]) == 0
+    capfdbinary.readouterr()
+
+    status = cli_status(["undice", str(tree), "-"])
+
+    assert status == 0
+    assert capfdbinary.readouterr().out == MONOLITH + b"\n"
+
+
 def _no_head(tmp_path: Path, run_verb: RunVerb) -> str:
     (tmp_path / "tree").mkdir()
     return NOT_A_TREE.format(tree="tree")
@@ -330,16 +367,27 @@ def _stray_note_inside_block(tmp_path: Path, run_verb: RunVerb) -> str:
     return BELOW_BLOCK.format(file="tree/alpha/index.md", line=8)
 
 
+def _several_documents(tmp_path: Path, run_verb: RunVerb) -> str:
+    _write_notes(tmp_path)
+    (tmp_path / "A.md").write_text(OMNIBUS_A, encoding="utf-8")
+    (tmp_path / "B.md").write_text(OMNIBUS_B, encoding="utf-8")
+    status, _, _ = run_verb(["dice", "A.md", "B.md", "--out", "tree"])
+    assert status == 0
+    return STDOUT_TAKES_ONE.format(tree="tree", count=2)
+
+
 @pytest.mark.parametrize(
-    "refused_setup",
+    ("refused_setup", "destination"),
     [
-        pytest.param(_no_head, id="no-head"),
-        pytest.param(_out_dir_a_file, id="out-dir-a-file"),
-        pytest.param(_out_dir_not_empty, id="out-dir-not-empty"),
-        pytest.param(_prose_after_block, id="prose-after-block"),
-        pytest.param(_stray_note_after_block, id="stray-note-after-block"),
-        pytest.param(_stray_linked_note_after_block, id="stray-linked-note-after-block"),
-        pytest.param(_stray_note_inside_block, id="stray-note-inside-block"),
+        pytest.param(_no_head, "out", id="no-head"),
+        pytest.param(_out_dir_a_file, "out", id="out-dir-a-file"),
+        pytest.param(_out_dir_not_empty, "out", id="out-dir-not-empty"),
+        pytest.param(_prose_after_block, "out", id="prose-after-block"),
+        pytest.param(_stray_note_after_block, "out", id="stray-note-after-block"),
+        pytest.param(_stray_linked_note_after_block, "out", id="stray-linked-note-after-block"),
+        pytest.param(_stray_note_inside_block, "out", id="stray-note-inside-block"),
+        pytest.param(_several_documents, "-", id="several-documents-to-stdout"),
+        pytest.param(_prose_after_block, "-", id="prose-after-block-to-stdout"),
     ],
 )
 def test_undice_refusals_write_nothing(
@@ -348,14 +396,16 @@ def test_undice_refusals_write_nothing(
     run_verb: RunVerb,
     logged: Logged,
     refused_setup: Callable[[Path, RunVerb], str],
+    destination: str,
 ) -> None:
     monkeypatch.chdir(tmp_path)
     expected = refused_setup(tmp_path, run_verb)
     before = _contents(tmp_path)
 
-    status, _, err = run_verb(["undice", "tree", "out"])
+    status, out, err = run_verb(["undice", "tree", destination])
 
     assert status == 2
+    assert out == ""
     assert expected in err.splitlines()
     logged.expect("error", expected)
     assert _contents(tmp_path) == before
@@ -404,13 +454,14 @@ REASSEMBLE_CANNOT_READ = "reassemble: cannot read {file}"
 # the tree from there. SMALL_DOC's head is 4 lines of its own, then `Contents:`, a blank line and one
 # line per section (Alpha, One, Two), so a line appended after Two's is line 10.
 @pytest.mark.parametrize(
-    ("edit", "written", "self_check_faults"),
+    ("edit", "written", "self_check_faults", "destination"),
     [
         # The restored document plans `alpha/two.md` again, which the rename removed.
         pytest.param(
             _rename_leaf,
             True,
             lambda tree: [("error", REASSEMBLE_CANNOT_READ.format(file=f"{tree}/alpha/two.md"))],
+            "out",
             id="renamed-leaf",
         ),
         # Two's text joins One's section: the head, Alpha and One hold 4 lines each, the document 14.
@@ -418,16 +469,20 @@ REASSEMBLE_CANNOT_READ = "reassemble: cannot read {file}"
             _delete_leaf_heading,
             True,
             lambda tree: [("warning", LEAVES_HOLD.format(leaves=12, monolith=14))],
+            "out",
             id="leaf-without-heading",
         ),
-        pytest.param(_add_unlinked_file, True, lambda tree: [], id="unlinked-file"),
+        pytest.param(_add_unlinked_file, True, lambda tree: [], "out", id="unlinked-file"),
+        pytest.param(_add_unlinked_file, True, lambda tree: [], "-", id="unlinked-file-to-stdout"),
         pytest.param(
             _link_missing_file,
             True,
             lambda tree: [("warning", DEAD_LINK.format(file=f"{tree}/entry-point.md", line=10, target="gone.md"))],
+            "out",
             id="link-to-missing-file",
         ),
-        pytest.param(_place_five_deep, False, lambda tree: [], id="five-directories-deep"),
+        pytest.param(_place_five_deep, False, lambda tree: [], "out", id="five-directories-deep"),
+        pytest.param(_place_five_deep, False, lambda tree: [], "-", id="five-directories-deep-to-stdout"),
     ],
 )
 def test_undice_reports_what_it_cannot_reproduce(
@@ -438,12 +493,13 @@ def test_undice_reports_what_it_cannot_reproduce(
     edit: Callable[[Path], str | Path],
     written: bool,
     self_check_faults: Callable[[Path], list[tuple[str, str]]],
+    destination: str,
 ) -> None:
     monkeypatch.chdir(tmp_path)
     _dice_small_doc(tmp_path, run_verb)
     expected = edit(tmp_path / "tree")
 
-    status, _, err = run_verb(["undice", "tree", "out"])
+    status, out, err = run_verb(["undice", "tree", destination])
 
     assert status == 1
     if isinstance(expected, Path):
@@ -456,7 +512,11 @@ def test_undice_reports_what_it_cannot_reproduce(
     for level, line in self_check_faults((tmp_path / "tree").resolve()):
         assert line in err.splitlines()
         logged.expect(level, line)
-    assert (tmp_path / "out" / "tree.md").is_file() == written
+    if destination == "-":
+        assert bool(out) == written
+        assert not set(out.splitlines()) & set(err.splitlines())
+    else:
+        assert (tmp_path / "out" / "tree.md").is_file() == written
 
 
 RETARGETED_DOC = """\

@@ -13,6 +13,8 @@ from collections.abc import Callable
 from io import TextIOWrapper
 from typing import cast
 
+from .. import log
+
 _logger = logging.getLogger(__name__)
 
 
@@ -84,7 +86,10 @@ def add_verbs(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]")
     )
     _add_split_level(undicing)
     undicing.add_argument("tree", help="a diced tree's directory, holding its entry-point.md or its index.md")
-    undicing.add_argument("out", help="output directory, absent or empty")
+    undicing.add_argument(
+        "out",
+        help="output directory, absent or empty; - prints the tree's one document to stdout (./- names a directory)",
+    )
 
     links = subparsers.add_parser(
         "check-links", help="check the relative links and anchors of markdown files", allow_abbrev=False
@@ -120,6 +125,10 @@ def run(args: argparse.Namespace, *, parser: argparse.ArgumentParser) -> int:
     if verb == "undice":
         from .dicedoc import undice
 
+        # compared as a string, never as a path: Path("./-") == Path("-"), and `./-` names a directory
+        if args.out == "-":
+            log.console_to_stderr()
+            return undice(args.tree, None, deepest=int(args.split_level))
         return undice(args.tree, args.out, deepest=int(args.split_level))
     if verb == "check-links":
         from .linkcheck import check_markdown_links
