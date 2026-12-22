@@ -9,5 +9,5 @@
 | B1 | landed | expert | persistent | ac20792af06c3ba8f |  |
 | B2 | landed | expert | persistent | a1a634fa1b0435a29 |  |
 | B3 | landed | expert | persistent | aaa207b21492067ce |  |
-| P5 | dispatchable | expert | persistent |  |  |
+| P5 | landed | expert | persistent | a781b4664c5cc0e16 af6a92b0f70da1b9e a90018362afefe2c1 |  |
 | P6 | dispatchable | expert | persistent |  |  |
