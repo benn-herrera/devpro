@@ -701,6 +701,66 @@ def test_uninstall_with_subdir_removes_the_tree_there(
 
 
 @pytest.mark.parametrize(
+    "redirect",
+    [
+        pytest.param(lambda tmp_path: f"@{tmp_path}/shared/AGENTS.md", id="absolute"),
+        pytest.param(lambda tmp_path: "@../shared/AGENTS.md", id="relative"),
+    ],
+)
+def test_uninstall_refuses_an_agents_file_redirect_outside_the_project(
+    shared_install: SharedInstall,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+    logged: Logged,
+    redirect: Callable[[Path], str],
+) -> None:
+    copy = _copied(shared_install, tmp_path)
+    monkeypatch.setenv("HOME", str(shared_install.home))
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    (shared / "AGENTS.md").write_text("# shared notes\n", encoding="utf-8")
+    agents = copy / "AGENTS.md"
+    agents.write_text(f"{redirect(tmp_path)}\n", encoding="utf-8")
+    before, shared_before = snapshot(copy), snapshot(shared)
+
+    status, _, _ = run_verb(["uninstall", str(copy), "--dry-run"])
+
+    assert status == 2
+    refusal = expect_one(logged, "error", str(agents))
+    assert snapshot(copy) == before
+    assert snapshot(shared) == shared_before
+
+    status, _, _ = run_verb(["uninstall", str(copy)])
+
+    assert status == 2
+    logged.expect("error", refusal)
+    assert snapshot(copy) == before
+    assert snapshot(shared) == shared_before
+
+
+def test_uninstall_removes_the_block_through_a_redirect(
+    shared_install: SharedInstall,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    run_verb: RunVerb,
+) -> None:
+    copy = _copied(shared_install, tmp_path)
+    monkeypatch.setenv("HOME", str(shared_install.home))
+    agents, notes = copy / "AGENTS.md", copy / "notes.md"
+    agents.rename(notes)
+    agents.write_text("@notes.md\n", encoding="utf-8")
+    prior_bytes, prior_text = notes.read_bytes(), notes.read_text(encoding="utf-8")
+
+    status, _, _ = run_verb(["uninstall", str(copy)])
+
+    assert status == 0
+    assert notes.read_text(encoding="utf-8") == _without_block(prior_text)
+    assert (copy / "backup.notes.md").read_bytes() == prior_bytes
+    assert agents.read_text(encoding="utf-8") == "@notes.md\n"
+
+
+@pytest.mark.parametrize(
     ("ending", "expected"),
     [
         (None, None),

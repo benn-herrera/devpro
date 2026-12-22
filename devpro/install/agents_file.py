@@ -119,6 +119,25 @@ def _redirect(text: str | None) -> str | None:
     return lines[0].removeprefix(REDIRECT_PREFIX) or None
 
 
+def _redirect_target(destination: Path, reference: str, *, directory: Path) -> Path:
+    """The file the redirect `@reference` at `destination` names, refused unless it is inside `directory`
+    and in an existing directory."""
+    target = destination.parent / reference
+    if not Path(os.path.normpath(target.absolute())).is_relative_to(os.path.normpath(directory.absolute())):
+        raise InputError(f"{destination} redirects to {target}, which is outside {directory} — nothing written")
+    if not target.parent.is_dir():
+        raise InputError(f"{destination} redirects to {target}, whose directory does not exist — nothing written")
+    return target
+
+
+def _refuse_second_hop(destination: Path, target: Path, text: str | None) -> None:
+    """Refuse a redirect at `destination` whose `target`, holding `text`, is a redirect itself."""
+    if _redirect(text) is not None:
+        raise InputError(
+            f"{destination} redirects to {target}, which is itself a redirect — one hop only; nothing written"
+        )
+
+
 def _followed(destination: Path, *, directory: Path) -> tuple[Path, str | None]:
     """The file an install into `destination` writes and its text: `destination` itself, or the one
     file a redirect there names, refused unless that is inside `directory`, in an existing directory,
@@ -127,15 +146,9 @@ def _followed(destination: Path, *, directory: Path) -> tuple[Path, str | None]:
     reference = _redirect(existing)
     if reference is None:
         return destination, existing
-    target = destination.parent / reference
-    refusal = f"{destination} redirects to {target}"
-    if not Path(os.path.normpath(target.absolute())).is_relative_to(os.path.normpath(directory.absolute())):
-        raise InputError(f"{refusal}, which is outside {directory} — nothing written")
-    if not target.parent.is_dir():
-        raise InputError(f"{refusal}, whose directory does not exist — nothing written")
+    target = _redirect_target(destination, reference, directory=directory)
     existing = _read(target)
-    if _redirect(existing) is not None:
-        raise InputError(f"{refusal}, which is itself a redirect — one hop only; nothing written")
+    _refuse_second_hop(destination, target, existing)
     return target, existing
 
 
@@ -254,14 +267,17 @@ def _lenient_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
 
 
-def _followed_leniently(destination: Path) -> tuple[Path, str]:
-    """`destination`, or the file a redirect there names, and its `_lenient_text`."""
+def _followed_leniently(destination: Path, *, directory: Path) -> tuple[Path, str]:
+    """`destination`, or the file a redirect there names, refused as `_followed` refuses it, and its
+    `_lenient_text`."""
     text = _lenient_text(destination)
     reference = _redirect(text)
     if reference is None:
         return destination, text
-    target = destination.parent / reference
-    return target, _lenient_text(target)
+    target = _redirect_target(destination, reference, directory=directory)
+    text = _lenient_text(target)
+    _refuse_second_hop(destination, target, text)
+    return target, text
 
 
 @dataclass(frozen=True)
@@ -286,7 +302,7 @@ def checked_block_removal(destination: Path, *, directory: Path) -> BlockRemoval
     """Every check of removing the block from the agents file at `destination`, a redirect there followed
     within `directory` as an install follows it, writing nothing. A file holding no marker line, or none
     at all, is read leniently and left as it is."""
-    path, lenient = _followed_leniently(destination)
+    path, lenient = _followed_leniently(destination, directory=directory)
     backup = path.with_name(BACKUP_PREFIX + path.name)
     if _has_no_marker_line(lenient):
         return BlockRemoval(path=path, existing=lenient, text=lenient, destination=destination, backup=backup)

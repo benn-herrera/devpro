@@ -12,7 +12,7 @@
 | P5 | landed | expert | persistent | a781b4664c5cc0e16 af6a92b0f70da1b9e a90018362afefe2c1 |  |
 | P6 | landed | expert | persistent | ae2c23594f1edede3 aca0057738e3ccaa9 |  |
 | B4 | landed | expert | shipped | a87eea6e2bf85cb52 |  |
-| B5 | dispatchable | expert | shipped |  |  |
+| B5 | landed | expert | shipped | a79f2688de408d9a7 |  |
 | B6 | dispatchable | expert | shipped |  |  |
 | B7 | dispatchable | expert | shipped |  |  |
 | B8 | dispatchable | expert | persistent |  |  |
