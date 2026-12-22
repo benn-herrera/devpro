@@ -85,20 +85,18 @@ definitions, the devpro tools package and the `kbase` MCP entry, `.mcp.json` und
 registry's record under opencode. It writes no other package, no runner include line and no runner
 file (Write Safety states which settings files no install writes).
 
-No install reads, rewrites or removes a file outside its own managed set, and under mage the
-install directory is `Mage/Skills` itself: everything directly inside it, beside `devpro/`, is inside
-the install directory. A file the operator keeps there — a hand-made skill directory, a note, a
-script, an earlier release's plugin directory — is removed by the next install, whatever wrote it
-(Write Safety). The operator's place for such a file is outside `Mage/Skills/`. The pass-overs hold
-even there: the agents file, `Mage/Skills/CLAUDE.md`, keeps its marked-block handling, and a re-entry
-run's own copy under `Mage/Skills/devpro/` and its wrapper stand (Write Safety, Shipped files).
+No install reads, rewrites or removes a file outside its own managed set. Under mage the install
+directory is `Mage/Skills/devpro/`; what sits beside it in `Mage/Skills/` is outside the install
+directory and stays as it is. A file the operator keeps inside `Mage/Skills/devpro/` is removed by
+the next install, whatever wrote it (Write Safety). The pass-overs hold there: the agents file,
+`Mage/Skills/devpro/CLAUDE.md`, keeps its marked-block handling, and a re-entry run's own copy under
+`Mage/Skills/devpro/` and its wrapper stand (Write Safety, Shipped files).
 
 An install from a release before the kbase component was one wrote a legacy plugin directory,
-`~/Mage/Skills/kbase/`, holding its own skills, `CLAUDE.md` and `.mcp.json`. No later install writes
-there: the next one removes it inside the replacement, and until then Mage loads it beside
-`~/Mage/Skills/devpro/`, so the operator sees two sets of skills and agents and, where the install
-carries the kbase component, the `kbase` MCP server from both `.mcp.json` files. Removing it before
-an install spares the second load's session; the install would have taken it anyway.
+`~/Mage/Skills/kbase/`, holding its own skills, `CLAUDE.md` and `.mcp.json`. It is outside the
+install directory, so no install writes or removes it. Mage loads it beside `~/Mage/Skills/devpro/`
+until the operator removes it, so the operator sees two sets of skills and agents and, where the
+install carries the kbase component, the `kbase` MCP server from both `.mcp.json` files.
 
 No install writes, copies, verifies or locates a `kbase` executable. The operator installs kbase
 themselves, as the `kbase` skill's `references/installing.md` walks a session through, and every harness's `kbase` MCP entry names the
