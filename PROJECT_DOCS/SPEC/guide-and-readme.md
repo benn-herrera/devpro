@@ -30,9 +30,9 @@ The skill carries two reference pages, which the session reads when its starting
     shows whether the installed set differs from what it would write;
   - global setup: a user-level install, which also keeps the agents-file block in the global agents
     file; while it stands, a project install of the same plugin under that harness is refused; and
-    superseding a project's installation with a user-level one, which means uninstalling the
-    project's installation by hand — its plugin directory and the devpro block in its `AGENTS.md` —
-    since no devpro verb uninstalls;
+    superseding a project's installation with a user-level one by uninstalling the project's;
+  - uninstalling: `devpro uninstall`, at project or user level, previewed with `--dry-run`; what it
+    removes and what it leaves;
   - under mage: an install into Mage's skills directory, `~/Mage/Skills`, made first where absent,
     which writes `~/Mage/Skills/devpro/`, and, with the kbase component, restarting Mage; and the
     `~/Mage/Skills/kbase/` directory an install from before the component left, which Mage loads

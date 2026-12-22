@@ -4,6 +4,14 @@
 into `<out-dir>`. `<level>` ([shared behaviors](../../../PROJECT_DOCS/SPEC/dicing-and-checks/shared-behaviors.md#shared-behaviors)) names the deepest split
 level the tree was diced at; links are restored at that level. `<out-dir>` must be absent or empty.
 
+**To stdout.** With `-` in place of `<out-dir>`, the verb prints the tree's one document to stdout
+and writes no file: a one-document tree's, or a broken-out section's. Stdout carries the document's
+lines alone, each terminated as Text (shared behaviors) terminates a written file's, and every line
+with a level goes to stderr, the self-check's included. Links are restored as for an `<out-dir>`
+that is the current directory. The rest is as for `<out-dir>`: the refusals that do not name
+`<out-dir>`, the content, the self-check and the exit status; a document that cannot be restored
+prints nothing. A directory named `-` is named `./-`.
+
 **Which documents it writes.** One per volume ([the model](../../../PROJECT_DOCS/SPEC/dicing-and-checks/the-diced-tree/the-model.md#the-model)): for each head the
 root's Contents block links below it, the document that volume holds, named for the volume's
 directory — `T/A/entry-point.md` writes `<out-dir>/A.md`. A one-document tree holds one document,
@@ -15,6 +23,7 @@ written: it is generator output, and the volumes are the documents the tree hold
 | Condition | stderr | Exit |
 |---|---|---|
 | `<tree-dir>` holds neither `entry-point.md` nor `index.md` | `not a tree: <tree-dir>` | 2 |
+| `-` names stdout and the tree holds more than one document | `stdout takes one document: <tree-dir> holds <N>` | 2 |
 | `<out-dir>` exists and is not a directory | `not a directory: <out-dir>` | 2 |
 | `<out-dir>` exists and is not empty | `out-dir not empty: <out-dir>` | 2 |
 | a head file of the tree carries text below its Contents block | `<file>: text below the Contents block at line <N>: remove it or rehome it above the Contents: line` | 2 |

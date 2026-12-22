@@ -26,9 +26,8 @@ checks of the destination.
 (mage) installed below its project root, it writes into the harness directory
 (`_installs_agents_file`). On every project install of a
 nested plugin (`_is_project_install_of_a_nested_plugin`: claude and
-opencode) it keeps the agents-file block current in one place (`checked_followed_agents_file`,
-`write_followed_agents_file`). Each runs its checks (`checked_agents_file`,
-`checked_followed_agents_file`) among the install's own pre-write checks and writes after its
+opencode) it writes into the project root, with the redirect file for a harness that reads another
+name. Each runs `checked_agents_file` among the install's own pre-write checks and writes after its
 rendered definitions, so a refusal leaves the install unwritten. Where the file's text is
 identical to what the destination
 holds, `write_agents_file` writes nothing, so no backup is made.
@@ -38,18 +37,11 @@ On a user-level install the harness directory is the user harness directory, so 
 are managed under the harness directory base of the install preflight (Install, Renders and
 copies), and a dry run and an up-to-date run judge the global agents file as they judge the plugin.
 
-**Placement.** The block is kept in one of the global agents file and the project file, never both,
-because both load into one session and no passage appears twice in one prompt (SPEC.md,
-Rendering). `checked_followed_agents_file` takes the global agents file in `global_dir`,
-`harness.user_dir` (`Path(user_harness_dir).expanduser()`, so `HOME` decides), unless the caller
-passes a scratch copy. Where that file, or the file a redirect there names, holds any marker line
-(`agents_file.is_marker_line`),
-the agents-file block is kept current there and `_checked_project_copy_removal` plans the removal
-of the agents-file block from the project's `AGENTS.md` (a redirect there followed). Otherwise `checked_agents_file` keeps the
-agents-file block in the project's `AGENTS.md`, with the redirect file for a harness that reads
-another name. A project install's preflight reads the global agents file through the same
-decision (`_install_managed_paths`), so its directory is a managed base and `--dry-run` names those
-paths whole.
+**Removal.** `checked_block_removal` plans the removal of the block from an agents file, a redirect
+there followed one hop as `_followed` follows it: nothing where the file is absent or holds no marker
+line, the `marker_span` refusal where its marker lines are not one ordered pair, and otherwise the
+file's text with the span's lines gone and every other line kept. `write_block_removal` makes the
+rolling backup and writes the text. The uninstall is its one caller (Install, Uninstall).
 
 **The plugin on the marker.** The begin marker line reads `vvv-devpro <version> …`: the version is
 `@!agf-version!@`, with no plugin word (`clauses.PLUGIN_NAME` appears in the marker of an earlier
@@ -60,8 +52,7 @@ after the marker's opening as this install's plugin name, so `devpro …` is thi
 every other first word — the absent one of the harness-neutral marker, a retired `kbase` — is a block
 of no plugin. `_release` reads the version: the second word of a stamp naming this install's plugin,
 the first version-shaped word of a block of no plugin, and none for a stamp naming a retired plugin.
-A block of no plugin thus keeps its release, so `checked_followed_agents_file` keeps a global block
-current as `_block_plugin` reads it from its begin line (a user-level install is what changes it).
+A block of no plugin thus keeps its release.
 A block of no plugin's content matches the render's, so it is left as
 it stands whatever its stamp; one that differs is replaced unless its stamp is a later release,
 which is reported and left. Mage writes the plugin's block into `devpro/CLAUDE.md` in its own

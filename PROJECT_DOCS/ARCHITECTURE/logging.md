@@ -5,10 +5,10 @@ How the output levels and the log of SPEC.md, Package and Command are produced.
 - **One layer.** Every line under `devpro/` that has a level goes through the standard library's
   `logging`. A module takes `logging.getLogger(__name__)` and calls it at the line's level; the
   logger's name is the record's `source`. No module calls `print`, writes to `sys.stdout` or
-  `sys.stderr`, or takes an output stream as a parameter in order to print to it. Two writers stand
-  outside the layer: argparse, for its own help, usage and `--version` text, and
+  `sys.stderr`, or takes an output stream as a parameter in order to print to it. Three writers stand outside the layer: argparse, for its own help, usage and `--version` text;
   `devpro/__init__.py`'s refusal of an unsupported Python, which runs before any other module of
-  the package can load. `devtools/` is the repository's maintainer tooling, not the package, and
+  the package can load; and `undice` to stdout, whose document is the verb's data rather than a
+  line with a level, written by `dicing/textfile.py`'s `write_stdout`. `devtools/` is the repository's maintainer tooling, not the package, and
   keeps its own logging. A record is one printed line. A text of several lines is logged one call
   per line: `profiler tree`'s output, the usage text and reassembly's first-difference report are
   examples.
@@ -22,7 +22,8 @@ How the output levels and the log of SPEC.md, Package and Command are produced.
   looks up `sys.stdout` and `sys.stderr` at each record, never at configuration, so pytest's capture
   and any `contextlib` redirect receive the lines. `log.console_to_stderr()` sends `INFO` to stderr
   as well, until the next `configure()`, which restores the default routing. The profiler verb's
-  dispatch calls it before running `capture`, `gate` or `report`, and for no other subcommand. A
+  dispatch calls it before running `capture`, `gate` or `report`, and for no other subcommand. The
+  dicing verbs' dispatch calls it for `undice` to stdout. A
   stream whose write or flush fails, as a pipe's does once its reader has closed it, is written no
   more for the run, and nothing is printed about it, then or as the run exits; the other stream is
   still written. The standard `Handler.handleError` traceback is never printed. A record whose

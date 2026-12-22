@@ -20,22 +20,13 @@ A **redirect file** is a one-line `@AGENTS.md` under another name a harness read
   harness directory, as the global agents file;
 - for mage installed below its project root, whose agents file belongs in its harness directory,
   inside that plugin's own directory;
-- on every claude or opencode project install, which keeps the agents-file block in exactly one
-  place:
-  - if the global agents file holds any marker line, the install keeps it current there, as the
-    plugin named by the first word after its begin marker's opening — or the installing plugin's,
-    where that word names no plugin — and removes any project copy, reporting what it removed and
-    why. Only the block goes from the project: every other byte of the project's
-    `AGENTS.md` stays, one rolling backup is made, and the file stays even if emptied. A global
-    agents file whose marker lines are not one ordered pair refuses the project install with
-    nothing written.
-  - if the global agents file holds no marker line, the install keeps the installing plugin's block
-    current in the project's `AGENTS.md`, creating it if absent.
+- on every claude or opencode project install, into the project's `AGENTS.md`, created where
+  absent.
 
-  The block never goes into a redirect file. Once the global agents file holds the block, project installs
-  keep it there.
+  The block never goes into a redirect file.
 
-For any other install it never writes the agents file.
+For any other install it never writes the agents file. `devpro uninstall` removes the block an
+install wrote (Deployed Surfaces, Uninstall).
 
 The block names the `development` skill, which every install that writes the block also installs.
 
@@ -45,10 +36,7 @@ and no redirect file is written. Mage has no user harness directory: its agents 
 wherever it is installed, and it never reaches the `AGENTS.md` redirect rule below. Installed
 anywhere else, it is `AGENTS.md`; a harness that reads another name gets that file as the one-line
 redirect file `@AGENTS.md`, created when absent and left alone when already present. A file of that other
-name holding anything else is refused with nothing written: moving its content into `AGENTS.md` is
-the operator's act, never the install's. On a project install this governs only the branch that
-keeps the block in the project's `AGENTS.md`; the branch that keeps it in the global agents file never
-reads or writes the project's file of that other name.
+name holding anything else is refused with nothing written.
 
 The installed file carries the repository's content as the agents-file block, recognized by the
 fixed ends of its marker lines, so a block any earlier revision with these markers wrote is still

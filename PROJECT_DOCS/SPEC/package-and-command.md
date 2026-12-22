@@ -30,7 +30,8 @@ and never prints, such as a server's request line. `info` lines go to stdout, an
 and `fatal` lines go to stderr. A run that serves a harness hook — `devpro profiler capture`,
 `devpro profiler gate` and `devpro profiler report` — prints every line to stderr, because the hook's
 host reads its stdout. The command's help and `--version` text, the usage message it prints when its
-arguments cannot be parsed, and the refusal of a Python below 3.11 have no level.
+arguments cannot be parsed, the refusal of a Python below 3.11, and the document `undice` prints to
+stdout (Dicing and Checks, undice) have no level.
 
 **The log.** Where the environment variable `DEVPRO_LOG` names a file, each run also appends every
 line it has a level for to that file, `debug` lines included. The file is created if absent, and
@@ -49,7 +50,7 @@ file, as hooks do, each append whole lines. A file that cannot be opened or writ
 once on stderr, as the `warning` `cannot write the log: <file>: <reason>`. The run continues without
 the log, and its output and exit status are otherwise unchanged.
 
-The `install` verb and the maintainer verbs exit 0 on success
+The `install` and `uninstall` verbs and the maintainer verbs exit 0 on success
 and 2 on a refusal or an operating-system failure, printing `error: <message>` on stderr; the dicing and check verbs of Dicing and Checks exit 0, 1 and 2 as that section
 states; the `dashboard` verb exits 0 whenever it ends a server that was serving — an interrupt and
 the page's stop alike — and 2 on a refusal before it serves, printing `error: <message>` on stderr

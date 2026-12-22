@@ -115,11 +115,8 @@ part.
 
 - **The managed set** (`_install_managed_paths`) is named from what the install writes by, never from
   a listing of a directory, which in a user harness directory holds the operator's own trees. The
-  bases are the project root, the harness directory, the install directory and the harness's user
-  harness directory, the install directory keeping its position below the harness directory. Under
-  the user harness directory, on a claude or opencode project install: the paths of the
-  `checked_followed_agents_file` decision that fall outside the project (Agents File, Placement).
-  Under the harness directory: where
+  bases are the project root, the harness directory and the install directory, the install
+  directory keeping its position below the harness directory. Under the harness directory: where
   the run writes an agents file, the `paths` of the `checked_agents_file` call made to decide that,
   writing nothing. Under the install directory: the install directory managed whole — the managed set is every entry
   below it, the re-entry pass-over trees and, under mage, the agents file's path among them, each
@@ -135,12 +132,9 @@ part.
   copy holds it where the project does: a run that finds it standing writes nothing there and the
   up-to-date judgment holds. Beyond that file and the stores' rename pairs, nothing inside the scratch
   directory is managed, and the comparison does not read what else the project holds there. Also under the
-  project root, on the same condition: every path of the `checked_followed_agents_file` decision that
-  falls inside the
-  project — the project's `AGENTS.md` among them
-  — taken from that call's `paths`, so the check writes nothing; a path of that decision falling
-  outside the project
-  is managed under the user harness directory instead, as above. The project's
+  project root, on the same condition: the `paths` of the `checked_agents_file` call that decides
+  the project's agents file — its `AGENTS.md`, the rolling backup and the redirect file — so the
+  check writes nothing. The project's
   own settings files are not named: no install writes one.
 - **The scratch copy** (`preflight.preflight`) lives in a `tempfile.TemporaryDirectory`, each
   managed path at its position below its base. A base nested in another keeps its position below the outer

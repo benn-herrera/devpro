@@ -182,6 +182,7 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   install left alone); `runner_file.py` writes the runner include lines, one per `SnippetSet` the
   install passes it, prepares the project's scratch directory and the `.gitignore` inside it;
   `preflight.py` runs that install into a scratch copy and compares (Install, Renders and copies);
-  `agents_file.py` checks and writes the agents file (Agents File). The imports layer: `install_base.py`
+  `agents_file.py` checks and writes the agents file (Agents File). `uninstall.py` removes an installation (Install,
+  Uninstall). The imports layer: `install_base.py`
   and `install_target.py` import no install module; `preflight.py` imports no
-  install module; `runner_file.py` imports `install_base.py`; `agents_file.py` imports `install_base.py`; `install.py` imports all of them.
+  install module; `runner_file.py` imports `install_base.py`; `agents_file.py` imports `install_base.py`; `install.py` imports all of them but `uninstall.py`; `uninstall.py` imports `agents_file.py`, `install.py` and `install_target.py`.
