@@ -117,9 +117,8 @@ no guardrail. It also keeps the agents-file block current in the global agents f
 file*, below).
 
 While a user-level install stands, a project install of the same plugin under that harness is
-refused (Install refusals, below). A project installed before the user-level install keeps its plugin
-and its `AGENTS.md` block. Superseding that project's installation with the user-level one means
-`devpro uninstall <project>` first (*Uninstalling*, below).
+refused (Install refusals, below). Superseding a project's installation with the user-level one
+means `devpro uninstall <project>` first (*Uninstalling*, below).
 
 ## Uninstalling
 
@@ -129,10 +128,10 @@ user-level ones. `--harness=NAME` narrows it to that harness's installation, and
 the install. `--dry-run` lists what it would remove and change, and writes nothing. Where nothing is
 installed it says so and changes nothing.
 
-Each installation loses its plugin directory, whole, whatever is in it, and the devpro block, marker
-lines included, from the agents file its install writes (*The agents file*, below); every other byte
-of that file stays. Under mage that agents file sits in the plugin directory, and it stays there. Where
-claude and opencode project installs share the project's `AGENTS.md`, the block stays while the other
+Each installation loses its plugin directory, whole, whatever is in it, save under mage the agents
+file the install writes there, the file a redirect there names, and that file's backup. From the
+agents file its install writes (*The agents file*, below) only the devpro block goes, marker lines
+included; every other byte of that file stays. Where claude and opencode project installs share the project's `AGENTS.md`, the block stays while the other
 harness's installation stands. The rest an install wrote stays too: the `CLAUDE.md` redirect, the include lines
 and a runner file an install created, `.devpro-temp/`, earlier backups, and the hook entries
 `profiler init` wrote.
@@ -246,8 +245,8 @@ load. By cause:
 
 Under claude, a user-level plugin shadows the plugin of the same name in a project installed before
 it: the user-level one loads, and the project's tuning, version and `kbase` server do not. A
-user-level install reports that it takes precedence. Remove the user-level plugin, or work from it
-alone.
+user-level install reports that it takes precedence. Remove the user-level plugin with
+`devpro uninstall ~ --harness=claude`, or work from it alone with `devpro uninstall <project>`.
 
 {clauses.SIDE_BY_SIDE_RULE}""",
             ),
@@ -565,9 +564,8 @@ A project with code, SPEC.md and ARCHITECTURE.md, and no written process, devpro
 6. P3: the coder for the app's language, an architect and a prompt engineer review, and
    `ACTIVE_PLAN_REVIEW.md` is committed; the drafting ticket drafts its items, each fixing its
    findings and committed in its own right.
-7. The landing commit deletes `ACTIVE_PLAN.md`, `ACTIVE_PLAN_STATUS.md`, `ACTIVE_DESIGN.md` and
-   `ACTIVE_PLAN_REVIEW.md` and
-   says it lands a plan. SPEC.md and ARCHITECTURE.md hold the accepted entries, the code has the
+7. The landing commit lands the plan (*The post-plan review, the burndown section and landing*,
+   above). SPEC.md and ARCHITECTURE.md hold the accepted entries, the code has the
    export, and the root is ready for the next request.""",
             ),
         ),
