@@ -72,8 +72,7 @@ in a justfile, `-include <path>` in a Makefile. A project with neither runner fi
 created to hold every line the install writes. No install edits a runner include line it did not
 write: a line naming a set this release ships and this install writes is updated as below; a line
 naming a set no install ships any more is the operator's to delete — the retired docdicer set's is
-such a line — and left as written, its `import?` path missing under `just`, which refuses a missing
-`import?` path rather than passing it.
+such a line — and left as written.
 
 Each set is judged on its own: one set's line never counts as another's. A runner file keeps at
 most one line per set. A line already naming a set's snippets under this install's top-level
