@@ -250,7 +250,7 @@ A claude project install also carries the plan-state reminder in that registrati
 `PostToolUse` entry matched on `Agent`, running `<install-dir>/hooks/state-table-reminder.sh`, which
 reads the same gate at the project root and injects one sentence of plan-state context. That
 sentence's text lives in the script,
-`devpro/harnesses/resources/claude/hooks/state-table-reminder.sh`, which is its one home. That entry
+`devpro/harnesses/resources/claude/hooks/state-table-reminder.sh`. That entry
 is written on every claude project install, so its script runs on every project claude
 install. A user-level claude install writes no registration, so the reminder never registers there.
 

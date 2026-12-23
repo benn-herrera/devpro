@@ -73,8 +73,9 @@ opencode itself.
   running work reports nothing: the wake that follows that work fires the hook again, and that idle
   is the completion. Each injection is one `ctx.session.synthetic` message delivered `steer`, so it
   belongs to the execution that just ran, and its text is the plan-state reminder's sentence, whose
-  text lives in this entry — `devpro/harnesses/resources/opencode/index.ts`, its one home — and
-  restates the sentence claude's `state-table-reminder.sh` emits.
+  text lives in this entry, `devpro/harnesses/resources/opencode/index.ts`, as one text with the
+  sentence claude's `state-table-reminder.sh` emits (CONVENTIONS, Code, Definitions and Install, A
+  sentence two resources carry is one text).
 - *Watcher.* A recursive `fs.watch` on the install directory schedules a refresh after a 100 ms
   quiet period. Refreshes are serialized on one promise chain, so an older read never replaces a
   newer one. A refresh re-reads the registry and calls the four `reload()`s; a failure is logged and the

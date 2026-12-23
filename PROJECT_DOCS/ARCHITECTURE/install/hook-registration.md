@@ -17,8 +17,9 @@ reminder entry, a `PostToolUse` matched on `Agent`, running
 `<install-dir>/hooks/state-table-reminder.sh`, which reads `ACTIVE_PLAN.md` — file or, where the
 plan was diced, the `ACTIVE_PLAN/` tree — at the project root and emits a one-sentence
 `hookSpecificOutput.additionalContext` reminder. That sentence's text lives in the script,
-`devpro/harnesses/resources/claude/hooks/state-table-reminder.sh`, which is its one home, so a
-wording change is the script's alone. The entry fires at the `Agent` call's return — the
+`devpro/harnesses/resources/claude/hooks/state-table-reminder.sh`, and opencode's `index.ts`
+carries the same sentence as one text with it (CONVENTIONS, Code, Definitions and Install, A
+sentence two resources carry is one text). The entry fires at the `Agent` call's return — the
 subagent's completion where the call ran in the foreground, the dispatch turn where it moved to the
 background — and a background subagent's completion injects nothing.
 
