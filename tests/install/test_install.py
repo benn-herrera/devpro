@@ -155,6 +155,7 @@ def test_claude_project_install_registers_the_hook_scripts_it_ships(shared_insta
     assert hook_files - {"hooks/hooks.json"} <= named
     assert [group["matcher"] for group in registration["PreToolUse"]] == ["Agent"]
     assert "hooks/state-table-reminder.sh" in named
+    assert "no readable script at" in (plugin / "hooks" / "hooks.json").read_text(encoding="utf-8")
 
 
 def _missing_target(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:

@@ -54,13 +54,16 @@ def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
 
 _REMINDER_SCRIPT = "hooks/state-table-reminder.sh"
 _REGISTRATION = "hooks/hooks.json"
+# The registration's ownership marker. The reminder command's report below carries it, and so puts it in
+# the registration.
+_REGISTRATION_MARKER = "no readable script at"
 # The hook command. Claude Code gives a plugin's hook processes the plugin's root, and runs a command
-# with no `args` through a shell, so the path is quoted. Claude Code reads exit 2 as a block, and that
-# is an interpreter's status for a script it cannot open, so the command runs the script only where it
-# stands and otherwise names it on stderr and exits 1, which Claude Code reports without blocking. The
-# interpreter each command built here names is found on PATH, never at an absolute path: the file
-# registering it is often committed and shared across machines.
-_MISSING_REMINDER_REPORT = "state-table reminder: no readable script at $s"
+# with no `args` through a shell, so the path is quoted. The command runs the script only where it
+# stands readable; otherwise its report, which names the script and carries the marker, goes to stderr
+# and it exits 1, which Claude Code reports without blocking. The interpreter it names is found on
+# PATH, never at an absolute path: the file registering it is often committed and shared across
+# machines.
+_MISSING_REMINDER_REPORT = f"state-table reminder: {_REGISTRATION_MARKER} $s"
 
 
 def _hook_command(*, interpreter: str, script: str, report: str) -> str:
@@ -92,8 +95,6 @@ _GATE_COMMAND = gate_command(_PLUGIN_WRAPPER)
 # bridge takes the session's pid from that argument alone. It exits 0 on every path, as the capture does.
 _REPORT_COMMAND = report_command(_PLUGIN_WRAPPER)
 _PROFILER_TIMEOUT = 5
-# The registration's marker: the phrase the reminder command's report writes for a script it cannot open.
-_REGISTRATION_MARKER = "no readable script at"
 # A subagent is dispatched by the `Agent` tool, named that since v2.1.63. Its call has two parent-side
 # moments: its return, where Claude Code names a `PostToolUse` hook on `Agent` as the way to inject
 # context into the parent session after a subagent returns, and its start, where the dispatch gate's
