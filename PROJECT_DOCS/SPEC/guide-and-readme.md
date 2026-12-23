@@ -38,7 +38,7 @@ The skill carries two reference pages, which the session reads when its starting
     which writes `~/Mage/Skills/devpro/`, and, with the kbase component, restarting Mage;
   - under a0lite: a project install only, the home directory refused; trusting the project folder
     and starting a0lite again or running `/reload` before the plugin loads; the kbase component
-        refused; that the profiler records a session's dispatches alone; and that a session
+    refused; that the profiler records a session's dispatches alone; and that a session
     dispatches an agent with the plugin's `dispatch` tool, which starts it as a child a0lite
     process;
   - the agents file: where an install keeps its block, and the `CLAUDE.md` redirect;

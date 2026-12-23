@@ -226,9 +226,10 @@ dispatch of the post-plan review's seat (`devpro-prompt-engineer`) at or before 
 each Agent row to the
 child's page and heads a child page with its dispatcher, and the stores stay flat — the child never
 knows its parent at write time, the hierarchy being metadata the parent side builds, and claude
-holding no child session records at all. Every session's store carries its operational context,
+holding no child session records at all. Every claude and opencode session's store carries its operational context,
 taken when the session starts: the plan it worked under and a digest of the directives in force;
-where the store holds several, the session's is the first it holds. The index
+where the store holds several, the session's is the first it holds. An a0lite session's store, which
+records its dispatches alone, carries none. The index
 names both for every session, `null` where the session's first stamped record holds none, and no association is
 inferred for a session the records stamp nothing onto. The color a dispatched page's own context wears is stated
 by the accent's rule, below. The pages are a post-hoc view of the records: no page marks a dispatch
@@ -242,7 +243,8 @@ the models a session's records name, and a session's page names them for the ses
 context and for each call, showing none where no record names one.
 The index's rows alternate their tone — a zebra the eye reads across the
 columns — and each row's harness carries its own mark, a dot in the harness's brand colors:
-opencode's periwinkle, claude's coral. The index is a table the reader narrows and orders: a
+opencode's periwinkle, claude's coral, and a0lite's lavender, the highlight color of a0lite's own
+screen. The index is a table the reader narrows and orders: a
 dispatched child's row shows beneath the session that dispatched it or stays out of the list, the
 harnesses are shown one at a time or together, and the reader sorts the rows by a session's agent
 count, record count, last moment or span, any order reversed, a session's page and the way back to

@@ -1,7 +1,6 @@
 # Slow tests run on request
 
-A test that drives a real browser, or that waits out a time limit of the host harness it runs
-under, runs only through a runner target of its own, never through `just test`. A browser test
+A test that drives a real browser, or that waits out a time limit of a harness it drives, runs only through a runner target of its own, never through `just test`. A browser test
 runs through `just test-browser`. A test that waits out a harness's limit carries the pytest
 marker `slow`, which `pyproject.toml`'s `addopts` deselects from every other run, and runs
 through `just test-slow`. No gate names either target: not the checkpoint gate, not a package's

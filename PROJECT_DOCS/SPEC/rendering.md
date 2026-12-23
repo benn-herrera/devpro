@@ -98,7 +98,7 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   that supplied it; a harness that takes none declares no model shape, and refuses every setting
   that names a model (below); an empty
   rendering leaves the definition without a model line, and under a0lite no definition carries one:
-    a0lite reads no model per agent, and a dispatch on a model the user names names it in the `dispatch`
+  a0lite reads no model per agent, and a dispatch on a model the user names names it in the `dispatch`
   tool's model argument (SPEC.md, Deployed Surfaces, Shipped files). Under a0lite no devpro setting names a model:
   a category map holding a member other than `inherit`, and an agent pin holding a value other
   than `inherit` in either slot, `primary` or `step-down`, are refused before anything is written,
