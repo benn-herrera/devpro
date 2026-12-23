@@ -24,4 +24,4 @@
 | BD7 | dispatchable | expert | shipped |  |  |
 | BD8 | dispatchable | expert | shipped |  |  |
 | BD9 | dispatchable | mechanical | persistent |  |  |
-| BD3a | dispatchable | expert | shipped |  |  |
+| BD3a | landed | expert | shipped | a995d16ee874b6aec |  |

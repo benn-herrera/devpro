@@ -169,6 +169,16 @@ class Render:
         return ", ".join(sides)
 
     @property
+    def step_down_model_term(self) -> str:
+        """The words "step-down model" where the harness takes model settings, else ""."""
+        return "step-down model" if self.harness.takes_model_settings else ""
+
+    @property
+    def step_down_application_term(self) -> str:
+        """The words "step-down application" where the harness takes model settings, else ""."""
+        return "step-down application" if self.harness.takes_model_settings else ""
+
+    @property
     def stock(self) -> tuple[Category, ...]:
         """Categories, in CATEGORIES order, whose category_map member has no member override anywhere in
         the family."""

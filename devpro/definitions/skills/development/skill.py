@@ -10,8 +10,8 @@ PARKED_DESIGNS_TERM = "parked-designs directory"
 SCRATCH_TERM = "scratch directory"
 CHECKPOINT_GATE_TERM = "checkpoint gate"
 REFERENCE_SEARCH_TERM = "reference search"
-STEP_DOWN_MODEL_TERM = "step-down model"
-STEP_DOWN_APPLICATION_TERM = "step-down application"
+STEP_DOWN_MODEL_TERM = clauses.STEP_DOWN_MODEL_TERM
+STEP_DOWN_APPLICATION_TERM = clauses.STEP_DOWN_APPLICATION_TERM
 POST_PLAN_REVIEWERS_TERM = "post-plan reviewers"
 REVIEW_DOCUMENT_TERM = "review document"
 STATUS_DOCUMENT_TERM = "status document"
@@ -270,8 +270,7 @@ plan the same way.
   withholds the state, and a wait for run order above it is not a note's condition. `in progress`:
   dispatched and not landed. `landed`: accepted and committed.
 - Each package's `Rating` cell holds `mechanical` or `expert` alone, rated as *Dispatch* rates its
-  dispatch. *Purpose:* whoever reads the table sees which work runs on the
-  {STEP_DOWN_MODEL_TERM}.
+  dispatch. *Purpose:* whoever reads the table sees which work is settled and which needs judgment.
 - **dispatch note** — the identifier of the dispatched agent run a package is under, as the
   activity capture records it, written into the package's row's `Dispatch` cell once the capture
   holds the dispatch's record, for a dispatch launched in the background alone — a call that waited
@@ -358,13 +357,12 @@ A work package is dispatchable only when:
 {clauses.AGENTS_PATH}
 
 - Rate each dispatch mechanical or expert by what it must decide, not how much it types: mechanical
-  is every edit enumerated, no design choice, no debugging; anything else is expert. Mechanical
-  runs on the {STEP_DOWN_MODEL_TERM}, through the {STEP_DOWN_APPLICATION_TERM} where a dispatch cannot choose
-  its model; expert runs on the agent's own model. *Purpose:* settled work costs less, and judgment
-  keeps the model it needs.
-- A plan states a package's rating, never its model: the {STEP_DOWN_MODEL_TERM} is resolved when the
-  dispatch is made, as *Terms* states, not written into the plan. *Purpose:* a model recorded in a
-  plan is a pin the plan cannot keep current.
+  is every edit enumerated, no design choice, no debugging; anything else is expert.
+- A mechanical dispatch runs on the {STEP_DOWN_MODEL_TERM}, through the {STEP_DOWN_APPLICATION_TERM}
+  where a dispatch cannot choose its model; an expert one runs on the agent's own model. *Purpose:*
+  settled work costs less, and judgment keeps the model it needs.
+- A plan states a package's rating, never its model: the model is resolved when the dispatch is
+  made. *Purpose:* a model recorded in a plan is a pin the plan cannot keep current.
 - Before dispatching, state the agent count and model. A dispatch that would raise the count past the
   {CONCURRENT_DISPATCHES_TERM} cap waits for a go naming the count. The cap counts every agent
   running at once, whatever its model, each instance of the same agent separately, and it governs

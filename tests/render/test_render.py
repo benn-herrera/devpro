@@ -12,12 +12,12 @@ import pytest
 
 import devpro
 from devpro import clauses, render
-from devpro.components import NAME
-from devpro.context import DEFAULT_FAMILY, build_render, families, harness_named, harnesses
+from devpro.components import NAME, selection
+from devpro.context import DEFAULT_FAMILY, Render, build_render, families, harness_named, harnesses
 from devpro.definition import Definition
 from devpro.errors import InputError
-from devpro.harness import EDIT_TOOLS_RULE
-from devpro.harnesses import a0lite
+from devpro.harness import EDIT_TOOLS_RULE, Harness
+from devpro.harnesses import a0lite, claude
 from devpro.identity import GENERATED_MARK
 from devpro.render import agent_fields
 from devpro.vocabulary import CATEGORIES, Kind, Tool, hole, optional_reference, reference
@@ -157,6 +157,51 @@ def test_the_cold_read_list_renders_under_every_harness(shared_renders: SharedRe
     assert following
     for slot, root in shared_renders.slots.items():
         assert set(following) <= set(_project_documents_lines(root)), slot
+
+
+def _development_skill(root: Path) -> Path:
+    (skill,) = root.rglob("skills/development/SKILL.md")
+    return skill
+
+
+def _development_skill_lines(root: Path) -> list[str]:
+    return _development_skill(root).read_text(encoding="utf-8").splitlines()
+
+
+def _development_texts(root: Path) -> dict[Path, str]:
+    """The `development` skill's rendered `SKILL.md` and every file under its `references/`, by path."""
+    skill = _development_skill(root)
+    paths = [skill, *(path for path in (skill.parent / "references").rglob("*") if path.is_file())]
+    return {path: path.read_text(encoding="utf-8") for path in paths}
+
+
+def test_the_step_down_terms_render_only_where_the_harness_takes_model_settings(
+    shared_renders: SharedRenders,
+) -> None:
+    for slot, root in shared_renders.slots.items():
+        texts = _development_texts(root)
+        if slot == "a0lite":
+            assert not [path for path, text in texts.items() if "step-down" in text.casefold()]
+        else:
+            together = "\n".join(texts.values())
+            assert "step-down model" in together, slot
+            assert "step-down application" in together, slot
+    claude_skill = _development_skill_lines(shared_renders.slots["claude"])
+    a0lite_skill = _development_skill_lines(shared_renders.slots["a0lite"])
+    for opening in ("- Rate each dispatch", "- Each package's `Rating` cell", "- A plan states a package's rating"):
+        (line,) = [line for line in claude_skill if line.startswith(opening)]
+        assert line in a0lite_skill, opening
+
+
+def test_the_step_down_terms_follow_takes_model_settings() -> None:
+    family = families()[DEFAULT_FAMILY]
+
+    def terms(harness: Harness) -> tuple[str, str]:
+        ctx = Render(harness=harness, plugin=selection(""), family=family, category_map=dict(family.categories))
+        return ctx.step_down_model_term, ctx.step_down_application_term
+
+    assert terms(dataclasses.replace(claude.HARNESS, takes_model_settings=False)) == ("", "")
+    assert terms(claude.HARNESS) == ("step-down model", "step-down application")
 
 
 def _refusal(

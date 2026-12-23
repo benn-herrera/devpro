@@ -174,7 +174,7 @@ def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
     """`body` with every placeholder filled in one pass: a harness text from ctx.bound_harness, the
     plugin's name from ctx.plugin and its project install's wrapper from ctx.bound_harness, an anchor from
     the overlay of the render seated for the definition (`seated`; "" where the family fills none), the
-    step-down model from that seat for every kind, a reference to a definition
+    step-down model and the step-down terms from that seat for every kind, a reference to a definition
     the render ships as ctx.bound_harness.reference_prefix and its name, and for the agents file alone its
     scope name and the package version. A paragraph that fills to nothing is dropped with its blank
     line, so an unfilled anchor standing as its own paragraph leaves no empty one. A paragraph whose
@@ -193,6 +193,8 @@ def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
     values = {hole(part): ctx.bound_harness.text(part) for part in (*HarnessText, *OptionalHarnessText)}
     values.update({hole(anchor): seat.overlay(anchor) for anchor in Anchor})
     values[hole(TuningText.STEP_DOWN_MODEL)] = seat.step_down_model
+    values[hole(TuningText.STEP_DOWN_MODEL_TERM)] = seat.step_down_model_term
+    values[hole(TuningText.STEP_DOWN_APPLICATION_TERM)] = seat.step_down_application_term
     values[hole(PluginText.NAME)] = ctx.plugin.name
     values[hole(PluginText.PROJECT_WRAPPER)] = ctx.bound_harness.project_wrapper
     references = _references(ctx.bound_harness.reference_prefix, shipped)

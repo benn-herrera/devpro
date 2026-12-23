@@ -115,10 +115,13 @@ class AgentsFileText(Enum):
 
 
 class TuningText(Enum):
-    """A value computed from the render's category map and harness, filled in a body of every kind; one that
-    fills to `""` drops its paragraph."""
+    """A value computed from the render's category map and harness, filled in a body of every kind: the
+    step-down model, and the step-down terms, which name it and its application only under a harness that
+    takes model settings. One that fills to `""` drops its paragraph."""
 
     STEP_DOWN_MODEL = "step_down_model"
+    STEP_DOWN_MODEL_TERM = "step_down_model_term"
+    STEP_DOWN_APPLICATION_TERM = "step_down_application_term"
 
 
 class PluginText(Enum):

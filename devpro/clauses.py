@@ -41,6 +41,8 @@ READ_BEFORE_EDIT_RULE = "@!hrn-read-before-edit-rule!@"
 DISPATCH_FORM_RULE = "@!hrn-dispatch-form-rule!@"
 EDIT_TOOLS_RULE = "@!hrn-edit-tools-rule!@"
 STEP_DOWN_MODEL = "@!tun-step-down-model!@"
+STEP_DOWN_MODEL_TERM = "@!tun-step-down-model-term!@"
+STEP_DOWN_APPLICATION_TERM = "@!tun-step-down-application-term!@"
 
 # Claude Code registers a freshly written plugin's components only after a restart or `/reload-plugins`.
 # The sentence names the symptom and the remedy alone: the cause is Claude Code's and may change.
