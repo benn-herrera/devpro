@@ -34,18 +34,25 @@ stub. The `Provider` stub answers a request whose first user message is the pare
 `script`, and any other from `child_script`. A scripted reply may be held on a `threading.Event`
 the test sets, which the handler waits on, bounded by `RUN_TIMEOUT`, before answering. Both are
 the stub's public HTTP interface, and they let a test hold a parent and its child at chosen points.
-A function-scoped fixture rewrites `ACTIVE_PLAN.md` for each test, a `## Status` table in the shape
-`tests/dicing/test_edit_plan_ticket.py`'s `PLAN` takes, rows `P1` and `P2`, `Dispatch` cells empty;
-that shape lives in another module's private constants, and it adds only a file write. A parent
-runs as `a0lite message --wait <prompt>` under `Popen(start_new_session=True)`, concurrent with
-the test. Teardown, in every test that starts one: set every held Event, wait for the parent
-within `RUN_TIMEOUT`, kill its process group (`os.killpg`), which takes the child's bash and the
-child a0lite with it, and terminate the dashboard where one was started. Every brief a test sends
-has no surrounding whitespace and does not open with a quote, since a0lite's `message` strips and
-unquotes its text (`extensions/steer.py`'s `message`, `core/commands.py`'s `literal`), so the
-child's message equals the brief as sent. A test reads the store its session wrote: test 1 the
-file the card's session names, tests 2 and 3 the files added under `.profiler-a0lite/` during the
-run.
+A function-scoped fixture rewrites `ACTIVE_PLAN.md` for each of tests 1 to 4 from `STATUS_PLAN`, the
+constant the a0lite capture's unit test also writes ([The a0lite capture](the-a0lite-capture-project-docs-architecture-harness-profiler-the-a0lite-capture-md.md)):
+a `## Status` table in the shape `tests/dicing/test_edit_plan_ticket.py`'s `PLAN` takes, rows `P1`
+and `P2`, `Dispatch` cells empty. A module-scoped `dashboard` fixture serves the real dashboard from
+the scratch project by the installed wrapper (`<plugin>/tools/devpro.sh dashboard`), yields its URL
+read from the address file, and terminates it at the module's end; tests 1, 2 and 4 take it, so the
+dashboard, like the installed project and the stub, is set up once for every test in the module
+that uses it. A parent runs as `a0lite message --wait <prompt>` under
+`Popen(start_new_session=True)`, concurrent with the test; each test runs its own. Teardown, in
+every test that starts one: set every held Event, wait for the parent within `RUN_TIMEOUT`, and
+kill its process group (`os.killpg`), which takes the child's bash and the child a0lite with it.
+Every brief a test sends has no surrounding whitespace and does not open with a quote, since
+a0lite's `message` strips and unquotes its text (`extensions/steer.py`'s `message`,
+`core/commands.py`'s `literal`), so the child's message equals the brief as sent. A test reads the
+store its session wrote: test 1 the file the card's session names, tests 2 and 3 the files added
+under `.profiler-a0lite/` during the run.
+
+`pyproject.toml` registers the pytest marker `slow`, and `just test` deselects it
+([Recipes](recipes.md)). Test 4 carries it, and runs only through `just test-slow`.
 
 1. New, integration: `test_a_dispatch_runs_its_child_shows_on_the_board_and_is_recorded`. It
    shows SPEC Shipped files (the tool starts the agent as a child in a terminal session of its own,
@@ -54,9 +61,7 @@ run.
    ends; the card's name, model, target and session page), SPEC Plan Status Form (a dispatch the
    session waited on writes no note), and ARCHITECTURE the a0lite capture (launch and end records).
 
-   Setup: the real dashboard, served from the scratch project by the installed wrapper
-   (`<plugin>/tools/devpro.sh dashboard`), its URL read from the address file. The parent has no
-   `devpro` setting. Its script is `("terminal", {"command": "true"})`, which opens session 0;
+   Setup: the `dashboard` fixture. The parent has no `devpro` setting. Its script is `("terminal", {"command": "true"})`, which opens session 0;
    then a `dispatch` call with agent `devpro-architect`, model `stub/m2`, background unset, and a
    brief opening `devpro-dispatch: P1` whose body holds `$(touch pwned)`, a backtick pair and a
    single quote; then a held `"parent done"`. The child's script is one held `"the child's answer"`.
@@ -82,64 +87,68 @@ run.
    store the dashboard does not read; a note for a foreground dispatch; a tool named otherwise than
    the rendered rule names it.
 
-2. New, integration, parametrized over the target `P2`, `P9` (no such row) and `design`:
+2. New, integration, one case, target `P2`:
    `test_a_background_dispatch_notes_its_package_and_records_its_end_later`. It shows SPEC Plan
-   Status Form (a dispatch started in the background writes its note at its launch; a target is
-   not judged against the status table; a whole document takes no note), SPEC Shipped files (a
-   background dispatch's answer arrives as a message when it ends), ARCHITECTURE a0lite entry (the
-   end of a dispatch that ends after the call is recorded by the task) and ARCHITECTURE the agents
-   column (no address file: nothing posted, nothing named).
+   Status Form (a dispatch started in the background writes its note at its launch), SPEC Shipped
+   files (a background dispatch's answer arrives as a message when it ends) and ARCHITECTURE a0lite
+   entry (the end of a dispatch that ends after the call is recorded by the task). A target the
+   table lacks and a whole document are the a0lite capture's unit test
+   ([The a0lite capture](the-a0lite-capture-project-docs-architecture-harness-profiler-the-a0lite-capture-md.md),
+   item 6), since the capture's run, not the entry, decides the note; the tool's not judging the
+   target is test 3's second call.
 
-   Setup: no dashboard. The parent's script is a `dispatch` call with background set and a brief
-   opening `devpro-dispatch: <target>`; a held `"parent done"`; then `"seen"`, answering the turn
-   a0lite continues when the finished background session's message joins it
+   Setup: the `dashboard` fixture, as test 1 takes it. The parent's script is a `dispatch` call with
+   background set and a brief opening `devpro-dispatch: P2`; a held `"parent done"`; then `"seen"`,
+   answering the turn a0lite continues when the finished background session's message joins it
    (`extensions/agent.py`'s `respond`, `extensions/background.py`'s `join`). The child's script is
    one held `"the child's answer"`.
 
    Steps: wait until the stub has the parent's second request, so the tool call has returned;
    release the child; poll the store until an end record stands, the parent still held; release
    the parent. Oracles: the end record appears while the parent is alive; the parent's third
-   request carries a background session's finished message holding `the child's answer`; for `P2`,
-   `P2`'s `Dispatch` cell holds the dispatch id the launch record names; for `P9`, the child ran
-   (the stub has its request), no `Dispatch` cell changed, and the parent's stderr has a `devpro: `
-   line naming `P9`; for `P2` and `design`, the parent's stderr has no `devpro: ` line, and for
-   `design` no `Dispatch` cell changed.
+   request carries a background session's finished message holding `the child's answer`; `P2`'s
+   `Dispatch` cell holds the dispatch id the launch record names; the parent's stderr has no
+   `devpro: ` line.
 
    It fails on: no note, or a note keyed on anything but the tool's `background`; an end detected
-   only inside the tool call; a tool that refuses a target the table lacks, as `gate.py`'s
-   `dispatch_refusal` does; a note write attempted for a whole document; a missing address file
-   named to the user.
+   only inside the tool call.
 
-3. New, integration, parametrized over two cases: `test_a_dispatch_out_of_form_is_refused_naming_why`.
+3. New, integration, one parent making two calls: `test_a_dispatch_out_of_form_is_refused_naming_why`.
    It shows SPEC Shipped files and Plan Status Form (the refusal names each thing wrong, and no
-   child starts). The cases are a brief whose first line is `no header here`, and the agent
-   `devpro-nobody` with the model `m`, which has no `/`.
+   child starts; a target is not judged against the status table).
 
-   Setup: the parent's script is the `dispatch` call, then `"after the refusal"`. Oracles: the tool
-   message answering the call names the offending line in the first case, and both `devpro-nobody`
-   and `m` in the second; `child_script` was never asked; no store file was added under
-   `.profiler-a0lite/`. It fails on a tool that launches before judging, one that stops at the
-   first failure, or one that refuses without saying what.
+   Setup: the parent's script is a first `dispatch` call whose brief's first line is
+   `no header here`; then a second, with the agent `devpro-nobody`, the model `m`, which has no `/`,
+   and a brief opening `devpro-dispatch: P9`, a target the table lacks; then `"after the refusal"`.
+   Oracles, each tool message against its own call: the first call's names the offending line; the
+   second call's names both `devpro-nobody` and `m` and does not name `P9`. Across the run:
+   `child_script` was never asked, and no store file was added under `.profiler-a0lite/`. It fails
+   on a tool that launches before judging, one that stops at the first failure within a call (the
+   second call holds two), one that refuses without saying what, and one that judges the target
+   against the table, as `gate.py`'s `dispatch_refusal` does: a refusal names every failure, so
+   such a tool names `P9`.
 
-4. New, integration: `test_a_foreground_dispatch_that_outlasts_its_call_still_ends`. It shows
-   ARCHITECTURE a0lite entry (a dispatch still running when the terminal call hands back is ended
-   by the task) and SPEC Shipped files (the result names the terminal session the child runs in).
-   No route reaches that state faster: a child prints nothing until it answers, so the call hands
-   back only after a0lite's 30-second no-output limit (`extensions/terminal.py`'s `TIMES`), and the
-   tool's arguments are settled without a wait of their own. Its true cost is about 35 seconds,
-   against about 16 seconds for the whole suite today, and it is for the user to weigh at
-   acceptance.
+4. New, integration, marked `slow`: `test_a_foreground_dispatch_that_outlasts_its_call_still_ends`.
+   It shows ARCHITECTURE a0lite entry (a dispatch still running when the terminal call hands back
+   is ended by the task) and SPEC Shipped files (the result names the terminal session the child
+   runs in). No route reaches that state faster: a child prints nothing until it answers, so the
+   call hands back only after a0lite's real 30-second no-output limit (`extensions/terminal.py`'s
+   `TIMES["run"]`), which the test neither patches nor lowers, and the tool's arguments are
+   settled without a wait of their own. So it runs on request, through `just test-slow`, and never
+   in `just test` or a gate.
 
-   Setup: as test 1's, the dashboard included, background unset, target `P1`; the child is held
+   Setup: as test 1's, the `dashboard` fixture included, background unset, target `P1`; the child is held
    past the hand-back. Steps: wait for the parent's second request, whose tool message says the
    command still runs and names its session; release the child; poll the board until `agents` is
    empty and the store until an end record stands, the parent held; release the parent. It fails
    on an end task started only where `background` is set, which leaves the card on the board while
    the parent lives.
 
-Run time: tests 1 to 4 start twelve a0lite processes in all — a parent per run, and a child for
-each run that launches one — about one to two seconds each, and two dashboards. Tests 1 to 3 add about 20 seconds to the
-suite, and test 4 adds about 35 more.
+Run time, estimated: tests 1 to 3 start five a0lite processes — a parent per test, and a child for
+each of tests 1 and 2 — at about two seconds each, and one dashboard. They add about 10 seconds to
+`just test`, which takes about 16 seconds today, for about 26 seconds in all. `just test-slow` runs test 4
+alone: the module's setup, one dashboard, a parent, a child and the 30-second limit, about 40
+seconds.
 
 Changed: `test_a_dispatched_child_runs_with_its_agent_section` is deleted. Test 1 carries its claims:
 the agent section reaches the dispatched child, the brief is the child's message, the model is the
