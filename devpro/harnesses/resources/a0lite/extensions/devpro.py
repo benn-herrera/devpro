@@ -5,19 +5,58 @@ plugin's.
 A process whose config holds `devpro.agent`, `<plugin>-<name>`, runs as that agent: the body of
 `agents/**/<name>.md` is the `<devpro-agent>` section of its system prompt. A compaction of a
 conversation that read the plugin's `skills/development/SKILL.md` restates that skill below the
-summary."""
+summary. The `dispatch` tool starts an agent as a child a0lite in a terminal session of its own,
+records the dispatch's launch and end through the plugin's `tools/devpro.sh`, and reports the
+session's running dispatches to the dashboard the project's address file names."""
 
+import asyncio
 import json
+import os
+import secrets
+import shlex
+from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
+from typing import Any
 
 from core import config, ui
 from core.extensions import Call, after
-from extensions import agent
+from extensions import agent, chat, terminal
+from extensions.tools import Result, tool
+
+from ..tools.devpro.profiler import address, values
 
 PLUGIN = Path(__file__).parent.parent
 AGENTS = PLUGIN / "agents"
 DEVELOPMENT_SKILL = PLUGIN / "skills" / "development" / "SKILL.md"
+WRAPPER = PLUGIN / "tools" / "devpro.sh"
 RESTATED = "The `development` skill was in force before this compaction and is restated below."
+HARNESS = "a0lite"
+DESCRIPTION = (
+    "Start a devpro agent as a child a0lite process. `agent`: the agent's reference, the `name` in its"
+    " agent file, such as `devpro-architect`. `brief`: the whole brief, its first non-blank line the"
+    " header line `devpro-dispatch: <target>`. `model` (optional): `<provider>/<model id>`; without it"
+    " the child runs on the model a0lite's saved settings name. `background`: true to go on without"
+    " waiting; the child's answer then arrives as a message when it ends. The result opens with the"
+    " terminal session the child runs in; a child still running is waited on, read or ended through"
+    " the terminal tool with that session. A brief, agent or model out of form is refused, naming what"
+    " is wrong."
+)
+PARAMETERS = {
+    "type": "object",
+    "properties": {
+        "agent": {"type": "string"},
+        "brief": {"type": "string"},
+        "model": {"type": "string"},
+        "background": {"type": "boolean"},
+    },
+    "required": ["agent", "brief"],
+}
+END_POLL_S = 0.5  # how often a dispatch that outlasted its call is checked, as `extensions.background.wake` checks
+
+# The bridge's running set: the dispatches this session started whose child still runs, by dispatch id,
+# each as the agent state reports it.
+running: dict[str, dict[str, str]] = {}
 
 
 def _without_frontmatter(path: Path) -> str:
@@ -38,14 +77,24 @@ def add_agent_section(call: Call) -> None:
     value = settings.get("agent")
     if value is None:
         return
+    found = _agent_file(value)
+    if found is None:
+        raise LookupError(f"devpro.agent {_no_agent_file(value)}")
+    call.result["devpro-agent"] = _without_frontmatter(found)
+
+
+def _agent_file(reference: object) -> Path | None:
+    """The one agent file below `agents/` that reference, `<plugin>-<name>`, names; None where it names
+    none or several."""
     prefix = f"{PLUGIN.name}-"
-    name = value.removeprefix(prefix) if isinstance(value, str) and value.startswith(prefix) else None
-    found = [path for path in AGENTS.rglob("*.md") if path.stem == name]
-    if len(found) != 1:
-        raise LookupError(
-            f"devpro.agent '{value}' names {len(found)} agent files below {AGENTS}, not one: it is {prefix}<name>"
-        )
-    call.result["devpro-agent"] = _without_frontmatter(found[0])
+    if not isinstance(reference, str) or not reference.startswith(prefix):
+        return None
+    found = [path for path in AGENTS.rglob("*.md") if path.stem == reference.removeprefix(prefix)]
+    return found[0] if len(found) == 1 else None
+
+
+def _no_agent_file(reference: object) -> str:
+    return f"'{reference}' names no single agent file below {AGENTS}: it is {PLUGIN.name}-<name>"
 
 
 @after("extensions.compact.summary")
@@ -63,3 +112,116 @@ def restate_development_skill(call: Call) -> None:
     # Any failure is named and passed over: an exception from this hook fails the compaction.
     except Exception as error:
         ui.write(f"devpro: the development skill was not restated after the compaction: {error}", error=True)
+
+
+@tool("dispatch", DESCRIPTION, PARAMETERS)
+async def dispatch(agent: str, brief: str, model: str = "", background: bool | str = False) -> Result:
+    """Judge the call whole, refusing it with every failure named; otherwise run the agent's child in a
+    fresh terminal session, its launch recorded and reported first, and its end once it ends."""
+    line = values.first_line(brief)
+    target = values.header_line_target(line)
+    failures: list[str] = []
+    if target is None:
+        failures.append(
+            f"the brief's first non-blank line is `{line}`, not the header line `{values.HEADER_WORD}: <target>`"
+        )
+    if _agent_file(agent) is None:
+        failures.append(f"the agent {_no_agent_file(agent)}")
+    provider, _, model_id = model.partition("/")
+    if model and not (provider and model_id):
+        failures.append(f"the model `{model}` is not `<provider>/<model id>`")
+    if target is None or failures:
+        return Result("dispatch refused: " + "; ".join(failures), ok=False)
+    background = str(background).lower() == "true"
+    session = os.environ["A0LITE_SESSION"]
+    number = max((0, *terminal.shells)) + 1
+    dispatch_id = secrets.token_hex(8)
+    launch = ["--session", session, "--id", dispatch_id, "--agent", agent, "--target", target]
+    await _capture("start", *launch, *(["--background"] if background else []))
+    card = {"id": dispatch_id, "name": agent.removeprefix(f"{PLUGIN.name}-"), "target": target}
+    running[dispatch_id] = card | ({"model": model} if model else {})
+    _report(session)
+    settings: dict[str, Any] = {"devpro": {"agent": agent}}
+    if model:
+        settings |= {"provider": provider, "model": model_id}
+    command = f"$A0LITE --session= --config={shlex.quote(json.dumps(settings))} message --wait {shlex.quote(brief)}"
+    ending = partial(_end, shell_number=number, session=session, dispatch_id=dispatch_id, agent=agent)
+    try:
+        result = await terminal.terminal(command=command, session=number, background=background)
+    except BaseException:  # an interrupt, or a launch that failed: the end is still recorded, once
+        chat.start(ending())
+        raise
+    if _ended(terminal.shells[number]):
+        await ending()
+    else:
+        chat.start(ending())
+    text, ok = (result.text, result.ok) if isinstance(result, Result) else (result, True)
+    return Result(f"[terminal session {number}]\n{text}", ok)
+
+
+@after("extensions.tools.title")
+def dispatch_title(call: Call) -> None:
+    """A dispatch's step is its agent and its header line, never the brief."""
+    name, arguments = call.args
+    if name == "dispatch":
+        call.result = f"{arguments.get('agent', '')} {values.first_line(str(arguments.get('brief', '')))}"
+
+
+def _ended(shell: terminal.Shell) -> bool:
+    """Whether the shell's command has ended, by the states `extensions.background.ended` reads; its
+    output stays in the shell, for the terminal tool and the background message."""
+    shell.absorb()
+    return not shell.busy or shell.exited() is not None
+
+
+async def _end(*, shell_number: int, session: str, dispatch_id: str, agent: str) -> None:
+    """Once the child's shell has ended, or where none was opened, record the dispatch's end and report
+    the running set without it."""
+    shell = terminal.shells.get(shell_number)
+    while shell is not None and not _ended(shell):
+        await asyncio.sleep(END_POLL_S)
+    await _capture("end", "--session", session, "--id", dispatch_id, "--agent", agent)
+    running.pop(dispatch_id, None)
+    _report(session)
+
+
+def _report(session: str) -> None:
+    """Post the running set as this session's agent state, stamped now, in a task the caller does not await."""
+    body = {
+        "project": str(values.project_dir(os.getcwd())),
+        "source": {"harness": HARNESS, "session": session, "pid": os.getpid()},
+        "taken_at": datetime.now(timezone.utc).isoformat(),
+        "agents": list(running.values()),
+    }
+    chat.start(_post(body))
+
+
+async def _post(body: dict[str, Any]) -> None:
+    try:
+        await asyncio.to_thread(address.post_agent_state, body["project"], body)
+    except FileNotFoundError:
+        return  # no dashboard serving is the common case, and the session's screen is the user's
+    except OSError as error:
+        ui.write(f"devpro: the session's dispatches were not reported: {error}", error=True)
+
+
+async def _capture(*arguments: str) -> None:
+    """One run of the a0lite capture, `<plugin>/tools/devpro.sh profiler dispatch a0lite <arguments>`. Its
+    stdout is discarded and its stderr named; a run that fails or cannot start fails nothing else."""
+    try:
+        process = await asyncio.create_subprocess_exec(
+            str(WRAPPER),
+            "profiler",
+            "dispatch",
+            HARNESS,
+            *arguments,
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        _, errors = await process.communicate()
+    except OSError as error:
+        ui.write(f"devpro: the dispatch was not recorded: {WRAPPER} did not start: {error}", error=True)
+        return
+    for line in errors.decode("utf-8", "replace").splitlines():
+        ui.write(f"devpro: {line}", error=True)
