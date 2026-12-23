@@ -53,7 +53,10 @@ opencode itself.
   registering anything or starting the watcher. That `setup` registers the activity capture's four
   hooks (Harness profiler), its `experimental.idle`
   recording every session's idle, a child's included, where the reminder's is parent-scoped. A
-  user-level install ships none, and nothing records.
+  user-level install ships none, and nothing records. A capture that fails to load, or whose `setup`
+  rejects, rejects the entry's `setup` before anything else registers or the watcher starts: the
+  dispatch gate is the capture's (Harness profiler, The dispatch gate), and an entry that went on
+  without it would leave dispatches ungated.
 - *Registry read.* It parses `registry.json` as the shape the opencode harness renders and validates
   nothing; the renderer is the only writer (Rendering, Harnesses and families). It reads each agent
   and skill body with async `readFile` and strips the leading comment lines, and the blank line
@@ -66,7 +69,8 @@ opencode itself.
 - *Commands.* A command's body is read when the command runs, banner stripped, and prepended to the
   text the operator typed; a read failure names the file. The session id and delivery mode pass
   through to `ctx.session.prompt` unchanged.
-- *Reminder.* Two hooks, registered on every install and gated when they fire, so a project holding
+- *Reminder.* Two hooks, registered on every install whose `setup` gets past the capture (above)
+  and gated when they fire, so a project holding
   no gate path pays nothing: a `subagent` call that completed is the dispatch moment, and a session
   going idle with an empty `background` list is a subagent's completion, whose parent — the
   `parentID` `ctx.session.get` reports — is the one injected into. An idle session that still holds
