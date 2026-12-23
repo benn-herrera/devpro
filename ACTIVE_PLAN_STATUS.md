@@ -13,5 +13,5 @@
 | R1 | dispatchable | expert | persistent |  |  |
 | B1 | dispatchable | expert | persistent |  |  |
 | P8 | landed | mechanical | persistent | afb23b3542b52c0cc |  |
-| P9 | dispatchable | expert | shipped |  |  |
+| P9 | landed | expert | shipped | a698e1d62c84add67 |  |
 | P2a | landed | mechanical | shipped | adbd24968ec94e3a6 |  |
