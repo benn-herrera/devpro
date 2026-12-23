@@ -1,5 +1,6 @@
 """The a0lite harness: the set written as one project plugin below the harness directory, at a0lite's
-`plugins/<author>/<repo>/`, its one tool the terminal and no MCP client."""
+`plugins/<author>/<repo>/`. a0lite's own one tool is the terminal and it has no MCP client; the plugin entry adds
+`dispatch`, and the dispatch bullet is supplied because dispatch is a tool that entry gives the harness."""
 
 import json
 from collections.abc import Sequence
@@ -34,18 +35,9 @@ _COLD_READ_RULE = """Under a0lite no cold read runs: a dispatched reader is an a
 _DISPATCH_FORM_RULE = f"""{DISPATCH_HEADER_SENTENCE}
   {NESTED_DISPATCH_SENTENCE}"""
 
-_DISPATCH_LAUNCH_RULE = """An agent is dispatched as a child a0lite process started from the terminal. Write the brief,
-  opening with its header line (*Plan status*), to a file in the scratch directory — inline in the
-  command, its backticks and `$` would run as shell. Then run
-  `$A0LITE --session= --config='{"devpro":{"agent":"<agent>"}}' message --wait "$(cat <brief file>)"`:
-  `$A0LITE` the a0lite command the session's terminal carries; `--session=` left empty, so the child
-  runs in a session of its own rather than this one; `<agent>` the `name` in the agent file's
-  frontmatter, such as `devpro-architect`. Where the dispatch chooses the child's model, the outer JSON object
-  holds it beside `"devpro"`, split at the first `/` of its `<provider>/<model id>` name into two keys:
-  `{"devpro":{"agent":"<agent>"},"provider":"<provider>","model":"<model id>"}`. The command's
-  output is the child's answer; a dispatch the session need not wait on runs with the terminal tool's
-  `background` set, its answer arriving as a message when it ends. A dispatch takes no follow-up
-  message: further work is a new dispatch whose brief carries what it needs."""
+_DISPATCH_LAUNCH_RULE = """An agent is dispatched with the `dispatch` tool, whose description gives its arguments and its
+  result. A dispatch takes no follow-up message: further work is a new dispatch whose brief carries
+  what it needs."""
 
 
 def _agent_frontmatter(fields: AgentFields) -> tuple[str, ...]:
@@ -104,7 +96,7 @@ HARNESS = Harness(
         Tool.BASH: ("terminal",),
         Tool.WEBFETCH: ("terminal",),
         Tool.WEBSEARCH: (),
-        Tool.AGENT: ("terminal",),
+        Tool.AGENT: ("dispatch",),
     },
     definition_form=FrontmatterForm(agent=_agent_frontmatter, document=()),
     rendered_files=(HarnessFile(path="plugin.json", text=_plugin_json, marker='"name": "devpro/{plugin}"'),),

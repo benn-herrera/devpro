@@ -221,7 +221,7 @@ class Harness:
         ""  # the development skill's bullet on the form a dispatched brief and a follow-up take under this harness, after its `- `; "" for none
     )
     dispatch_launch_rule: str = (
-        ""  # the development skill's Dispatch bullet on how a dispatched agent is started under a harness whose dispatch is a command its session runs, after its `- `; "" for none
+        ""  # the development skill's Dispatch bullet on how a dispatched agent is started, supplied under a harness whose dispatch is a tool devpro's plugin entry gives it, after its `- `; "" for none
     )
     user_level: bool = True  # whether it takes a user-level install; read by `install_target.takes_install_at`
     instance_home: str = ""  # a directory the harness owns that no install of it writes into; "" for none

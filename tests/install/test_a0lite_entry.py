@@ -356,7 +356,11 @@ def test_a_dispatch_runs_its_child_shows_on_the_board_and_is_recorded(
     assert request["model"] == "m2"
     first = provider.requests[0]
     assert "<devpro-agent>" not in _text(first["messages"][0])
-    assert len({tool["function"]["name"] for tool in first["tools"]} - {"terminal"}) == 1
+    [tool_name] = {tool["function"]["name"] for tool in first["tools"]} - {"terminal"}
+    skill = (a0lite.project / PLUGIN / "skills" / "development" / "SKILL.md").read_text(encoding="utf-8")
+    dispatch_section = re.search(r"^## Dispatch\n(.*?)(?=^## |\Z)", skill, re.DOTALL | re.MULTILINE)
+    assert dispatch_section
+    assert f"`{tool_name}`" in dispatch_section.group(1)
     answer = _tool_texts(provider.requests[2])[-1]
     assert "the child's answer" in answer
     assert _session_number(answer) != 0
@@ -458,46 +462,6 @@ def test_a_foreground_dispatch_that_outlasts_its_call_still_ends(
     assert _session_number(handed_back) != 0
     assert "the child's answer" not in handed_back
     assert parent.returncode == 0, err
-
-
-def test_a_dispatched_child_runs_with_its_agent_section(a0lite: A0lite, provider: Provider) -> None:
-    brief = a0lite.project / ".devpro-temp" / "brief.md"
-    brief.write_text('devpro-dispatch: a probe\n\nAnswer "it\'s done" and stop.\nA second line.', encoding="utf-8")
-    architect = (a0lite.project / PLUGIN / "agents" / "architect.md").read_text(encoding="utf-8")
-    agent = frontmatter_fields(architect)["name"]
-    # The launch rule's object, `{"devpro":{"agent":…},"provider":…,"model":…}`, plus the stub's entry.
-    settings = json.dumps({"devpro": {"agent": agent}, **a0lite.config()}, separators=(",", ":"))
-    command = f"$A0LITE --session= --config='{settings}' message --wait \"$(cat {shlex.quote(str(brief))})\""
-    env = a0lite.env | {"A0LITE": str(A0LITE), "A0LITE_SESSION": "nosessionholdsthis"}
-    provider.script.append("the scripted answer")
-
-    dispatched = subprocess.run(
-        ["bash", "-c", command],
-        cwd=a0lite.project,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        timeout=RUN_TIMEOUT,
-    )
-
-    assert dispatched.returncode == 0, dispatched.stderr
-    assert "the scripted answer" in dispatched.stdout
-    [request] = provider.requests
-    assert request["model"] == "m"
-    users = [message for message in request["messages"] if message["role"] == "user"]
-    assert brief.read_text(encoding="utf-8") in _text(users[-1])
-    _, body = carrier_and_body(architect)
-    assert f"<devpro-agent>\n{body}\n</devpro-agent>" in _text(request["messages"][0])
-
-    provider.requests.clear()
-    provider.script.append("a plain answer")
-    plain = a0lite.run(a0lite.config(), "a plain session")
-
-    assert plain.returncode == 0, plain.stderr
-    [request] = provider.requests
-    assert request["messages"][0]["role"] == "system"
-    assert "<devpro-agent>" not in _text(request["messages"][0])
 
 
 @pytest.mark.parametrize(
