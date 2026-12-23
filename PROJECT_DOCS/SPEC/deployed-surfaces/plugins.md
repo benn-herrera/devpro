@@ -9,7 +9,9 @@ component is refused, naming the optional components; a required definition's na
 target, so a component name there is read as a target directory (a lone `devpro install kbase` is
 refused where no directory `kbase` exists),
 and a second positional is refused before anything is written. Every harness carries every
-definition of the plugin's set, the named components included.
+definition of the plugin's set, the named components included, with one exception: a0lite has no
+MCP client, so an install or render under a0lite that turns the kbase component on is refused with
+nothing written, the refusal naming the harness and the component.
 
 The devpro settings file's `[<harness>]` table carries `components` beside `install`: the CSV of
 optional components that harness's install turns on. `--components` given is a hard override — it
@@ -62,12 +64,12 @@ A **runner include line** is the line that includes one package's runner snippet
 package, a set called `devpro`, and the kb-tools, a set called `kb`. Every project install of a
 nested plugin writes the `devpro` line; one with the kbase component also writes the `kb` line. Only
 a project install under a harness whose plugin
-nests in the project (claude, opencode) writes one; a mage install writes no runner include line and
+nests in the project writes one; a mage install writes no runner include line and
 creates no `Makefile`. A line names
 the snippets inside the installed tree (under claude,
 `.claude/skills/devpro/tools/runner-snippets/` or
 `.claude/skills/devpro/skills/kbase/kb-tools/runner-snippets/`; under opencode, the same below
-`.opencode/plugins/devpro/`). The line does nothing where the snippets are absent: `import? '<path>'`
+`.opencode/plugins/devpro/`; under a0lite, below `.a0lite/plugins/devpro/devpro/`). The line does nothing where the snippets are absent: `import? '<path>'`
 in a justfile, `-include <path>` in a Makefile. A project with neither runner file gets a `Makefile`
 created to hold every line the install writes. No install edits a runner include line it did not
 write: a line naming a set this release ships and this install writes is updated as below; a line

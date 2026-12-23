@@ -49,7 +49,7 @@ the rendered files and the copied files; harness
 resources are counted as copied. The changing install does not enumerate its removals: the dry run
 is the enumeration surface.
 
-No install writes `.claude/settings*`, `opencode.json` or `opencode.jsonc`. A guardrail script joins the copies only where one install-time run of the script succeeds
+No install writes a harness's own settings or configuration files, at project or user level. A guardrail script joins the copies only where one install-time run of the script succeeds
 (Shipped files); where the probe fails, the registration is written without the entry, and no
 guardrail script stands in the install directory after the run — the replacement removed the one an
 earlier install wrote. The report names the skip and its reason, and no path: the banner read the

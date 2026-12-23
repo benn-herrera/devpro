@@ -21,8 +21,7 @@ operator's own instructions file), and for the nine harness-specific
 paragraphs, the `OptionalHarnessText` members, each
 a whole rule: `recipe_rule` (the rule a dispatched agent follows running recipes),
 `kbase_project_rule` (how a kbase session locates its project where the server serves many),
-`reload_rule` (what to do when an install's agents are not offered, in its own paragraph of the
-`guide` skill's installation reference), `tools_reload_rule` (what to do when an install's `kbase`
+`tools_reload_rule` (what to do when an install's `kbase`
 tools are not offered, in its own paragraph of the `kbase` skill entry file and installation
 reference), `side_by_side_rule` (what to do where a claude install of any plugin the devpro project
 ships also reaches an opencode session, in its own paragraph of that reference), `agents_path` (where
@@ -33,7 +32,9 @@ the `development` skill's script), `read_before_edit_rule` (that a file is read 
 edited, a paragraph of its own before the list of the coder and platform-expert groups' and
 `tech-writer`'s *Parallel Execution* section) and `dispatch_form_rule` (the dispatch form a
 dispatched brief and a follow-up take, a whole bullet of its own after the `development` skill's
-*Plan status* dispatch-note bullet), which a
+*Plan status* dispatch-note bullet) and `edit_tools_rule` (that files are created and changed only
+with the edit and write tools, a whole bullet of the agents file's *Coding* list with its nested
+exemptions), which a
 harness supplies as text or as the empty string, an empty one dropping the paragraph it stands in —
 and `@!fam-<anchor>!@` for an anchor, an `Anchor` member (`ask-vs-stipulate`, the one a definition
 exposes today).
@@ -52,7 +53,7 @@ Families). A body or description may carry
 `clauses.ref(name=…)`, for a reference to another definition. Its closed set is the shipped set,
 the definitions the render's plugin carries, each filled with
 `Harness.reference_prefix` followed by the name; the prefix is `{plugin}:` under claude and mage and
-`{plugin}-` under opencode, bound to the render's plugin, so a reference renders as `<plugin>:<name>` or
+`{plugin}-` under opencode and a0lite, bound to the render's plugin, so a reference renders as `<plugin>:<name>` or
 `<plugin>-<name>`. The map is built once per prefix and shipped set (`render._references`), not on
 every fill. A plain reference to a definition outside the shipped set refuses the render, naming the
 citing definition and the referent.
@@ -78,11 +79,14 @@ reference to a definition the render does not ship. `filled_text`
 drops a paragraph that fills to nothing, with its blank line. It drops a paragraph whose source
 holds a `tun` placeholder that fills to nothing, an `OptionalHarnessText` placeholder that fills to
 the empty string, or an optional reference that fills to nothing,
-whatever else the paragraph says, so a sentence that cites the value goes with it. A table is the
-one unit finer than a paragraph, for every placeholder that drops its paragraph whole: a paragraph every line of
+whatever else the paragraph says, so a sentence that cites the value goes with it. A table and a list are the
+two units finer than a paragraph, for every placeholder that drops its paragraph whole: a paragraph every line of
 which opens with `|` is a table, and where such a placeholder stands in a body row — a line below
 the delimiter row — that row alone is dropped and the table stands; one in the header or the
-delimiter row drops the table whole. `Render.overlay` gives an anchor's text: the family's text for
+delimiter row drops the table whole. A paragraph whose first line opens with `- ` is a list, and
+its items are its lines that open with `- `, each with the lines after it up to the next; where such
+a placeholder stands in an item, that item alone is dropped, its continuation and nested lines
+with it, and the list stands, the paragraph going whole only where every item drops. `Render.overlay` gives an anchor's text: the family's text for
 the definition's effective member — its `primary` pin where one is set, the category-mapped member
 where none is — else the family-wide text, else nothing (`family.py` states
 the rules for authoring one).

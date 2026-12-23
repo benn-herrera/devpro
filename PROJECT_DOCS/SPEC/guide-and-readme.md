@@ -35,13 +35,18 @@ The skill carries two reference pages, which the session reads when its starting
     removes and what it leaves;
   - under mage: an install into Mage's skills directory, `~/Mage/Skills`, made first where absent,
     which writes `~/Mage/Skills/devpro/`, and, with the kbase component, restarting Mage;
+  - under a0lite: a project install only, the home directory refused; trusting the project folder
+    and starting a0lite again or running `/reload` before the plugin loads; the kbase component
+    refused; no guardrail; nothing the profiler records; and that a session dispatches an agent as
+    a child a0lite process;
   - the agents file: where an install keeps its block, and the `CLAUDE.md` redirect;
   - the requirements: `just` 1.33.0 or later, where the project's runner is a justfile — the
     `import?` of the devpro include line every project install of a nested plugin writes, the kb
     line with the kbase component riding the same floor; `perl` with core `JSON::PP` for the claude
     guardrail; and the
     `profiler` skill's recording of a claude or opencode project install, which needs no more
-    than what delivers it (Shipped files, the activity profiler), and ships nothing under mage;
+    than what delivers it (Shipped files, the activity profiler), and ships nothing under any other
+    harness;
   - what the operator sets up for a cold read: `DEVPRO_COLD_READ_DIR`;
   - rendering for another model family: it names the flag and leaves its grammar to `devpro install
     --help`;
@@ -108,21 +113,22 @@ The repository's `README.md` holds these things:
 - a minimal installation path, with no runner recipe:
   - installing devpro with Homebrew, or with pipx where Homebrew is absent, and the new shell the
     pipx bin directory needs before the next command runs;
-  - for claude and opencode: the command that installs into the consuming project, the harness
+  - for every harness but mage: the command that installs into the consuming project, the harness
     lines to add to `.gitignore`, each harness's own — the project's scratch directory needing
     none, since it ignores itself;
   - for mage: making `~/Mage/Skills` first where absent, and the install into it for the mage
-    harness; then, for the project the development process runs in, the claude or opencode install
-    this path gives — the mage install alone installing into no project;
+    harness; then, for the project the development process runs in, an install this path gives for
+    another harness — the mage install alone installing into no project;
 - what to do next: ask your agent, which loads the `guide` skill, invoked as SPEC.md, Deployed
   Surfaces, Install destination spells it, or the `profiler` skill for a session's profile; and,
-  after a mage install alone, the claude or opencode install into the project first: the guide's
+  after a mage install alone, another harness's install into the project first: the guide's
   getting-started step for a project with nothing yet creates the project documents in the directory
   the session runs in, and a mage session starts outside any project the install reached;
 - the dashboard: `devpro dashboard`, the project and `--port` its help states, its URL and its two
   views, and the stop in its nav;
 - the activity profiler: what a claude or opencode project install records and the store the
-  records land in, and the mage and web-session states where nothing records;
+  records land in, and the states where nothing records: any other harness's install, and a web
+  session;
 - updating: the brew and pipx update lines, the dry-run preview of an install, and what an
   install run from the project's own copy passes over — the `tools/devpro/` copy and the
   `tools/devpro.sh` wrapper, replaced only by an install run from the global devpro;

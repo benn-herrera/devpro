@@ -29,11 +29,11 @@ file lands with the mode the process umask gives a new file, plus its source's e
 rendered file lands with the mode the process umask gives a new file. A harness resource
 (Shipped files) carries its own installed banner, a `!INSTALLED! … devpro` line in its first ten
 lines, as shipped: the install adds nothing to it. A harness-rendered file — the plugin manifest and
-`.mcp.json` under claude and mage, `registry.json` under opencode, and under claude the guardrail
-registration — carries no banner; its **ownership marker**, a fixed string in its content, states
+`.mcp.json` under claude and mage, `registry.json` under opencode, `plugin.json` under a0lite, and
+under claude the guardrail registration — carries no banner; its **ownership marker**, a fixed string in its content, states
 its origin: `"name": "devpro"` in the plugin manifest, `"command": "kbase"` in `.mcp.json`,
-`"plugin": "devpro"` in `registry.json`, and `no readable script at` in
-`hooks/hooks.json`. No banner sits where it changes how
+`"plugin": "devpro"` in `registry.json`, `"name": "devpro/devpro"` in a0lite's `plugin.json`, and
+`no readable script at` in `hooks/hooks.json`. No banner sits where it changes how
 the file is read. Every other copied file — a package's `.gitignore` and every file of the devpro copy among them —
 and every harness resource is installed byte-verbatim.
 
@@ -42,7 +42,7 @@ script the install places is named relative to the directory of the skill that n
 installation's wrapper sits in the install directory's `tools/` and is named relative to the skill's
 directory (`../../tools/devpro.sh`; Shipped files states which commands run through it). The
 project's scratch directory is `.devpro-temp/` under the project root, and it carries the same name
-under every harness. A project install of a nested plugin — claude's, or opencode's — prepares it:
+under every harness. A project install of a nested plugin prepares it:
 that install creates it when it is missing, holding a `.gitignore` of the single line `*`, so git
 ignores the directory and everything in it, and adds that file where the directory stands without
 one. A `.gitignore` the directory already holds is left as it stands. The install neither reads nor
@@ -54,15 +54,17 @@ no project install of a nested plugin, and a user-level install places nothing r
 project, so the scratch directory and its `.gitignore` are the work the agent's rule or the
 operator leaves them. A cross-definition reference renders
 with the plugin's namespace — under claude and mage `<plugin>:<name>` for an agent, a command or a
-skill, and under opencode `<plugin>-<name>`, the id the registry registers it under; a `kbase` MCP
+skill, under opencode `<plugin>-<name>`, the id the registry registers it under, and under a0lite
+`<plugin>-<name>`, the title its skill listing shows and the name its agent is dispatched by; a `kbase` MCP
 tool is named `mcp__plugin_devpro_kbase__<tool>` under claude, `mcp_kbase_<tool>` under mage and
-`kbase_<tool>` under opencode. A project's agents file is named `AGENTS.md` under claude and
-opencode, and `CLAUDE.md` under mage (SPEC.md, Agents File).
+`kbase_<tool>` under opencode. A project's agents file is named `AGENTS.md` under every
+harness but mage, and `CLAUDE.md` under mage (SPEC.md, Agents File).
 
-Under claude and mage every file directly under `agents/` matching `*.md` whose definition is an
-agent is a dispatchable agent definition, without exception. Its frontmatter carries the dispatch
-fields the harness reads, each in that harness's spelling: `name`, `description` and, unless its
-model renders empty, `model`. A document's frontmatter carries no field. A command's frontmatter
+Under every harness but opencode every file directly under `agents/` matching `*.md` whose
+definition is an agent is a dispatchable agent definition, without exception, under a0lite
+dispatched as Shipped files states. Its frontmatter carries the dispatch fields the harness reads,
+each in that harness's spelling: `name`, `description` and, unless its model renders empty,
+`model`; under a0lite `name` and `description` alone. A document's frontmatter carries no field. A command's frontmatter
 holds its banner alone. Under opencode a file has no frontmatter, and the registry
 holds a record for every such file whose definition is an agent: its id, `<plugin>-<name>`, its
 `description`, `mode: subagent` and, unless its model renders empty, the `model`. A document's

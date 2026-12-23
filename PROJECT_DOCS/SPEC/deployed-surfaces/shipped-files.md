@@ -7,7 +7,7 @@ banner. A package ships with the definition it belongs to, and only where that d
 (Plugins). Every project install delivers the **development scripts package**,
 `skills/development/scripts/`, inside the `development` skill's own directory (below), and every
 install delivers the **devpro tools package**, `tools/`
-(below), under mage as under claude and opencode. An install with the kbase component also delivers
+(below), under every harness alike. An install with the kbase component also delivers
 the kb-tools package (below). A user-level install delivers the devpro tools package and, under
 opencode, the plugin entry and the guardrail resource beside it — no other package (SPEC.md,
 Deployed Surfaces, Install destination).
@@ -39,7 +39,7 @@ with no tools and none of the project's instruction files in context. The script
 - Under opencode a brief whose first character is `-` is refused.
 - It refuses where the calling session is the other harness's, naming both and saying to run the
   calling harness's own copy of the skill, and where it sits under no harness directory named
-  `.claude` or `.opencode`, so under mage and in this repository's source tree. It runs under claude
+  `.claude` or `.opencode`, so under every other harness and in this repository's source tree. It runs under claude
   and opencode only.
 
 The kb-tools package is a shipped package installed at its own stated destination:
@@ -91,12 +91,13 @@ their doc strings in either: under just from the recipes' own `[doc]` strings, u
 parsing the snippet's own target-list comments, the approach the retired set's make snippet used and
 the feature worked.
 
-A **harness resource** is a file a harness ships, such as a guardrail script, opencode's plugin
-entry or the plan-state reminder script, copied as it stands and never rendered. A harness also writes harness-rendered files into the
+A **harness resource** is a file a harness ships, such as a guardrail script, opencode's or
+a0lite's plugin entry or the plan-state reminder script, copied as it stands and never rendered. A harness also writes harness-rendered files into the
 install directory — the plugin manifest `.claude-plugin/plugin.json`, one value shared by claude and
 mage, version included, `.mcp.json` under claude and mage where `kbase` ships, rendered whole
-with the `kbase` server alone, `registry.json` under opencode, and under claude the guardrail
-registration `hooks/hooks.json` (below) — which are rendered, not copied, carry no banner, and are
+with the `kbase` server alone, `registry.json` under opencode, `plugin.json` under a0lite — a0lite's
+own manifest: its `name` `devpro/<plugin>`, a title, a description and the version —, and under
+claude the guardrail registration `hooks/hooks.json` (below) — which are rendered, not copied, carry no banner, and are
 replaced whole. `registry.json` is opencode's **registry**: the plugin's name and version and one record
 per agent, command and skill — id, body file, description, and for an agent its mode, model, color
 and permissions — and the `kbase` MCP server where `kbase` ships. An install copies the harness
@@ -105,12 +106,28 @@ guardrail resource beside it — and saves a resource conditional on the install
 a resource lands at the path it holds below the install directory: opencode's at
 `<install-dir>/index.ts`, the plugin entry, `<install-dir>/guardrail.ts` and
 `<install-dir>/profiler.ts`; claude's at `<install-dir>/hooks/guardrail.pl` and
-`<install-dir>/hooks/state-table-reminder.sh` (mage ships none): in the install directory, outside
+`<install-dir>/hooks/state-table-reminder.sh`; a0lite's at `<install-dir>/extensions/devpro.py`, its
+plugin entry (mage ships none): in the install directory, outside
 its three deployed surfaces. Each keeps its bytes and its mode: the install stamps nothing on them.
 A harness resource ships with its banner as its source writes it, and an install adds nothing: every
 such file carries an installed banner (`!INSTALLED! … devpro`) in its first ten lines as shipped —
 the guardrails' name this repository and forbid edits. A harness shipping none copies nothing, which
 is not an error.
+
+a0lite loads the plugin folder once the user trusts the project folder, at a0lite's start or
+`/reload`: it lists the plugin's skills and imports the plugin entry, which uses nothing but a0lite
+and Python's standard library and runs no devpro command. The plugin's agents are not a0lite skills
+and are not listed. A session dispatches one by starting a child a0lite process from its terminal,
+`$A0LITE --session= --config='{"devpro":{"agent":"<plugin>-<name>"}}' message --wait "<brief>"`,
+the outer JSON object also holding, beside `"devpro"`, `"provider":"<provider>","model":"<model id>"` where the dispatch
+chooses the child's model. In that child the plugin entry adds the named agent's body — its rendered file with
+the frontmatter dropped (SPEC.md, Bodies usable without frontmatter) — to the system prompt. A name
+the plugin holds no agent for fails the child before its model is asked anything, naming the agent,
+so a mistyped name never runs as a plain session; a session started without the `devpro` setting
+gets no agent text. The child's answer is the command's output, and a dispatch takes no follow-up
+message: further work is a new dispatch. Where a0lite compacts a conversation in which the session
+read the `development` skill's entry file, that file's text joins what takes the conversation's
+place, so the skill stays in force after the compaction.
 
 A claude project install also ships the **activity profiler**: its code is devpro's own, and the
 hook files refer back to devpro wherever they ran the profiler's script, with the capture hook's
@@ -192,7 +209,8 @@ no capture `profiler.ts`. A project opencode install ships the capture `profiler
 plugin entry and no profiler launcher, and
 registers no hook entries; each recorded call appends one line to the project's
 `.devpro-temp/.profiler-opencode/<session-id>.jsonl`, a capture that fails raises nothing out of the
-hook, and a mage install ships none of them. A page attributes a child session to the session that
+hook, and an install under any other harness ships none of them; under a0lite, where the
+installation's wrapper stands, the `profiler` skill says an a0lite session is not recorded. A page attributes a child session to the session that
 dispatched it: the capture extracts the child's session id into the parent call's record, the render
 groups a dispatch's child one level deep under the session that dispatched it — deeper chains read
 on the session's page, whose tree draws every dispatch as a context and, beneath a dispatch's

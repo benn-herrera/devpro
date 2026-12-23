@@ -35,7 +35,9 @@ registry record.
 **The MCP entry** is rendered whole, never merged into a file the project owns. Claude and mage
 render `.mcp.json` (`harness.mcp_json`, a `HarnessFile` owned by `kbase`) at the install directory,
 the `kbase` server alone under `mcpServers`, its entry from the harness's builder; opencode's
-`registry.json` holds the same server as a record (Rendering, Harnesses and families). The install
+`registry.json` holds the same server as a record (Rendering, Harnesses and families). a0lite
+renders no MCP entry: it has no MCP client, and a render turning the kbase component on under it is
+refused before anything is written (Rendering, Harnesses and families). The install
 directory is the plugin's own, so no project bytes need preserving. Under every harness the entry's
 command is `KBASE_NAME`, the bare `kbase`, which the host resolves from `PATH`, so the file names
 no machine-specific path and a project can track it. Each builder takes the command and nothing

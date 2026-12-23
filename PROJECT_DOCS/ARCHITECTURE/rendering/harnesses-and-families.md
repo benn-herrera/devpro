@@ -3,37 +3,48 @@
 A harness is a `Harness` dataclass (`devpro/harness.py`) holding everything that differs between
 harnesses: the seven harness strings, typed `HarnessText` — `HarnessText.MCP_TOOL_PREFIX` among
 them, `mcp__plugin_{plugin}_kbase__` under claude, `mcp_kbase_` under mage and `kbase_` under
-opencode, a server tool's offered name being that prefix plus the tool's own, `display_name`, the
-harness's name in prose, lowercase (`claude code`, `opencode`, `mage`) and refused otherwise, and
+opencode, a server tool's offered name being that prefix plus the tool's own, and empty under
+a0lite, which has no MCP client — the one harness string a harness may leave empty, and a render
+under a harness that leaves it so is refused where it turns on the component `harness.KBASE_OWNER`
+belongs to, naming the harness and the component —, `display_name`, the
+harness's name in prose, lowercase (`claude code`, `opencode`, `mage`, `a0lite`) and refused
+otherwise, and
 `scratch_rule` and `memory_file`, the agents file's rule for where scratch goes and its name for the
 operator's own instructions file (Placeholders); the nine
 harness-specific paragraphs, typed `OptionalHarnessText` — `recipe_rule`, `kbase_project_rule`
-(supplied under mage alone, whose server is started `--project-dir-required`), `reload_rule`
-(supplied under claude alone: the sentence a claude install prints and the `guide` skill's
-installation reference carries), `tools_reload_rule` (supplied under claude alone: the sentence the
+(supplied under mage alone, whose server is started `--project-dir-required`), `tools_reload_rule` (supplied under claude alone: the sentence the
 `kbase` skill entry file and installation reference carry),
 `side_by_side_rule` (supplied under opencode alone, in its own
-paragraph of that reference), `agents_path` (supplied under claude alone: the sentence the
+paragraph of that reference), `agents_path` (supplied under claude and a0lite: the sentence the
 `development` skill's body carries naming the plugin's agents directory, `.claude/skills/devpro/agents/`
-under a project install and `~/.claude/skills/devpro/agents/` for a user-level one),
+under a project install and `~/.claude/skills/devpro/agents/` for a user-level one, and under a0lite
+`.a0lite/plugins/devpro/devpro/agents/`, which no a0lite surface lists),
 `cold_read_rule` (the `development` skill's bullet on how a cold reader is run, supplied under every
-harness: claude's is `harness.COLD_READ_SCRIPT_RULE`, the bullet for a harness whose install runs
+harness but a0lite, which supports no cold read: claude's is `harness.COLD_READ_SCRIPT_RULE`, the bullet for a harness whose install runs
 `cold-read.sh`, opencode's that constant with a sentence of its own appended, and mage's its own
 value in `devpro/harnesses/mage.py`), `read_before_edit_rule` (the *Parallel Execution* paragraph
-before the section's list, supplied under opencode and mage, both as
+before the section's list, supplied under every harness but claude as
 `harness.READ_BEFORE_EDIT_PARAGRAPH`; claude, whose edit tools refuse to edit a file the session has
 not read, supplies none) and `dispatch_form_rule` (the `development` skill's bullet on the form a
 dispatched brief and a follow-up take under that harness, supplied under every harness as its own
-module's `_DISPATCH_FORM_RULE`: `devpro/harnesses/claude.py`'s, `opencode.py`'s and `mage.py`'s);
+module's `_DISPATCH_FORM_RULE` in `devpro/harnesses/`, a0lite's giving the command line that starts
+a dispatched agent as a child a0lite process — a model the dispatch chooses passed as a0lite's two
+config keys, `provider` and `model`, split at the first `/` from the one `<provider>/<model id>`
+string the a0lite profile's `model_pattern` accepts — and the sentences two of them hold in common each one
+constant of `harness.py`) and `edit_tools_rule` (the agents file's *Coding* bullet that files are
+created and changed only with the edit and write tools, its exemptions with it,
+`harness.EDIT_TOOLS_RULE`, supplied under every harness but a0lite, whose one tool is its terminal);
 the tool spellings (`()` for a `Tool` member the harness has no equivalent of, which a rendered
-tools list then omits, and a render refuses an agent whose restricted list is left empty), the
+tools list then omits, and a render refuses an agent whose restricted list is left empty; a0lite
+spells every `Tool` its terminal reaches as `terminal`, so no agent's list is left empty, and its
+frontmatter emitter writes neither a tools line nor a model line), the
 model shape it accepts, the text `inherit` renders as (`inherit_text`), whether a bare category
 spec is the whole map (`bare_category_spec_is_all`), and `definition_form`, where a definition's
 metadata goes. `definition_form` is exactly one of two values, so a harness with both or neither is
 not representable and nothing checks for one: a `FrontmatterForm`, the emitter of the agent
-fields and document fields between the frontmatter fences (claude, mage), or a `HarnessFile`, the
+fields and document fields between the frontmatter fences (every harness but opencode), or a `HarnessFile`, the
 registry builder (opencode). Under opencode a definition's metadata is not frontmatter: the harness
-renders one registry, `registry.json`, from the same `AgentFields` the claude and mage emitters read,
+renders one registry, `registry.json`, from the same `AgentFields` the frontmatter emitters read,
 and a copied entry, `index.ts`, registers the plugin's bodies from it at run time. Opencode has no
 directory layout that holds a plugin in one directory under prefixed names; an opencode plugin module's transforms
 do. The registry's layout is `devpro/harnesses/opencode.py`'s, the wire format it owns, and the
@@ -46,24 +57,41 @@ A harness's `kbase` MCP entry is a builder (`McpEntryBuilder`) that takes the co
 makes `.mcp.json`, a `HarnessFile` owned by `kbase`; opencode's registry builder calls its own for
 the record `registry.json` carries (Install, Plugins).
 
-The remaining fields: `guardrail`
+The remaining fields: `reload_rule`, the sentence an install prints after writing the plugin
+(Install, Renders and copies), supplied under claude and a0lite — under a0lite the one SPEC.md,
+Deployed Surfaces, Install destination states — and empty elsewhere; each is a `clauses` constant,
+`RELOAD_RULE_CLAUDE` and `RELOAD_RULE_A0LITE`, that the `guide` skill's installation reference
+carries as written in every harness's render, so it is no placeholder: one would fill with the
+rendering harness's own sentence, and under a0lite repeat the guide's a0lite section; `guardrail`
 (`GuardrailHook` or `None`), the hook script and the registration file beside it that a claude
 install writes (Install); `rendered_files` (`HarnessFile`), the harness-rendered files beside the
 definitions, each with a `marker` and an optional `owner` — the plugin manifest,
 `harness.PLUGIN_MANIFEST`, one value claude and mage share, version included, and `.mcp.json`;
+a0lite's own `plugin.json` (`devpro/harnesses/a0lite.py`), its `name` `devpro/{plugin}` — its
+builder refusing a plugin name that is not a lowercase Python identifier, since a0lite imports the
+plugin as `plugins.devpro.{plugin}` — with a title, a
+description and the version, and no `a0lite` version requirement;
 `plugin_dir`, the path below the harness directory the install product is written into
-(`skills/{plugin}` under claude, `plugins/{plugin}` under opencode; empty under mage, so its install
+(`skills/{plugin}` under claude, `plugins/{plugin}` under opencode, `plugins/devpro/{plugin}` under
+a0lite, whose plugins sit at `plugins/<author>/<repo>/`; empty under mage, so its install
 directory is the harness directory); `reference_prefix`, put before a definition's name wherever
-definition text names it (`{plugin}:` under claude and mage, `{plugin}-` under opencode);
+definition text names it (`{plugin}:` under claude and mage, `{plugin}-` under opencode and a0lite);
 `project_harness_dir` (`{plugin}` under mage); `entry_resource`, the resource that registers the plugin
 and is copied at user level too (opencode's `index.ts`; empty elsewhere); `user_plugin_shadows`,
 whether a user-level install's plugin loads in place of a project's of its name (claude alone); `default_category_spec`, the default category spec, used when the devpro settings file
-supplies none (`None`: the family's map; opencode's is `inherit` and mage's is `*=inherit`, read by
+supplies none (`None`: the family's map; opencode's and a0lite's are `inherit` and mage's is `*=inherit`, read by
 `build_render`); and
 `plugin_parent_dir`, a harness-directory plugin's trailing path of the directory its plugins sit in (`Mage/Skills`;
 empty otherwise), by which install target detection knows a target that is such a
 plugin's harness directory. Whether a harness is a harness-directory plugin is
-`Harness.is_harness_dir_plugin`, `user_harness_dir == "."`.
+`Harness.is_harness_dir_plugin`, `user_harness_dir == "."`. Three further fields:
+`user_level`, false where the harness takes no user-level install, so a home-directory target is
+refused for it and neither home detection, own-directory matching nor the user-level plugin refusal
+reads its `user_harness_dir`, which stays the prose value naming where the operator's own
+instructions sit (`~/.a0lite/config/.a0lite`); `instance_home`, a directory the harness owns that
+no install of it writes into (`~/.a0lite`), a harness directory there or below it refused; and
+`skill_name_is_reference`, true where the harness's skill listing shows a skill's frontmatter
+`name` as its title, so a skill entry file's `name` is its reference rather than its bare name.
 
 The values that vary by plugin are templates over `{plugin}`: `plugin_dir`,
 `reference_prefix`, `mcp_tool_prefix`, and each rendered file's and the registry's `marker`; mage's

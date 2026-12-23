@@ -26,5 +26,6 @@ Contents:
 - [Guardrail hook](guardrail-hook.md)
 - [Guardrail registration](guardrail-registration.md)
 - [Opencode entry](opencode-entry.md)
+- [a0lite entry](a0lite-entry.md)
 - [Installing this repository](installing-this-repository.md)
 - [Uninstall](uninstall.md)

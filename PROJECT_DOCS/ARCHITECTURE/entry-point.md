@@ -17,6 +17,7 @@ Contents:
   - [Guardrail hook](install/guardrail-hook.md)
   - [Guardrail registration](install/guardrail-registration.md)
   - [Opencode entry](install/opencode-entry.md)
+  - [a0lite entry](install/a0lite-entry.md)
   - [Installing this repository](install/installing-this-repository.md)
   - [Uninstall](install/uninstall.md)
 - [Harness profiler](harness-profiler/index.md)

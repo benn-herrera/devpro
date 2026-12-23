@@ -18,7 +18,7 @@ A **redirect file** is a one-line `@AGENTS.md` under another name a harness read
   harness directory, as the global agents file;
 - for mage installed below its project root, whose agents file belongs in its harness directory,
   inside that plugin's own directory;
-- on every claude or opencode project install, into the project's `AGENTS.md`, created where
+- on every project install of a nested plugin, into the project's `AGENTS.md`, created where
   absent.
 
 For any other install it never writes the agents file. `devpro uninstall` removes the block an

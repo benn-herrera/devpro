@@ -2,7 +2,8 @@
 
 An install renders every definition its plugin ships — for a skill, its skill entry file and then
 each supporting file it lists — and every harness-rendered file whose owner ships (the plugin
-manifest and `.mcp.json` under claude and mage, `registry.json` under opencode), replaces
+manifest and `.mcp.json` under claude and mage, `registry.json` under opencode, `plugin.json` under
+a0lite), replaces
 the destination of each `SHIPPED_PACKAGES` row whose owner ships whole with a copy — copies each
 harness resource the installing harness ships into the install directory as it stands — bar a
 guardrail script whose probe fails (below) — and writes the rendered definitions. The fresh tree is
@@ -49,10 +50,10 @@ the nearest ancestor holding `.claude-plugin/`; under opencode it finds the near
 matching the JSON text, and composes the run directory's agent file, `.opencode/agents/<plugin>-<name>.md`:
 frontmatter holding the record's description, its model where present, the mode and
 `permission: "*": deny`, then the body file with its banner lines stripped. It restates the two
-directory names and the instruction names. Mage's install of the devpro plugin ships the
+directory names and the instruction names. Wherever else the devpro plugin installs, it ships the
 file too, since `development` ships there, and there it refuses.
 
-**The scratch directory.** A project install of a nested plugin — claude's, or opencode's — prepares
+**The scratch directory.** A project install of a nested plugin prepares
 the project's scratch directory for the work the hooks and the agents write into it: it creates
 `.devpro-temp/` under the project root when it is missing, and writes `.devpro-temp/.gitignore`
 holding the one line `*` where the directory holds no such file, so the directory ignores itself and
@@ -170,7 +171,8 @@ install manages no dependencies across
 packages, and needs no network.
 
 **The user-level plugin refusal.** Among `install`'s pre-write checks, a project install of a
-nested plugin (`_is_project_install_of_a_nested_plugin`) is refused with an `InputError`
+nested plugin (`_is_project_install_of_a_nested_plugin`) under a harness whose `user_level` holds
+is refused with an `InputError`
 (`_refuse_beside_user_level_plugin`) where a user-level plugin is present (SPEC.md, Deployed
 Surfaces, Install destination): each `harness_files` entry with no `owner` stands at
 `<user_harness_dir>/<plugin_dir>`, carrying its marker (`holds_installed_plugin`). A component's own

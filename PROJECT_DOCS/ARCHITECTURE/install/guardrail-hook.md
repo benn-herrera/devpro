@@ -5,7 +5,7 @@ What the guardrails block and allow, and what a refusal reads, is SPEC.md, Deplo
 
 A harness that declares a `guardrail` (`Harness.guardrail`, a `GuardrailHook`) ships a hook the
 install registers rather than only copies; claude declares one, opencode sets `None` because its
-plugin entry (`index.ts`) imports `guardrail.ts` and runs its `setup` inside its own, and mage sets
+plugin entry (`index.ts`) imports `guardrail.ts` and runs its `setup` inside its own, and every other harness sets
 `None` and ships no hook at all. `guardrail.ts` keeps its `Plugin.define` export so the bun runner
 loads it alone, and the entry imports it only where the file stands beside it — where a user-level
 install copies it beside the entry, the guardrail runs at user level as it does in a project. Plugin discovery lists only the direct children of `plugins/`, so the file

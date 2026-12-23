@@ -14,3 +14,10 @@ session id read from the result's `metadata.sessionID`, then `output.sessionID`,
 here: `profiler.ts`'s floor is 2.4.2, and the floor holds on the reads that exist: the host's idle
 payload carries the `background` array the capture's idle record stamps; the child's session id is read at the
 result's top level, and the resources' observations stand on hosts of the 2.4 line, latest 2.4.2.
+
+a0lite's plugin entry, `extensions/devpro.py`, names no version and claims no floor. The
+observations it is written from — the hooks `extensions.agent.sections` and
+`extensions.compact.summary`, `core.config.load`, `core.ui.write`, and the `A0LITE` and
+`A0LITE_SESSION` variables a session's terminal carries — stand on a0lite 0.19.0. The release its
+tests and its type check run against is the `dev` group's pin in `pyproject.toml`, that pin's one
+home (ARCHITECTURE.md, Recipes).

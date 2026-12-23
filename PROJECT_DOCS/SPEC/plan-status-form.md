@@ -77,14 +77,17 @@ A plan states:
   every dispatched brief opens
   with a header line — `no-doc-or-ticket` where it attends none of these — the dispatch's
   description opens with the same target in brackets and a space, `[P2] fix the parser`, and a
-  follow-up message carries no header line. Under either harness, a dispatch an agent makes from
-  inside its own dispatched work takes the target its own brief's header line names.
+  follow-up message carries no header line. Under a0lite every dispatched brief opens with a header
+  line, `no-doc-or-ticket` where it attends none of these. Wherever a dispatched brief carries a
+  header line, a dispatch an agent makes from inside its own dispatched work takes the target its
+  own brief's header line names.
 - A dispatch note is written once the capture holds the dispatch's record, by the activity
   capture, into the row of the package the dispatched brief's header line names, once per
   dispatch, at its launch, for a dispatch launched in the background alone — a call that waited
   on its child writes none — and nothing is read from the brief beyond that line's declaration.
   Under opencode a resuming follow-up's header line writes the resumed dispatch's note into the row
-  it names as well; under claude a follow-up writes none. The Dispatch cell is the capture's to
+  it names as well; under claude a follow-up writes none. No capture records an a0lite dispatch, so
+  none writes a dispatch note. The Dispatch cell is the capture's to
   write, and no session edits it by hand; it records the dispatches that worked the package.
 - Under opencode, while the plan under way exists at the project root, the capture enforces the
   header line at the dispatch itself: a subagent dispatch whose brief carries no header line, or whose target names no

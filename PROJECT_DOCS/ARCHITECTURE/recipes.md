@@ -8,7 +8,10 @@ reached as a verb of the command alone (Install, Install entry).
 an alternate `--config-file` among them — with no
 `--components` and no `--harness` flag by default, the harness left to the install's own inference;
 `render` and `retake-reference` go through the private `_render-slot.sh`, which calls
-`python3 -m devpro install <slot>/devpro --components=kbase` with `--subdir=` once,
+`python3 -m devpro install <slot>/devpro` with `--subdir=` once — and with `--components=kbase`
+where the harness's `mcp-tool-prefix`, read through `_harness-value.sh`, is not empty, the value
+whose emptiness makes a render that turns the component on refuse (Rendering, Harnesses and
+families) —
 into `<slot>/devpro/`, where a nested plugin's install also writes the project's `AGENTS.md` and,
 under claude, the `CLAUDE.md` redirect beside it (Agents File), and through the private
 `render-agents-file HARNESS OUT` script, which may be an
@@ -76,6 +79,15 @@ with the compatible-release specifier the group's lines already take. The gate's
 arguments — the package and the dev tool; the recipe's other checks' arguments are not the gate's,
 and `tests/` stays outside them. A checker release changes what the gate reports only with a
 change to the group line: the pin is the record, as the other tools' are.
+
+The a0lite plugin entry, `devpro/harnesses/resources/a0lite/extensions/devpro.py`, is checked
+against its host as published: the `dev` group pins a0lite exactly, `a0lite==0.19.0`, the pin's
+one home. mypy checks the entry in a pass of its own, its `core` and `extensions` imports read from
+the pinned package's own folder, the folder a0lite puts first on its path; the strict pass over
+`devpro/` leaves the harness resources out, as the TypeScript check holds the shipped resources in
+a program of their own. The entry's tests run the pinned `a0lite` command. a0lite needs Python
+3.12 or later, so a venv below it fails the `dev` group's install, pip naming a0lite's own
+requirement; the package's own floor stays where `pyproject.toml` puts it.
 
 `just screenshot <page> [--base <url>] [--viewport <W>x<H>] [--color-scheme light|dark]
 [--wait-for <selector>] [--timeout <ms>] [--out <png>]` runs

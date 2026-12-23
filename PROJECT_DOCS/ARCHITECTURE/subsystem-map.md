@@ -44,7 +44,7 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   repository's `devpro/kb-tools/runner-snippets/kb.just` and `kb.mk`, prefixed so they cannot
   collide with a consuming project's own targets. The skill entry file's not-offered branch and
   `installing.md`'s restart section carry a harness-conditional paragraph, the `tools_reload_rule`
-  `OptionalHarnessText` hole beside the guide's `reload_rule`: where the harness reloads plugins, it
+  `OptionalHarnessText` hole: where the harness reloads plugins, it
   names that remedy for the `kbase` MCP server's tools; a harness without one drops the paragraph.
 - **Specialists** — applied-mathematician, biz-dev-strategist, economic-historian, literature-scout,
   marketing-comms-expert, ml-engineer, prompt-engineer, prose-architect, theoretical-economist:
@@ -90,10 +90,11 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   `development` skill's *Route* table is: one row per starting place SPEC.md, Guide and README
   lists, under the never-edit rule it states. The `development`, `docdicer` and `profiler` rows name
   their skill by a plain reference (`clauses.ref`), safe because every install carries all three.
-  `references/installing.md` carries everything else about the installed set. That includes three
+  `references/installing.md` carries everything else about the installed set. It carries, under
+  every harness, the sentence a claude install prints and the one an a0lite install prints, each the
+  `clauses` constant that harness's `reload_rule` takes (Rendering, Harnesses and families): claude's
+  under *Agents missing or doubled*, a0lite's in its a0lite section. It also includes two
   paragraphs of its own, each dropped where its value is empty:
-  - the `reload_rule` placeholder (Rendering, Placeholders), which says to run `/reload-plugins`
-    when the agents an install wrote are not offered. It is kept under claude alone;
   - the `side_by_side_rule` placeholder, which says how to stop opencode loading a claude
     install's skills. It is kept under opencode alone;
   - an optional reference to `kbase` (`clauses.optional_ref`), which hands installing kbase itself
