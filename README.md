@@ -52,8 +52,6 @@ OpenAI-compatible HTTP server.
 - `just` 1.33.0 or later, where the project's runner is a justfile: the `import?` include line a
   project install writes needs it — and so does the `kb` include line an install with the kbase
   component writes; no install checks the version.
-- `perl` on `PATH` with core `JSON::PP`, for the claude guardrail hook: without them the install
-  skips the hook and its registration, says why in one line, and installs everything else.
 
 ## Quick Start Guide
 
