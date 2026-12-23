@@ -20,7 +20,8 @@ serves it:
 
 The skill carries two reference pages, which the session reads when its starting place is reached.
 
-- **Installation** covers every harness, including a user-level install:
+- **Installation** covers every harness, and a user-level install under each harness that takes
+  one:
   - running devpro: devpro installed with Homebrew from the `benn-herrera/tap` tap, else, on a
     machine without Homebrew, installed by hand with pipx or into a venv;
   - updating: upgrade the installed devpro, through Homebrew or by installing the next release into
@@ -45,14 +46,16 @@ The skill carries two reference pages, which the session reads when its starting
     line with the kbase component riding the same floor; `perl` with core `JSON::PP` for the claude
     guardrail; and the
     `profiler` skill's recording of a claude or opencode project install, which needs no more
-    than what delivers it (Shipped files, the activity profiler), and ships nothing under any other
+    than what delivers it (Shipped files, the activity profiler), and records nothing under any other
     harness;
-  - what the operator sets up for a cold read: `DEVPRO_COLD_READ_DIR`;
+  - under claude and opencode, what the operator sets up for a cold read: `DEVPRO_COLD_READ_DIR`;
   - rendering for another model family: it names the flag and leaves its grammar to `devpro install
     --help`;
   - what a rendering pins by default: a claude install pins its family's members; an opencode or
     mage install pins none — under opencode the definitions carry no model, under mage they carry
-    `model: inherit` — unless the devpro settings file carries entries for the harness;
+    `model: inherit` — unless the devpro settings file carries entries for the harness; an a0lite
+    install pins none and takes none: its definitions carry no model, and a category map member or
+    an agent pin, `primary` or `step-down`, other than `inherit` is refused (Rendering);
   - the devpro settings file: its location (`~/.config/devpro/devpro.toml`, `--config-file` to
     name another), the `install` setting's three values in `[<harness>]`, and the entries in each
     harness's `[<harness>.model-map]` and `[<harness>.agent-pins]` tables;
@@ -115,7 +118,8 @@ The repository's `README.md` holds these things:
     pipx bin directory needs before the next command runs;
   - for every harness but mage: the command that installs into the consuming project, the harness
     lines to add to `.gitignore`, each harness's own — the project's scratch directory needing
-    none, since it ignores itself;
+    none, since it ignores itself — and that a0lite takes a project install only, refusing the
+    home directory, a harness directory at or inside `~/.a0lite`, and the kbase component;
   - for mage: making `~/Mage/Skills` first where absent, and the install into it for the mage
     harness; then, for the project the development process runs in, an install this path gives for
     another harness — the mage install alone installing into no project;

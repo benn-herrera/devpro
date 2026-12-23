@@ -127,7 +127,9 @@ so a mistyped name never runs as a plain session; a session started without the 
 gets no agent text. The child's answer is the command's output, and a dispatch takes no follow-up
 message: further work is a new dispatch. Where a0lite compacts a conversation in which the session
 read the `development` skill's entry file, that file's text joins what takes the conversation's
-place, so the skill stays in force after the compaction.
+place, so the skill stays in force after the compaction. a0lite's one tool is its terminal, which
+every agent it runs is given, so under a0lite an agent's tool list is not enforced: an agent the
+other harnesses restrict to reading can write there.
 
 A claude project install also ships the **activity profiler**: its code is devpro's own, and the
 hook files refer back to devpro wherever they ran the profiler's script, with the capture hook's

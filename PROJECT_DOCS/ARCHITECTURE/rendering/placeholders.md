@@ -30,7 +30,7 @@ the plugin's agents files sit, under a project install and for the user, in the 
 reader is run, a whole bullet of the `development` skill's project-documents reference, naming
 the `development` skill's script), `read_before_edit_rule` (that a file is read before it is
 edited, a paragraph of its own before the list of the coder and platform-expert groups' and
-`tech-writer`'s *Parallel Execution* section) and `dispatch_form_rule` (the dispatch form a
+`tech-writer`'s *Parallel Execution* section), `dispatch_form_rule` (the dispatch form a
 dispatched brief and a follow-up take, a whole bullet of its own after the `development` skill's
 *Plan status* dispatch-note bullet) and `edit_tools_rule` (that files are created and changed only
 with the edit and write tools, a whole bullet of the agents file's *Coding* list with its nested
@@ -47,8 +47,12 @@ root, of the wrapper the plugin's project install under the render's harness wri
 The agents file alone also carries `@!agf-<key>!@` for its scope name and the package version. A
 body of any kind may carry `@!tun-<key>!@` for a derived value, one computed from the `Render`'s
 category map, the seated definition's pin and the harness rather than supplied by any of them:
-`TuningText`'s one member, `step_down_model`, which is `Render.step_down_model` (Harnesses and
-Families). A body or description may carry
+`TuningText`'s members: `step_down_model`, which is `Render.step_down_model`, and
+`step_down_model_term` and `step_down_application_term`, which are `Render`'s properties of those
+names — the process's two step-down terms, or the empty string under a harness whose
+`takes_model_settings` is false (Harnesses and Families). The `development` skill's two
+step-down term constants hold those two placeholders, so under such a harness every *Bindable
+terms* row, list item and paragraph naming either term drops. A body or description may carry
 `@!ref-<name>!@`, spelled by `vocabulary.reference` and written in definitions as
 `clauses.ref(name=…)`, for a reference to another definition. Its closed set is the shipped set,
 the definitions the render's plugin carries, each filled with
@@ -71,9 +75,13 @@ filled, so a family's tuning text or a harness string cannot introduce a further
 over its description, so the frontmatter an agent or skill renders carries the same fills (the
 description is filled in `agent_fields` and `_field_lines`). A placeholder-shaped span naming no
 key, a reference to an undiscovered name included, is refused, naming the definition and the span.
+So is `HarnessText.MCP_TOOL_PREFIX` filling to the empty string — an MCP tool named under a harness
+with no MCP client —, naming the definition and the harness: the refusal holds for whichever
+definition names the tool, and is the one place a render acts on an empty prefix.
 Each of four fills may leave nothing: an anchor the family does not fill, an `OptionalHarnessText`
 member the harness supplies as the empty string, a derived value that is empty
-(`step_down_model` where every side of it is omitted, Harnesses and Families), and an
+(`step_down_model` where every side of it is omitted, and each step-down term under a harness that
+takes no model setting, Harnesses and Families), and an
 optional
 reference to a definition the render does not ship. `filled_text`
 drops a paragraph that fills to nothing, with its blank line. It drops a paragraph whose source

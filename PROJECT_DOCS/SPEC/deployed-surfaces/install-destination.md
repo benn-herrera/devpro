@@ -49,9 +49,7 @@ commands and skills are invoked as `<plugin>:<name>`, in a project and at user l
 opencode the install product is one plugin directory, and its definitions register as
 `<plugin>-<name>`. Under a0lite the install product is one plugin folder, laid out as a0lite's
 `plugins/<author>/<repo>/` with `devpro` as the author; its skills are listed as `<plugin>-<name>`,
-and its agents are dispatched by that name (Shipped files). a0lite imports a plugin as
-`plugins.<author>.<repo>`, so a plugin whose name is not a lowercase Python identifier — letters,
-digits and `_`, not opening with a digit — is refused under a0lite with nothing written. The install directory may be absent and is created once every check has passed.
+and its agents are dispatched by that name (Shipped files). The install directory may be absent and is created once every check has passed.
 
 An install is **user-level** when its harness directory is the harness's user harness directory,
 however the target reached it, and names the plugin's directory: `~/.claude/skills/devpro/` or
@@ -122,8 +120,10 @@ order, each as its own install — the render built per harness from that harnes
 Rendering) — with this section's guarantees; a
 harness it does not name is not installed. The loop stops at the first refusal, naming the
 harness that refused, and earlier harnesses' installs stand. Where the target is the home
-directory, the loop passes over a0lite, whatever its `install` setting, and says so on stderr:
-a0lite takes no user-level install, and the harnesses after it still install. A target that is not an existing
+directory, or would put a0lite's harness directory at or inside `~/.a0lite`, the loop passes over
+a0lite and the harnesses after it still install: a0lite takes no install there. It says so on
+stderr, whatever a0lite's `install` setting, except `never`, which passes over a0lite silently as
+it does any harness. A target that is not an existing
 directory, and a `--subdir` outside it, are refused before the harnesses the file names are
 judged. `--harness` given installs for that harness only, whatever the file's `install` setting
 says, its model map and agent pins still applying. Without the file, or with `--harness` given, the

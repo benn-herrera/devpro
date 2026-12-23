@@ -90,13 +90,21 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   table that is neither a supported harness's `[<harness>]` nor one of those two subtables is
   refused, naming the table and the supported harnesses; a key in a settings table that is no setting of it is refused, naming the model-map
   and agent-pins tables an entry belongs in; a file that does not
-  parse is refused before anything is written, naming the file and the line. A harness declares the
-  model shape a rendered model must have — a model outside it fails rendering before anything is
-  written, naming the category, or the agent and the pin's slot (`primary` or `step-down`), the value, and the settings-file entry, the pin, the
-  harness default, or the family that supplied it — and the text `inherit` renders as; an empty
+  parse is refused before anything is written, naming the file and the line. Every harness declares the text `inherit` renders as, and a harness that takes model settings
+  also declares the model shape a rendered model must have — a model outside it fails rendering
+  before anything is written, naming the category, or the agent and the pin's slot (`primary` or
+  `step-down`), the value, and the settings-file entry, the pin, the harness default, or the family
+  that supplied it; a harness that takes none declares no model shape, and refuses every setting
+  that names a model (below); an empty
   rendering leaves the definition without a model line, and under a0lite no definition carries one:
   a0lite reads no model per agent, and a dispatch that chooses one names it on the child's command
-  line (SPEC.md, Deployed Surfaces, Shipped files). The rendered set's tuning table, one per install under the install directory, beside the rendered definitions, records the
+  line (SPEC.md, Deployed Surfaces, Shipped files). Under a0lite no devpro setting names a model:
+  a category map holding a member other than `inherit`, and an agent pin holding a value other
+  than `inherit` in either slot, `primary` or `step-down`, are refused before anything is written,
+  the refusal naming the harness, the value, the category or the agent and the pin's slot, and
+  what supplied it. Nor does the `development` skill rendered for a0lite name a step-down model or
+  how a mechanical dispatch gets one: under a0lite a dispatch runs on the session's model, or on
+  one the session chooses for that dispatch. The rendered set's tuning table, one per install under the install directory, beside the rendered definitions, records the
   family's name, the effective category map, the full category list in `CATEGORIES` order,
   comma-joined, `none` when empty (as `stock=`), the pins the shipped agents carry — one line the
   primary pins, as `pins=`, one the step-down pins, as `step-down-pins=`, each line its `name=model`

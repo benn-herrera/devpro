@@ -86,8 +86,8 @@ A plan states:
   dispatch, at its launch, for a dispatch launched in the background alone — a call that waited
   on its child writes none — and nothing is read from the brief beyond that line's declaration.
   Under opencode a resuming follow-up's header line writes the resumed dispatch's note into the row
-  it names as well; under claude a follow-up writes none. No capture records an a0lite dispatch, so
-  none writes a dispatch note. The Dispatch cell is the capture's to
+  it names as well; under claude a follow-up writes none. Under a harness the activity capture does
+  not record, mage and a0lite, no dispatch note is written. The Dispatch cell is the capture's to
   write, and no session edits it by hand; it records the dispatches that worked the package.
 - Under opencode, while the plan under way exists at the project root, the capture enforces the
   header line at the dispatch itself: a subagent dispatch whose brief carries no header line, or whose target names no

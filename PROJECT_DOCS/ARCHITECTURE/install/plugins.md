@@ -29,16 +29,16 @@ owner, and on a user-level install the rows with no owner alone. Those rows are
 what `package_copies` copies into the fresh tree the wholesale replacement writes (Renders and
 copies); nothing inside the install directory is cleared apart from that replacement. A harness-rendered file is owned the same way: `HarnessFile.owner` names a definition, and
 `shipped_harness_files` drops the file where that definition does not ship. The `kbase` owner name is
-one constant, `harness.KBASE_OWNER`, read by the kb-tools row and by every harness's `.mcp.json` and
-registry record.
+one constant, `harness.KBASE_OWNER`, read by the kb-tools row and by the `.mcp.json` and the
+registry record of every harness that renders an MCP entry.
 
 **The MCP entry** is rendered whole, never merged into a file the project owns. Claude and mage
 render `.mcp.json` (`harness.mcp_json`, a `HarnessFile` owned by `kbase`) at the install directory,
 the `kbase` server alone under `mcpServers`, its entry from the harness's builder; opencode's
 `registry.json` holds the same server as a record (Rendering, Harnesses and families). a0lite
 renders no MCP entry: it has no MCP client, and a render turning the kbase component on under it is
-refused before anything is written (Rendering, Harnesses and families). The install
-directory is the plugin's own, so no project bytes need preserving. Under every harness the entry's
+refused before anything is written (Rendering, Placeholders). The install
+directory is the plugin's own, so no project bytes need preserving. Under every harness that renders the entry, its
 command is `KBASE_NAME`, the bare `kbase`, which the host resolves from `PATH`, so the file names
 no machine-specific path and a project can track it. Each builder takes the command and nothing
 else and writes the arguments SPEC.md states; the server locates the KB from the working directory
