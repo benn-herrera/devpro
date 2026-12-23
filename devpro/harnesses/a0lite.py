@@ -34,7 +34,9 @@ _DISPATCH_FORM_RULE = f"""- An agent is dispatched as a child a0lite process sta
   written to a file in the scratch directory:
   `$A0LITE --session= --config='{{"devpro":{{"agent":"<agent>"}}}}' message --wait "$(cat <brief file>)"`,
   `<agent>` the agent's name as this skill spells it, such as `devpro-architect`. Where the
-  dispatch chooses the child's model, the JSON object also holds `"model":"<provider>/<model id>"`.
+  dispatch chooses the child's model, the outer JSON object holds it beside `"devpro"`, split at
+  the first `/` of its `<provider>/<model id>` name into two keys:
+  `{{"devpro":{{"agent":"<agent>"}},"provider":"<provider>","model":"<model id>"}}`.
   {DISPATCH_HEADER_SENTENCE} The command's output is the child's answer; a dispatch the session need not wait on
   runs with the terminal tool's `background` set, its answer arriving as a message when it ends.
   A dispatch takes no follow-up message: further work is a new dispatch whose brief carries what
