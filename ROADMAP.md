@@ -148,15 +148,6 @@ where opencode's background service has never run a session, models a provider p
 there; the run fails or falls back to opencode's free models. Whether the composed agent file's
 `"*": deny` blocks every tool is therefore unconfirmed by a live run.
 
-### The guardrail hook is re-evaluated, and removed on a negative verdict
-
-The guardrail hook (claude's `guardrail.pl`, opencode's `guardrail.ts`) refuses tool calls by
-policy, and its refusals are heavy-handed. Whether it still earns its place under claude and
-opencode is open. The ticket is that evaluation. If the verdict is negative, the guardrail is
-removed whole: both resources, their registration, the install probe, and the SPEC.md,
-ARCHITECTURE.md and CONVENTIONS.md text that states it, *Guardrails change together* included.
-a0lite support carries none.
-
 ## Testing
 
 ### The opencode capture's host-shape read is verified by live dispatch alone
