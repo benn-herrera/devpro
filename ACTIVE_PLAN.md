@@ -20,7 +20,8 @@ The version is already bumped for this cycle, so no package bumps it:
 | P8 | The a0lite reference slot | persistent | mechanical | `devpro:shell-dsl-coder` | P2 |
 | P3 | A skill's name as its reference, and the description cap | shipped | mechanical | `devpro:python-coder` | P8 |
 | P4 | a0lite at the home directory: install and uninstall | shipped | expert | `devpro:python-coder` | P3 |
-| P5 | The a0lite plugin entry and its host pin | shipped | expert | `devpro:python-coder` | P4 |
+| P2a | a0lite's model form | shipped | mechanical | `devpro:python-coder` | P4 |
+| P5 | The a0lite plugin entry and its host pin | shipped | expert | `devpro:python-coder` | P2a |
 | P6 | The a0lite project install, end to end | persistent | mechanical | `devpro:python-coder` | P5 |
 | P7 | The guide and the profiler skill under a0lite | shipped | expert | `devpro:prompt-engineer` | P6 |
 | P9 | README under a0lite | shipped | expert | `devpro:tech-writer` | P7 |
@@ -42,12 +43,16 @@ The version is already bumped for this cycle, so no package bumps it:
 - P8 comes after P2 and before P3. Before P2 there is no a0lite harness to render, and P2 makes an
   a0lite render that turns kbase on refuse, so no a0lite slot can be taken until P8 lands. Every
   package after P8 that takes a render footprint takes an a0lite pair.
+- P2a runs after P4 and before P5 commits. P5's work stands written and uncommitted in the working
+  tree, and its dispatch test passes the model as a0lite's two config keys, which P2's dispatch rule
+  does not spell. P2a's commit carries `devpro/harnesses/a0lite.py` alone, and it leaves P5's files
+  as they stand.
 - P6 needs P5's resource file, since its test compares the installed copy with it byte for byte.
 - D1 runs after the code. The ARCHITECTURE delta's pairs do not line up with the code packages
   (the [Placeholders](ACTIVE_DESIGN/architecture-delta/placeholders.md) pairs are implemented partly
   by P1 and partly by P2), so they are applied in one pass. That pass is the first point at which
   `check-design --deltas-applied` can pass.
-- After accepting a package whose before/after `render-diff` lists a pair (P2, P3, P5, P7), and after
+- After accepting a package whose before/after `render-diff` lists a pair (P2, P3, P2a, P5, P7), and after
   accepting P8, whose retake takes `reference-a0lite` for the first time, the session runs
   `just retake-reference`
   ([Reference retakes follow acceptance](PROJECT_DOCS/CONVENTIONS/planning-and-execution/reference-retakes-follow-acceptance.md)).
@@ -367,6 +372,51 @@ No signature changes.
 
 **Done-line:** `just test`, then `just lint`.
 
+## P2a — a0lite's model form
+
+**Implements:** [Code delta, Harnesses and families](ACTIVE_DESIGN/code-delta/harnesses-and-families.md),
+its `dispatch_form_rule` block, corrected after P2 landed: a0lite reads a model as two config keys.
+
+**Scope:** `devpro/harnesses/a0lite.py`: `_DISPATCH_FORM_RULE`, its model sentence alone.
+
+**Facts:**
+
+- `grep -n -F '"model":"<provider>/<model id>"' devpro/harnesses/a0lite.py` → line `37:`, the
+  end of the rule's one model sentence, which opens with "Where the" on line 36. The entry's two-key
+  sentence replaces lines 36–37 from "Where the" through the closing `` ` ``.
+- a0lite reads the model as two keys:
+  `grep -n -A1 '^def current' .venv/lib/python3.15/site-packages/a0lite/extensions/llm.py` →
+  `85:def current() -> tuple[Provider, str]:`, and line `86-` its docstring, "The provider and the
+  model id named by" the config's `provider` and `model`. P5 observed a one-key
+  `"model":"stub/m"` config fail the run with `Error: No model is set.`
+- `grep -n -E 'model_(pattern|shape)=' devpro/harnesses/a0lite.py` → `93:` and `94:`. Neither
+  changes: a model value stays the one `<provider>/<model id>` string, and the rule splits it.
+
+**Constraints:**
+
+- The rule's text is the entry's block verbatim, `{HEADER}` and `{NESTED}` standing for
+  `DISPATCH_HEADER_SENTENCE` and `NESTED_DISPATCH_SENTENCE` as they do now.
+- `model_pattern` and `model_shape` stay as they are.
+
+**Reference search:** `git grep -l -e '_DISPATCH_FORM_RULE' -e 'model id' -- tests devtools` →
+nothing. No test reads the rule's text; no signature changes.
+
+**Tests:** none. The code delta adds no test for the rule's text; the form is held on the host by
+P5's dispatch test, which runs the two-key form.
+
+**Expected failure:** none. The change is one text constant no test reads, and P5's dispatch test
+spells its own command line, so it passes before and after the edit. The a0lite `render-diff` is
+the check.
+
+**Render footprint:** the claude, gemma, opencode and mage `render-diff` runs list no pair. The
+a0lite run lists the `development` skill's `SKILL.md` alone, its one change the dispatch bullet's
+model sentence. P5's uncommitted `extensions/devpro.py` stands in both a0lite slots, so it lists
+no pair.
+
+**Done-line:** `just test`, then `just lint`. Both run P5's uncommitted files as they stand in the
+working tree. The package is done only when both pass. A failure in P5's files is reported with its
+quoted output, and those files are not edited.
+
 ## P5 — The a0lite plugin entry and its host pin
 
 **Implements:** [Code delta, the a0lite entry](ACTIVE_DESIGN/code-delta/project-docs-architecture-install-a0lite-entry-md.md),
@@ -439,7 +489,13 @@ strict pass. `justfile`: the `lint` recipe gains the entry's own mypy pass, with
 **Tests:** the entry's **TEST:** part, as written: `tests/install/test_a0lite_entry.py`, holding
 `test_a_dispatched_child_runs_with_its_agent_section`,
 `test_an_unknown_agent_fails_the_child_naming_it` and
-`test_compaction_restates_the_development_skill_it_held` (three parameters).
+`test_compaction_restates_the_development_skill_it_held` (three parameters). The dispatch test's
+command line passes the model in the two-key form the corrected dispatch rule gives,
+`"provider":"stub","model":"m"`. The compaction test's stub script holds four replies and its
+assertions read `requests[2]`, as the entry states.
+
+**Commit:** P5's work stands written in the working tree. It commits after P2a lands, since its
+dispatch test runs the two-key form that P2a's rule spells.
 
 **Expected failures:** write the module and the stub provider first, against an entry that
 registers its hooks and returns at once.

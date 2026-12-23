@@ -86,8 +86,8 @@ a0lite loads the plugin folder once the user trusts the project folder, at a0lit
 and Python's standard library and runs no devpro command. The plugin's agents are not a0lite skills
 and are not listed. A session dispatches one by starting a child a0lite process from its terminal,
 `$A0LITE --session= --config='{"devpro":{"agent":"<plugin>-<name>"}}' message --wait "<brief>"`,
-the JSON object also holding `"model":"<provider>/<model id>"` where the dispatch chooses the
-child's model. In that child the plugin entry adds the named agent's body — its rendered file with
+the outer JSON object also holding, beside `"devpro"`, `"provider":"<provider>","model":"<model id>"` where the dispatch
+chooses the child's model. In that child the plugin entry adds the named agent's body — its rendered file with
 the frontmatter dropped (SPEC.md, Bodies usable without frontmatter) — to the system prompt. A name
 the plugin holds no agent for fails the child before its model is asked anything, naming the agent,
 so a mistyped name never runs as a plain session; a session started without the `devpro` setting

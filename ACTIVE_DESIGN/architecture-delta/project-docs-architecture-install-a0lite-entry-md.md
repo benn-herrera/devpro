@@ -27,10 +27,12 @@ before the model is asked anything. a0lite builds the system prompt again on a c
 section outlives one.
 
 **The skill reload.** A hook `@after("extensions.compact.summary")` runs while the conversation
-being compacted is still `extensions.agent.messages`. Where any message, read as its JSON text,
-names `skills/development/SKILL.md`, it appends that file's text below the plugin folder, frontmatter
-dropped, to the summary, after one sentence saying the `development` skill was in force before the
-compaction and is restated below. It catches every failure of its own — an unreadable file, a
+being compacted is still `extensions.agent.messages`. Where any message but the system message
+(`role` `system`), read as its JSON text, names `skills/development/SKILL.md`, it appends that
+file's text below the plugin folder, frontmatter dropped, to the summary, after one sentence saying
+the `development` skill was in force before the compaction and is restated below. The system
+message is not read: its skill listing names every skill's path, so it would match every
+compaction. It catches every failure of its own — an unreadable file, a
 message of an unexpected shape — names it on stderr through `core.ui.write(..., error=True)` and
 returns the summary unchanged, since an exception there would fail the compaction.
 

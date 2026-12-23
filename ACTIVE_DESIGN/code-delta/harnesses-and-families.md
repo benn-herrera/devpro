@@ -32,7 +32,9 @@ changes it needs in `devpro/harness.py`.
   `read_before_edit_rule=READ_BEFORE_EDIT_PARAGRAPH`; `kbase_project_rule`, `tools_reload_rule`,
   `side_by_side_rule`, `cold_read_rule` and `edit_tools_rule` empty; `default_category_spec="inherit"`,
   `inherit_text=""`, `bare_category_spec_is_all=True` and opencode's `provider/model` model pattern,
-  with a model shape naming a0lite's `<provider>/<model id>`; `guardrail=None`; `tools` mapping
+  with a model shape naming a0lite's `<provider>/<model id>` — devpro's one-string spelling of an
+  a0lite model, which the dispatch form splits into a0lite's `provider` and `model` config keys;
+  `guardrail=None`; `tools` mapping
   `READ`, `GREP`, `GLOB`, `EDIT`, `WRITE`, `BASH`, `WEBFETCH` and `AGENT` to `("terminal",)` and
   `LSP` and `WEBSEARCH` to `()`; `definition_form=FrontmatterForm(agent=<its emitter>, document=())`,
   the emitter writing `name` and the quoted `description` only; and
@@ -60,7 +62,9 @@ changes it needs in `devpro/harness.py`.
       written to a file in the scratch directory:
       `$A0LITE --session= --config='{"devpro":{"agent":"<agent>"}}' message --wait "$(cat <brief file>)"`,
       `<agent>` the agent's name as this skill spells it, such as `devpro-architect`. Where the
-      dispatch chooses the child's model, the JSON object also holds `"model":"<provider>/<model id>"`.
+      dispatch chooses the child's model, the outer JSON object holds it beside `"devpro"`, split at
+      the first `/` of its `<provider>/<model id>` name into two keys:
+      `{"devpro":{"agent":"<agent>"},"provider":"<provider>","model":"<model id>"}`.
       {HEADER} The command's output is the child's answer; a dispatch the session need not wait on
       runs with the terminal tool's `background` set, its answer arriving as a message when it ends.
       A dispatch takes no follow-up message: further work is a new dispatch whose brief carries what

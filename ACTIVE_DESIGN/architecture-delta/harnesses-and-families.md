@@ -91,7 +91,9 @@ module's `_DISPATCH_FORM_RULE`: `devpro/harnesses/claude.py`'s, `opencode.py`'s 
 ```
 supplied under every harness as its own
 module's `_DISPATCH_FORM_RULE` in `devpro/harnesses/`, a0lite's giving the command line that starts
-a dispatched agent as a child a0lite process, and the sentences two of them hold in common each one
+a dispatched agent as a child a0lite process — a model the dispatch chooses passed as a0lite's two
+config keys, `provider` and `model`, split at the first `/` from the one `<provider>/<model id>`
+string the a0lite profile's `model_pattern` accepts — and the sentences two of them hold in common each one
 constant of `harness.py`) and `edit_tools_rule` (the agents file's *Coding* bullet that files are
 created and changed only with the edit and write tools, its exemptions with it,
 `harness.EDIT_TOOLS_RULE`, supplied under every harness but a0lite, whose one tool is its terminal);
