@@ -30,7 +30,8 @@ claude, `.devpro-temp/.profiler-opencode/` under opencode. `PROFILER` below is t
 `PROFILER` is `{clauses.PROJECT_WRAPPER}` at the repository root: the project's committed wrapper where
 `init` rendered this skill beside it, and the installation's own where the install rendered it. Where
 that file does not stand — always, under mage, whose install ships no profiler — the profiler is not
-installed here: say so and stop.
+installed here: say so and stop. Under a0lite the file stands but no session is recorded: say so and
+stop.
 
 Under claude, where the hook is not installed and the session cannot install it, `bash PROFILER init claude`
 writes it into this repository's `.claude/`, also registers the dispatch gate in the committed

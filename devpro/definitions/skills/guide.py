@@ -43,7 +43,7 @@ Read a reference only when its row is reached.""",
             SkillFile(
                 path="references/installing.md",
                 body=f"""How the `devpro` installer puts the {clauses.PLUGIN_NAME} plugin into a project or a user's
-harness setup — under claude (Claude Code), opencode or mage — and how the installed set is updated,
+harness setup — under claude (Claude Code), opencode, mage or a0lite — and how the installed set is updated,
 inspected and changed. `devpro install --help` gives each flag's grammar. Below, `<repository>` is the devpro repository, {clauses.REPOSITORY_URL}, and
 `v<version>` a release tag.
 
@@ -59,7 +59,7 @@ Every later `devpro` command runs as the `devpro` of that install: `devpro` on `
 and pipx, `<dir>/bin/devpro` for a venv.
 
 `devpro install TARGET` installs into the existing directory TARGET, with `--harness=claude`,
-`opencode` or `mage` where TARGET does not settle the harness. A claude or opencode project install
+`opencode`, `mage` or `a0lite` where TARGET does not settle the harness. A claude or opencode project install
 runs from the project root: `devpro install .`. `--components=kbase` turns the optional kbase
 component on: the knowledge-base skill, its kb-tools package and the `kbase` MCP server. Every later
 `devpro install` for this project, a preview or an update, takes the target and flags it already
@@ -73,6 +73,8 @@ installs with.
   the same 1.33.0 floor. No install checks the version.
 - `perl` on `PATH` with core `JSON::PP`, for the claude guardrail hook. Without them a claude install
   skips the hook and its registration, says why in one line, and installs everything else.
+- For the `{clauses.ref(name="profiler")}` skill's recording of a claude or opencode project install,
+  nothing beyond what that install delivers. Under any other harness the profiler ships nothing.
 
 Installing or upgrading kbase itself, the program the `kbase` MCP server runs, is the
 `{clauses.optional_ref(name="kbase")}` skill's: follow its `references/installing.md`.
@@ -84,6 +86,19 @@ directory, made first where absent: `mkdir -p ~/Mage/Skills`, then
 `devpro install ~/Mage/Skills --harness=mage`, which writes `~/Mage/Skills/{clauses.PLUGIN_NAME}/`.
 After installing with the kbase component on, restart Mage, so it starts the `kbase` MCP server;
 restart it again after installing or upgrading kbase.
+
+## a0lite
+
+a0lite takes a project install only: `devpro install <project> --harness=a0lite` writes the plugin to
+the project's `.a0lite/plugins/devpro/{clauses.PLUGIN_NAME}/`.
+
+{clauses.RELOAD_RULE_A0LITE}
+
+An a0lite install is refused, with nothing written, where its target is the home directory or its
+harness directory is `~/.a0lite` or inside it, and where it turns the kbase component on: a0lite has
+no MCP client. It registers no guardrail, and the profiler records no a0lite session. A session
+dispatches an agent as a child a0lite process, as the `{clauses.ref(name="development")}` skill's
+*Dispatch* gives it.
 
 ## Updating
 
@@ -227,6 +242,8 @@ refusal stops its run at that harness; the harnesses it already uninstalled stay
   release, to report on `<repository>`'s issues.
 
 ## Agents missing or doubled
+
+Under Claude Code, and under no other harness:
 
 {clauses.RELOAD_RULE_CLAUDE}
 
