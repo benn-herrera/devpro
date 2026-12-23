@@ -79,7 +79,7 @@ class Kind(Enum):
 class HarnessText(Enum):
     """A harness string a definition's prose may name; each value is the `Harness` field it reads, and
     every harness supplies all of them, so a body naming one always renders its text — but for
-    `MCP_TOOL_PREFIX`, empty under a harness with no MCP client, which refuses the component that names it."""
+    `MCP_TOOL_PREFIX`, empty under a harness with no MCP client, where a render naming it is refused at the fill."""
 
     AGENTS_FILE = "agents_file"
     PROJECT_HARNESS_DIR = "project_harness_dir"

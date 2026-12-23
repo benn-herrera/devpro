@@ -246,7 +246,7 @@ class Harness:
 
         An empty string is refused of the fields a body naming them always renders, since every
         harness supplies each HarnessText and a model shape. mcp_tool_prefix alone may be empty, for
-        a harness with no MCP client: a render that ships the kbase component under it is refused
+        a harness with no MCP client: a render naming an MCP tool under it is refused at the fill
         instead. An OptionalHarnessText is a rule a harness imposes or does not, so there "" is a
         value rather than a missing one: it drops the paragraph its placeholder stands in."""
         if re.fullmatch(IDENTIFIER, self.name) is None:

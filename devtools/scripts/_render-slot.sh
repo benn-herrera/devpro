@@ -6,8 +6,8 @@
 # The one slot project is rendered below the slot, <slot>/devpro/, which is also the install's
 # harness directory (`--subdir=`), so a claude slot project holds the install at
 # <slot>/devpro/skills/devpro/. The kbase component is on where the harness carries it — where its
-# `mcp-tool-prefix` is not empty — so the slot project then carries the whole optional set as well
-# as the required one.
+# `mcp-tool-prefix` is not empty, mirroring the fill's refusal of an MCP tool under an empty prefix —
+# so the slot project then carries the whole optional set as well as the required one.
 #
 # The agents file lands in one of two shapes: at the slot project's root as `<agents-file>`, for a
 # harness whose own files sit at its root (`user-harness-dir` `.` — a harness-directory install,

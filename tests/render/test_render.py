@@ -11,7 +11,7 @@ from typing import NamedTuple
 import pytest
 
 import devpro
-from devpro import render
+from devpro import clauses, render
 from devpro.components import NAME
 from devpro.context import DEFAULT_FAMILY, build_render, families, harness_named, harnesses
 from devpro.definition import Definition
@@ -372,6 +372,15 @@ def test_a_placeholder_drops_its_row_item_or_table_or_is_refused(
     with pytest.raises(InputError) as refused:
         render.filled_body(probe, ctx)
     assert all(name in str(refused.value) for name in refusal_names), refused.value
+
+
+def test_a_definition_naming_an_mcp_tool_needs_an_mcp_client() -> None:
+    ctx = build_render(harness="a0lite", components="", family="claude")
+    probe = Definition(
+        name="probe", body=f"Call {clauses.MCP_TOOL_PREFIX}query.", kind=Kind.SKILL, description="Probe skill."
+    )
+    with pytest.raises(InputError, match=r"'probe'.*a0lite"):
+        render.filled_body(probe, ctx)
 
 
 @pytest.mark.parametrize("devpro_dev", [None, "0"], ids=["unset", "zero"])

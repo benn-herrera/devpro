@@ -13,7 +13,7 @@ from devpro.components import Components, selection
 from devpro.definitions import discover
 from devpro.errors import InputError
 from devpro.family import Family
-from devpro.harness import KBASE_OWNER, Harness
+from devpro.harness import Harness
 from devpro.loading import load
 from devpro.vocabulary import CATEGORIES, Anchor, Category, Kind
 
@@ -431,8 +431,7 @@ def build_render(
 ) -> Render:
     """The CLI's Render. Unknown harness/family names are refused, listing the names there are (a
     path-shaped --family included), and so is a component list naming no optional component, or a
-    component whose member list names a definition discovery does not find (`components.selection`), and
-    so is a selection shipping `KBASE_OWNER` under a harness whose `mcp_tool_prefix` is empty. The
+    component whose member list names a definition discovery does not find (`components.selection`). The
     map comes from `supply`, the devpro settings file's for this harness, where the read gave one;
     otherwise from the harness's `default_category_spec` — a bare value read as `*=<value>` where the
     harness reads it so — and otherwise from the family. `pins`, the settings file's agent pins for this
@@ -442,10 +441,6 @@ def build_render(
     supplier and the entry."""
     loaded_harness = harness_named(harness)
     loaded_components = selection(components)
-    if not loaded_harness.mcp_tool_prefix and loaded_components.ships(KBASE_OWNER):
-        raise InputError(
-            f"harness '{harness}' has no MCP client, so it cannot take the component '{KBASE_OWNER}', whose tools are MCP tools"
-        )
     known_families = families()
     if family not in known_families:
         raise InputError(f"--family '{family}' names no family — families are {', '.join(known_families)}")

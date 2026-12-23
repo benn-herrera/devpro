@@ -185,7 +185,9 @@ def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
     list, a paragraph whose first line opens with `- `, split into items at each line that opens with
     `- `: such a placeholder on any line of an item drops that item alone, and the list goes only where
     every item drops. A plain reference to a definition the render does not ship is refused, naming `where` and the
-    definition; so is a placeholder-shaped span naming no key. Filled text is not rescanned."""
+    definition; so is a placeholder-shaped span naming no key, and so is the MCP tool prefix under a
+    harness whose prefix is empty — it has no MCP client — naming `where` and the harness. Filled text is not rescanned.
+    """
     seat = seated(defn, ctx)
     shipped = frozenset(name for name in _referents().values() if ctx.plugin.ships(name))
     values = {hole(part): ctx.bound_harness.text(part) for part in (*HarnessText, *OptionalHarnessText)}
@@ -202,6 +204,8 @@ def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
     drops_whole.update(placeholder for placeholder, text in references.items() if not text)
 
     def value(match: re.Match[str]) -> str:
+        if match[0] == hole(HarnessText.MCP_TOOL_PREFIX) and not values[match[0]]:
+            raise InputError(f"{where}: names an MCP tool, and harness '{ctx.bound_harness.name}' has no MCP client")
         if match[0] in values:
             return values[match[0]]
         if match[0] in _referents():
