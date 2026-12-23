@@ -21,7 +21,7 @@ from devpro.harnesses import a0lite, claude
 from devpro.identity import GENERATED_MARK
 from devpro.render import agent_fields
 from devpro.vocabulary import CATEGORIES, Kind, Tool, hole, optional_reference, reference
-from tests.conftest import carrier_and_body
+from tests.conftest import carrier_and_body, frontmatter_fields
 from tests.logcheck import Logged, expect_one
 from tests.render.conftest import SLOTS, SharedRenders
 
@@ -480,17 +480,6 @@ def test_a_rendered_body_stands_without_its_carrier(shared_renders: SharedRender
         assert not any(GENERATED_MARK in line for line in body.splitlines()), path
 
 
-def _fields(text: str) -> dict[str, str]:
-    """The field lines of a rendered file's frontmatter carrier, the `---` fences and the banner left out,
-    each value unquoted."""
-    carrier, _ = carrier_and_body(text)
-    lines = [line for line in carrier.splitlines() if line != "---" and GENERATED_MARK not in line]
-    pairs = [line.split(":", 1) for line in lines]
-    assert all(len(pair) == 2 for pair in pairs), lines
-    assert len({key for key, _ in pairs}) == len(pairs), lines
-    return {key: value.strip().strip('"') for key, value in pairs}
-
-
 def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRenders) -> None:
     mage_inherit = harness_named("mage").inherit_text
     for slot in ("claude", "mage", "a0lite"):
@@ -498,9 +487,10 @@ def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRe
         for agent in (defn for defn in _shipped(slot) if defn.kind is Kind.AGENT):
             path = root / agent.output_path
             assert path.is_file(), (slot, agent.name, path)
-            fields = _fields(path.read_text(encoding="utf-8"))
+            fields = frontmatter_fields(path.read_text(encoding="utf-8"))
             assert {"name", "description"} <= fields.keys(), (slot, agent.name, fields)
-            assert fields["name"] == agent.name and fields["description"], (slot, agent.name, fields)
+            name = f"{NAME}-{agent.name}" if slot == "a0lite" else agent.name
+            assert fields["name"] == name and fields["description"], (slot, agent.name, fields)
             if slot == "a0lite":
                 assert fields.keys() == {"name", "description"}, (slot, agent.name, fields)
                 continue
@@ -513,7 +503,7 @@ def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRe
             if wanted:
                 assert fields["model"] == wanted, (slot, agent.name, fields["model"])
         for skill in sorted(path for path in (root / "skills").iterdir() if path.is_dir()):
-            fields = _fields((skill / "SKILL.md").read_text(encoding="utf-8"))
+            fields = frontmatter_fields((skill / "SKILL.md").read_text(encoding="utf-8"))
             assert fields.keys() == {"name", "description"}, (slot, skill.name, fields)
             assert fields["name"] == (f"{NAME}-{skill.name}" if slot == "a0lite" else skill.name), (slot, skill.name)
     root = shared_renders.slots["opencode"]
@@ -539,7 +529,7 @@ def test_no_skill_description_passes_the_cap(shared_renders: SharedRenders) -> N
             descriptions = {record["id"]: record["description"] for record in registry["skills"]}
         else:
             descriptions = {
-                path.name: _fields((path / "SKILL.md").read_text(encoding="utf-8"))["description"]
+                path.name: frontmatter_fields((path / "SKILL.md").read_text(encoding="utf-8"))["description"]
                 for path in (root / "skills").iterdir()
                 if path.is_dir()
             }

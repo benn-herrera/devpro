@@ -43,7 +43,8 @@ KBASE_SERVER = "kbase"
 
 @dataclass(frozen=True)
 class AgentFields:
-    """One agent's frontmatter values in the one form every emitter reads: neutral except tool spellings."""
+    """One agent's frontmatter values in the one form every emitter reads: neutral except the frontmatter
+    name and the tool spellings, which depend on the harness."""
 
     name: str
     description: str
@@ -238,7 +239,7 @@ class Harness:
     edit_tools_rule: str = ""  # the agents file's bullet on changing files only with the edit tools; "" for none
     user_level: bool = True  # whether it takes a user-level install; read by `install_target.takes_install_at`
     instance_home: str = ""  # a directory the harness owns that no install of it writes into; "" for none
-    skill_name_is_reference: bool = False  # a skill entry file's `name` is its reference, not its bare name
+    name_is_reference: bool = False  # a skill's and an agent's frontmatter `name` is its reference, not its bare name
     takes_model_settings: bool = True  # False: no devpro setting may name a model under this harness
 
     def __post_init__(self) -> None:

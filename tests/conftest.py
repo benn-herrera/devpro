@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterator
 import pytest
 
 from devpro import cli, log
+from devpro.identity import GENERATED_MARK
 from tests.logcheck import Logged, reconcile
 
 
@@ -36,6 +37,17 @@ def carrier_and_body(text: str) -> tuple[str, str]:
         assert closing + 1 < len(lines) and not lines[closing + 1].strip(), "no blank line after the comment"
         split = closing + 2
     return "".join(lines[:split]), "".join(lines[split:])
+
+
+def frontmatter_fields(text: str) -> dict[str, str]:
+    """The field lines of a rendered file's frontmatter carrier, the `---` fences and the banner left out,
+    each value unquoted."""
+    carrier, _ = carrier_and_body(text)
+    lines = [line for line in carrier.splitlines() if line != "---" and GENERATED_MARK not in line]
+    pairs = [line.split(":", 1) for line in lines]
+    assert all(len(pair) == 2 for pair in pairs), lines
+    assert len({key for key, _ in pairs}) == len(pairs), lines
+    return {key: value.strip().strip('"') for key, value in pairs}
 
 
 @pytest.fixture(autouse=True)

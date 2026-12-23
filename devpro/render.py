@@ -71,11 +71,22 @@ def seated(defn: Definition, ctx: Render) -> Render:
     return dataclasses.replace(ctx, category=defn.category, pin=ctx.agent_pins.get(defn.name))
 
 
+def _definition_reference(defn: Definition, ctx: Render) -> str:
+    """`defn`'s reference: the bound harness's `reference_prefix`, then its name."""
+    return ctx.bound_harness.reference_prefix + defn.name
+
+
+def _frontmatter_name(defn: Definition, ctx: Render) -> str:
+    """The `name` `defn`'s frontmatter carries: its reference where `ctx.harness.name_is_reference` holds,
+    else its bare name."""
+    return _definition_reference(defn, ctx) if ctx.harness.name_is_reference else defn.name
+
+
 def agent_fields(defn: Definition, ctx: Render) -> AgentFields:
-    """Map an agent through ctx.harness: description filled as `filled_description` fills it; model the
-    rendered text of the seat's member (`Render.member`); tools to spellings (None for ALL), refusing a
-    restricted list that spells to nothing; governed as the de-duplicated image of ctx.harness.tools in
-    table order."""
+    """Map an agent through ctx.harness: name the frontmatter name `_frontmatter_name` chooses; description
+    filled as `filled_description` fills it; model the rendered text of the seat's member (`Render.member`);
+    tools to spellings (None for ALL), refusing a restricted list that spells to nothing; governed as the
+    de-duplicated image of ctx.harness.tools in table order."""
     table = ctx.harness.tools
     # An agent's `tools` and `category` are non-None by `Definition.__post_init__`'s refusal.
     tools = cast(Tools, defn.tools)
@@ -84,7 +95,7 @@ def agent_fields(defn: Definition, ctx: Render) -> AgentFields:
         raise InputError(f"agent '{defn.name}': no tool it names has an equivalent under harness '{ctx.harness.name}'")
     seat = seated(defn, ctx)
     return AgentFields(
-        name=defn.name,
+        name=_frontmatter_name(defn, ctx),
         description=filled_description(defn, ctx),
         model=seat.rendered_model(seat.member),
         color=defn.color,
@@ -129,8 +140,7 @@ def _field_lines(defn: Definition, ctx: Render, *, form: FrontmatterForm) -> tup
     if defn.kind is Kind.DOCUMENT:
         return form.document
     if defn.kind is Kind.SKILL:
-        name = ctx.bound_harness.reference_prefix + defn.name if ctx.harness.skill_name_is_reference else defn.name
-        return (f"name: {name}", f"description: {quoted(filled_description(defn, ctx))}")
+        return (f"name: {_frontmatter_name(defn, ctx)}", f"description: {quoted(filled_description(defn, ctx))}")
     return ()
 
 
@@ -274,7 +284,7 @@ def shipped_definitions(ctx: Render) -> tuple[ShippedDefinition, ...]:
     return tuple(
         ShippedDefinition(
             name=defn.name,
-            reference=ctx.bound_harness.reference_prefix + defn.name,
+            reference=_definition_reference(defn, ctx),
             kind=defn.kind,
             path=str(defn.output_path),
             description=None if defn.description is None else filled_description(defn, ctx),
