@@ -49,6 +49,7 @@ resources are counted as copied. The changing install does not enumerate its rem
 is the enumeration surface.
 
 No install writes a harness's own settings or configuration files, at project or user level.
+
 An up-to-date run reports `up to date: <harness-dir> — nothing written`, exits 0 and touches
 nothing: no file written, no mode or modification time changed, no package destination replaced.
 "Nothing" is judged on the result: what the install would write is byte-identical and

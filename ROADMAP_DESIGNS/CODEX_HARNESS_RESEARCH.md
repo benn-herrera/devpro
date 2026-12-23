@@ -169,6 +169,10 @@ instructions and model. Its own tool set is enforced only coarsely.
   inert text.
 
 ### 4. Plugins, hooks, and the guardrail
+
+*2026-12, devpro 0.22.0:* devpro ships no guardrail. The **Guardrail fit** bullet below, and the
+sandbox comparison's last point, describe a mechanism devpro no longer has.
+
 - **Plugins.** The manifest is root `plugin.json` ("Agent Plugins", portable), or
   `.codex-plugin/plugin.json` as a fallback. `.claude-plugin/plugin.json` is also accepted.
   - Components: `skills/`, `mcp.json`/`.mcp.json` (`mcpServers`), `hooks/hooks.json`, `apps`,

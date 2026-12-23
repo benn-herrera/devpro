@@ -20,4 +20,4 @@
 | BD5 | landed | mechanical | shipped | a89985b4d8aef0e14 |  |
 | BD5a | landed | mechanical | shipped | a36008035c198b336 |  |
 | BD6 | landed | mechanical | shipped | a469a526fbf2d7eab |  |
-| BD6a | dispatchable | mechanical | shipped |  |  |
+| BD6a | landed | mechanical | shipped | a8082207b700baad1 |  |
