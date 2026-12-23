@@ -2,6 +2,7 @@
 build it, and the settings file's reader, its validation and the map's parse. Composes no text."""
 
 import functools
+import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -435,8 +436,11 @@ def build_render(
     map comes from `supply`, the devpro settings file's for this harness, where the read gave one;
     otherwise from the harness's `default_category_spec` — a bare value read as `*=<value>` where the
     harness reads it so — and otherwise from the family. `pins`, the settings file's agent pins for this
-    harness, apply over that map whichever supplied it (`_shipped_agent_pins`). Then every category's
-    model text is checked against harness.model_pattern, refusing with category, value, supplier and
+    harness, apply over that map whichever supplied it (`_shipped_agent_pins`). Under a harness whose
+    takes_model_settings is false, every category's model text and every pinned value of a shipped agent
+    other than inherit is refused, naming the harness and the value, and for a category the category and
+    its supplier, for a pin the agent, the slot, the pins' supplier and the entry; the model_pattern
+    checks never run there. Under any other harness every category's model text is checked against harness.model_pattern, refusing with category, value, supplier and
     model_shape, and every pinned value of a shipped agent, refusing with the agent, the slot, the value, the pins'
     supplier and the entry."""
     loaded_harness = harness_named(harness)
@@ -464,16 +468,34 @@ def build_render(
         category_map=category_map,
         agent_pins=agent_pins,
     )
+    if not render.harness.takes_model_settings:
+        for category, text in category_map.items():
+            if text != INHERIT_MODEL:
+                raise InputError(
+                    f"harness '{harness}' takes no model settings, yet model '{text}' is named at category {category}, "
+                    f"supplied by {supplier} — under this harness every model setting is {INHERIT_MODEL}"
+                )
+        for name, pin in agent_pins.items():
+            for slot, pinned in ((PRIMARY_PIN_KEY, pin.primary), (STEP_DOWN_PIN_KEY, pin.step_down)):
+                if pinned is not None and pinned != INHERIT_MODEL:
+                    raise InputError(
+                        f"harness '{harness}' takes no model settings, yet model '{pinned}' is named at agent '{name}', "
+                        f"slot '{slot}', pinned by {pins_supplier}, entry '{pin.glob}' — under this harness every "
+                        f"model setting is {INHERIT_MODEL}"
+                    )
+        return render
+    # Harness.__post_init__ requires a pattern of every harness that takes model settings.
+    pattern = cast(re.Pattern[str], render.harness.model_pattern)
     shape = render.harness.model_shape
     for category, text in category_map.items():
-        if render.harness.model_pattern.fullmatch(text) is None:
+        if pattern.fullmatch(text) is None:
             raise InputError(
                 f"harness '{harness}' does not accept model '{text}' at category {category}, supplied by {supplier} — "
                 f"a model for this harness is {shape}"
             )
     for name, pin in agent_pins.items():
         for slot, pinned in ((PRIMARY_PIN_KEY, pin.primary), (STEP_DOWN_PIN_KEY, pin.step_down)):
-            if pinned is not None and render.harness.model_pattern.fullmatch(pinned) is None:
+            if pinned is not None and pattern.fullmatch(pinned) is None:
                 raise InputError(
                     f"harness '{harness}' does not accept model '{pinned}' at agent '{name}', slot '{slot}', pinned by "
                     f"{pins_supplier}, entry '{pin.glob}' — a model for this harness is {shape}"

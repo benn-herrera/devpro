@@ -22,6 +22,12 @@ SETTINGS_TEXT = """\
 [mage.model-map]
 "*" = "inherit"
 "stem-mechanical" = "haiku"
+
+[a0lite.model-map]
+"*" = "inherit"
+
+[a0lite.agent-pins]
+"python-coder" = { primary = "inherit", step-down = "inherit" }
 """
 
 

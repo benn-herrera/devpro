@@ -160,12 +160,18 @@ def test_the_cold_read_list_renders_under_every_harness(shared_renders: SharedRe
 
 
 def _refusal(
-    case: str, settings_text: str, change: list[str], values: tuple[str, ...], *, names_one_of: tuple[str, ...] = ()
+    case: str,
+    settings_text: str,
+    change: list[str],
+    values: tuple[str, ...],
+    *,
+    names_one_of: tuple[str, ...] = (),
+    names_none_of: tuple[str, ...] = (),
 ) -> pytest.ParameterSet:
     """One refusal case. `{settings}` is the case's settings file and `{tmp}` the test's `tmp_path`, in
     the change and the values; `names_one_of` asks the record, case-folded, to name at least one of them
-    as a whole word too."""
-    return pytest.param(settings_text, change, values, names_one_of, id=case)
+    as a whole word too, and `names_none_of` asks it to contain none of them."""
+    return pytest.param(settings_text, change, values, names_one_of, names_none_of, id=case)
 
 
 REFUSALS = [
@@ -204,18 +210,45 @@ REFUSALS = [
     ),
     _refusal("component-unknown", "", ["--components=nope"], ("kbase",)),
     _refusal("kbase-under-a0lite", "", ["--harness=a0lite", "--components=kbase"], ("a0lite", "kbase")),
+    _refusal(
+        "a0lite-map-names-a-model",
+        '[a0lite.model-map]\n"*" = "imp/q"\n',
+        ["--harness=a0lite"],
+        ("a0lite", "imp/q", "{settings}"),
+        names_one_of=CATEGORIES,
+    ),
+    _refusal(
+        "a0lite-pin-names-a-model",
+        '[a0lite.agent-pins]\n"architect" = "imp/q"\n',
+        ["--harness=a0lite"],
+        ("a0lite", "architect", "primary", "imp/q", "{settings}"),
+    ),
+    _refusal(
+        "a0lite-step-down-pin-names-a-model",
+        '[a0lite.agent-pins]\n"architect" = { step-down = "imp/q" }\n',
+        ["--harness=a0lite"],
+        ("a0lite", "architect", "step-down", "imp/q", "{settings}"),
+    ),
+    _refusal(
+        "a0lite-map-names-a-misshapen-model",
+        '[a0lite.model-map]\n"*" = "sonnet"\n',
+        ["--harness=a0lite"],
+        ("a0lite", "sonnet"),
+        names_none_of=("a model for this harness is",),
+    ),
     _refusal("family-unknown", "", ["--family=nope"], ()),
     _refusal("harness-unknown", "", ["--harness=vscode"], ()),
     _refusal("out-missing", "", ["--out", "{tmp}/missing"], ()),
 ]
 
 
-@pytest.mark.parametrize(("settings_text", "change", "values", "names_one_of"), REFUSALS)
+@pytest.mark.parametrize(("settings_text", "change", "values", "names_one_of", "names_none_of"), REFUSALS)
 def test_render_refusals_write_nothing(
     settings_text: str,
     change: list[str],
     values: tuple[str, ...],
     names_one_of: tuple[str, ...],
+    names_none_of: tuple[str, ...],
     tmp_path: Path,
     run_verb: RunVerb,
     logged: Logged,
@@ -235,6 +268,7 @@ def test_render_refusals_write_nothing(
     message = expect_one(logged, "error", *(value.format(**named) for value in values))
     if names_one_of:
         assert any(re.search(rf"\b{re.escape(name)}\b", message.casefold()) for name in names_one_of), message
+    assert not any(name in message for name in names_none_of), message
     assert not any(out.iterdir())
     assert not (tmp_path / "missing").exists()
 

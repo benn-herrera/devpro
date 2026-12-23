@@ -99,8 +99,7 @@ HARNESS = Harness(
     default_category_spec="inherit",
     inherit_text="",
     bare_category_spec_is_all=True,
-    model_pattern=re.compile(r"^(inherit|[^/\s]+/\S+)$"),
-    model_shape="<provider>/<model id> with the provider named as your a0lite config names it, or inherit",
+    takes_model_settings=False,
     guardrail=None,
     tools={
         Tool.READ: ("terminal",),

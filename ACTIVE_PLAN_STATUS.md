@@ -17,7 +17,7 @@
 | P2a | landed | mechanical | shipped | adbd24968ec94e3a6 |  |
 | BD1 | landed | mechanical | shipped | ae9ebf05ef280f3f3 |  |
 | BD2 | landed | mechanical | shipped | adb0d8ffccccf1588 |  |
-| BD3 | dispatchable | expert | shipped |  |  |
+| BD3 | landed | expert | shipped | a9d02aafab26e9d89 |  |
 | BD4 | dispatchable | mechanical | shipped |  |  |
 | BD5 | dispatchable | expert | shipped |  |  |
 | BD6 | dispatchable | mechanical | shipped |  |  |

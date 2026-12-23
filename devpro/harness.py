@@ -206,13 +206,15 @@ class Harness:
     recipe_rule: str  # the rule a dispatched agent follows running recipes in its shell; "" where there is none
     kbase_project_rule: str  # how a kbase session locates its project where the server serves many; "" otherwise
     tools: Mapping[Tool, tuple[str, ...]]  # total over Tool, in Tool order; () where the harness has no equivalent
-    model_pattern: re.Pattern[str]  # every category's rendered text must fullmatch it
-    model_shape: str  # the pattern in words; the only form a refusal shows
     inherit_text: str  # what a category rendering "inherit" emits
     bare_category_spec_is_all: bool  # a non-empty category spec holding neither `=` nor `,` is *=<value>
     # where each definition's metadata goes: frontmatter in its own file, or one registry file beside them all
     definition_form: FrontmatterForm | HarnessFile
     guardrail: GuardrailHook | None  # the guardrail hook it registers; None where its own file registers itself
+    model_pattern: re.Pattern[str] | None = (
+        None  # every category's rendered text must fullmatch it; None: takes no model settings
+    )
+    model_shape: str | None = None  # the pattern in words; the only form a refusal shows; None: takes no model settings
     rendered_files: tuple[HarnessFile, ...] = ()  # files it renders beside the definitions
     default_category_spec: str | None = (
         None  # the category spec used when the settings file supplies none; None: the family's categories
@@ -237,23 +239,30 @@ class Harness:
     user_level: bool = True  # whether it takes a user-level install; False refuses a home-directory target
     instance_home: str = ""  # a directory the harness owns that no install of it writes into; "" for none
     skill_name_is_reference: bool = False  # a skill entry file's `name` is its reference, not its bare name
+    takes_model_settings: bool = True  # False: no devpro setting may name a model under this harness
 
     def __post_init__(self) -> None:
-        """Refuse a non-IDENTIFIER name, an empty HarnessText field other than mcp_tool_prefix or an
-        empty model_shape, a display_name that is not lowercase, an OptionalHarnessText field that is not a string, a tools table not total in
+        """Refuse a non-IDENTIFIER name, an empty HarnessText field other than mcp_tool_prefix, a
+        harness taking model settings without a model_pattern and a non-empty model_shape, a
+        display_name that is not lowercase, an OptionalHarnessText field that is not a string, a tools table not total in
         Tool order, or a guardrail hook lacking a script path, or either of its two registrations'
         path, builder and marker.
 
         An empty string is refused of the fields a body naming them always renders, since every
-        harness supplies each HarnessText and a model shape. mcp_tool_prefix alone may be empty, for
+        harness supplies each HarnessText. mcp_tool_prefix alone may be empty, for
         a harness with no MCP client: a render naming an MCP tool under it is refused at the fill
-        instead. An OptionalHarnessText is a rule a harness imposes or does not, so there "" is a
+        instead. A harness whose takes_model_settings is false has no model shape, so it may leave
+        both model fields None. An OptionalHarnessText is a rule a harness imposes or does not, so there "" is a
         value rather than a missing one: it drops the paragraph its placeholder stands in."""
         if re.fullmatch(IDENTIFIER, self.name) is None:
             raise InputError(f"harness '{self.name}': name is not a strict-kebab identifier")
         required = (part for part in HarnessText if part is not HarnessText.MCP_TOOL_PREFIX)
-        if not all(self.text(part) for part in required) or not self.model_shape:
+        if not all(self.text(part) for part in required):
             raise InputError(f"harness '{self.name}': an empty string field")
+        if self.takes_model_settings and (self.model_pattern is None or not self.model_shape):
+            raise InputError(
+                f"harness '{self.name}': it takes model settings, so it needs a model_pattern and a model_shape"
+            )
         if self.display_name != self.display_name.lower():
             raise InputError(f"harness '{self.name}': display_name is not lowercase")
         for part in OptionalHarnessText:
