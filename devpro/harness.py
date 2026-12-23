@@ -155,6 +155,13 @@ NESTED_DISPATCH_SENTENCE = (
 """The development skill's dispatch-form sentence on a dispatch made from dispatched work, in the
 dispatch-form rules that state it."""
 
+RESUMED_DISPATCH_SENTENCE = (
+    "A follow-up message that resumes a dispatch to work under a package, the whole active design or the whole "
+    "active plan opens with the header line too."
+)
+"""The development skill's dispatch-form sentence on a follow-up that resumes a dispatch, in the
+dispatch-form rules that state it."""
+
 
 def scratch_rule() -> str:
     """The agents file's scratch rule, after its `/tmp` sentence: `clauses.SCRATCH_PARAGRAPH`, the text

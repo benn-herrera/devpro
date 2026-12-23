@@ -16,7 +16,13 @@ from devpro.components import NAME, selection
 from devpro.context import DEFAULT_FAMILY, Render, build_render, families, harness_named, harnesses
 from devpro.definition import Definition
 from devpro.errors import InputError
-from devpro.harness import DISPATCH_HEADER_SENTENCE, EDIT_TOOLS_RULE, NESTED_DISPATCH_SENTENCE, Harness
+from devpro.harness import (
+    DISPATCH_HEADER_SENTENCE,
+    EDIT_TOOLS_RULE,
+    NESTED_DISPATCH_SENTENCE,
+    RESUMED_DISPATCH_SENTENCE,
+    Harness,
+)
 from devpro.harnesses import a0lite, claude
 from devpro.identity import GENERATED_MARK
 from devpro.render import agent_fields
@@ -201,9 +207,13 @@ def test_each_dispatch_rule_renders_in_its_development_section(shared_renders: S
             assert harness.dispatch_launch_rule in dispatch, slot
         if SLOTS[slot].harness == "a0lite":
             assert harness.dispatch_launch_rule, slot
+        assert NESTED_DISPATCH_SENTENCE in plan_status, slot
         if SLOTS[slot].harness in {"claude", "a0lite"}:
             assert DISPATCH_HEADER_SENTENCE in plan_status, slot
-            assert NESTED_DISPATCH_SENTENCE in plan_status, slot
+        if SLOTS[slot].harness in {"mage", "opencode"}:
+            assert RESUMED_DISPATCH_SENTENCE in plan_status, slot
+        if SLOTS[slot].harness == "opencode":
+            assert "no-doc-or-ticket" in plan_status, slot
 
 
 def _refusal(

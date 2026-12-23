@@ -7,8 +7,10 @@ from devpro import clauses
 from devpro.harness import (
     EDIT_TOOLS_RULE,
     FOREGROUND_RECIPE_RULE,
+    NESTED_DISPATCH_SENTENCE,
     PLUGIN_MANIFEST,
     READ_BEFORE_EDIT_PARAGRAPH,
+    RESUMED_DISPATCH_SENTENCE,
     FrontmatterForm,
     Harness,
     agent_frontmatter,
@@ -19,9 +21,8 @@ from devpro.vocabulary import Tool
 _KBASE_PROJECT_RULE = """This session's kbase server serves many projects, so run the probes above with `.` read as the
 project path you have established for kbase's tool calls, not as the directory you are standing in."""
 
-_DISPATCH_FORM_RULE = """A follow-up message that resumes a dispatch to work under a package, the whole active design or
-  the whole active plan opens with the header line too; any other brief or follow-up message
-  carries none."""
+_DISPATCH_FORM_RULE = f"""{RESUMED_DISPATCH_SENTENCE} Any other brief or follow-up message carries none.
+  {NESTED_DISPATCH_SENTENCE}"""
 
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
