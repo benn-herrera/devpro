@@ -115,16 +115,6 @@ def test_restricted_tools_rendering_empty_is_refused() -> None:
         agent_fields(defn, ctx)
 
 
-@pytest.mark.parametrize(("plugin", "name"), [("devpro", "devpro/devpro"), ("my-plugin", None), ("2plugin", None)])
-def test_the_a0lite_plugin_json_builder_takes_only_a_plain_plugin_name(plugin: str, name: str | None) -> None:
-    (manifest,) = a0lite.HARNESS.rendered_files
-    if name is not None:
-        assert json.loads(manifest.text(plugin, ()))["name"] == name
-        return
-    with pytest.raises(InputError, match=re.escape(plugin)):
-        manifest.text(plugin, ())
-
-
 def test_an_a0lite_harness_needs_every_text_but_its_tool_prefix() -> None:
     dataclasses.replace(a0lite.HARNESS)
     with pytest.raises(InputError, match="a0lite"):

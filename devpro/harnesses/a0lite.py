@@ -2,11 +2,9 @@
 `plugins/<author>/<repo>/`, its one tool the terminal and no MCP client."""
 
 import json
-import re
 from collections.abc import Sequence
 
 from devpro import __version__, clauses
-from devpro.errors import InputError
 from devpro.harness import (
     DISPATCH_HEADER_SENTENCE,
     FOREGROUND_RECIPE_RULE,
@@ -25,8 +23,6 @@ from devpro.vocabulary import Tool
 _AGENTS_FILE = "AGENTS.md"
 # the global config root, whose AGENTS.md a0lite reads for every folder
 _USER_HARNESS_DIR = "~/.a0lite/config/.a0lite"
-
-_PLUGIN_NAME = re.compile(r"[a-z_][a-z0-9_]*")
 
 _AGENTS_PATH_RULE = "The plugin's agents files sit in `.a0lite/plugins/devpro/devpro/agents/`."
 
@@ -57,11 +53,7 @@ def _agent_frontmatter(fields: AgentFields) -> tuple[str, ...]:
 
 def _plugin_json(plugin: str, shipped: Sequence[ShippedDefinition]) -> str:
     """a0lite's plugin manifest: its name `devpro/<plugin>`, a title, a description and the version, with
-    `json.dumps`'s default separators, whose space after each colon the marker is a substring of. A
-    plugin name that is not a lowercase Python identifier is refused: a0lite imports the plugin as
-    `plugins.devpro.<plugin>`."""
-    if _PLUGIN_NAME.fullmatch(plugin) is None:
-        raise InputError(f"a0lite plugin name '{plugin}' is not a lowercase Python identifier ([a-z_][a-z0-9_]*)")
+    `json.dumps`'s default separators, whose space after each colon the marker is a substring of."""
     manifest = {
         "name": f"devpro/{plugin}",
         "title": plugin,
