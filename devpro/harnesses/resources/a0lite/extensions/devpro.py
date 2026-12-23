@@ -138,8 +138,9 @@ async def dispatch(agent: str, brief: str, model: str = "", background: bool | s
     provider, _, model_id = model.partition("/")
     if model and not (provider and model_id):
         failures.append(f"the model `{model}` is not `<provider>/<model id>`")
-    if target is None or failures:
+    if failures:
         return Result("dispatch refused: " + "; ".join(failures), ok=False)
+    assert target is not None  # a missing target is one of the failures
     background = str(background).lower() == "true"
     session = os.environ["A0LITE_SESSION"]
     dispatch_id = secrets.token_hex(8)

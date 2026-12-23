@@ -8,6 +8,7 @@ import argparse
 import logging
 import os
 import sys
+from collections.abc import Callable
 from io import TextIOWrapper
 from pathlib import Path
 from typing import NoReturn, cast
@@ -109,10 +110,33 @@ def _dispatch(arguments: list[str]) -> None:
     record_dispatch(launch, note_target=options.target if options.background else None)
 
 
+def _report(arguments: list[str]) -> None:
+    """Report the stdin payload under `arguments`, stamped with the time taken before the payload is read."""
+    from datetime import datetime, timezone
+
+    taken_at = datetime.now(timezone.utc).isoformat()
+    # Imported here alone: the bridge's HTTP client is no cost the capture, run on every call, pays.
+    from .report import report
+
+    report(arguments, read_stdin(), taken_at=taken_at)
+
+
 def _info_lines(text: str) -> None:
     """Log `text` at `INFO`, one call per line."""
     for line in text.splitlines():
         _logger.info("%s", line)
+
+
+def _never_block(work: Callable[[], object], *, command: str, outcome: str = "nothing recorded") -> int:
+    """Run `work` with console logging on stderr and stdout silenced; log any exception it raises at
+    `ERROR` as `<command>: <type>: <error>: <outcome>`, and return 0 whatever happened."""
+    log.console_to_stderr()
+    silent_stdout()
+    try:
+        work()
+    except Exception as error:
+        _logger.error("%s: %s: %s: %s", command, type(error).__name__, error, outcome)
+    return 0
 
 
 def run(args: argparse.Namespace) -> int:
@@ -134,35 +158,11 @@ def run(args: argparse.Namespace) -> int:
     # never break or slow down the session it watches, so the payload read is bounded, the child's stdout
     # never reaches the hook's own — Claude Code reads hook JSON there — and no error leaves any of them.
     if command == "capture":
-        log.console_to_stderr()
-        silent_stdout()
-        try:
-            capture(rest[0] if rest else "unknown", read_stdin())
-        except Exception as error:
-            _logger.error("capture: %s: %s: nothing recorded", type(error).__name__, error)
-        return 0
+        return _never_block(lambda: capture(rest[0] if rest else "unknown", read_stdin()), command=command)
     if command == "report":
-        log.console_to_stderr()
-        from datetime import datetime, timezone
-
-        taken_at = datetime.now(timezone.utc).isoformat()
-        silent_stdout()
-        try:
-            # Imported here alone: the bridge's HTTP client is no cost the capture, run on every call, pays.
-            from .report import report
-
-            report(rest, read_stdin(), taken_at=taken_at)
-        except Exception as error:
-            _logger.error("report: %s: %s: nothing reported", type(error).__name__, error)
-        return 0
+        return _never_block(lambda: _report(rest), command=command, outcome="nothing reported")
     if command == "dispatch":
-        log.console_to_stderr()
-        silent_stdout()
-        try:
-            _dispatch(rest)
-        except Exception as error:
-            _logger.error("dispatch: %s: %s: nothing recorded", type(error).__name__, error)
-        return 0
+        return _never_block(lambda: _dispatch(rest), command=command)
     # The dispatch gate holds the opposite contract: it runs in band, nothing reaches stdout, and a call
     # it cannot judge is refused like one out of form — claude lets through only a call whose hook
     # exits 0, or one whose hook runs past its timeout.

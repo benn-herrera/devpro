@@ -413,7 +413,7 @@ def test_a_background_dispatch_notes_its_package_and_records_its_end_later(
     assert not [line for line in err.splitlines() if line.startswith("devpro: ")]
 
 
-def test_a_dispatch_out_of_form_is_refused_naming_why(a0lite: A0lite, provider: Provider) -> None:
+def test_a_dispatch_out_of_form_is_refused_naming_why(a0lite: A0lite, provider: Provider, status_plan: Path) -> None:
     agent, _ = _architect(a0lite)
     provider.script += [
         ("dispatch", {"agent": agent, "brief": "no header here\n\nThe body."}),

@@ -33,6 +33,7 @@ from .values import (
     SECRET_KEY,
     TOOL_EVENTS,
     TRACE_DIR,
+    TRACE_HARNESSES,
     WHOLE_DOCUMENTS,
     Json,
     _iso,
@@ -308,7 +309,9 @@ def dispatch_end_record(*, harness: str, session: str, dispatch_id: str, agent: 
 
 def session_file(directory: Path | str, session: object, *, harness: str) -> Path:
     """The trace file for one session under `directory`, its id made path-safe, in the store named for
-    `harness`, the harness its records carry."""
+    `harness`, the harness its records carry. A harness no store is named for raises `ValueError`."""
+    if harness not in TRACE_HARNESSES:
+        raise ValueError(f"no trace store for the harness {harness!r}")
     safe = re.sub(r"[^\w.-]", "_", str(session))
     return Path(directory) / TRACE_DIR.parent / f"{NEW_STORE_PREFIX}{harness}" / f"{safe}.jsonl"
 

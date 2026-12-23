@@ -5,12 +5,13 @@ from pathlib import Path
 import pytest
 
 from devpro.profiler.address import address_file, post_agent_state
-from devpro.profiler.capture import dispatch_launch_record
+from devpro.profiler.capture import dispatch_launch_record, session_file
 from devpro.profiler.directives import directive_files, read_stamp
 from devpro.profiler.hooks import USAGE
 from devpro.profiler.read import dispatch_hues
+from devpro.profiler.values import SCHEMA_VERSION, TRACE_HARNESSES
 from tests.conftest import STATUS_PLAN
-from tests.logcheck import Logged
+from tests.logcheck import Logged, expect_one
 
 
 @pytest.mark.parametrize("subcommand", [None, "init"])
@@ -83,26 +84,26 @@ DISPATCH_OPTIONS = ["--session", "s1", "--id", "d1", "--agent", "devpro-architec
     [
         (
             ["profiler", "dispatch", "a0lite", "start"],
-            "dispatch: ValueError: the following arguments are required: --session, --id, --agent, --target:"
-            " nothing recorded",
+            ("dispatch: ValueError", "--session", "--id", "--agent", "--target", "nothing recorded"),
         ),
         (
             ["profiler", "dispatch", "opencode", "start", *DISPATCH_OPTIONS, "--target", "P1"],
-            "dispatch: ValueError: no dispatch capture for the harness 'opencode': nothing recorded",
+            ("dispatch: ValueError", "'opencode'", "nothing recorded"),
         ),
     ],
 )
 def test_a_dispatch_run_it_cannot_make_records_nothing(
     argv: list[str],
-    failure: str,
+    failure: tuple[str, ...],
     scratch_project: Path,
     run_verb: Callable[[list[str]], tuple[int, str, str]],
     logged: Logged,
 ) -> None:
-    logged.expect("error", failure)
     status, _, err = run_verb(argv)
     assert status == 0
-    assert err == f"{failure}\n"
+    expect_one(logged, "error", *failure)
+    (line,) = err.splitlines()
+    assert all(part in line for part in failure)
     assert list((scratch_project / ".devpro-temp").glob(".profiler-*")) == []
 
 
@@ -132,6 +133,13 @@ def test_a_background_start_for_no_package_row_writes_no_note(
         assert err == ""
 
 
+def test_a_store_path_for_an_unknown_harness_is_refused(tmp_path: Path) -> None:
+    """A harness no store is named for is refused, naming it, rather than built into a path."""
+    assert "../outside" not in TRACE_HARNESSES
+    with pytest.raises(ValueError, match="../outside"):
+        session_file(tmp_path, "s", harness="../outside")
+
+
 def test_directive_files_cover_an_ordinary_agents_file(tmp_path: Path) -> None:
     """The digest covers the project root's `AGENTS.md`, and its bytes decide the digest."""
     agents_file = tmp_path / "AGENTS.md"
@@ -156,7 +164,7 @@ def test_an_a0lite_launch_record_is_a_dispatch() -> None:
         harness="a0lite", session="a0lite-session", dispatch_id="a0lite-child", agent="devpro-architect", target="P1"
     )
     claude_call = {
-        "v": 6,
+        "v": SCHEMA_VERSION,
         "harness": "claude",
         "at": "2026-01-01T00:00:00.000Z",
         "session": "claude-session",
