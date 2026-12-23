@@ -23,6 +23,7 @@ node_modules/
 docdicer/
 homebrew-tap/
 
+.a0lite/
 .claude/
 .opencode/
 .devpro-temp/
