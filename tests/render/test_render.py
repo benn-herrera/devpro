@@ -380,7 +380,7 @@ def test_maintainer_verbs_exist_only_under_devpro_dev(
 
 
 def test_a_rendered_body_stands_without_its_carrier(shared_renders: SharedRenders) -> None:
-    for slot in ("claude", "mage"):
+    for slot in ("claude", "mage", "a0lite"):
         root = shared_renders.slots[slot]
         for path in sorted((root / "agents").glob("*.md")):
             carrier, body = carrier_and_body(path.read_text(encoding="utf-8"))
@@ -411,7 +411,7 @@ def _fields(text: str) -> dict[str, str]:
 
 def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRenders) -> None:
     mage_inherit = harness_named("mage").inherit_text
-    for slot in ("claude", "mage"):
+    for slot in ("claude", "mage", "a0lite"):
         root = shared_renders.slots[slot]
         for agent in (defn for defn in _shipped(slot) if defn.kind is Kind.AGENT):
             path = root / agent.output_path
@@ -419,6 +419,9 @@ def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRe
             fields = _fields(path.read_text(encoding="utf-8"))
             assert {"name", "description"} <= fields.keys(), (slot, agent.name, fields)
             assert fields["name"] == agent.name and fields["description"], (slot, agent.name, fields)
+            if slot == "a0lite":
+                assert fields.keys() == {"name", "description"}, (slot, agent.name, fields)
+                continue
             if slot == "claude":
                 pinned = fnmatch(agent.name, "*-coder") and agent.name != "python-coder"
                 wanted = "haiku" if pinned else "sonnet"
@@ -430,7 +433,7 @@ def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRe
         for skill in sorted(path for path in (root / "skills").iterdir() if path.is_dir()):
             fields = _fields((skill / "SKILL.md").read_text(encoding="utf-8"))
             assert fields.keys() == {"name", "description"}, (slot, skill.name, fields)
-            assert fields["name"] == skill.name
+            assert fields["name"] == (f"{NAME}-{skill.name}" if slot == "a0lite" else skill.name), (slot, skill.name)
     root = shared_renders.slots["opencode"]
     registry = json.loads((root / "registry.json").read_text(encoding="utf-8"))
     records = {kind: {record["id"]: record for record in registry[kind]} for kind in ("agents", "skills")}
@@ -442,6 +445,25 @@ def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRe
         assert ("model" in record) == bool(opencode_inherit), record
     for skill in (path for path in (root / "skills").iterdir() if path.is_dir()):
         assert records["skills"][f"{NAME}-{skill.name}"]["description"], skill.name
+
+
+DESCRIPTION_CAP = 500
+
+
+def test_no_skill_description_passes_the_cap(shared_renders: SharedRenders) -> None:
+    for slot, root in shared_renders.slots.items():
+        if slot == "opencode":
+            registry = json.loads((root / "registry.json").read_text(encoding="utf-8"))
+            descriptions = {record["id"]: record["description"] for record in registry["skills"]}
+        else:
+            descriptions = {
+                path.name: _fields((path / "SKILL.md").read_text(encoding="utf-8"))["description"]
+                for path in (root / "skills").iterdir()
+                if path.is_dir()
+            }
+        assert descriptions, slot
+        too_long = {name: len(text) for name, text in descriptions.items() if len(text) > DESCRIPTION_CAP}
+        assert not too_long, (slot, too_long)
 
 
 def _words(text: str) -> list[str]:

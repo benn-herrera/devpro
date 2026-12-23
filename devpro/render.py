@@ -129,7 +129,8 @@ def _field_lines(defn: Definition, ctx: Render, *, form: FrontmatterForm) -> tup
     if defn.kind is Kind.DOCUMENT:
         return form.document
     if defn.kind is Kind.SKILL:
-        return (f"name: {defn.name}", f"description: {quoted(filled_description(defn, ctx))}")
+        name = ctx.bound_harness.reference_prefix + defn.name if ctx.harness.skill_name_is_reference else defn.name
+        return (f"name: {name}", f"description: {quoted(filled_description(defn, ctx))}")
     return ()
 
 

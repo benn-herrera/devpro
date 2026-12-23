@@ -10,12 +10,11 @@ DEFINITIONS = (
         name="docdicer",
         kind=Kind.SKILL,
         description=(
-            "Use when a markdown document is to be diced into a tree of small linked files or a diced tree "
-            "undiced back into its documents, when a project's contract documents are to be diced or a diced "
-            "tree's links and structure checked, when a tree's volumes and broken-out sections are to be "
-            "managed, when a plan or design has grown too large to read whole, "
-            "when a plan's status form, a design's final form or the roadmap's ticket form is to be checked "
-            "(`check-plan`, `check-design`, `check-roadmap`), or when the project's kanban board is to be shown (`dashboard`); NOT for ordinary markdown editing, a leaf of a diced tree included."
+            "Use to dice a markdown document, such as a plan or design too large to read whole, into a tree of "
+            "small linked files, or undice a tree back; to restructure a diced tree or check its links and "
+            "structure; to check a plan, design or roadmap (`check-plan`, `check-design`, `check-roadmap`); or to "
+            "show the project's board (`dashboard`). NOT for editing a document's text, a diced tree's leaves "
+            "included."
         ),
         body=f"""## When
 
