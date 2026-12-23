@@ -29,7 +29,8 @@ not read, supplies none), `dispatch_form_rule` (the `development` skill's bullet
 dispatched brief and a follow-up take under that harness, supplied under every harness as its own
 module's `_DISPATCH_FORM_RULE` in `devpro/harnesses/`, and each sentence more than one of them
 holds one constant of `harness.py`), `dispatch_launch_rule` (the `development` skill's bullet on how
-a dispatched agent is started, supplied where no agent tool of the harness's starts one: under
+a dispatched agent is started, supplied under a harness whose dispatch is a command its session
+runs: under
 a0lite alone, as `devpro/harnesses/a0lite.py`'s `_DISPATCH_LAUNCH_RULE`, the command line that
 starts a dispatched agent as a child a0lite process) and `edit_tools_rule` (the agents file's *Coding* bullet that files are
 created and changed only with the edit and write tools, its exemptions with it,

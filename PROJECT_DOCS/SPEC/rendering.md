@@ -39,7 +39,8 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   category begins `stem-`, `comm-mechanical` for one whose category begins `comm-`; for a definition
   that declares no category, both disciplines' as `stem-mechanical=<model>, comm-mechanical=<model>`.
   A side whose member renders as the harness's **inherit text** — what the harness renders for
-  `inherit`, its one **inherit word**, which tells the harness to use the session's own model — is
+  `inherit`, its one **inherit word**, which tells the harness to use the model it gives a dispatch
+  by default, the session's own except under a0lite (below) — is
   omitted, and where every side is, the step-down model appears nowhere. No family tuning text
   reaches it.
 - **Tuning by category, recorded once per install.** Every agent definition declares a
@@ -103,8 +104,9 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   than `inherit` in either slot, `primary` or `step-down`, are refused before anything is written,
   the refusal naming the harness, the value, the category or the agent and the pin's slot, and
   what supplied it. Nor does the `development` skill rendered for a0lite name a step-down model or
-  how a mechanical dispatch gets one: under a0lite a dispatch runs on the session's model, or on
-  one the session chooses for that dispatch. The rendered set's tuning table, one per install under the install directory, beside the rendered definitions, records the
+  how a mechanical dispatch gets one: under a0lite a dispatch runs on the model a0lite's saved
+  settings name, or on one the session chooses for that dispatch. A session started on a chosen
+  model, as a dispatched child can be, does not pass that model on to its own dispatches. The rendered set's tuning table, one per install under the install directory, beside the rendered definitions, records the
   family's name, the effective category map, the full category list in `CATEGORIES` order,
   comma-joined, `none` when empty (as `stock=`), the pins the shipped agents carry — one line the
   primary pins, as `pins=`, one the step-down pins, as `step-down-pins=`, each line its `name=model`

@@ -70,8 +70,7 @@ A plan states:
 - A notes cell holds the row's note: any text, or none.
 - A brief dispatched under a work package, or attending the whole design or the whole plan under
   way, opens with a **header line**: `devpro-dispatch: <target>` as the first line of the brief
-  holding a non-whitespace character, `<target>` the package's ID, `design`, `plan` or
-  `no-doc-or-ticket`. Under opencode a follow-up message that resumes a dispatch to work under a
+  holding a non-whitespace character, `<target>` the package's ID, `design` or `plan`. Under opencode a follow-up message that resumes a dispatch to work under a
   work package, the whole design or the whole plan opens with a header line in the same form, and
   any other brief or follow-up message opens with `devpro-dispatch: no-doc-or-ticket`. Under claude
   every dispatched brief opens
