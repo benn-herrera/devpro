@@ -199,7 +199,8 @@ def self_naming(record: Json) -> bool:
 
 def _dispatched(record: Json) -> Dispatch | None:
     """The dispatch a record launches, or nothing where it launches none: under opencode the
-    acknowledgment, under claude the `Agent` call naming the child or the child's `SubagentStart`.
+    acknowledgment, under claude the `Agent` call naming the child or the child's `SubagentStart`, and
+    under a0lite the plugin entry's `Agent` launch record.
 
     A session's own records are not an agent: a record whose `child_agent_id` names its own
     `session` launches nothing, the id a mis-joined acknowledgment carries like the session page's
@@ -208,8 +209,10 @@ def _dispatched(record: Json) -> Dispatch | None:
     harness = record.get("harness")
     if not child or not isinstance(record.get("at"), str) or self_naming(record):
         return None
-    if harness == "opencode" or (
-        harness == "claude" and (record.get("tool") == "Agent" or record.get("event") == SUBAGENT_START)
+    if (
+        harness == "opencode"
+        or (harness in ("claude", "a0lite") and record.get("tool") == "Agent")
+        or (harness == "claude" and record.get("event") == SUBAGENT_START)
     ):
         return Dispatch(id=str(child), at=record["at"], harness=harness)
     return None
@@ -308,7 +311,7 @@ def list_sessions(directory: Path | str) -> list[Json]:
     """Every session trace under `directory`, with its records and its first and last moments.
 
     Every store under `.devpro-temp/` is read — the directories named exactly for a harness the
-    captures write, `values.TRACE_STORES` — so both harnesses' sessions reach one tree, and a session
+    captures write, `values.TRACE_STORES` — so every harness's sessions reach one tree, and a session
     id is unique across them."""
     traces: list[Path] = []
     stores = Path(directory) / TRACE_DIR.parent

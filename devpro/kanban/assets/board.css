@@ -11,8 +11,8 @@
    one color per hue. Consecutive dispatches take consecutive hues, so each sits a wide step from the
    one before it, --c0 from --c15 included; no two of a mode are near alike, each holds 4.5:1 under its
    mode's label text (white in the light mode, --on-accent in the dark), and none reads as the accent —
-   as is each harness's mark, --harness-claude and --harness-opencode,
-   the harness brands' colors themselves in both modes.
+   as is each harness's mark, in both modes: --harness-claude and --harness-opencode the harness
+   brands' colors themselves, and --harness-a0lite a0lite's own highlight color.
    The site's own light-mode green mapping and its dim value are superseded: the light
    brand is the bright amber, dimmed only for the active view's smaller text. No second brand color
    and no underline: the weight and the color are the selection. */
@@ -48,6 +48,7 @@
   --c15: #594605;
   --harness-claude: #d97757;
   --harness-opencode: #7b7bf0;
+  --harness-a0lite: #b4befe;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
 }

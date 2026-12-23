@@ -156,6 +156,7 @@ table { --widths: 7.5rem 32ch 12rem 8rem 8rem 15rem 7rem 16rem 11rem; min-width:
 .harness { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 7px; }
 .harness.opencode { background: var(--harness-opencode); }
 .harness.claude { background: var(--harness-claude); }
+.harness.a0lite { background: var(--harness-a0lite); }
 .controls { display: flex; gap: 1rem; margin: 0 0 0.6rem; font-size: 0.9rem; color: var(--muted); }
 .sort { font: inherit; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .sort:hover, .sort:focus-visible { color: var(--accent); }
@@ -175,6 +176,7 @@ th[aria-sort="descending"] .sort::after { content: " ▼"; }
 <label><input type="checkbox" id="child-rows" name="child-rows" value="on"> child rows</label>
 <label><input type="checkbox" id="harness-claude" name="harness" value="claude" checked> claude</label>
 <label><input type="checkbox" id="harness-opencode" name="harness" value="opencode" checked> opencode</label>
+<label><input type="checkbox" id="harness-a0lite" name="harness" value="a0lite" checked> a0lite</label>
 </div>
 <p id="notice" class="notice" role="alert" hidden></p>
 <table>
@@ -204,8 +206,8 @@ const AGENT_TOOL = 'Agent';
 const { localDay, clock, dur } = globalThis.devproFormat;
 // The harnesses the controls carry a box for, in the page's own order: a box's id is this name
 // behind `harness-`, and a row's dot classes it where the harness is one of these — the feed's name,
-// the controls' boxes and the style block's two rules changing together.
-const HARNESSES = ['claude', 'opencode'];
+// the controls' boxes and the style block's rules changing together.
+const HARNESSES = ['claude', 'opencode', 'a0lite'];
 
 const el = (tag, text, className) => {
   const node = document.createElement(tag);

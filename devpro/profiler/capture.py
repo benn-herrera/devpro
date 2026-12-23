@@ -1,7 +1,8 @@
 """The capture: one hook payload in, one record appended to the harness's store.
 
 The claude hook runs this through the installation's wrapper (`<wrapper> profiler capture claude`); the
-opencode plugin writes the same records itself. Neither a failed capture nor a missing toolchain may
+opencode plugin writes the same records itself, and the a0lite plugin entry runs `<wrapper> profiler
+dispatch a0lite start|end` for its dispatches' records alone. Neither a failed capture nor a missing toolchain may
 block the call that fired it, so `cli`'s capture path reads a bounded payload, silences the child's
 stdout and exits 0 on every path.
 """
@@ -25,6 +26,7 @@ from .values import (
     LAUNCHED,
     LINE_LIMIT,
     NAME_LIMIT,
+    NEW_STORE_PREFIX,
     PARENT_TOOLS,
     RESULT_LIMIT,
     SCHEMA_VERSION,
@@ -271,12 +273,52 @@ def build_event_record(payload: Json, harness: str) -> Json:
     return {key: value for key, value in record.items() if value is not None}
 
 
-def session_file(directory: Path | str, session: object) -> Path:
-    """The trace file for one session under `directory`, its id made path-safe.
+def dispatch_launch_record(*, harness: str, session: str, dispatch_id: str, agent: str, target: str) -> Json:
+    """A plugin entry's dispatch launch, in schema order: an `Agent` call naming its child, written
+    before the child runs and so always a background launch, its end the end record's. It stands in
+    the dispatching session's own context, so it carries no `agent_id`."""
+    return {
+        "v": SCHEMA_VERSION,
+        "harness": harness,
+        "at": _iso(datetime.now(timezone.utc)),
+        "session": session,
+        "tool": "Agent",
+        "name": clip(mask(agent), NAME_LIMIT),
+        "ok": True,
+        "child_agent_id": dispatch_id,
+        "child_agent_type": agent,
+        "background": True,
+        "branch": branch_of(os.getcwd()),
+        "args": _args_text(f"{HEADER_WORD}: {target}"),
+    }
 
-    The store the profiler's readers read: the claude capture's, the harness `capture` runs."""
+
+def dispatch_end_record(*, harness: str, session: str, dispatch_id: str, agent: str) -> Json:
+    """A plugin entry's dispatch end, in schema order: the child's `SubagentStop`, carrying no result."""
+    return {
+        "v": SCHEMA_VERSION,
+        "harness": harness,
+        "at": _iso(datetime.now(timezone.utc)),
+        "session": session,
+        "agent_id": dispatch_id,
+        "event": "SubagentStop",
+        "agent_type": agent,
+    }
+
+
+def session_file(directory: Path | str, session: object, *, harness: str) -> Path:
+    """The trace file for one session under `directory`, its id made path-safe, in the store named for
+    `harness`, the harness its records carry."""
     safe = re.sub(r"[^\w.-]", "_", str(session))
-    return Path(directory) / TRACE_DIR / f"{safe}.jsonl"
+    return Path(directory) / TRACE_DIR.parent / f"{NEW_STORE_PREFIX}{harness}" / f"{safe}.jsonl"
+
+
+def _append(file: Path, record: Json) -> None:
+    """Append record's line to file, its store made where it does not stand. One small append per
+    record keeps concurrent writers from interleaving."""
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with file.open("a", encoding="utf-8", errors="replace") as handle:
+        handle.write(serialize(record) + "\n")
 
 
 def session_stamp(directory: Path) -> Json:
@@ -305,19 +347,28 @@ def capture(harness: str, text: str) -> Path | None:
     if is_tool and not payload.get("tool_name"):
         return None
     directory = project_dir(payload.get("cwd") or os.getcwd())
-    store = directory / TRACE_DIR
-    store.mkdir(parents=True, exist_ok=True)
-    file = session_file(directory, payload["session_id"])
+    file = session_file(directory, payload["session_id"], harness=harness)
     record = build_record(payload, harness) if is_tool else build_event_record(payload, harness)
     if event == "SessionStart":
         record.update(session_stamp(directory))
-    # One small append per record keeps concurrent hooks from interleaving.
-    with file.open("a", encoding="utf-8", errors="replace") as handle:
-        handle.write(serialize(record) + "\n")
+    _append(file, record)
     child = launched_child(payload)
     target = header_target(payload) if child else None
     if child and target and target not in WHOLE_DOCUMENTS:
         write_dispatch_note(directory, package=target, agent_id=child)
+    return file
+
+
+def record_dispatch(record: Json, *, note_target: str | None) -> Path:
+    """Append a plugin entry dispatch's record, `dispatch_launch_record`'s or `dispatch_end_record`'s,
+    to its session's store under the working directory's project, and return the file. With
+    `note_target`, a background launch's target, the dispatch note is written after the record, unless
+    the target is a whole document."""
+    directory = project_dir(os.getcwd())
+    file = session_file(directory, record["session"], harness=record["harness"])
+    _append(file, record)
+    if note_target is not None and note_target not in WHOLE_DOCUMENTS:
+        write_dispatch_note(directory, package=note_target, agent_id=record["child_agent_id"])
     return file
 
 

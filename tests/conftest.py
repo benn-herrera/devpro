@@ -8,6 +8,18 @@ from devpro import cli, log
 from devpro.identity import GENERATED_MARK
 from tests.logcheck import Logged, reconcile
 
+# An `ACTIVE_PLAN.md` whose status table holds rows `P1` and `P2`, their `Dispatch` cells empty, for
+# the tests that run a dispatch's note.
+STATUS_PLAN = """# Plan
+
+## Status
+
+| STATE | Package | notes | Rating | Dispatch | Lifetime |
+|---|---|---|---|---|---|
+| dispatchable | P1 |  | mechanical |  | shipped |
+| dispatchable | P2 |  | expert |  | shipped |
+"""
+
 
 def cli_status(argv: list[str]) -> int:
     """Run `devpro.cli.main` on an argv and return the status a process would exit with: 0 where
