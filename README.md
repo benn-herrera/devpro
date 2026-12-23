@@ -1,8 +1,8 @@
 # devpro
 
 AI is a tremendous lever for engineering capability, but unsupervised agents write code that rots quietly
-and fails suddenly. devpro installs a collaborative AI development process into Claude Code, opencode, or
-Mage that lets you build to last: you work with the agents to design, plan, build, review, and deliver.
+and fails suddenly. devpro installs a collaborative AI development process into Claude Code, opencode, a0lite,
+or Mage that lets you build to last: you work with the agents to design, plan, build, review, and deliver.
 
 ![devpro main dashboard view](images/dashboard.webp)
 *Main dashboard*
@@ -46,7 +46,7 @@ OpenAI-compatible HTTP server.
 
 - Platforms: macOS and Linux. devpro does not support native Windows: the install runs there, but
   nothing it writes is tested on native Windows.
-- Harness: claude, opencode, or mage; `--harness` takes these three names.
+- Harness: claude, opencode, a0lite, or mage; `--harness` takes these four names.
 - Homebrew or pipx to install
 - Python 3.11 or later: the interpreter devpro runs on; an older one is refused, naming the floor.
 - `just` 1.33.0 or later, where the project's runner is a justfile: the `import?` include line a
@@ -98,9 +98,13 @@ The lines to add:
 # claude
 .claude/
 # opencode: .opencode/ instead
+# a0lite: .a0lite/plugins/devpro/ instead
 # the agents file's rolling backup
 backup.AGENTS.md
 ```
+
+a0lite takes a project install only: it refuses the home directory, a harness directory at or inside
+`~/.a0lite`, and `--components=kbase`.
 
 A project install of every harness but mage adds the include lines to the project's `justfile` or
 `Makefile` — an `import?` or an `-include` — for the runner snippets it installs, and a project
@@ -126,11 +130,9 @@ before it writes, lists none of its removals, so a file you mean to keep lives o
 The scratch directory at the project root, the agents file's backup and your runner file's
 include lines all sit outside it.
 
-The install also writes the devpro block into the project's `AGENTS.md`, created with it where absent —
-unless `~/.claude/CLAUDE.md` or `~/.config/opencode/AGENTS.md` already holds an agents-file block,
-which the install keeps current there instead and writes no project agents file. Where the
-project's `AGENTS.md` takes the block, claude also gets the project's `CLAUDE.md` as the one-line
-`@AGENTS.md` redirect, created when absent.
+The install also writes the devpro block into the project's `AGENTS.md`, created with it where
+absent: every project install of a nested plugin writes it there. Under claude, the project also
+gets its `CLAUDE.md` as the one-line `@AGENTS.md` redirect, created when absent.
 
 Under claude, a hand-written `CLAUDE.md` refuses the install with exit 2 and nothing written: moving its content
 into `AGENTS.md` is yours to do.
@@ -157,10 +159,11 @@ starts the server.
 
 ## Next: ask your agent
 
-Start your coding harness, or, if a session was already open during the install, reload it: run
-`/reload-plugins` or restart under Claude Code, restart under opencode, trust the project folder
-(`/trust` in a session, or `a0lite trust` run in it) and run `/reload` or restart under a0lite, and, after installing with
-the kbase component on, restart Mage. Then ask the session agent to load the `guide` skill:
+Start your coding harness, or, if a session was already open during the install, reload it. Under
+Claude Code, run `/reload-plugins` or restart. Under opencode, restart. Under a0lite, trust the
+project folder (`/trust` in a session, or `a0lite trust` run in it), then run `/reload` or restart.
+Under Mage, restart after installing with the kbase component on. Then ask the session agent to
+load the `guide` skill:
 `devpro:guide` under claude and mage, `devpro-guide` under opencode and a0lite. It starts a design, explains how
 the development process runs, tells you where your work stands, and shows the board — it runs
 `devpro dashboard`, or gives you that command line where you would rather run it yourself. It also
