@@ -9,7 +9,7 @@ A test run writes its cache under the scratch directory, not the project root:
 `[tool.pytest.ini_options]`'s `cache_dir` sits under `.devpro-temp/`, so `just test` leaves no
 `.pytest_cache` at the root.
 
-A test run's temporary directories sit under it too: `test.sh` points `TMPDIR` at
+A test run's temporary directories sit under it too: `test.sh` and `just test-slow` both point `TMPDIR` at
 `.devpro-temp/tmp/`, where `tmp_path`'s root, `tempfile`'s directories and the bun tests' scratch
 are made, one directory per run or per call.
 

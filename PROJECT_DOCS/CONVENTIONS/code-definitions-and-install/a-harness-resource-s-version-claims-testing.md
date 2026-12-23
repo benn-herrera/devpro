@@ -16,8 +16,13 @@ payload carries the `background` array the capture's idle record stamps; the chi
 result's top level, and the resources' observations stand on hosts of the 2.4 line, latest 2.4.2.
 
 a0lite's plugin entry, `extensions/devpro.py`, names no version and claims no floor. The
-observations it is written from — the hooks `extensions.agent.sections` and
-`extensions.compact.summary`, `core.config.load`, `core.ui.write`, and the `A0LITE` and
-`A0LITE_SESSION` variables a session's terminal carries — stand on a0lite 0.19.0. The release its
+observations it is written from — the hooks `extensions.agent.sections`,
+`extensions.compact.summary` and `extensions.tools.title`; `extensions.tools.tool` and its
+`Result`; `extensions.terminal.terminal`, `extensions.terminal.shells` and a `Shell`'s `busy`,
+`absorb()` and `exited()`; `extensions.chat.start`; the message `extensions.background` gives when
+a background command ends; `core.config.load`, `core.ui.write`, and `core.extensions.package`'s
+mount of a plugin folder as the package `plugins.<author>.<repo>`; and the `A0LITE` and
+`A0LITE_SESSION` variables a session's terminal carries, `A0LITE_SESSION` also set in a0lite's own
+process by `extensions.session.serve` — stand on a0lite 0.19.0. The release its
 tests and its type check run against is the `dev` group's pin in `pyproject.toml`, that pin's one
 home (ARCHITECTURE.md, Recipes).

@@ -9,6 +9,6 @@
 | P4 | landed | mechanical | shipped | a84ade4304a782b94 |  |
 | P5 | landed | mechanical | shipped | aa7a51fbc732e44c1 |  |
 | D1 | landed | mechanical | shipped | ae40239d75cb6b9cb |  |
-| C1 | dispatchable | mechanical | shipped |  |  |
+| C1 | landed | mechanical | shipped | ae798182d1a168d0d |  |
 | R1 | dispatchable | expert | shipped |  |  |
 | B1 | dispatchable | expert | shipped |  |  |
