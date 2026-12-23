@@ -5,6 +5,19 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Bugs
 
+### `check-design` resolves links inside quoted passages
+
+Fenced text is verbatim: dicing neither rewrites nor checks a link inside it
+(`PROJECT_DOCS/SPEC/dicing-and-checks/link-rewriting/index.md`). `check-design` breaks this. It
+resolves each relative link in an entry's `**As it stands:**` or `**Becomes:**` passage from the
+directory of the design file holding the entry, so dicing a design moves an entry and changes what
+its quoted text matches. The fix: a passage is matched as written against the target as written.
+The resolving path in `devpro/doccheck/plancheck.py` and the tests pinning it are deleted. The
+*delta claims* paragraph of `PROJECT_DOCS/SPEC/dicing-and-checks/check-design.md` and the
+development skill's *Design* sentence that relative links are written relative to the entry's
+file and rebased on each move (`devpro/definitions/skills/development/skill.py`) are rewritten to
+say quoted text carries the target's links as the target spells them.
+
 ## Features
 
 ### Antigravity TUI harness support
@@ -140,6 +153,15 @@ beside `@opencode/plugin`, would hold it.
 
 currently vetoed because bun gets updated and if we break under a new bun that is a finding.
 mind may change about this later.
+
+### The guardrail hook is re-evaluated, and removed on a negative verdict
+
+The guardrail hook (claude's `guardrail.pl`, opencode's `guardrail.ts`) refuses tool calls by
+policy, and its refusals are heavy-handed. Whether it still earns its place under claude and
+opencode is open. The ticket is that evaluation. If the verdict is negative, the guardrail is
+removed whole: both resources, their registration, the install probe, and the SPEC.md,
+ARCHITECTURE.md and CONVENTIONS.md text that states it, *Guardrails change together* included.
+a0lite support carries none.
 
 ### The cold-read script is unreliable under opencode
 

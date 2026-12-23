@@ -1,0 +1,102 @@
+# [Harnesses and families](../../PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md)
+
+**CODE:** A new harness module, `devpro/harnesses/a0lite.py`, defining `HARNESS`, and the `Harness`
+changes it needs in `devpro/harness.py`.
+
+- `Harness` gains three fields with defaults that leave every existing harness as it is:
+  `user_level: bool = True`, `instance_home: str = ""` and `skill_name_is_reference: bool = False`.
+  `__post_init__` exempts `mcp_tool_prefix` alone from the non-empty `HarnessText` check.
+  `build_render` refuses, before anything is written, a selection whose shipped set holds
+  `harness.KBASE_OWNER` under a harness whose `mcp_tool_prefix` is empty, naming the harness and
+  the component.
+- `OptionalHarnessText` gains `EDIT_TOOLS_RULE = "edit_tools_rule"`, `Harness` its field, and
+  `clauses` its placeholder. The agents file's *Coding* bullet "Create or change files only with
+  the edit and write tools", with its two nested exemptions, moves verbatim into
+  `harness.EDIT_TOOLS_RULE`, and `devpro/definitions/harness_agents_file.py` carries the
+  placeholder in its place. Every harness but a0lite supplies the constant, so the other harnesses'
+  rendered agents files are byte-identical to today's.
+- The sentence "A dispatch an agent makes from inside its own dispatched work takes the target its
+  own brief's header line names." and claude's opening sentence "Every dispatched brief opens with
+  the header line, its target `no-doc-or-ticket` where the brief works under no package and attends
+  neither the whole active design nor the whole active plan." each become one constant of
+  `harness.py`, which the dispatch-form values that carry them join.
+- `HARNESS` for a0lite: `name="a0lite"`; `agents_file="AGENTS.md"`; `project_harness_dir=".a0lite"`;
+  `display_name="a0lite"`; `user_harness_dir="~/.a0lite/config/.a0lite"`, the global config root
+  whose `AGENTS.md` a0lite reads for every folder;
+  `memory_file` the user harness directory's agents file in backticks, built as claude's and
+  opencode's are, so it holds `` `~/.a0lite/config/.a0lite/AGENTS.md` ``;
+  `user_level=False`; `instance_home="~/.a0lite"`; `skill_name_is_reference=True`;
+  `plugin_dir="plugins/devpro/{plugin}"`; `reference_prefix="{plugin}-"`; `entry_resource=""`;
+  `mcp_tool_prefix=""`; `scratch_rule=scratch_rule()`; `recipe_rule=FOREGROUND_RECIPE_RULE`;
+  `read_before_edit_rule=READ_BEFORE_EDIT_PARAGRAPH`; `kbase_project_rule`, `tools_reload_rule`,
+  `side_by_side_rule`, `cold_read_rule` and `edit_tools_rule` empty; `default_category_spec="inherit"`,
+  `inherit_text=""`, `bare_category_spec_is_all=True` and opencode's `provider/model` model pattern,
+  with a model shape naming a0lite's `<provider>/<model id>`; `guardrail=None`; `tools` mapping
+  `READ`, `GREP`, `GLOB`, `EDIT`, `WRITE`, `BASH`, `WEBFETCH` and `AGENT` to `("terminal",)` and
+  `LSP` and `WEBSEARCH` to `()`; `definition_form=FrontmatterForm(agent=<its emitter>, document=())`,
+  the emitter writing `name` and the quoted `description` only; and
+  `rendered_files=(<plugin.json>,)`, a `HarnessFile` at `plugin.json` whose builder writes `name`
+  `devpro/<plugin>`, `title`, `description` and `version` with `json.dumps`, refuses a plugin name
+  not matching `[a-z_][a-z0-9_]*`, and whose marker is `"name": "devpro/{plugin}"`.
+- a0lite's harness paragraphs, each a module constant holding exactly this text:
+  - `reload_rule`: "a0lite reads this project's `.a0lite` only once the folder is trusted — `/trust`
+    in a session, or `a0lite trust` run in the folder — and loads the plugin at its next start or
+    `/reload`."
+  - `agents_path`: "The plugin's agents files sit in `.a0lite/plugins/devpro/devpro/agents/`."
+  - `dispatch_form_rule`, `{HEADER}` standing for the shared header-line constant and `{NESTED}` for
+    the shared nested-dispatch constant, both of `harness.py`:
+    ```
+    - An agent is dispatched as a child a0lite process started from the terminal, the brief first
+      written to a file in the scratch directory:
+      `$A0LITE --session= --config='{"devpro":{"agent":"<agent>"}}' message --wait "$(cat <brief file>)"`,
+      `<agent>` the agent's name as this skill spells it, such as `devpro-architect`. Where the
+      dispatch chooses the child's model, the JSON object also holds `"model":"<provider>/<model id>"`.
+      {HEADER} The command's output is the child's answer; a dispatch the session need not wait on
+      runs with the terminal tool's `background` set, its answer arriving as a message when it ends.
+      A dispatch takes no follow-up message: further work is a new dispatch whose brief carries what
+      it needs. {NESTED}
+    ```
+
+**TEST:**
+
+- Changes `tests/render/conftest.py`'s `SLOTS`: a new slot `"a0lite": Slot("a0lite", "")`.
+  `test_no_prompt_repeats_a_passage` reads every slot and takes it as it stands; the fixed slot
+  tuples of `test_every_banner_names_its_source` and `test_no_rendered_definition_passes_the_line_cap`
+  each gain `"a0lite"`; and `test_references_carry_the_harness_namespace`'s loop gains
+  `("a0lite", "-")`. Those tests then hold a0lite's render to the rendering properties SPEC.md,
+  Rendering states. Tier: integration, through the `dev-render` and `render-agents-file` verbs as
+  the fixture already runs them. Oracle: the rules those tests already hold. Setup: as the
+  fixture's other slots; one more render adds about what one slot costs now. It fails on a tools
+  table that leaves a read-only agent's list empty (the fixture's render refuses and every test in
+  the module errors), on an a0lite render whose references take `:`, and on a definition whose
+  a0lite render passes the line cap or carries a banner naming no source.
+- New `test_the_a0lite_plugin_json_builder_takes_only_a_plain_plugin_name`, parametrized, in
+  `tests/render/test_render.py`: a0lite `HARNESS.rendered_files`' one builder, called with plugin
+  `devpro` and no shipped definitions, returns JSON whose `name` is `devpro/devpro`; called with
+  `my-plugin`, and again with `2plugin`, it raises `InputError` naming the name it was given.
+  Behavior: ARCHITECTURE.md, Rendering, Harnesses and families — the builder refuses a plugin name
+  that is not a lowercase Python identifier, `[a-z_][a-z0-9_]*`. Tier: unit, a
+  pure function with a rule-derived answer. Oracle: the rule. Setup: none. The file's `version` is
+  the install test's to assert (Renders and copies). It fails on a builder that writes any name it is given, and on one that refuses
+  without naming it.
+- New `test_an_a0lite_harness_needs_every_text_but_its_tool_prefix` in `tests/render/test_render.py`:
+  `dataclasses.replace(a0lite.HARNESS, display_name="")` raises `InputError` naming `a0lite`, and
+  `dataclasses.replace(a0lite.HARNESS)` constructs. Behavior: ARCHITECTURE.md, Rendering,
+  Harnesses and families — `__post_init__` exempts `mcp_tool_prefix` alone from the non-empty
+  `HarnessText` check. Tier: unit, a constructor's validation. Oracle: the rule. Setup: none. It
+  fails on an exemption that lets every `HarnessText` field be empty, and on a check that still
+  refuses an empty `mcp_tool_prefix`.
+- New case `kbase-under-a0lite` in `REFUSALS` for `test_render_refusals_write_nothing`: the change
+  `["--harness=a0lite", "--components=kbase"]`, the record naming `a0lite` and `kbase`. Behavior:
+  SPEC.md, Deployed Surfaces, Plugins — an a0lite render turning the kbase component on is refused
+  with nothing written. Tier: integration, through `dev-render`. Oracle: SPEC's refusal. Setup: the
+  test's own, unchanged. It fails on an implementation that renders the kbase skill under a0lite
+  with an empty tool prefix, or refuses without naming the harness.
+- New `test_the_edit_tools_rule_renders_only_where_the_harness_has_edit_tools` in
+  `tests/render/test_render.py`: the shared claude agents file holds `harness.EDIT_TOOLS_RULE`'s
+  text, read from the constant; the shared a0lite agents file holds none of its lines and still
+  holds the *Coding* bullet that follows it, its first line read from claude's agents file. Behavior:
+  ARCHITECTURE.md, Rendering, Harnesses and families — `edit_tools_rule` supplied under claude, none
+  under a0lite. Tier: integration, on the shared renders. Oracle: the constant and claude's own
+  render. It fails on an a0lite render that keeps the rule.
+
