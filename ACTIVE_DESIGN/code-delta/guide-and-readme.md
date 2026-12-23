@@ -22,8 +22,8 @@ under *Running devpro*, the shared-`AGENTS.md` sentence under *Uninstalling*, an
 agents-file bullet under *The agents file*. The *Requirements* profiler bullet says that under any
 other harness nothing records a session — the skill and the installation's wrapper still ship — and
 the a0lite section's own clause that the profiler records no a0lite session goes, the bullet
-saying it for every harness. *Cold reads* scopes its paragraph to claude and opencode, the harnesses
-whose install carries the cold-read script. *Rendering for another model family or category map*'s
+saying it for every harness. *Cold reads* scopes its paragraph to a harness whose install runs the
+cold-read script. *Rendering for another model family or category map*'s
 pins bullet adds that an a0lite install pins none and takes none: its definitions carry no model,
 and under a0lite every category map member and every agent pin, `primary` and `step-down` alike,
 other than `inherit` is refused. In the using reference (`references/using.md`), *Running the
