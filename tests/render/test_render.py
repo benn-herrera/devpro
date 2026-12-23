@@ -16,7 +16,7 @@ from devpro.components import NAME, selection
 from devpro.context import DEFAULT_FAMILY, Render, build_render, families, harness_named, harnesses
 from devpro.definition import Definition
 from devpro.errors import InputError
-from devpro.harness import EDIT_TOOLS_RULE, Harness
+from devpro.harness import DISPATCH_HEADER_SENTENCE, EDIT_TOOLS_RULE, NESTED_DISPATCH_SENTENCE, Harness
 from devpro.harnesses import a0lite, claude
 from devpro.identity import GENERATED_MARK
 from devpro.render import agent_fields
@@ -177,6 +177,33 @@ def test_the_step_down_terms_follow_takes_model_settings() -> None:
 
     assert terms(dataclasses.replace(claude.HARNESS, takes_model_settings=False)) == ("", "")
     assert terms(claude.HARNESS) == ("step-down model", "step-down application")
+
+
+def _development_section(root: Path, heading: str) -> str:
+    """The `development` skill's rendered section under the line equal to `heading`, up to the next `## `."""
+    section: list[str] = []
+    inside = False
+    for line in _development_skill_lines(root):
+        if line.startswith("## "):
+            inside = line == heading
+        if inside:
+            section.append(line)
+    return "\n".join(section)
+
+
+def test_each_dispatch_rule_renders_in_its_development_section(shared_renders: SharedRenders) -> None:
+    for slot, root in shared_renders.slots.items():
+        harness = harness_named(SLOTS[slot].harness)
+        plan_status = _development_section(root, "## Plan status")
+        dispatch = _development_section(root, "## Dispatch")
+        assert harness.dispatch_form_rule in plan_status, slot
+        if harness.dispatch_launch_rule:
+            assert harness.dispatch_launch_rule in dispatch, slot
+        if SLOTS[slot].harness == "a0lite":
+            assert harness.dispatch_launch_rule, slot
+        if SLOTS[slot].harness in {"claude", "a0lite"}:
+            assert DISPATCH_HEADER_SENTENCE in plan_status, slot
+            assert NESTED_DISPATCH_SENTENCE in plan_status, slot
 
 
 def _refusal(

@@ -236,6 +236,9 @@ class Harness:
     dispatch_form_rule: str = (
         ""  # the development skill's bullet on the form a dispatched brief and a follow-up take under this harness, after its `- `; "" for none
     )
+    dispatch_launch_rule: str = (
+        ""  # the development skill's Dispatch bullet on how a dispatched agent is started where no agent tool of the harness's starts one, after its `- `; "" for none
+    )
     edit_tools_rule: str = ""  # the agents file's bullet on changing files only with the edit tools; "" for none
     user_level: bool = True  # whether it takes a user-level install; read by `install_target.takes_install_at`
     instance_home: str = ""  # a directory the harness owns that no install of it writes into; "" for none

@@ -31,19 +31,21 @@ _COLD_READ_RULE = """Under a0lite no cold read runs: a dispatched reader is an a
   this section gives, and where a step calls for a cold read, report the document as not
   cold-read."""
 
-_DISPATCH_FORM_RULE = f"""An agent is dispatched as a child a0lite process started from the terminal. Write the brief
-  to a file in the scratch directory — inline in the command, its backticks and `$` would run as
-  shell. {DISPATCH_HEADER_SENTENCE} Then run
-  `$A0LITE --session= --config='{{"devpro":{{"agent":"<agent>"}}}}' message --wait "$(cat <brief file>)"`:
+_DISPATCH_FORM_RULE = f"""{DISPATCH_HEADER_SENTENCE}
+  {NESTED_DISPATCH_SENTENCE}"""
+
+_DISPATCH_LAUNCH_RULE = """An agent is dispatched as a child a0lite process started from the terminal. Write the brief,
+  opening with its header line (*Plan status*), to a file in the scratch directory — inline in the
+  command, its backticks and `$` would run as shell. Then run
+  `$A0LITE --session= --config='{"devpro":{"agent":"<agent>"}}' message --wait "$(cat <brief file>)"`:
   `$A0LITE` the a0lite command the session's terminal carries; `--session=` left empty, so the child
-  runs in a session of its own rather than this one; `<agent>` the agent's name as this skill spells
-  it, such as `devpro-architect`. Where the dispatch chooses the child's model, the outer JSON object
+  runs in a session of its own rather than this one; `<agent>` the `name` in the agent file's
+  frontmatter, such as `devpro-architect`. Where the dispatch chooses the child's model, the outer JSON object
   holds it beside `"devpro"`, split at the first `/` of its `<provider>/<model id>` name into two keys:
-  `{{"devpro":{{"agent":"<agent>"}},"provider":"<provider>","model":"<model id>"}}`. The command's
+  `{"devpro":{"agent":"<agent>"},"provider":"<provider>","model":"<model id>"}`. The command's
   output is the child's answer; a dispatch the session need not wait on runs with the terminal tool's
   `background` set, its answer arriving as a message when it ends. A dispatch takes no follow-up
-  message: further work is a new dispatch whose brief carries what it needs.
-  {NESTED_DISPATCH_SENTENCE}"""
+  message: further work is a new dispatch whose brief carries what it needs."""
 
 
 def _agent_frontmatter(fields: AgentFields) -> tuple[str, ...]:
@@ -83,6 +85,7 @@ HARNESS = Harness(
     reload_rule=clauses.RELOAD_RULE_A0LITE,
     agents_path=_AGENTS_PATH_RULE,
     dispatch_form_rule=_DISPATCH_FORM_RULE,
+    dispatch_launch_rule=_DISPATCH_LAUNCH_RULE,
     kbase_project_rule="",
     tools_reload_rule="",
     side_by_side_rule="",
