@@ -13,12 +13,15 @@ already copies a harness's tree. The guide skill's and README's statements are t
   `.a0lite/plugins/devpro/devpro/plugin.json` parses, its `name` `devpro/devpro` and its `version`
   `devpro.__version__`;
   `extensions/devpro.py` there is byte-equal to `devpro/harnesses/resources/a0lite/extensions/devpro.py`;
-  no `hooks/` and no `guardrail.*` or `profiler.ts` stand in the plugin folder; the project's
+  no `hooks/` and no `guardrail.*` or `profiler.ts` stand in the plugin folder outside its `tools/`
+  package copy, which carries every harness's resources; the project's
   `AGENTS.md` holds one agents-file block; the justfile holds the include line
   `import? '.a0lite/plugins/devpro/devpro/tools/runner-snippets/devpro.just'`;
   and stdout holds a0lite's `reload_rule`, read from the harness module. Then
   `devpro uninstall <project>` exits 0, the plugin folder is gone, `.a0lite/` stands, and
-  `AGENTS.md` equals the operator text it was seeded with, byte for byte. Behavior: SPEC.md, Deployed Surfaces —
+  `AGENTS.md` equals its installed text with the block's lines removed (`_without_block`, as
+  `test_project_uninstall_removes_the_plugin_and_the_block` reads it), the seeded operator text
+  intact in it. Behavior: SPEC.md, Deployed Surfaces —
   Install destination, Shipped files, Plugins, Installed tree, Uninstall — and Agents File, for an
   a0lite project install. Tier: integration, through `install` and `uninstall`. Oracle: SPEC's
   layout and markers; the resource file and the harness's own value for the copied bytes and the
