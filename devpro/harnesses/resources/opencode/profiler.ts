@@ -52,9 +52,9 @@ type Finished = Parameters<Parameters<typeof host.tool.hook<"execute.after">>[1]
 // The idle hook's event: the session that idled and the background work the host still held.
 type Idle = Parameters<Parameters<typeof host.session.hook<"experimental.idle">>[1]>[0]
 
-// The module's id, as `index.ts` and this file take it: the plugin's, read synchronously from
-// `registry.json` because opencode takes an id before `setup` runs, and the install directory's name where
-// the registry is unreadable.
+// The module's id: `Plugin.define` requires one, and this module takes the plugin's as `index.ts` does —
+// read synchronously from `registry.json`, the install directory's name where the registry is
+// unreadable. The host never reads it: it loads the entry, which calls this module's `setup`.
 function pluginId(): string {
   try {
     return (JSON.parse(readFileSync(registryPath, "utf8")) as { plugin: string }).plugin
