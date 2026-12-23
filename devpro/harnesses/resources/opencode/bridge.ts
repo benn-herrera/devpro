@@ -1,3 +1,5 @@
+// !INSTALLED! from devpro/harnesses/resources/opencode/bridge.ts — do not edit here: request changes from the devpro project; local needs belong in your CONVENTIONS.md.
+//
 // opencode plugin module: the opencode bridge beside the capture's `profiler.ts`, reporting the
 // session's running dispatches to the dashboard's board panel from the hooks the capture already
 // registers. The payloads it posts, and the rules it holds, are the agents-column leaf's section

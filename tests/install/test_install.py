@@ -12,8 +12,8 @@ from devpro import __version__
 from devpro.errors import InputError
 from devpro.harnesses.a0lite import HARNESS as A0LITE
 from devpro.harnesses.opencode import HARNESS as OPENCODE
-from devpro.identity import PACKAGE_ROOT
-from devpro.install.install import SHIPPED_PACKAGES
+from devpro.identity import INSTALLED_BANNER, PACKAGE_ROOT
+from devpro.install.install import HARNESS_RESOURCES_SOURCE, SHIPPED_PACKAGES, harness_resource_copies
 from devpro.install.runner_file import install_include_lines
 from devpro.preflight import preflight
 from tests.install.conftest import STORE_LINE, SharedInstall, expect_left_store, snapshot
@@ -551,6 +551,20 @@ def test_a0lite_project_install_writes_its_plugin_folder(tmp_path: Path, run_ver
     remaining = agents_file.read_text(encoding="utf-8")
     assert remaining == _without_block(installed_text)
     assert operator_text in remaining
+
+
+def test_every_harness_resource_carries_its_installed_banner() -> None:
+    harness_directories = [path for path in (PACKAGE_ROOT / HARNESS_RESOURCES_SOURCE).iterdir() if path.is_dir()]
+    sources = [
+        source
+        for directory in harness_directories
+        for source, _ in harness_resource_copies(Path("unused-root"), harness=directory.name)
+    ]
+    assert sources
+    for source in sources:
+        expected_path = source.relative_to(PACKAGE_ROOT.parent).as_posix()
+        first_lines = source.read_text(encoding="utf-8").splitlines()[:10]
+        assert any(INSTALLED_BANNER.search(line) and expected_path in line for line in first_lines), expected_path
 
 
 def test_include_lines_report_only_a_line_naming_another_tree(tmp_path: Path, logged: Logged) -> None:
