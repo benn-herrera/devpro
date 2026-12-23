@@ -58,7 +58,7 @@ the `dev` dependency group `pyproject.toml` declares, with pip, so the first run
 `just lint` needs `shellcheck` on
 `PATH`, and where it is absent the recipe fails, naming it, rather than skip the shell check.
 `just lint` also type-checks what ships: the opencode harness's shipped TypeScript resources
-(`index.ts`, `profiler.ts`) through `bunx tsc --noEmit` under a `tsconfig`, checked
+(`devpro/harnesses/resources/opencode/*.ts`, `tsconfig.json`'s `include`) through `bunx tsc --noEmit` under a `tsconfig`, checked
 against the host's published declarations — `@opencode/plugin`'s own types are the authority, no
 devpro-owned stand-in for a published package shadows them. The declarations reach the check as a
 dev-time dependency installed before `tsc` runs — a root `package.json` holds it, and the pin's
