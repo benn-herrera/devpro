@@ -16,8 +16,8 @@ resources and the renders fill the emptied directory. Nothing inside the install
 to decide its fate: no generated banner, no installed header, no ownership marker gates a write or
 a removal, no stale list is kept, no removal is exempt and no file is judged ours or foreign — the
 install directory is the plugin's own, and what a consumer left inside it goes with the tree. A
-user-level install's product is the plugin's definitions, the harness-rendered files, the devpro
-tools package and, under opencode, the entry, each rewritten by the run that ships it. The install directory is refused where it is a symlink, beside the devpro
+user-level install's product is what SPEC.md, Deployed Surfaces, Install destination lists, each
+file rewritten by the run that ships it. The install directory is refused where it is a symlink, beside the devpro
 copy's own symlink refusal — both decided on the real paths, before anything is written — for the
 same hazard: the replacement would clear and write through the link into whatever it names. Every
 definition is rendered before the first write.

@@ -8,8 +8,7 @@ banner. A package ships with the definition it belongs to, and only where that d
 `skills/development/scripts/`, inside the `development` skill's own directory (below), and every
 install delivers the **devpro tools package**, `tools/`
 (below), under every harness alike. An install with the kbase component also delivers
-the kb-tools package (below). A user-level install delivers the devpro tools package and, under
-opencode, the plugin entry — no other package (SPEC.md, Deployed Surfaces, Install destination).
+the kb-tools package (below). A user-level install delivers only what SPEC.md, Deployed Surfaces, Install destination lists.
 
 The development scripts package holds one file, `cold-read.sh`, a `bash` script, executable,
 carrying the installed banner below its shebang. A **cold read** is one agent reading one brief
@@ -100,7 +99,7 @@ claude the hook registration `hooks/hooks.json` (below) — which are rendered, 
 replaced whole. `registry.json` is opencode's **registry**: the plugin's name and version and one record
 per agent, command and skill — id, body file, description, and for an agent its mode, model, color
 and permissions — and the `kbase` MCP server where `kbase` ships. An install copies the harness
-resources into the install directory — a user-level install's copy being opencode's entry — so a
+resources into the install directory — at user level, only those Install destination names — so a
 resource lands at the path it holds below the install directory: opencode's at
 `<install-dir>/index.ts`, the plugin entry, `<install-dir>/profiler.ts` and
 `<install-dir>/bridge.ts`; claude's at `<install-dir>/hooks/state-table-reminder.sh`; a0lite's at `<install-dir>/extensions/devpro.py`, its
@@ -201,8 +200,8 @@ unjudged, and lets every other call through. Two, on
 and exit 0 on every path, with nothing on the hook's stdout. A claude session on the web loads no plugin's hooks
 and records nothing there; the skill names the tool's `init` for committing the hook where a session
 needs one. A user-level install renders the profiler skill like any other definition; the activity
-capture is a project install's alone: it copies no claude resource, so no profiler hook and no
-`init` under claude, and under opencode it copies its entry and no capture `profiler.ts`. A project opencode install ships the capture `profiler.ts` beside the
+capture is a project install's alone (Install destination): no profiler hook and no `init` under
+claude, and no capture under opencode. A project opencode install ships the capture `profiler.ts` beside the
 plugin entry and no profiler launcher, and
 registers no hook entries; each recorded call appends one line to the project's
 `.devpro-temp/.profiler-opencode/<session-id>.jsonl`, a capture that fails raises nothing out of the

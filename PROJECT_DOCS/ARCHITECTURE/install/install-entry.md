@@ -35,9 +35,9 @@ passes the harness directory to `preflighted_install`, whose scratch run hands `
 copy to write and the real harness directory as `real_harness_dir`. `install` computes
 `root = harness_dir / harness.plugin_dir` from the directory it writes and decides user-level from
 `install_target.is_user_dir(harness, real_dir)`, `real_dir` being the real harness directory,
-whatever the route to it, and then renders
-and skips the packages, the hook registration and the runner include lines, and the harness
-resources but the entry that registers the plugin (Install, Renders and copies). The wholesale replacement is in terms of
+whatever the route to it, and then renders. What a user-level install leaves out is SPEC.md,
+Install destination's to state; each part is left out at the step that writes it (Plugins,
+Renders and copies, Hook registration). The wholesale replacement is in terms of
 the install directory, and the agents file in terms of the harness directory, which holds the
 install directory. `install.py` writes the agents file in the harness directory on a user-level
 install and for a harness-directory plugin whose harness directory is not the project root. A

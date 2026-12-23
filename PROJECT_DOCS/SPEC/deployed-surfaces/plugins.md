@@ -50,9 +50,7 @@ the kb-tools package (runner snippets: `justfile` and `Makefile` fragments a pro
 inside the `kbase` skill's own directory) and the harness's `kbase` MCP entry. The MCP entry is the
 `.mcp.json` in the install directory under claude and mage (Install destination), and a
 record in the registry `registry.json` under opencode (Write Safety states which settings files no
-install writes). A user-level install delivers the devpro tools package and, under opencode, the
-plugin entry; beyond those it renders the definitions and the harness-rendered files and writes no
-other package (Install destination).
+install writes). A user-level install delivers only what Install destination lists.
 
 Where the `kbase` skill ships, the `docdicer` skill states that `kb-root/` and everything under it
 belongs to kbase, and that docdicer does not dice, undice or link-check it unless the user directs
@@ -82,10 +80,7 @@ directory is updated in place. Updating it changes only the snippets path it nam
 line, and every line ending in the file, stay as written. A line whose first non-blank character is
 `#` is not such a line. A line naming another top-level directory's snippets, or more than one line
 for the same set, is reported and left, and the other sets' lines are still written. A user-level
-install with the kbase component (SPEC.md, Deployed Surfaces, Install destination) writes its
-definitions, the devpro tools package and the `kbase` MCP entry, `.mcp.json` under claude and the
-registry's record under opencode. It writes no other package, no runner include line and no runner
-file (Write Safety states which settings files no install writes).
+install writes no runner include line and no runner file (Install destination).
 
 No install reads, rewrites or removes a file outside its own managed set. Under mage the install
 directory is `Mage/Skills/devpro/`. A file the operator keeps inside `Mage/Skills/devpro/` is removed by

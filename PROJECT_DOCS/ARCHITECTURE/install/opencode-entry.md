@@ -13,8 +13,8 @@ no skill attaches nothing and logs. The hooks' names are the host's published de
 give, read there at execution and never assumed (CONVENTIONS, Code, Definitions and Install, A
 hook contract is read, not assumed). The
 install copies it, with the capture `profiler.ts` and the `bridge.ts` it imports on a project
-install (Harness profiler), to the install directory as a harness resource (Renders and copies); a
-user-level install copies the entry alone.
+install (Harness profiler), to the install directory as a harness resource (Renders and copies);
+the entry is copied on a user-level install too (SPEC.md, Deployed Surfaces, Install destination).
 
 The entry's host requirement is SPEC's (SPEC.md, Deployed Surfaces, Shipped files). The floor is a
 behavioral one: from the capture's floor the `subagent` call returns at once and the child runs in
