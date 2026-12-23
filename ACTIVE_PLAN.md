@@ -60,7 +60,8 @@ The version is already bumped for this cycle, so no package bumps it:
 
 - **Status table.** No dispatched agent edits `ACTIVE_PLAN_STATUS.md`. The session writes every row.
 - **Facts.** Before editing, re-run each fact the package states. Where the output does not contain
-  the quoted answer, stop and report that fact, and edit nothing.
+  the quoted answer, stop and report that fact, and edit nothing. A line number moved by an earlier
+  package of this plan, the quoted text otherwise unchanged, is drift: report it and go on.
 - **Tests.** Change the tests and fixtures the package names, as its test entry directs. A test that
   fails on behavior the package does not state it changes is reported as a finding. It is never
   edited to pass. A design entry's verbatim text that fails an existing test, such as
