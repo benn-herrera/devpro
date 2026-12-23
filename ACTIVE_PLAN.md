@@ -24,6 +24,11 @@ Every package is shipped. The plan is in release 0.22.0, and the `development` s
 | D1 | The contract documents | shipped | mechanical | `devpro:prompt-engineer` | P2 |
 | R1 | Post-plan review | shipped | expert | the post-plan reviewers | D1 |
 | B1 | Post-plan burndown — drafting | shipped | expert | `devpro:architect` | R1 |
+| BD1 | One spelling for a definition's reference | shipped | mechanical | `devpro:python-coder` | B1 |
+| BD2 | The nested-dispatch rule under mage, and the shared dispatch-form sentence | shipped | mechanical | `devpro:python-coder` | BD1 |
+| BD3 | The a0lite launch condition and dispatch model, stated as they are | shipped | mechanical | `devpro:python-coder` | BD2 |
+| BD4 | The docstring and test text P1 left inexact | shipped | mechanical | `devpro:python-coder` | BD3 |
+| BD5 | The rendering leaves' counts and their restated outcome | shipped | mechanical | `devpro:prompt-engineer` | BD4 |
 
 ## Sequencing
 
@@ -326,6 +331,353 @@ commit that adds that file.
 
 ## Post-plan burndown
 
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, one per root-cause group: G1 is BD1, G2
+is BD2, G3 is BD3, G4 is BD4 and G5 is BD5. These findings take no item:
+
+- G3's first finding, a quoted heredoc for writing a0lite's brief file. It would change the launch
+  text the design gives, and it waits for the user's decision.
+- The two findings under *Not taken*.
+
+Each item cites the design entries it implements. Every contract statement it changes is a pair in
+the active design.
+
+- **Every package.** The *Every package* section applies to each item.
+- **Order.** The items run alone, in the order of the table, after B1.
+  - BD1 to BD4 share the build and the test suite.
+  - BD2, BD3 and BD4 each edit `devpro/harness.py`. BD2 and BD4 each edit
+    `tests/render/test_render.py`.
+  - BD3 and BD5 write `PROJECT_DOCS/`, which `just test` reads through `just check-links`.
+  - BD5 runs last: its expected failure counts BD3's pairs as landed.
+- **Retakes.** After accepting BD2, and again after accepting BD3, the session runs
+  `just retake-reference`. Their `render-diff` runs list a rendered definition beyond the installed
+  tool tree's copies.
+- **Pairs.** The design holds 15 pairs. Before BD3, 5 are landed (D1's, untouched) and 10 pending.
+  BD3 lands 5 of them and BD5 the other 5. One of BD3's pairs, SPEC Plan Status Form, is the
+  SPEC side of BD2's `skill.py` target-list edit.
+
 ### B1 — Post-plan burndown — drafting
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+### BD1 — One spelling for a definition's reference
+
+**Implements:** [Code delta, Kinds](ACTIVE_DESIGN.md#kinds-1): its `devpro/render.py` bullet's
+opening paragraph and its three callers, and its **TEST:** bullet on the one reference function.
+
+**Scope:** `devpro/render.py` alone, in four places:
+
+- `_definition_reference`'s signature, which becomes `(prefix: str, name: str)`;
+- its docstring;
+- its two calls, in `_frontmatter_name` and `shipped_definitions`;
+- the value line in `_references`.
+
+**Facts:**
+
+- `grep -n -E '^def (_definition_reference|_frontmatter_name|_references|shipped_definitions)' devpro/render.py`
+  → `74:`, `79:`, `169:`, `282:`.
+- The function's body today: `grep -n 'ctx.bound_harness.reference_prefix + defn.name' devpro/render.py`
+  → `76:`.
+- Its calls: `grep -n '_definition_reference(defn, ctx)' devpro/render.py` → `82:`
+  (`_frontmatter_name`) and `287:` (`shipped_definitions`).
+- The second spelling: `grep -n 'prefix + name' devpro/render.py` → `177:`, in `_references`.
+
+**Reference search:** `git grep -l _definition_reference -- devpro tests devtools` →
+`devpro/render.py`. The signature change reaches no other file. `_references`' signature does not
+change.
+
+**Tests:** the entry's **TEST:** bullet on the one reference function. No test is added or changed.
+
+**Constraints:**
+
+- `_definition_reference` is the one function. No second helper stands beside it.
+- `_references` keeps its `functools.cache` and its `(prefix, shipped)` parameters.
+- `_frontmatter_name` keeps its `ctx.harness.name_is_reference` test. Only its call changes.
+
+**Expected failure:** none. The change keeps behavior, and the render footprint shows it.
+
+**Render footprint:** beyond the copy of `render.py`, each of the five runs lists no pair.
+
+**Done-line:** `just test`, then `just lint`, then the five `render-diff` runs, each listing the
+footprint above.
+
+### BD2 — The nested-dispatch rule under mage, and the shared dispatch-form sentence
+
+**Implements:** [Code delta, Plan Status Form](ACTIVE_DESIGN.md#plan-status-form-1), all of it.
+BD3 applies the matching SPEC pair, [SPEC delta, Plan Status Form](ACTIVE_DESIGN.md#plan-status-form).
+
+**Scope:**
+
+- `devpro/harness.py`: `RESUMED_DISPATCH_SENTENCE` and its docstring, new.
+- `devpro/harnesses/mage.py`: `_DISPATCH_FORM_RULE`, and the import from `devpro.harness`.
+- `devpro/harnesses/opencode.py`: `_DISPATCH_FORM_RULE`, and the import from `devpro.harness`.
+- `devpro/definitions/skills/development/skill.py`: the dispatch-note bullet's target list, and the
+  status-table bullet's header-line sentence.
+- `tests/render/test_render.py`: `test_each_dispatch_rule_renders_in_its_development_section`, and
+  the module's import from `devpro.harness`. Adding `RESUMED_DISPATCH_SENTENCE` takes that import
+  line past 120 columns, which isort in `just lint` refuses. Run `just format-python` after the
+  edits and before the done-line: it writes the import in its parenthesized form, so the done-line
+  runs once.
+
+**Facts:**
+
+- SPEC moved after mage's value, so mage's value gains the sentence and SPEC stands:
+  - `git log --format='%h %as %s' -L '/Wherever a dispatched brief carries a/,+2:PROJECT_DOCS/SPEC/plan-status-form.md' | grep -E '^[0-9a-f]{8} ' | head -2`
+    → `c6d664f4 2026-12-22 D1: contract documents under a0lite`, then
+    `2973c046 2026-12-02 B13: a nested dispatch takes its own brief's target`. 2973c046 stated the
+    rule "Under either harness", claude and opencode, and its body says "Mage's text is
+    unchanged". c6d664f4 widened the rule to "Wherever a dispatched brief carries a header line",
+    which takes in mage.
+  - `git log --format='%h %as %s' -L '/^_DISPATCH_FORM_RULE/,+3:devpro/harnesses/mage.py' | grep -E '^[0-9a-f]{8} '`
+    → `33419cc6 2026-12-22`, `bffa9662 2026-12-02`, `2ebab9e9 2026-12-02`.
+  - 33419cc6 changed no word:
+    `git show --format= 33419cc6 -- devpro/harnesses/mage.py | grep -E '^[-+]_DISPATCH'` gives two
+    lines that differ only in a leading `- `. The value's wording dates from 2026-12-02, before
+    c6d664f4.
+- `grep -n -E '^(DISPATCH_HEADER_SENTENCE|NESTED_DISPATCH_SENTENCE) = ' devpro/harness.py` → `145:`,
+  `152:`. `NESTED_DISPATCH_SENTENCE`'s docstring ends on line 156.
+- `grep -n '^_DISPATCH_FORM_RULE = ' devpro/harnesses/mage.py devpro/harnesses/opencode.py` →
+  `devpro/harnesses/mage.py:22:` and `devpro/harnesses/opencode.py:29:`. Mage's value ends on line
+  24, and opencode's on line 32.
+- `grep -n '^from devpro.harness import' devpro/harnesses/mage.py devpro/harnesses/opencode.py` →
+  `mage.py:7:` and `opencode.py:10:`, each a parenthesized list.
+  `grep -n NESTED_DISPATCH_SENTENCE devpro/harnesses/mage.py` → nothing.
+- ``grep -n -F 'or `design`, `plan` or `no-doc-or-ticket`' devpro/definitions/skills/development/skill.py``
+  → `280:`.
+- `grep -n 'A brief or follow-up message opens with a header line only where' devpro/definitions/skills/development/skill.py`
+  → `384:`. The sentence ends with "one." on line 385.
+- `grep -n 'if SLOTS\[slot\].harness in {"claude", "a0lite"}:' tests/render/test_render.py` →
+  `204:`. Its two assertions follow, `DISPATCH_HEADER_SENTENCE` on line 205 and
+  `NESTED_DISPATCH_SENTENCE` on line 206.
+- `grep -n '^from devpro.harness import' tests/render/test_render.py` →
+  `19:from devpro.harness import DISPATCH_HEADER_SENTENCE, EDIT_TOOLS_RULE, NESTED_DISPATCH_SENTENCE, Harness`.
+- The test loops over the slots in `SLOTS` order and stops at the first failing slot. Its opencode
+  slot comes before its mage slot:
+  `grep -n -E '^    "(opencode|mage)": Slot' tests/render/conftest.py` → `47:` (`opencode`),
+  `48:` (`mage`).
+- The `no-doc-or-ticket` token is in every slot's `## Plan status` today, in the dispatch-note
+  bullet on `skill.py:280`. Once this package's `skill.py` edit lands, the token there comes only
+  from opencode's own dispatch-form value.
+
+**Reference search:**
+
+- `git grep -n -w RESUMED_DISPATCH_SENTENCE -- devpro tests devtools` → nothing. The name is free.
+- The sentence's existing homes:
+  `git grep -n 'resumes a dispatch' -- devpro ':!devpro/harnesses/resources'` →
+  `devpro/harnesses/mage.py:22:` and `devpro/harnesses/opencode.py:29:`, the two copies the
+  constant replaces.
+- No signature changes.
+
+**Tests:** the entry's **TEST:** part, as written. It changes one test,
+`test_each_dispatch_rule_renders_in_its_development_section`, in three ways:
+
+- its `NESTED_DISPATCH_SENTENCE` assertion moves out of the `{"claude", "a0lite"}` condition, so it
+  runs for every slot;
+- a `RESUMED_DISPATCH_SENTENCE` assertion is added for every slot whose harness is mage or
+  opencode;
+- an assertion of the bare token `no-doc-or-ticket` is added for every slot whose harness is
+  opencode.
+
+**Constraints:**
+
+- Mage's and opencode's values are built from `RESUMED_DISPATCH_SENTENCE` and
+  `NESTED_DISPATCH_SENTENCE`, never from a copy of their text
+  ([Shared text is one constant](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/shared-text-is-one-constant.md)).
+  A copy identical to a constant's text still passes the test, so the report quotes both values'
+  source.
+- `devpro/harnesses/claude.py` and `devpro/harnesses/a0lite.py` are not edited.
+
+**Expected failures:** add `RESUMED_DISPATCH_SENTENCE` to `devpro/harness.py`, and change the test
+and its import, before editing `mage.py`, `opencode.py` or `skill.py`. A test importing the
+constant before it exists would fail on the import alone.
+
+- `just test -k each_dispatch_rule_renders_in_its_development_section` fails at the `opencode`
+  slot: `RESUMED_DISPATCH_SENTENCE` does not occur in its `## Plan status` section, because
+  opencode's own copy ends in a semicolon and wraps.
+- Rewrite opencode's value, then run the same command. It fails at the `mage` slot: mage's
+  `## Plan status` holds neither `RESUMED_DISPATCH_SENTENCE` nor `NESTED_DISPATCH_SENTENCE`, and
+  the failure names whichever one the test asserts first.
+- The `no-doc-or-ticket` assertion passes once written, as the facts above say. It pins opencode's
+  standing sentence, and it carries weight only after the `skill.py` edit removes the token from the
+  dispatch-note bullet. No failure is observed for it.
+
+**Render footprint:** beyond the copies of `harness.py`, `harnesses/mage.py`,
+`harnesses/opencode.py` and `definitions/skills/development/skill.py`, each of the five runs lists
+`skills/development/SKILL.md` alone.
+
+- Under every harness, the dispatch-note bullet's targets end "or `design` or `plan`", and the
+  status-table bullet has lost its header-line sentence.
+- Under mage and opencode, the dispatch-form item's follow-up sentence ends in a period, and "Any
+  other brief or follow-up message" opens the next sentence.
+- Under mage, the item also gains the nested-dispatch sentence.
+
+**Done-line:** `just test`, then `just lint`, then the five `render-diff` runs, each listing the
+footprint above.
+
+### BD3 — The a0lite launch condition and dispatch model, stated as they are
+
+**Implements:**
+
+- [SPEC delta, Rendering](ACTIVE_DESIGN.md#rendering): both pairs. One is the `inherit` gloss, and
+  the other the a0lite dispatch-model sentence.
+- [SPEC delta, Plan Status Form](ACTIVE_DESIGN.md#plan-status-form): the header-line sentence's
+  target list. It is the SPEC side of BD2's `skill.py` target-list edit.
+- [ARCHITECTURE delta, Harnesses and families](ACTIVE_DESIGN.md#harnesses-and-families): the pair
+  whose passage opens "a dispatched agent is started, supplied where no agent tool".
+- [ARCHITECTURE delta, Placeholders](ACTIVE_DESIGN.md#placeholders): the pair whose passage opens
+  "`dispatch_launch_rule` (how a dispatched agent is started".
+- [Code delta, Placeholders](ACTIVE_DESIGN.md#placeholders-1): the comment sentence of its
+  `devpro/harness.py` bullet.
+- [Code delta, Rendering](ACTIVE_DESIGN.md#rendering-1).
+
+**Scope:**
+
+- `devpro/harness.py`: `Harness.dispatch_launch_rule`'s comment.
+- `devpro/definitions/skills/guide.py`: the one sentence that [Code delta, Rendering](ACTIVE_DESIGN.md#rendering-1)
+  names.
+- The five pairs named above, in `PROJECT_DOCS/SPEC/rendering.md`,
+  `PROJECT_DOCS/SPEC/plan-status-form.md`,
+  `PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md` and
+  `PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md`. No other pair is applied.
+
+**Facts:**
+
+- The pinned a0lite starts a dispatch on the model its saved settings name, unless the dispatch's
+  `--config` names one. The pin is `grep -n 'a0lite==' pyproject.toml` →
+  `34:    "a0lite==0.19.0",`. The project's `.venv` holds that version:
+  `command ls .venv/lib/python*/site-packages | grep '^a0lite-'` → `a0lite-0.19.0.dist-info`.
+  - `grep -n 'Override settings for this process' .venv/lib/python*/site-packages/a0lite/extensions/commands.py`
+    → `27:`, the `--config` option.
+  - `grep -n 'config.save(values, persist=False)' .venv/lib/python*/site-packages/a0lite/extensions/chat.py`
+    → `76:`. A launch's `--config` values go into that process alone, never into its saved files.
+  - `grep -n 'os.environ\["A0LITE"\] = paths.COMMAND' .venv/lib/python*/site-packages/a0lite/extensions/session.py`
+    → `300:`. `$A0LITE` is the bare command, and it carries none of the session's settings.
+  - `grep -n 'files = (root / "config.json" for root in reversed(paths.roots()))' .venv/lib/python*/site-packages/a0lite/core/config.py`
+    → `96:`. `grep -n '^def current' .venv/lib/python*/site-packages/a0lite/extensions/llm.py` →
+    `85:`, which reads `provider` and `model` from the config merged from those files.
+  - So SPEC's "the session's model" holds only for a session whose own model came from those
+    files. That is true both of the a0lite dispatch-model sentence and of the `inherit` gloss. The
+    gloss says the inherit word "tells the harness to use the session's own model". Yet a0lite
+    renders `inherit` as nothing (`grep -n 'inherit_text=' devpro/harnesses/a0lite.py` →
+    `95:    inherit_text="",`), and every member under a0lite must be `inherit`.
+- `grep -n "use the session's own model" PROJECT_DOCS/SPEC/rendering.md` → `42:`, the gloss's
+  passage, which opens on line 41.
+- `grep -n "where no agent tool of the harness's starts one" devpro/harness.py PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md`
+  → `devpro/harness.py:240:`, `…/harnesses-and-families.md:32:` and `…/placeholders.md:36:`.
+- `grep -n "under a0lite a dispatch runs on the session's model" PROJECT_DOCS/SPEC/rendering.md` →
+  `106:`.
+- `grep -n "session's model, or on one the session chooses for that dispatch" devpro/definitions/skills/guide.py`
+  → `401:`. Its sentence opens on line 400, at "under a0lite devpro names no step-down model".
+- ``grep -n "holding a non-whitespace character, `<target>` the package's ID" PROJECT_DOCS/SPEC/plan-status-form.md``
+  → `73:`. That sentence's subject is a brief under a package, or one attending the whole design or
+  the whole plan, and none of those takes `no-doc-or-ticket`. The target stays in SPEC elsewhere:
+  `grep -n "is one of the header line's targets" PROJECT_DOCS/SPEC/plan-status-form.md` → `99:`,
+  and the claude, opencode and a0lite sentences after line 73 each give it.
+- No passage holds a link, so nothing is rebased.
+
+**Application:** each of the five pairs' **Becomes** replaces its **As it stands**, verbatim
+([A delta application ends verified](PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-verified.md)).
+The leaf's line wrapping is not part of the match. Then search the document set for each replaced
+wording, and for the rule in other words
+([A delta application ends by searching the doc set](PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-by-searching-the-doc-set.md)):
+`git grep -n -i 'agent tool of the harness' -- PROJECT_DOCS devpro`,
+`git grep -n -i -E "session's (own )?model" -- PROJECT_DOCS devpro/definitions` and
+``git grep -n -F '`plan` or `no-doc-or-ticket`' -- PROJECT_DOCS devpro/definitions``. Two sets of
+hits hold:
+
+- the second search's hits in `PROJECT_DOCS/ARCHITECTURE/harness-profiler/serving.md` and
+  `wiring.md`, which name the models recorded sessions ran on;
+- the third search's hits in `PROJECT_DOCS/ARCHITECTURE/harness-profiler/`, which list every target
+  the gate and the capture accept.
+
+Read each hit. Report every statement the application leaves false, by file and line. Do not edit
+any of them.
+
+**Tests:** none. The **TEST:** part of [Code delta, Rendering](ACTIVE_DESIGN.md#rendering-1) is
+none, and a comment has no behavior.
+
+**Constraints:** `devpro/harnesses/a0lite.py` is not edited: its `_DISPATCH_LAUNCH_RULE` stays as
+the design gives it.
+
+**Expected failure:** before any edit, `just dev-check-design-deltas-applied` exits non-zero, its
+summary line holding `pairs: 15, landed: 5, pending: 10, drifted: 0, conflicting: 0`. Quote that
+line.
+
+**Render footprint:** beyond the copies of `harness.py` and `definitions/skills/guide.py`, each of
+the five runs lists the `guide` skill's `references/using.md` alone. Its *Running the plan*
+sentence on the a0lite dispatch model is the one that changes.
+
+**Done-line:** `just test`, then `just lint`, then the five `render-diff` runs, each listing the
+footprint above. Then `just dev-check-design-deltas-applied`, which exits non-zero by design:
+
+- its lines for this package's five pairs read `landed`;
+- its summary holds `pairs: 15, landed: 10, pending: 5, drifted: 0, conflicting: 0`;
+- the five pending pairs are BD5's, and BD5 lands them.
+
+### BD4 — The docstring and test text P1 left inexact
+
+**Implements:** [Code delta, Kinds](ACTIVE_DESIGN.md#kinds-1): its `AgentFields` docstring
+sub-bullet, and two of its **TEST:** bullets. They are the one changing
+`test_dispatch_fields_sit_in_frontmatter_or_registry` again and the one changing a comment in
+`test_a_dispatched_child_runs_with_its_agent_section`.
+
+**Scope:**
+
+- `devpro/harness.py`: `AgentFields`' docstring.
+- `tests/render/test_render.py`: `test_dispatch_fields_sit_in_frontmatter_or_registry`.
+- `tests/install/test_a0lite_entry.py`: the one comment.
+
+**Facts:**
+
+- `grep -n '^class AgentFields' devpro/harness.py` → `45:`. Its docstring is on lines 46 and 47.
+- `grep -n -E 'if slot == "a0lite" else (agent|skill)\.name' tests/render/test_render.py` → `519:`
+  (`name = f"{NAME}-{agent.name}" if slot == "a0lite" else agent.name`) and `535:` (the skill
+  assertion). Both sit inside the loop `for slot in ("claude", "mage", "a0lite"):` that opens on
+  line 512.
+- `grep -n "The dispatch rule's object" tests/install/test_a0lite_entry.py` → `174:`.
+
+**Reference search:** no signature changes. The docstring and the comment have no readers.
+
+**Tests:** the two **TEST:** bullets named above, as written. Neither changes an expectation.
+
+**Expected failure:** none. No behavior changes.
+
+**Done-line:** `just test`, then `just lint`.
+
+### BD5 — The rendering leaves' counts and their restated outcome
+
+**Implements:** the five pairs that `just dev-check-design-deltas-applied` reports pending after
+BD3.
+
+- Under [ARCHITECTURE delta, Harnesses and families](ACTIVE_DESIGN.md#harnesses-and-families), the
+  pairs whose passages open "harnesses: the seven harness strings", "operator's own instructions
+  file (Placeholders); the ten" and "whose skill listing shows a skill's `name`".
+- Under [ARCHITECTURE delta, Placeholders](ACTIVE_DESIGN.md#placeholders), the pairs whose passages
+  open "for the seven harness strings" and "operator's own instructions file), and for the ten".
+
+**Scope:** `PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md` and
+`PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md`, and no other file.
+
+**Facts:** each pair's passage, by its line in the target.
+
+- `grep -n -w -E 'seven|ten' PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md`
+  → `harnesses-and-families.md:4:`, `harnesses-and-families.md:13:`, `placeholders.md:16:` and
+  `placeholders.md:20:`.
+- `grep -n 'so the name a session reads in an agent file' PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md`
+  → `103:`. The SPEC outcome it restates, and the new text cites:
+  `grep -n 'so the name a session reads in the agent' PROJECT_DOCS/SPEC/deployed-surfaces/installed-tree.md`
+  → `68:`.
+- No passage holds a link, so nothing is rebased.
+
+**Application:** each pair's **Becomes** replaces its **As it stands**, verbatim; the leaf's line
+wrapping is not part of the match. Then search:
+`git grep -n -i -E '(seven|eight|nine|ten|eleven) harness' -- PROJECT_DOCS` and
+`git grep -n 'reads in an agent file is the one' -- PROJECT_DOCS/ARCHITECTURE`. Read each hit.
+Report, by file and line, every statement still giving the count of `HarnessText` or
+`OptionalHarnessText` members, and every restatement of the Installed tree outcome. Do not edit any
+of them.
+
+**Expected failure:** before any edit, `just dev-check-design-deltas-applied` exits non-zero, its
+summary line holding `pairs: 15, landed: 10, pending: 5, drifted: 0, conflicting: 0`. Quote that
+line.
+
+**Done-line:** `just dev-check-design-deltas-applied`, which reports
+`pairs: 15, landed: 15, pending: 0, drifted: 0, conflicting: 0, problems: 0`; then
+`just check-links`.

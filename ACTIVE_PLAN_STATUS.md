@@ -8,4 +8,9 @@
 | P2 | landed | mechanical | shipped | a9e224ac15231543d |  |
 | D1 | landed | mechanical | shipped | ae62bd3235f09d320 |  |
 | R1 | landed | expert | shipped | a0c0b383496d040e6 ac3d459ba5d6b7a3e a306482fb97851c01 |  |
-| B1 | drafted | expert | shipped |  | its items are drafted from ACTIVE_PLAN_REVIEW.md, which does not exist yet |
+| B1 | landed | expert | shipped | a8f19894cd292cd3d a3452937271cb4ee0 ae93bba110fae8420 |  |
+| BD1 | dispatchable | mechanical | shipped |  |  |
+| BD2 | dispatchable | mechanical | shipped |  |  |
+| BD3 | dispatchable | mechanical | shipped |  |  |
+| BD4 | dispatchable | mechanical | shipped |  |  |
+| BD5 | dispatchable | mechanical | shipped |  |  |

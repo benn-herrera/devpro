@@ -4,8 +4,10 @@ Under a0lite, the `development` skill states how to start a dispatched agent in 
 section, where a session about to dispatch reads, and keeps the brief's header-line form in
 *Plan status* beside every other harness's. A model reading *Dispatch* alone finds the command
 line there. An a0lite agent file's frontmatter `name` is the agent's reference, `devpro-<name>`,
-the name a dispatch's `"devpro":{"agent":...}` must carry, as a skill's `name` already is. The
-claude, opencode and mage renders do not change.
+the name a dispatch's `"devpro":{"agent":...}` must carry, as a skill's `name` already is. Under
+mage too, a dispatch made from inside dispatched work takes its own brief's target. An a0lite
+dispatch runs on the model a0lite's saved settings name unless the dispatch chooses one, and the
+`guide` skill says so.
 
 The preceding is a summary of the detailed design below. Summaries are unavoidably lossy. The summary text is not to be consistency checked. The design is authoritative.
 
@@ -28,6 +30,53 @@ frontmatter carries `name` and `description` alone.
 the one its dispatch carries.
 ```
 
+### [Rendering](PROJECT_DOCS/SPEC/rendering.md)
+
+**As it stands:**
+
+```
+`inherit`, its one **inherit word**, which tells the harness to use the session's own model — is
+omitted,
+```
+
+**Becomes:**
+
+```
+`inherit`, its one **inherit word**, which tells the harness to use the model it gives a dispatch
+by default, the session's own except under a0lite (below) — is
+omitted,
+```
+
+**As it stands:**
+
+```
+how a mechanical dispatch gets one: under a0lite a dispatch runs on the session's model, or on
+one the session chooses for that dispatch.
+```
+
+**Becomes:**
+
+```
+how a mechanical dispatch gets one: under a0lite a dispatch runs on the model a0lite's saved
+settings name, or on one the session chooses for that dispatch. A session started on a chosen
+model, as a dispatched child can be, does not pass that model on to its own dispatches.
+```
+
+### [Plan Status Form](PROJECT_DOCS/SPEC/plan-status-form.md)
+
+**As it stands:**
+
+```
+holding a non-whitespace character, `<target>` the package's ID, `design`, `plan` or
+`no-doc-or-ticket`.
+```
+
+**Becomes:**
+
+```
+holding a non-whitespace character, `<target>` the package's ID, `design` or `plan`.
+```
+
 ## ARCHITECTURE delta
 
 ### [Harnesses and families](PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md)
@@ -35,57 +84,55 @@ the one its dispatch carries.
 **As it stands:**
 
 ```
-operator's own instructions file (Placeholders); the nine
-harness-specific paragraphs, typed `OptionalHarnessText`
+harnesses: the seven harness strings, typed `HarnessText`
 ```
 
 **Becomes:**
+
+```
+harnesses: the harness strings, typed `HarnessText`
+```
+
+**As it stands:**
 
 ```
 operator's own instructions file (Placeholders); the ten
 harness-specific paragraphs, typed `OptionalHarnessText`
 ```
 
-**As it stands:**
-
-```
-not read, supplies none) and `dispatch_form_rule` (the `development` skill's bullet on the form a
-dispatched brief and a follow-up take under that harness, supplied under every harness as its own
-module's `_DISPATCH_FORM_RULE` in `devpro/harnesses/`, a0lite's giving the command line that starts
-a dispatched agent as a child a0lite process — a model the dispatch chooses passed as a0lite's two
-config keys, `provider` and `model`, split at the first `/` of its `<provider>/<model id>` name —
-and the sentences two of them hold in common each one
-constant of `harness.py`) and `edit_tools_rule`
-```
-
 **Becomes:**
 
 ```
-not read, supplies none), `dispatch_form_rule` (the `development` skill's bullet on the form a
-dispatched brief and a follow-up take under that harness, supplied under every harness as its own
-module's `_DISPATCH_FORM_RULE` in `devpro/harnesses/`, and each sentence more than one of them
-holds one constant of `harness.py`), `dispatch_launch_rule` (the `development` skill's bullet on how
+operator's own instructions file (Placeholders); the
+harness-specific paragraphs, typed `OptionalHarnessText`
+```
+
+**As it stands:**
+
+```
 a dispatched agent is started, supplied where no agent tool of the harness's starts one: under
-a0lite alone, as `devpro/harnesses/a0lite.py`'s `_DISPATCH_LAUNCH_RULE`, the command line that
-starts a dispatched agent as a child a0lite process) and `edit_tools_rule`
-```
-
-**As it stands:**
-
-```
-The fourth field is
-`skill_name_is_reference`, true where the harness's skill listing shows a skill's frontmatter
-`name` as its title, so a skill entry file's `name` is its reference rather than its bare name.
+a0lite alone,
 ```
 
 **Becomes:**
 
 ```
-The fourth field is
-`name_is_reference`, true where a definition's frontmatter `name` is its reference rather than its
-bare name, for both kinds whose frontmatter carries a `name`, a skill and an agent: under a0lite,
+a dispatched agent is started, supplied under a harness whose dispatch is a command its session
+runs: under a0lite alone,
+```
+
+**As it stands:**
+
+```
 whose skill listing shows a skill's `name` as its title and whose dispatch names an agent by its
 reference, so the name a session reads in an agent file is the one its dispatch carries.
+```
+
+**Becomes:**
+
+```
+whose skill listing shows a skill's `name` as its title and whose dispatch names an agent by its
+reference (SPEC.md, Deployed Surfaces, Installed tree).
 ```
 
 ### [Placeholders](PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md)
@@ -93,32 +140,39 @@ reference, so the name a session reads in an agent file is the one its dispatch 
 **As it stands:**
 
 ```
-operator's own instructions file), and for the nine harness-specific
+for the seven harness strings, the `HarnessText` members
 ```
 
 **Becomes:**
 
 ```
-operator's own instructions file), and for the ten harness-specific
+for the harness strings, the `HarnessText` members
 ```
 
 **As it stands:**
 
 ```
-`tech-writer`'s *Parallel Execution* section), `dispatch_form_rule` (the dispatch form a
-dispatched brief and a follow-up take, a whole bullet of its own after the `development` skill's
-*Plan status* dispatch-note bullet) and `edit_tools_rule`
+operator's own instructions file), and for the ten harness-specific
 ```
 
 **Becomes:**
 
 ```
-`tech-writer`'s *Parallel Execution* section), `dispatch_form_rule` (the dispatch form a
-dispatched brief and a follow-up take, a whole bullet of its own after the `development` skill's
-*Plan status* dispatch-note bullet), `dispatch_launch_rule` (how a dispatched agent is started
-where no agent tool of the harness's starts one, the first bullet of the `development` skill's
-*Dispatch* list, after the paragraph `agents_path` fills, so the launch sits in the section a
-session about to dispatch reads) and `edit_tools_rule`
+operator's own instructions file), and for the harness-specific
+```
+
+**As it stands:**
+
+```
+`dispatch_launch_rule` (how a dispatched agent is started
+where no agent tool of the harness's starts one, the first bullet
+```
+
+**Becomes:**
+
+```
+`dispatch_launch_rule` (how a dispatched agent is started
+under a harness whose dispatch is a command its session runs, the first bullet
 ```
 
 ### [Kinds](PROJECT_DOCS/ARCHITECTURE/rendering/kinds.md)
@@ -191,8 +245,8 @@ in Harnesses and families true.
   `devpro/clauses.py` gains `DISPATCH_LAUNCH_RULE = "@!hrn-dispatch-launch-rule!@"` beside
   `DISPATCH_FORM_RULE`.
 - `devpro/harness.py`: `Harness` gains `dispatch_launch_rule: str = ""`. Its comment says it is the
-  `development` skill's *Dispatch* bullet on how a dispatched agent is started where no agent tool
-  of the harness's starts one, after its `- `, and `""` for none.
+  `development` skill's *Dispatch* bullet on how a dispatched agent is started under a harness whose
+  dispatch is a command its session runs, after its `- `, and `""` for none.
 - `devpro/harnesses/a0lite.py`: `_DISPATCH_FORM_RULE` becomes `DISPATCH_HEADER_SENTENCE`, then a
   newline and two spaces, then `NESTED_DISPATCH_SENTENCE`. That is claude's value without its
   description and follow-up sentences. A new `_DISPATCH_LAUNCH_RULE` holds the rest of the landed
@@ -218,8 +272,8 @@ in Harnesses and families true.
   ```
 
   `HARNESS` sets `dispatch_launch_rule=_DISPATCH_LAUNCH_RULE`.
-- `devpro/harnesses/claude.py`, `opencode.py` and `mage.py` are unchanged: none supplies a launch
-  rule, and each one's `_DISPATCH_FORM_RULE` stays as it is.
+- `devpro/harnesses/claude.py`, `opencode.py` and `mage.py` supply no launch rule. The Plan Status
+  Form entry below changes mage's and opencode's `_DISPATCH_FORM_RULE`.
 - `devpro/definitions/skills/development/skill.py`: the *Dispatch* list gains
   `- {clauses.DISPATCH_LAUNCH_RULE}` as its first item, after the `{clauses.AGENTS_PATH}` paragraph
   and before the item opening "Rate each dispatch". The *Plan status* item
@@ -229,8 +283,7 @@ in Harnesses and families true.
     sentence alone.
   - *Dispatch* opens with the agents-path sentence, then the launch item above as its list's first
     item.
-- Rendered result under claude, opencode and mage: no change. The new item drops under the
-  list-item rule, and every other value is as it was.
+- Rendered result under claude, opencode and mage: the new item drops under the list-item rule.
 
 **TEST:**
 
@@ -254,7 +307,8 @@ in Harnesses and families true.
     - Where `SLOTS[slot].harness` is in `{"claude", "a0lite"}`, assert that
       `devpro.harness.DISPATCH_HEADER_SENTENCE` and `devpro.harness.NESTED_DISPATCH_SENTENCE` both occur in the
       `## Plan status` section. Slots are selected by harness, not by slot name, because three
-      slots render claude.
+      slots render claude. The Plan Status Form entry below widens the
+      `NESTED_DISPATCH_SENTENCE` assertion to every slot.
   - Behavior:
     - ARCHITECTURE.md, Rendering, Placeholders: `dispatch_form_rule` renders in the
       `development` skill's *Plan status* section, and `dispatch_launch_rule` in its *Dispatch*
@@ -291,24 +345,35 @@ skills.
 - `devpro/harness.py`: `skill_name_is_reference` is renamed `name_is_reference`. Its comment says a
   skill's and an agent's frontmatter `name` is the definition's reference, not its bare name.
 - `devpro/harnesses/a0lite.py` sets `name_is_reference=True`.
-- Every code reference to the old name: `git grep -n skill_name_is_reference -- devpro tests`
-  returns three lines.
+- Every code reference to the old name: before P1, `git grep -n skill_name_is_reference -- devpro tests`
+  returned three lines.
   - `devpro/harness.py:241`
   - `devpro/render.py:132`
   - `devpro/harnesses/a0lite.py:75`
 
   No test names the field. The ARCHITECTURE delta's Harnesses and families and Kinds entries
   carry the document references.
-- `devpro/render.py` computes a definition's reference in one function: the bound harness's
-  `reference_prefix`, then the name. `shipped_definitions` reads it for `ShippedDefinition.reference`.
-  `_references`, which builds the reference-placeholder values from a prefix and the shipped names,
-  is unchanged.
+- `devpro/render.py` spells a definition's reference in one function of a prefix and a name,
+  `_definition_reference(prefix, name)`: the prefix, then the name. Its docstring says every
+  reference a render spells is built through it. Its three callers:
+  - `shipped_definitions` passes the bound harness's `reference_prefix` and the definition's name,
+    for `ShippedDefinition.reference`;
+  - the frontmatter-name choice below passes the same two;
+  - `_references` builds each reference-placeholder value through it from its own `prefix` and the
+    shipped name, its signature and its cache on the prefix and the shipped set unchanged.
+
+  The frontmatter name and the body references are then one spelling, and a change to it changes
+  both.
   - The frontmatter name is the reference where `ctx.harness.name_is_reference` holds, else the
     bare name. It is chosen in one place.
   - The skill branch of `_field_lines` reads that choice. So does `agent_fields`, for
     `AgentFields.name`.
-  - `AgentFields`' docstring says its `name` is the frontmatter name, which depends on the harness
-    as its tool spellings do.
+  - `AgentFields`' docstring lists no field as harness-dependent, and its text between the quotes
+    is:
+
+    ```
+    One agent's frontmatter values, computed by `render` for the render's harness, in the one form every emitter reads.
+    ```
   - No emitter changes: `harness.agent_frontmatter` and a0lite's `_agent_frontmatter` write
     `fields.name` as given.
 - Not changed:
@@ -361,7 +426,116 @@ skills.
     - `test_dispatch_fields_sit_in_frontmatter_or_registry`, twice;
     - `test_no_skill_description_passes_the_cap`, once;
     - `test_a_dispatched_child_runs_with_its_agent_section`, once.
-  - `grep -n '_fields(' tests/render/test_render.py` finds the helper's three current calls at
+  - Before P1, `grep -n '_fields(' tests/render/test_render.py` found the helper's three calls at
     lines 501, 516 and 542. Line 98 is `agent_fields`, a different function.
   - No expectation changes with the move.
 - No existing test becomes obsolete.
+- The one reference function keeps behavior: it adds no test, and no existing test is expected to
+  break. The done-line run confirms it, and an unchanged render shows it.
+- Changes `test_dispatch_fields_sit_in_frontmatter_or_registry` again, keeping every expectation.
+  Its slot loop computes the expected name's prefix once: `f"{NAME}-"` for the a0lite slot, `""`
+  for the others. The agent assertion and the skill assertion each compare `fields["name"]` with
+  that prefix followed by the definition's name, in place of the two conditional expressions that
+  each spell the a0lite rule.
+- Changes one comment in `test_a_dispatched_child_runs_with_its_agent_section`: the JSON object the
+  test builds is "The launch rule's object", in place of "The dispatch rule's object". No
+  expectation changes.
+
+### [Plan Status Form](PROJECT_DOCS/SPEC/plan-status-form.md)
+
+**CODE:** Under every harness the `development` skill's *Plan status* states the nested-dispatch
+rule, which SPEC states wherever a dispatched brief carries a header line. A sentence two
+dispatch-form values hold in common is one constant, which keeps Harnesses and families true: each
+sentence more than one `_DISPATCH_FORM_RULE` holds is one constant of `harness.py`.
+
+- `devpro/harness.py` gains `RESUMED_DISPATCH_SENTENCE` after `NESTED_DISPATCH_SENTENCE`, in the
+  form of the two constants before it: a parenthesized string, then a docstring. Its text:
+
+  ```
+  A follow-up message that resumes a dispatch to work under a package, the whole active design or the whole active plan opens with the header line too.
+  ```
+
+  Its docstring:
+
+  ```
+  The development skill's dispatch-form sentence on a follow-up that resumes a dispatch, in the
+  dispatch-form rules that state it.
+  ```
+
+- `devpro/harnesses/mage.py`: `_DISPATCH_FORM_RULE` is an f-string: `RESUMED_DISPATCH_SENTENCE`, a
+  space, the text `Any other brief or follow-up message carries none.`, a newline and two spaces,
+  then `NESTED_DISPATCH_SENTENCE`. The module's import from `devpro.harness` gains both constants.
+- `devpro/harnesses/opencode.py`: `_DISPATCH_FORM_RULE` is `RESUMED_DISPATCH_SENTENCE`, a space,
+  the text ``Any other brief or follow-up message opens with `devpro-dispatch: no-doc-or-ticket`, whether or not an active plan exists.``,
+  a newline and two spaces, then `NESTED_DISPATCH_SENTENCE`. The module's import gains
+  `RESUMED_DISPATCH_SENTENCE`.
+- A value's own text may wrap. Each line after a value's first opens with two spaces, as those
+  values' lines do now.
+- Rendered under mage and opencode, the follow-up sentence ends in a period, and "Any other brief or
+  follow-up message" opens a sentence of its own, where a semicolon joins them now. Mage's item
+  gains the nested-dispatch sentence as its last.
+- claude's and a0lite's `_DISPATCH_FORM_RULE` are unchanged.
+- `devpro/definitions/skills/development/skill.py`, two edits:
+  - The *Plan status* dispatch-note bullet names only the targets its own scope reaches. Its
+    "where `<target>` is that package's ID, or `design`, `plan` or `no-doc-or-ticket`." becomes
+    "where `<target>` is that package's ID, or `design` or `plan`." Each dispatch-form item that
+    gives a brief `no-doc-or-ticket` introduces it itself: claude's and a0lite's through
+    `DISPATCH_HEADER_SENTENCE`, opencode's in its own text.
+  - The *Dispatch* bullet on who writes the status table loses the sentence "A brief or follow-up
+    message opens with a header line only where *Plan status* gives it one." Each harness's
+    dispatch-form item settles that. The sentence before it, "The `Dispatch` cell is the one
+    exception, written as the dispatch-note definition in *Plan status* states.", is then followed
+    by the bullet's *Purpose:*.
+
+**TEST:**
+
+- Changes `test_each_dispatch_rule_renders_in_its_development_section` in
+  `tests/render/test_render.py`, and the module's import from `devpro.harness`, which gains
+  `RESUMED_DISPATCH_SENTENCE`.
+  - The new expectations, each in the slot's `## Plan status` section:
+    - `devpro.harness.NESTED_DISPATCH_SENTENCE` occurs in every slot in `SLOTS`;
+    - `devpro.harness.RESUMED_DISPATCH_SENTENCE` occurs wherever `SLOTS[slot].harness` is in
+      `{"mage", "opencode"}`;
+    - the bare token `no-doc-or-ticket` occurs wherever `SLOTS[slot].harness` is `"opencode"`. It
+      is matched bare, not as `devpro-dispatch: no-doc-or-ticket`, because a value may wrap after
+      the colon.
+
+    `DISPATCH_HEADER_SENTENCE` is still asserted only where `SLOTS[slot].harness` is in
+    `{"claude", "a0lite"}`.
+  - Behavior: SPEC.md, Plan Status Form.
+    - Wherever a dispatched brief carries a header line, a dispatch an agent makes from inside its
+      own dispatched work takes the target its own brief's header line names. Under every harness
+      the dispatch-note bullet gives a header line to a brief under a package, or attending the
+      whole design or the whole plan.
+    - Under opencode a follow-up message that resumes a dispatch to work under a package, the whole
+      design or the whole plan opens with a header line, and any other brief or follow-up message
+      opens with `devpro-dispatch: no-doc-or-ticket`.
+  - Tier: integration, on the shared renders.
+  - Oracle: SPEC's statements above. Mage's follow-up sentence is one SPEC does not state, and its
+    oracle is this entry's **CODE:** part. The constants are read from `devpro.harness`, never
+    copied into the test.
+  - Setup: unchanged, the `shared_renders` fixture.
+  - It fails on each of these wrong implementations:
+    - a harness whose dispatch-form value leaves out the nested-dispatch sentence, as mage's does
+      now;
+    - a mage or opencode value that keeps its own copy of the follow-up sentence, as both do now;
+    - an opencode value that loses its `no-doc-or-ticket` sentence, dropped or swapped for mage's.
+- The dispatch-note bullet's targets and the deleted sentence change wording that no test pins:
+  `git grep -n -e 'only where \*Plan status\*' -e 'no-doc-or-ticket' -- tests` returns nothing.
+  They add no test beyond the assertions above, and the render footprint shows them.
+- No existing test becomes obsolete.
+
+### [Rendering](PROJECT_DOCS/SPEC/rendering.md)
+
+**CODE:** The `guide` skill states the a0lite dispatch's model as SPEC's Rendering does. In
+`devpro/definitions/skills/guide.py`, the `references/using.md` body's *Running the plan* item
+"**What the user sees:**" holds the sentence "under a0lite devpro names no step-down model, and a
+dispatch runs on the session's model, or on one the session chooses for that dispatch." That
+sentence becomes "under a0lite devpro names no step-down model, and a dispatch runs on the model
+a0lite's saved settings name, or on one the session chooses for that dispatch." Nothing else in the
+guide changes. The `development` skill states no default model for an a0lite dispatch, and a0lite's
+`_DISPATCH_LAUNCH_RULE` is unchanged.
+
+**TEST:** none. The sentence states a0lite's behavior, which devpro does not own, and no test
+pins the guide's wording: `git grep -n "session's model" -- tests` returns nothing.
+`test_no_prompt_repeats_a_passage` and the render footprint hold the guide's render.
