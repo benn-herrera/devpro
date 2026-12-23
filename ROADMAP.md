@@ -33,6 +33,17 @@ are unenforced; whether reviewers stay read-only is to be tried first. `AGENTS.m
 imports and a 32 KiB cap; agents, skills, hooks and MCP live in separate places, MCP in a shared
 `config.toml`; agent bodies are TOML strings; one provider per session, Responses API only.
 
+### Full session capture under a0lite
+
+An a0lite session's activity capture records its dispatches alone, so its profile page has no
+tool-call rows, turn ends, compactions or session model, and a dispatched child's page is not joined
+under its dispatch row. The claude and opencode captures record all of these. a0lite's extensible
+functions cover them: `extensions.tools.finish` and `invoke` per tool call, `extensions.agent.turn`,
+`extensions.compact.compact`, and `extensions.llm.current` for the provider and model. a0lite has no
+skill tool, so a skill row is a terminal command reading a `SKILL.md`. Joining a child's page needs
+the dispatch id to be the child's chat id, which means launching the child with a0lite's
+`--chat=<id>`; whether `--chat` creates a chat it does not find is unverified.
+
 ### Active designs are drafted and reviewed in place
 
 An active design is drafted directly to `ACTIVE_DESIGN.md` (or its diced tree) and reviewed
@@ -100,6 +111,24 @@ agentic development. It follows the development-process skill and should not ass
 workflow is already in place.
 
 ## Maintenance
+
+### The coding agents restate their languages and platforms
+
+An agent definition does two jobs: it focuses the model's attention on a body of knowledge the
+model already has, and it establishes common operating patterns. It does not make an expert out of
+rules standing in for training. The language coders and platform experts carry text describing what
+their language or platform is and how to use its APIs; models already know it, so that text spends
+tokens and attention on what the model brings anyway and draws it away from the task.
+
+Keep a separate agent per language and platform for its identity — the line naming the domain,
+which does the focusing, and the description the harness routes by. Give them one shared body:
+the engineering ethos and operating patterns they already share. Beside it, each agent carries only
+a short list of house rules where the project's preference departs from what a model writes
+unprompted, such as errors propagated with `?` rather than `.unwrap()` in Rust. The few lines that
+state a principle rather than knowledge — the platform experts' lower mocking threshold, the
+platform's own logger as the logging default, a seat's scope line — become general statements in
+the shared body. Research and analysis seats such as `ml-engineer` and `applied-mathematician` are
+out of scope.
 
 ### Durable text carries history, and stop-and-report triggers are scattered
 
