@@ -8,6 +8,7 @@ import re
 import urllib.request
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin
 
 # The address file, under the project root the dashboard serves.
 ADDRESS_FILE = Path(".devpro-temp") / ".dashboard.url"
@@ -39,3 +40,22 @@ def post_json(url: str, body: dict[str, Any]) -> None:
             response.read()
     except http.client.HTTPException as error:
         raise OSError(f"not an HTTP answer: {error!r}") from error
+
+
+def post_agent_state(root: Path | str, body: dict[str, Any]) -> None:
+    """Post body, an agent state, once to the dashboard the address file under root names. Raises
+    `FileNotFoundError` where that file does not stand, an `OSError` where it cannot be read, where
+    its URL is not of the loopback form, or where the post fails; each message is the reason."""
+    file = address_file(root)
+    try:
+        url = file.read_text(encoding="utf-8").strip()
+    except FileNotFoundError as error:
+        raise FileNotFoundError(f"no dashboard address at {file}: {error.strerror or error}") from error
+    except OSError as error:
+        raise OSError(f"no dashboard address at {file}: {error.strerror or error}") from error
+    if not loopback(url):
+        raise OSError(f"{file} names {url!r}, not a dashboard's loopback URL: nothing reported")
+    try:
+        post_json(urljoin(url, SNAPSHOT_PATH), body)
+    except OSError as error:
+        raise OSError(f"the dashboard at {url} took no agent state: {error}") from error

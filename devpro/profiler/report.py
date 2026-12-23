@@ -12,9 +12,8 @@ path.
 import json
 import logging
 import os
-from urllib.parse import urljoin
 
-from .address import SNAPSHOT_PATH, address_file, loopback, post_json
+from .address import post_agent_state
 from .capture import DESCRIPTION_TARGET
 from .read import rendered_name
 from .values import Json, project_dir
@@ -42,19 +41,10 @@ def report(argv: list[str], text: str, *, taken_at: str) -> None:
     body = agent_state(payload, pid=pid, taken_at=taken_at)
     if body is None:
         return
-    file = address_file(body["project"])
     try:
-        url = file.read_text(encoding="utf-8").strip()
+        post_agent_state(body["project"], body)
     except OSError as error:
-        _logger.error("report: no dashboard address at %s: %s", file, error.strerror or error)
-        return
-    if not loopback(url):
-        _logger.error("report: %s names %r, not a dashboard's loopback URL: nothing reported", file, url)
-        return
-    try:
-        post_json(urljoin(url, SNAPSHOT_PATH), body)
-    except OSError as error:
-        _logger.error("report: the dashboard at %s took no agent state: %s", url, error)
+        _logger.error("report: %s", error)
 
 
 def agent_state(payload: Json, *, pid: int, taken_at: str) -> Json | None:

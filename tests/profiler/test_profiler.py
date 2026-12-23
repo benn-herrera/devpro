@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from devpro.profiler.address import address_file, post_agent_state
 from devpro.profiler.directives import directive_files, read_stamp
 from devpro.profiler.hooks import USAGE
 from tests.logcheck import Logged
@@ -69,3 +70,10 @@ def test_directive_files_cover_an_ordinary_agents_file(tmp_path: Path) -> None:
     first = read_stamp(tmp_path)[0]["directives"]
     agents_file.write_text("# Project\n\nOther directives.\n", encoding="utf-8")
     assert read_stamp(tmp_path)[0]["directives"] != first
+
+
+def test_post_agent_state_raises_file_not_found_without_an_address_file(tmp_path: Path) -> None:
+    """A root with no address file raises `FileNotFoundError`, not a wider `OSError`, naming the file."""
+    with pytest.raises(FileNotFoundError, match="no dashboard address at") as raised:
+        post_agent_state(tmp_path, {})
+    assert str(address_file(tmp_path)) in str(raised.value)

@@ -21,6 +21,7 @@ from .values import (
     CAPTURED_EVENTS,
     DEFAULT_AGENT,
     HANDBACK,
+    HEADER_WORD,
     LAUNCHED,
     LINE_LIMIT,
     NAME_LIMIT,
@@ -37,6 +38,7 @@ from .values import (
     branch_of,
     clip,
     first_line,
+    header_line_target,
     mask,
     one_line,
     project_dir,
@@ -133,12 +135,6 @@ def _args_text(args: object) -> str:
     return clip(mask(one_line(text)), ARGS_LIMIT)
 
 
-# The header line a dispatched brief opens with, `devpro-dispatch: <target>` on its first non-blank
-# line; the opencode capture's `profiler.ts` carries the same pattern.
-DISPATCH_HEADER = re.compile(r"^devpro-dispatch:\s*(\S+)$")
-# The word a first line opens with where it was meant as a header line, matched or not; `profiler.ts`
-# carries the same word.
-HEADER_WORD = "devpro-dispatch"
 # A dispatch's description opening, `[<target>] `: the bracketed target, a token as a header line's,
 # then a space. `[P2] fix the parser` holds `P2`.
 DESCRIPTION_TARGET = re.compile(r"\[([^\]\s]+)\] ")
@@ -149,12 +145,6 @@ def brief_of(payload: Json) -> str:
     tool_input = payload.get("tool_input")
     prompt = tool_input.get("prompt") if isinstance(tool_input, dict) else None
     return prompt if isinstance(prompt, str) else ""
-
-
-def header_line_target(line: str) -> str | None:
-    """The target a brief's first line names as a header line, None where it is no header line."""
-    found = DISPATCH_HEADER.match(line)
-    return found.group(1) if found else None
 
 
 def header_target(payload: Json) -> str | None:

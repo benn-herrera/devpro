@@ -137,6 +137,20 @@ def first_line(text: str) -> str:
     return next(iter(_lines(text)), "")
 
 
+# The header line a dispatched brief opens with, `devpro-dispatch: <target>` on its first non-blank
+# line; the opencode capture's `profiler.ts` carries the same pattern.
+DISPATCH_HEADER = re.compile(r"^devpro-dispatch:\s*(\S+)$")
+# The word a first line opens with where it was meant as a header line, matched or not; `profiler.ts`
+# carries the same word.
+HEADER_WORD = "devpro-dispatch"
+
+
+def header_line_target(line: str) -> str | None:
+    """The target a brief's first line names as a header line, None where it is no header line."""
+    found = DISPATCH_HEADER.match(line)
+    return found.group(1) if found else None
+
+
 def read_text(file: Path | str | None) -> str | None:
     """The file's text, or nothing where it cannot be read."""
     if not file:

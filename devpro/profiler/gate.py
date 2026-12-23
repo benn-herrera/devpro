@@ -2,7 +2,7 @@
 
 The hook runs this through the installation's wrapper (`<wrapper> profiler gate claude`), in band, on
 every `Agent` call at every depth: `cli` exits 2 with the refusal on stderr, which claude hands the
-dispatching agent as text, and no child starts. The header line is read by the capture's own
+dispatching agent as text, and no child starts. The header line is read by `values`'
 `header_line_target`, and the rows by `doccheck.planform`'s reader of the plan under way.
 """
 
@@ -12,8 +12,17 @@ from pathlib import Path
 
 from devpro.doccheck.planform import ACTIVE_PLAN, active_document, active_plan_status, document_locations, read_plan
 
-from .capture import DESCRIPTION_TARGET, HEADER_WORD, brief_of, header_line_target
-from .values import ARGS_LIMIT, WHOLE_DOCUMENTS, Json, clip, first_line, project_dir
+from .capture import DESCRIPTION_TARGET, brief_of
+from .values import (
+    ARGS_LIMIT,
+    HEADER_WORD,
+    WHOLE_DOCUMENTS,
+    Json,
+    clip,
+    first_line,
+    header_line_target,
+    project_dir,
+)
 
 # The opencode gate's `profiler.ts` carries the same sentence; the two refusals are one text through it.
 NESTED_TARGET = "A dispatched agent's own dispatches take the target its own brief's header line names."
