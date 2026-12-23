@@ -73,7 +73,7 @@ then open a new shell, so `devpro` is on your `PATH`.
 
 Author identity: <https://keyoxide.org/wkd/benn@bennherrera.dev>
 
-### Claude Code and opencode
+### Project install: every harness but Mage
 
 Install devpro, then run its install from the project root:
 
@@ -81,8 +81,8 @@ Install devpro, then run its install from the project root:
 devpro install .
 ```
 
-The install reads the harness from the `.claude/` or `.opencode/` directory the target holds; where it
-holds neither, or holds both, pass `--harness=claude` or `--harness=opencode`. A devpro settings file
+The install reads the harness from the harness directory the target holds (`.claude/`, `.opencode/` or
+`.a0lite/`); where it holds none, or more than one, pass `--harness=<name>`. A devpro settings file
 that names harnesses installs for each of them instead, one install apiece.
 
 Add the installed tree and the agents file's backup to the project's `.gitignore`, listing the lines of
@@ -102,7 +102,7 @@ The lines to add:
 backup.AGENTS.md
 ```
 
-A project install under claude or opencode adds the include lines to the project's `justfile` or
+A project install of every harness but mage adds the include lines to the project's `justfile` or
 `Makefile` — an `import?` or an `-include` — for the runner snippets it installs, and a project
 with neither runner file gets a new `Makefile` holding them. One is the devpro tools package's,
 `devpro`, written on every project install of a nested plugin; another is the kb-tools package's,
@@ -146,7 +146,7 @@ devpro install ~/Mage/Skills --harness=mage
 
 This writes `~/Mage/Skills/devpro/` and that plugin's `CLAUDE.md`, holding the agents file. It
 reaches no project: a mage session works with the skills where Mage opens it. To run the process in
-a project, install into that project as above, under claude or opencode. The kbase component is
+a project, install into that project as above, under any other harness. The kbase component is
 optional: `--components=kbase` adds the `kbase` skill and the `.mcp.json` entry Mage starts the
 `kbase` executable from. No devpro install writes, copies, verifies or locates that executable:
 install it with `brew install benn-herrera/tap/kbase` (kbase's own requirements state its version
@@ -158,18 +158,19 @@ starts the server.
 ## Next: ask your agent
 
 Start your coding harness, or, if a session was already open during the install, reload it: run
-`/reload-plugins` or restart under Claude Code, restart under opencode, and, after installing with
+`/reload-plugins` or restart under Claude Code, restart under opencode, trust the project folder
+(`/trust` in a session, or `a0lite trust` run in it) and run `/reload` or restart under a0lite, and, after installing with
 the kbase component on, restart Mage. Then ask the session agent to load the `guide` skill:
-`devpro:guide` under claude and mage, `devpro-guide` under opencode. It starts a design, explains how
+`devpro:guide` under claude and mage, `devpro-guide` under opencode and a0lite. It starts a design, explains how
 the development process runs, tells you where your work stands, and shows the board — it runs
 `devpro dashboard`, or gives you that command line where you would rather run it yourself. It also
 installs, updates, inspects or changes what you just installed. To see what the session did — its
 profile, trace or call tree — ask for the `profiler` skill: `devpro:profiler` under claude and
-mage, `devpro-profiler` under opencode.
+mage, `devpro-profiler` under opencode and a0lite.
 
 Where the guide's setup step covers a project with nothing yet, it creates that project's documents
 in the directory the session runs in. A mage install reaches no project, so after one, install into
-the project the work runs in as the claude and opencode section above shows, and ask for the guide
+the project the work runs in as the project install section above shows, and ask for the guide
 in a session started there.
 
 ## The dashboard
@@ -208,7 +209,7 @@ either view. Only the command line starts it: no served page starts its own serv
 
 ## The activity profiler
 
-A claude or opencode project install ships an activity profiler. It records the session's activity
+A claude or opencode project install ships an activity profiler; no other harness's install does. It records the session's activity
 to the project's own store under `.devpro-temp/` at the project root: `.profiler-claude/` under
 claude, one line per hook event, and `.profiler-opencode/` under opencode, one per record — a tool
 call, or an idle marker where the session's work settles. `devpro profiler tree` reads the stores
@@ -218,8 +219,8 @@ skill hands a session to you as text or as an HTML page, and `devpro dashboard` 
 its profiler view (The dashboard, above). What the install copies and registers for it is in
 [SPEC Shipped files](PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md).
 
-Under mage, `profiler` ships with no launcher and no capture, so a mage session records nothing. A
-claude session on the web loads no plugin's hooks and records nothing there until `init` writes and
+Under any other harness's install, `profiler` ships with no launcher and no capture, so a session
+records nothing. A claude session on the web loads no plugin's hooks and records nothing there until `init` writes and
 registers the hook set — the capture, the claude bridge and the dispatch gate; the skill names that
 `init`.
 
