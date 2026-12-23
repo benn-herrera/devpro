@@ -269,6 +269,11 @@ def test_a_component_only_adds(shared_renders: SharedRenders) -> None:
 TABLE_HEAD = ["| Name | Use |", "| --- | --- |"]
 TABLE_ROWS = ["| one | first |", f"| two | {optional_reference('kbase')} |"]
 PARAGRAPH = "A paragraph after the table."
+LIST_ITEMS = [
+    "- first item",
+    f"- second item\n  continues here\n  - nested, see {optional_reference('kbase')}",
+    "- third item",
+]
 
 
 @pytest.mark.parametrize(
@@ -286,11 +291,29 @@ PARAGRAPH = "A paragraph after the table."
             (),
             id="header-row-drops-the-table",
         ),
+        pytest.param(
+            "\n".join([*LIST_ITEMS, "", PARAGRAPH]),
+            "\n".join([LIST_ITEMS[0], LIST_ITEMS[2], "", PARAGRAPH]),
+            (),
+            id="list-item-drops-the-item",
+        ),
+        pytest.param(
+            "\n".join([f"- one {optional_reference('kbase')}", f"- two {optional_reference('kbase')}", "", PARAGRAPH]),
+            PARAGRAPH,
+            (),
+            id="every-item-drops-the-list",
+        ),
+        pytest.param(
+            "\n".join(["A lead-in line.", "- first item", f"- second {optional_reference('kbase')}", "", PARAGRAPH]),
+            PARAGRAPH,
+            (),
+            id="lead-in-paragraph-drops-whole",
+        ),
         pytest.param(f"See {reference('kbase')}.", None, ("probe", "kbase"), id="plain-reference-refused"),
         pytest.param("Holds @!zzz-nope!@ here.", None, ("probe", "@!zzz-nope!@"), id="unknown-span-refused"),
     ],
 )
-def test_a_placeholder_drops_its_row_or_table_or_is_refused(
+def test_a_placeholder_drops_its_row_item_or_table_or_is_refused(
     body: str, expected: str | None, refusal_names: tuple[str, ...]
 ) -> None:
     ctx = build_render(harness="claude", components="", family="claude")

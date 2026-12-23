@@ -93,7 +93,7 @@ class OptionalHarnessText(Enum):
     """A harness string a definition's prose may name that a harness may supply nothing for; each value
     is the `Harness` field it reads. Spelled and filled as a `HarnessText` is, and a harness supplying
     nothing fills it to the empty string, which drops the paragraph the placeholder stands in whole,
-    whatever else it says."""
+    whatever else it says — or, in a table, the body row it stands in, and in a list, the item."""
 
     RECIPE_RULE = "recipe_rule"
     KBASE_PROJECT_RULE = "kbase_project_rule"

@@ -180,7 +180,10 @@ def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
     source holds a tuning hole or an optional harness text that fills to "", or an optional reference
     to a definition the render does not ship, is dropped whole, whatever else it says — except in a table,
     a paragraph every line of which opens with `|`, where such a placeholder in a body row below the
-    delimiter row drops that row alone; one in the header or delimiter row drops the table. A plain reference to a definition the render does not ship is refused, naming `where` and the
+    delimiter row drops that row alone; one in the header or delimiter row drops the table. Likewise in a
+    list, a paragraph whose first line opens with `- `, split into items at each line that opens with
+    `- `: such a placeholder on any line of an item drops that item alone, and the list goes only where
+    every item drops. A plain reference to a definition the render does not ship is refused, naming `where` and the
     definition; so is a placeholder-shaped span naming no key. Filled text is not rescanned."""
     seat = seated(defn, ctx)
     shipped = frozenset(name for name in _referents().values() if ctx.plugin.ships(name))
@@ -212,6 +215,11 @@ def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
         if all(line.startswith("|") for line in lines) and not drops("\n".join(lines[:2])):
             filled_lines = [PLACEHOLDER.sub(value, line) for line in lines]
             return "\n".join(text for text, line in zip(filled_lines, lines) if not drops(line))
+        if lines[0].startswith("- "):
+            starts = [index for index, line in enumerate(lines) if line.startswith("- ")]
+            items = ["\n".join(lines[start:end]) for start, end in zip(starts, [*starts[1:], len(lines)])]
+            filled_items = [PLACEHOLDER.sub(value, item) for item in items]
+            return "\n".join(text for text, item in zip(filled_items, items) if not drops(item)) or None
         text = PLACEHOLDER.sub(value, paragraph)
         return text if (text or not paragraph) and not drops(paragraph) else None
 
