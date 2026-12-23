@@ -29,12 +29,14 @@ not read, supplies none), `dispatch_form_rule` (the `development` skill's bullet
 dispatched brief and a follow-up take under that harness, supplied under every harness as its own
 module's `_DISPATCH_FORM_RULE` in `devpro/harnesses/`, and each sentence more than one of them
 holds one constant of `harness.py`) and `dispatch_launch_rule` (the `development` skill's bullet
-on how a dispatched agent is started, supplied under a harness whose dispatch is a command its
-session runs: under a0lite alone, as `devpro/harnesses/a0lite.py`'s `_DISPATCH_LAUNCH_RULE`, the
-command line that starts a dispatched agent as a child a0lite process);
+on how a dispatched agent is started, supplied under a harness whose dispatch is a tool devpro's
+plugin entry gives it: under a0lite alone, as `devpro/harnesses/a0lite.py`'s
+`_DISPATCH_LAUNCH_RULE`, the bullet naming the `dispatch` tool, whose own description gives its
+arguments and result);
 the tool spellings (`()` for a `Tool` member the harness has no equivalent of, which a rendered
 tools list then omits, and a render refuses an agent whose restricted list is left empty; a0lite
-spells every `Tool` its terminal reaches as `terminal`, so no agent's list is left empty, and its
+spells `Tool.AGENT` as `dispatch`, the plugin entry's tool, and every other `Tool` its terminal
+reaches as `terminal`, so no agent's list is left empty, and its
 frontmatter emitter writes neither a tools line nor a model line), the
 model shape it accepts where it takes model settings (`model_pattern` and `model_shape`), the text
 `inherit` renders as (`inherit_text`), whether a bare category

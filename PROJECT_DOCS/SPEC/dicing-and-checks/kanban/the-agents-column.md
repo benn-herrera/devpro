@@ -20,7 +20,11 @@ shows once the idle after its launch carries it; a dispatch that stopped or was 
 the next idle that does not; a parent whose account still lists a child that died keeps the child
 until its own next idle; an idle that carries no background listing reports nothing and the column shows
 the last report that did; and after the dashboard starts, the column fills as each session's next
-idle is reported. The column shows only the dispatches of harnesses whose sessions report. A report
+idle is reported. Under a0lite a session reports as each dispatch it starts launches and as each
+one's child process ends, the account being the dispatches it started whose child still runs: a
+dispatch shows from its launch and leaves when its child ends, however it ended; and after the
+dashboard starts, the column fills as each session's next launch or end is reported. The column
+shows only the dispatches of harnesses whose sessions report. A report
 surfaces on the open page as [live following](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/live-following.md#live-following)
 states.
 
@@ -37,8 +41,8 @@ A dispatch's target is the one its launch declared. A header line names a target
 the plan's status table, `design` for the whole active design, `plan` for the whole active plan, or
 `no-doc-or-ticket` ([Plan Status Form](../../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)).
 Under claude the target is the bracketed one the dispatch's description opens with, which the
-dispatch gate holds equal to its brief's header line; under opencode it is the one the dispatched
-brief's header line names. The target stands for the
+dispatch gate holds equal to its brief's header line; under opencode and a0lite it is the one the
+dispatched brief's header line names. The target stands for the
 dispatch's life, a follow-up that resumes the dispatch leaving it as launched, and work needing
 another target is a new dispatch. While a dispatch runs, the card of the package its target names carries a dot in its
 color, one dot for each running dispatch whose target is that package; the row's `Dispatch` cell is

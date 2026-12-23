@@ -52,7 +52,7 @@ session in them is one `stores` entry naming how many stores the exact names rea
 name finds but cannot read fails the feed: the handler answers a `500` whose error body names the
 raised exception's text — the dashboard is a `127.0.0.1` surface, so the text is the operator's. The
 index carries simple controls — child
-rows on and off, claude and opencode on and off separately, and column heads sorting on the
+rows on and off, claude, opencode and a0lite on and off separately, and column heads sorting on the
 dispatched-agent count, the record count, the time and the span — and a failed feed names itself in
 an in-page notice, distinct from the no-records state a zero-record store renders. Child rows
 are off by default, and the URL carries each control's state as its deviation from that control's

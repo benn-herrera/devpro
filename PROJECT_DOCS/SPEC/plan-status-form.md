@@ -76,8 +76,11 @@ A plan states:
   every dispatched brief opens
   with a header line — `no-doc-or-ticket` where it attends none of these — the dispatch's
   description opens with the same target in brackets and a space, `[P2] fix the parser`, and a
-  follow-up message carries no header line. Under a0lite every dispatched brief opens with a header
-  line, `no-doc-or-ticket` where it attends none of these. Wherever a dispatched brief carries a
+    follow-up message carries no header line. Under a0lite every dispatched brief opens with a header
+  line, `no-doc-or-ticket` where it attends none of these, and a dispatch whose brief does not is
+  refused at the dispatching call, at every depth and whether or not a plan is under way: the
+  refusal names the line it found and the accepted form, and the dispatcher corrects the brief and
+  reissues; the target is not judged against the status table. Wherever a dispatched brief carries a
   header line, a dispatch an agent makes from inside its own dispatched work takes the target its
   own brief's header line names.
 - A dispatch note is written once the capture holds the dispatch's record, by the activity
@@ -85,8 +88,10 @@ A plan states:
   dispatch, at its launch, for a dispatch launched in the background alone — a call that waited
   on its child writes none — and nothing is read from the brief beyond that line's declaration.
   Under opencode a resuming follow-up's header line writes the resumed dispatch's note into the row
-  it names as well; under claude a follow-up writes none. Under a harness the activity capture does
-  not record, mage and a0lite, no dispatch note is written. The Dispatch cell is the capture's to
+    it names as well; under claude a follow-up writes none. Under a0lite a dispatch the session started
+  in the background writes its note at its launch, and one the session waited on writes none, even
+  where it ran on past the dispatching call. Under mage, which the activity capture does not record,
+  no dispatch note is written. The Dispatch cell is the capture's to
   write, and no session edits it by hand; it records the dispatches that worked the package.
 - Under opencode, while the plan under way exists at the project root, the capture enforces the
   header line at the dispatch itself: a subagent dispatch whose brief carries no header line, or whose target names no
