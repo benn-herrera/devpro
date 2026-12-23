@@ -12,8 +12,9 @@ changes it needs in `devpro/harness.py`.
 - `OptionalHarnessText` gains `EDIT_TOOLS_RULE = "edit_tools_rule"`, `Harness` its field, and
   `clauses` its placeholder. The agents file's *Coding* bullet "Create or change files only with
   the edit and write tools", with its two nested exemptions, moves verbatim into
-  `harness.EDIT_TOOLS_RULE`, and `devpro/definitions/harness_agents_file.py` carries the
-  placeholder in its place. Every harness but a0lite supplies the constant, so the other harnesses'
+  `harness.EDIT_TOOLS_RULE`, all but its opening `- ` marker, and
+  `devpro/definitions/harness_agents_file.py` carries `- ` and the placeholder in its place, so the
+  placeholder opens its own list item and drops that item alone. Every harness but a0lite supplies the constant, so the other harnesses'
   rendered agents files are byte-identical to today's.
 - The sentence "A dispatch an agent makes from inside its own dispatched work takes the target its
   own brief's header line names." and claude's opening sentence "Every dispatched brief opens with
