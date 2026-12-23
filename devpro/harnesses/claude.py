@@ -13,7 +13,6 @@ from devpro.harness import (
     NESTED_DISPATCH_SENTENCE,
     PLUGIN_MANIFEST,
     FrontmatterForm,
-    GuardrailHook,
     Harness,
     HarnessFile,
     ShippedDefinition,
@@ -54,7 +53,6 @@ def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
     return {"command": command, "args": ["mcp"]}
 
 
-_GUARDRAIL_SCRIPT = "hooks/guardrail.pl"
 _REMINDER_SCRIPT = "hooks/state-table-reminder.sh"
 _REGISTRATION = "hooks/hooks.json"
 # The hook command. Claude Code gives a plugin's hook processes the plugin's root, and runs a command
@@ -63,7 +61,6 @@ _REGISTRATION = "hooks/hooks.json"
 # stands and otherwise names it on stderr and exits 1, which Claude Code reports without blocking. The
 # interpreter each command built here names is found on PATH, never at an absolute path: the file
 # registering it is often committed and shared across machines.
-_MISSING_SCRIPT_REPORT = "guardrail hook: no readable script at $s"
 _MISSING_REMINDER_REPORT = "state-table reminder: no readable script at $s"
 
 
@@ -77,7 +74,6 @@ def _hook_command(*, interpreter: str, script: str, report: str) -> str:
     )
 
 
-_PLUGIN_GUARDRAIL_COMMAND = _hook_command(interpreter="perl", script=_GUARDRAIL_SCRIPT, report=_MISSING_SCRIPT_REPORT)
 # The reminder is bash, as every other script in this repository is, so its command names bash rather
 # than the shell the command itself runs under.
 _PLUGIN_REMINDER_COMMAND = _hook_command(interpreter="bash", script=_REMINDER_SCRIPT, report=_MISSING_REMINDER_REPORT)
@@ -97,11 +93,8 @@ _GATE_COMMAND = gate_command(_PLUGIN_WRAPPER)
 # bridge takes the session's pid from that argument alone. It exits 0 on every path, as the capture does.
 _REPORT_COMMAND = report_command(_PLUGIN_WRAPPER)
 _PROFILER_TIMEOUT = 5
-# The registration's marker: the phrase both commands' reports write for a script they cannot open.
-# The reminder entry outlives a failed probe, so the file is written without the guardrail's report
-# in it, and a later install still has to read it as this repository's own.
+# The registration's marker: the phrase the reminder command's report writes for a script it cannot open.
 _REGISTRATION_MARKER = "no readable script at"
-_GUARDRAIL_MATCHER = "Bash|Read|Write|Edit|NotebookEdit|Grep|Glob"
 # A subagent is dispatched by the `Agent` tool, named that since v2.1.63. Its call has two parent-side
 # moments: its return, where Claude Code names a `PostToolUse` hook on `Agent` as the way to inject
 # context into the parent session after a subagent returns, and its start, where the dispatch gate's
@@ -122,29 +115,26 @@ def _profiler_entry(*, command: str) -> dict[str, object]:
     }
 
 
-def _registration_hooks(*, with_guardrail: bool) -> dict[str, list[dict[str, object]]]:
-    """The registration's `hooks` object: the guardrail's entry on every Bash and file-tool call
-    where `with_guardrail` says the install-time probe leaves it, one plan-state reminder entry
-    on every install, at the `Agent` call's return, the profiler's entry on each event it
-    captures, the claude bridge's entry after it on each event it reports on, and the dispatch
-    gate's synchronous `PreToolUse` entry on `Agent`, run at the call's start, a matcher group of its
-    own after the guardrail's.
+def _registration_hooks() -> dict[str, list[dict[str, object]]]:
+    """The registration's `hooks` object: one plan-state reminder entry, at the `Agent` call's
+    return, the profiler's entry on each event it captures, the claude bridge's entry after it on
+    each event it reports on, and the dispatch gate's synchronous `PreToolUse` entry on `Agent`, run
+    at the call's start.
 
     That return is when the reminder is read: a foreground `Agent` call blocks its parent and Claude
     Code hands a hook's context to the parent's next request, so the sentence arrives at the
     subagent's completion; a call launched in the background returns at the dispatch turn, which is
     where its sentence arrives. A background subagent's own completion fires no parent-side hook, so
     it injects nothing."""
-    hooks: dict[str, list[dict[str, object]]] = {}
-    if with_guardrail:
-        hooks["PreToolUse"] = [_hook_entry(matcher=_GUARDRAIL_MATCHER, command=_PLUGIN_GUARDRAIL_COMMAND)]
-    hooks.setdefault(GATE_EVENT, []).append(
-        {
-            "matcher": _AGENT_MATCHER,
-            "hooks": [{"type": "command", "command": _GATE_COMMAND, "timeout": GATE_TIMEOUT_S}],
-        }
-    )
-    hooks["PostToolUse"] = [_hook_entry(matcher=_AGENT_MATCHER, command=_PLUGIN_REMINDER_COMMAND)]
+    hooks: dict[str, list[dict[str, object]]] = {
+        GATE_EVENT: [
+            {
+                "matcher": _AGENT_MATCHER,
+                "hooks": [{"type": "command", "command": _GATE_COMMAND, "timeout": GATE_TIMEOUT_S}],
+            }
+        ],
+        "PostToolUse": [_hook_entry(matcher=_AGENT_MATCHER, command=_PLUGIN_REMINDER_COMMAND)],
+    }
     for event in CAPTURED_EVENTS:
         hooks.setdefault(event, []).append(_profiler_entry(command=_PROFILER_COMMAND))
     for event in REPORT_EVENTS:
@@ -152,15 +142,9 @@ def _registration_hooks(*, with_guardrail: bool) -> dict[str, list[dict[str, obj
     return hooks
 
 
-def _guardrail_registration(plugin: str, shipped: Sequence[ShippedDefinition]) -> str:
-    """The plugin's `hooks/hooks.json` where the install-time probe passes, the same for every plugin."""
-    return json.dumps({"hooks": _registration_hooks(with_guardrail=True)}, indent=2) + "\n"
-
-
-def _reminder_registration(plugin: str, shipped: Sequence[ShippedDefinition]) -> str:
-    """The same file where the probe does not pass: the plan-state reminder alone, the guardrail
-    neither registered nor shipped."""
-    return json.dumps({"hooks": _registration_hooks(with_guardrail=False)}, indent=2) + "\n"
+def _hook_registration(plugin: str, shipped: Sequence[ShippedDefinition]) -> str:
+    """The plugin's `hooks/hooks.json`, the same for every plugin."""
+    return json.dumps({"hooks": _registration_hooks()}, indent=2) + "\n"
 
 
 _AGENTS_FILE = "CLAUDE.md"
@@ -206,11 +190,5 @@ HARNESS = Harness(
     bare_category_spec_is_all=False,
     definition_form=FrontmatterForm(agent=agent_frontmatter, document=()),
     rendered_files=(PLUGIN_MANIFEST, mcp_json(_mcp_entry)),
-    guardrail=GuardrailHook(
-        script=_GUARDRAIL_SCRIPT,
-        registration=HarnessFile(path=_REGISTRATION, text=_guardrail_registration, marker=_REGISTRATION_MARKER),
-        registration_without_hook=HarnessFile(
-            path=_REGISTRATION, text=_reminder_registration, marker=_REGISTRATION_MARKER
-        ),
-    ),
+    hook_registration=HarnessFile(path=_REGISTRATION, text=_hook_registration, marker=_REGISTRATION_MARKER),
 )

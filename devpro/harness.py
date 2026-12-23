@@ -8,7 +8,7 @@ lines it reads, or the registry it reads them all from — the rule a dispatched
 agent follows when running recipes in its shell, the files it renders beside the
 definitions, the resource that registers the plugin where one does, the prefix a
 definition's name takes where other definition text names it, the path below its
-harness directory the set is written into, the hooks it registers — the guardrail
+harness directory the set is written into, the file registering its hooks
 where it has one. It holds no category map, no family and no knowledge of any one
 definition. Its emitter only lays out lines; the renderer maps tools to spellings
 and computes the governed keys.
@@ -186,19 +186,6 @@ def mcp_json(entry: McpEntryBuilder) -> "HarnessFile":
 
 
 @dataclass(frozen=True)
-class GuardrailHook:
-    """The guardrail hook a harness ships and registers in a file of its own. `script` is the hook
-    script's path under `resources/<harness>/`, which is also its path under ROOT; `registration` is
-    the file below ROOT registering it, the one the install takes where the script runs on the
-    installing machine, and `registration_without_hook` is that same file where it does not: what the
-    file holds without the hook, which the install writes in place of leaving none."""
-
-    script: str
-    registration: HarnessFile
-    registration_without_hook: HarnessFile
-
-
-@dataclass(frozen=True)
 class Harness:
     """Everything a harness differs on; a new harness fills every field or fails at import."""
 
@@ -217,12 +204,13 @@ class Harness:
     bare_category_spec_is_all: bool  # a non-empty category spec holding neither `=` nor `,` is *=<value>
     # where each definition's metadata goes: frontmatter in its own file, or one registry file beside them all
     definition_form: FrontmatterForm | HarnessFile
-    guardrail: GuardrailHook | None  # the guardrail hook it registers; None where its own file registers itself
     model_pattern: re.Pattern[str] | None = (
         None  # every category's rendered text must fullmatch it; None: takes no model settings
     )
     model_shape: str | None = None  # the pattern in words; the only form a refusal shows; None: takes no model settings
     rendered_files: tuple[HarnessFile, ...] = ()  # files it renders beside the definitions
+    # the file below ROOT registering the harness's hooks, written on a project install; None for none
+    hook_registration: HarnessFile | None = None
     default_category_spec: str | None = (
         None  # the category spec used when the settings file supplies none; None: the family's categories
     )
@@ -254,9 +242,8 @@ class Harness:
     def __post_init__(self) -> None:
         """Refuse a non-IDENTIFIER name, an empty HarnessText field other than mcp_tool_prefix, a
         harness taking model settings without a model_pattern and a non-empty model_shape, a
-        display_name that is not lowercase, an OptionalHarnessText field that is not a string, a tools table not total in
-        Tool order, or a guardrail hook lacking a script path, or either of its two registrations'
-        path, builder and marker.
+        display_name that is not lowercase, an OptionalHarnessText field that is not a string, or a tools table not total in
+        Tool order.
 
         An empty string is refused of the fields a body naming them always renders, since every
         harness supplies each HarnessText. mcp_tool_prefix alone may be empty, for
@@ -280,23 +267,11 @@ class Harness:
                 raise InputError(f"harness '{self.name}': {part.value} must be a string")
         if tuple(self.tools) != tuple(Tool):
             raise InputError(f"harness '{self.name}': tools table must name every Tool, in Tool order")
-        guardrail = self.guardrail
-        if guardrail is not None and not (
-            guardrail.script
-            and all(
-                file.path and callable(file.text) and file.marker
-                for file in (guardrail.registration, guardrail.registration_without_hook)
-            )
-        ):
-            raise InputError(
-                f"harness '{self.name}': guardrail hook needs a script path, and for each of its two "
-                "registrations a path, builder and marker"
-            )
 
     def bound(self, plugin_name: str) -> "Harness":
         """This harness for the plugin `plugin_name`: every `{plugin}` template — the plugin directory, the
         project harness directory, the reference and MCP tool prefixes, and the marker of each rendered
-        file, of the registry and of the guardrail registration — filled with it."""
+        file, of the registry and of the hook registration — filled with it."""
 
         def filled(template: str) -> str:
             return template.replace("{plugin}", plugin_name)
@@ -305,7 +280,7 @@ class Harness:
             return dataclasses.replace(file, marker=filled(file.marker))
 
         form = self.definition_form
-        guardrail = self.guardrail
+        registration = self.hook_registration
         return dataclasses.replace(
             self,
             plugin_dir=filled(self.plugin_dir),
@@ -314,15 +289,7 @@ class Harness:
             mcp_tool_prefix=filled(self.mcp_tool_prefix),
             rendered_files=tuple(marked(file) for file in self.rendered_files),
             definition_form=marked(form) if isinstance(form, HarnessFile) else form,
-            guardrail=(
-                None
-                if guardrail is None
-                else dataclasses.replace(
-                    guardrail,
-                    registration=marked(guardrail.registration),
-                    registration_without_hook=marked(guardrail.registration_without_hook),
-                )
-            ),
+            hook_registration=None if registration is None else marked(registration),
         )
 
     @property

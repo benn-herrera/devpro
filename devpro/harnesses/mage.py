@@ -77,6 +77,5 @@ HARNESS = Harness(
     bare_category_spec_is_all=False,
     default_category_spec="*=inherit",
     definition_form=FrontmatterForm(agent=agent_frontmatter, document=()),
-    guardrail=None,
     rendered_files=(PLUGIN_MANIFEST, mcp_json(_mcp_entry)),
 )

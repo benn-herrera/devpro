@@ -16,9 +16,8 @@ development scripts inside the development skill's directory, and the kb-tools p
 `kbase` MCP entry, inside the kbase skill's. Every install writes the devpro tools package into ROOT's
 tools/ — the running package's own copy, the wrapper that runs it and the runner snippets. A project
 install writes the include line of each copied package carrying runner snippets into the consumer's
-runner file. Each file the installing harness ships is copied into ROOT as it stands, and the harness's
-hooks are registered in a file of their own under ROOT, its guardrail's entry only where one
-install-time run of the guardrail succeeds. A
+runner file. Each file the installing harness ships is copied into ROOT as it stands, and a project
+install registers the harness's hooks in a file of their own under ROOT. A
 user-level install, and a harness-directory install below its project root, also get their agents file
 in the harness directory. The project's profiler stores from before the
 `.profiler-*` rename — `claude-profiler` and `opencode-profiler` — are renamed in place, once, with the
@@ -31,24 +30,22 @@ would let the replacement clear and write through it into whatever it names. Whe
 settings file names harnesses and `--harness` is not given, `install_selected` drives one install per
 harness it names, each rendered from that harness's settings-file map and component list."""
 
-import json
 import logging
 import os
 import re
 import shlex
 import shutil
 import stat
-import subprocess
 import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
-from devpro import __version__, clauses
+from devpro import __version__
 from devpro.components import NAME
 from devpro.context import HarnessSettings, Render, harness_named
 from devpro.errors import InputError
-from devpro.harness import KBASE_OWNER, GuardrailHook, Harness
+from devpro.harness import KBASE_OWNER, Harness
 from devpro.identity import INSTALLED_MARK, PACKAGE_ROOT, TOOLS_DIR, WRAPPER
 from devpro.preflight import run_preflighted
 from devpro.profiler.stores import OLD_STORE_SUFFIX, OLD_STORES, StoreRenamed
@@ -142,10 +139,6 @@ HARNESS_RESOURCES_SOURCE = "harnesses/resources"
 # The tuning table: the set's one carrier of what it is tuned for and dispatches on, written at ROOT's
 # root on every install beside the rendered definitions.
 TUNING_TABLE = PurePosixPath("tuning.md")
-# The interpreter the install-time probe runs a guardrail hook script under, found on PATH, and how long
-# that run may take before it counts as failed.
-GUARDRAIL_INTERPRETER = "perl"
-GUARDRAIL_PROBE_SECONDS = 5.0
 # Copied package files of a script or build-file type carry the one-line installed banner: by suffix,
 # or by name for an extensionless script. Every other file — a `.gitignore` among them — is copied
 # byte-verbatim.
@@ -239,8 +232,8 @@ def package_copies(root: Path, package: ShippedPackage) -> list[tuple[Path, Path
 
 def harness_resource_copies(root: Path, *, harness: str) -> list[tuple[Path, Path]]:
     """(source file, target under `root`) for every file `harness` ships: `resources/<harness>/` as
-    the wheel carries it, delivered into ROOT, so `resources/claude/hooks/guardrail.pl` lands at
-    `<ROOT>/hooks/guardrail.pl`.
+    the wheel carries it, delivered into ROOT, so `resources/claude/hooks/state-table-reminder.sh` lands
+    at `<ROOT>/hooks/state-table-reminder.sh`.
 
     These files are the harness's own, not this repository's generated product: each is copied
     byte-verbatim with its mode preserved and nothing else — no `!INSTALLED!` banner, no stamping. Each
@@ -281,42 +274,6 @@ def _is_our_harness_file(path: Path, *, marker: str) -> bool:
     except (OSError, UnicodeDecodeError):
         return False
     return marker in text
-
-
-def _guardrail_probe(script: Path, *, project: Path) -> str | None:
-    """None when `script`, run once under `GUARDRAIL_INTERPRETER` on a command it allows — a redirect
-    into `clauses.PROJECT_TEMP_DIR` — exits 0 within `GUARDRAIL_PROBE_SECONDS`; otherwise why it did not:
-    the exit status and the first stderr line, the timeout, or the `OSError` raised starting the
-    interpreter. The argv runs with no shell, so a missing
-    interpreter raises rather than exiting 127, and `CLAUDE_PROJECT_DIR` is removed so the hook reads
-    the root from the input, as it does when that variable is unset."""
-    payload = {
-        "tool_name": "Bash",
-        "tool_input": {"command": f"echo x > {clauses.PROJECT_TEMP_DIR}/probe"},
-        "cwd": str(project),
-    }
-    env = {name: value for name, value in os.environ.items() if name != "CLAUDE_PROJECT_DIR"}
-    argv = [GUARDRAIL_INTERPRETER, str(script)]
-    try:
-        result = subprocess.run(
-            argv,
-            input=json.dumps(payload),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            env=env,
-            check=False,
-            timeout=GUARDRAIL_PROBE_SECONDS,
-        )
-    except OSError as exc:
-        return f"'{GUARDRAIL_INTERPRETER}' could not be run: {exc}"
-    except subprocess.TimeoutExpired:
-        return f"'{' '.join(argv)}' did not exit within {GUARDRAIL_PROBE_SECONDS:g} seconds"
-    if result.returncode == 0:
-        return None
-    first = next(iter(result.stderr.splitlines()), "")
-    return f"'{' '.join(argv)}' exited {result.returncode}: {first}"
 
 
 def _lexical(path: Path) -> Path:
@@ -366,12 +323,6 @@ def holds_installed_plugin(root: Path, harness: Harness) -> bool:
         for file in harness.harness_files
         if file.owner is None
     )
-
-
-def _guardrail_in_play(harness: Harness, *, user_level: bool) -> GuardrailHook | None:
-    """The guardrail hook an install delivers, before the probe decides whether it registers: the
-    harness's own on a project install, none on a user-level one."""
-    return None if user_level else harness.guardrail
 
 
 def _resource_copies(root: Path, *, harness: Harness, user_level: bool) -> list[tuple[Path, Path]]:
@@ -529,9 +480,9 @@ def install(
     )
     harness_relpath = _harness_relpath(root, project)
     # Every check runs before the replacement and the first write: a symlinked copy destination and a
-    # symlinked install directory, the running copy's own installation, the render, the guardrail probe
-    # that decides whether its script is a copy, a user-level plugin beside a project install, the runner
-    # file where a shipped package carries runner snippets, and the agents file's. ROOT itself is created only after all of them.
+    # symlinked install directory, the running copy's own installation, the render, a user-level plugin
+    # beside a project install, the runner file where a shipped package carries runner snippets, and the
+    # agents file's. ROOT itself is created only after all of them.
     real_root = real_dir / ctx.bound_harness.plugin_dir
     _refuse_symlinked_copy(real_root)
     refuse_symlinked_install_directory(real_root, verb="install")
@@ -557,16 +508,8 @@ def install(
     # runner file already holds every include line writes nothing here and is still prepared below.
     # Nothing else — a mage or user-level install — reads or writes any of them.
     nested_project_install = _is_project_install_of_a_nested_plugin(ctx.harness, user_level=user_level)
-    guardrail_skipped: str | None = None
-    guardrail = _guardrail_in_play(ctx.bound_harness, user_level=user_level)
-    if guardrail is not None:
-        script = PACKAGE_ROOT / HARNESS_RESOURCES_SOURCE / ctx.harness.name / guardrail.script
-        guardrail_skipped = _guardrail_probe(script, project=project)
-        if guardrail_skipped is not None:
-            resource_files = [(source, target) for source, target in resource_files if source != script]
-        # The registration is written on every install, holding what the file holds without the hook
-        # where the probe fails: a render is replaced whole, so a later probe failure rewrites it.
-        registration = guardrail.registration if guardrail_skipped is None else guardrail.registration_without_hook
+    registration = ctx.bound_harness.hook_registration
+    if registration is not None and not user_level:
         renders = (*renders, (PurePosixPath(registration.path), harness_file_text(registration, ctx)))
     # The tuning table sits at ROOT's own root, written with the renders and removed with them by the
     # replacement: it is in neither pass-over, so an earlier install's copy never stands beside this one.
@@ -639,10 +582,6 @@ def install(
     for move in migrate_stores(project):
         if isinstance(move, StoreRenamed):
             _logger.info("%s", move.line)
-    if guardrail_skipped is not None:
-        # The replacement removed any earlier install's script, so none stands after the run; the skip
-        # and its reason are reported, and no path.
-        report_left_alone(f"guardrail hook skipped, neither installed nor registered: {guardrail_skipped}")
     _report_shadowing(root, harness=ctx.bound_harness, user_level=user_level)
     if ctx.harness.reload_rule:
         _logger.info("%s", ctx.harness.reload_rule)
@@ -664,9 +603,9 @@ def _install_managed_paths(
     as it stands — and the preflight's comparison reads the removals the replacement makes against that
     whole staging. The bases outside it keep the paths they name — the runner file and the runner-file
     names, the scratch directory's `.gitignore`, the agents files, the stores' rename pairs — so every write outside
-    the replacement stays predicted. Each decision the install takes on what only its run knows — the
-    guardrail probe, the re-entry judgment — is taken here as though it went the way that writes more;
-    the pass-over itself lives in the replacement's exclusions, not in this set."""
+    the replacement stays predicted. The one decision the install takes on what only its run knows — the
+    re-entry judgment — is taken here as though it went the way that writes more; the pass-over itself
+    lives in the replacement's exclusions, not in this set."""
     harness, bound = ctx.harness, ctx.bound_harness
     root = harness_dir / bound.plugin_dir
     under_harness_dir: list[str] = []

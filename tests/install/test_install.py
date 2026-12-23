@@ -145,6 +145,18 @@ def test_project_install_prepares_a_self_ignoring_scratch_directory(shared_insta
     assert not (project / ".gitignore").exists()
 
 
+def test_claude_project_install_registers_the_hook_scripts_it_ships(shared_install: SharedInstall) -> None:
+    plugin = shared_install.project / ".claude" / "skills" / "devpro"
+    registration = json.loads((plugin / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+    commands = [hook["command"] for groups in registration.values() for group in groups for hook in group["hooks"]]
+    named = {path for command in commands for path in re.findall(r'\$\{CLAUDE_PLUGIN_ROOT\}/([^"]+)', command)}
+    assert not {path for path in named if not (plugin / path).is_file()}
+    hook_files = {path.relative_to(plugin).as_posix() for path in (plugin / "hooks").rglob("*") if path.is_file()}
+    assert hook_files - {"hooks/hooks.json"} <= named
+    assert [group["matcher"] for group in registration["PreToolUse"]] == ["Agent"]
+    assert "hooks/state-table-reminder.sh" in named
+
+
 def _missing_target(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
     target = tmp_path / "missing"
     return ["install", str(target)], (str(target),)
@@ -515,14 +527,15 @@ def test_a0lite_project_install_writes_its_plugin_folder(tmp_path: Path, run_ver
     shipped = PACKAGE_ROOT / "harnesses" / "resources" / "a0lite" / "extensions" / "devpro.py"
     assert (plugin_folder / "extensions" / "devpro.py").read_bytes() == shipped.read_bytes()
     assert not (plugin_folder / "hooks").exists()
-    # `tools/` is the package's own copy, which carries every harness's resources; a harness copy
-    # would stand beside it.
-    copied = {
-        path.name
-        for path in plugin_folder.rglob("*")
-        if path.is_file() and "tools" not in path.relative_to(plugin_folder).parts
+    resources = PACKAGE_ROOT / "harnesses" / "resources"
+    other_harnesses = [directory for directory in resources.iterdir() if directory.name != A0LITE.name]
+    candidates = {
+        path.relative_to(directory).as_posix()
+        for directory in other_harnesses
+        for path in directory.rglob("*")
+        if path.is_file()
     }
-    assert not {name for name in copied if name.startswith("guardrail.") or name == "profiler.ts"}
+    assert not {name for name in candidates if (plugin_folder / name).is_file()}
     installed_text = agents_file.read_text(encoding="utf-8")
     _assert_one_block(installed_text)
     include = "import? '.a0lite/plugins/devpro/devpro/tools/runner-snippets/devpro.just'"
