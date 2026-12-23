@@ -222,7 +222,12 @@ format-python *paths: _venv
 # `devpro/` — then the shipped TypeScript resources against the
 # host's published declarations, the version `package.json` pins, `@opencode/plugin`, then the tests'
 # TypeScript against `tests/tsconfig.json`'s program (`lint-runner-typescript`), then mypy in
-# its strict mode over the package and the dev tool, then `_lint-stream-writes`, which fails on a
+# its strict mode over the package and the dev tool, the harness resources left out, then mypy over the
+# a0lite plugin entry in a pass of its own, under Python 3.12, a0lite's floor: its `core` and
+# `extensions` imports are read from the pinned a0lite's own folder, the one a0lite puts first on its
+# path, through MYPYPATH, which mypy refuses for a folder inside site-packages unless site-packages
+# lookup is off; what mypy reports inside a0lite is silenced, and a0lite's decorators, which carry no
+# annotations, are allowed. Then `_lint-stream-writes`, which fails on a
 # direct `stdout`/`stderr` write under `devpro/` and prints it. mypy writes its cache to
 # `.devpro-temp/.mypy_cache`, as `pyproject.toml` sets — a run artifact and never a check input. A
 # reviewer runs this one, and `format-python` is what fixes what it reports.
@@ -232,6 +237,7 @@ lint: _venv _lint-shell _lint-stream-writes _lint-typescript lint-runner-typescr
     @{{VENV_PYTHON}} -m isort --profile black --check-only --line-length 120 tests devpro devtools
     @{{VENV_PYTHON}} -m flake8 --ignore="{{FLAKE8_IGNORE}}" --per-file-ignores="{{FLAKE8_PER_FILE_IGNORES}}" devpro devtools tests
     @{{VENV_PYTHON}} -m mypy devpro devtools
+    @MYPYPATH="$({{VENV_PYTHON}} -c 'import a0lite; print(*a0lite.__path__)')" {{VENV_PYTHON}} -m mypy --no-site-packages --follow-imports=silent --allow-untyped-decorators --python-version=3.12 devpro/harnesses/resources/a0lite/extensions/devpro.py
 
 # A missing shellcheck fails the lint, never skips the step.
 _lint-shell:

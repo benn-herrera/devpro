@@ -31,6 +31,7 @@ dev = [
     "mypy~=2.4.1",
     "setuptools~=84.2",
     "build~=1.6",
+    "a0lite==0.19.0",
 ]
 
 [tool.setuptools.packages.find]
@@ -51,10 +52,12 @@ devpro = [
 version = { attr = "devpro.__version__" }
 
 # Strict mypy over what ships and the repository's own dev tool, the paths `just lint` passes.
-# See `PROJECT_DOCS/ARCHITECTURE/recipes.md`.
+# The harness resources are left out: they run under their host, and `just lint` checks the a0lite
+# entry in a pass of its own, against the pinned a0lite. See `PROJECT_DOCS/ARCHITECTURE/recipes.md`.
 [tool.mypy]
 strict = true
 python_version = "3.11"
+exclude = ["^devpro/harnesses/resources/"]
 # Keep mypy's cache out of the project root: it writes under the scratch directory instead, so a lint
 # run leaves no `.mypy_cache` beside the source.
 cache_dir = ".devpro-temp/.mypy_cache"
