@@ -148,17 +148,17 @@ From the delta application's doc-set search and the reviewers:
 - **Note.** The a0lite entry's `devpro` config value: `{"devpro":"x"}` or `null` raises a bare
   `AttributeError`; raise the `LookupError` naming `devpro.agent`.
 
-## Needing the user's decision
+## Decided by the user
 
 - **D1 — model maps and agent pins under a0lite.** A category map or agent pin naming a model passes
   a0lite's `model_pattern` and is consumed nowhere: no model line renders and the entry sets none, so
-  an operator's map silently does nothing. SPEC does not say whether it is refused or applied. (a)
-  refuse, under a0lite, a category map or agent pin other than `inherit`, the step-down pins still
-  accepted; or (b) the dispatch passes the agent's mapped model, the development skill naming where
-  to read it.
+  an operator's map silently does nothing. Decision: under a0lite, a category map or an agent pin
+  other than `inherit` is refused with nothing written, naming the harness; the step-down pins stay
+  accepted, since the dispatch line consumes them. The refusal is its own check in `build_render`,
+  not `model_pattern`, which the step-down pins share. SPEC Rendering states the outcome.
 - **D2 — the a0lite plugin-name refusal.** `components.NAME` is `devpro`, the one name every install
   takes, so the identifier refusal in `a0lite.py`, its test and SPEC Install destination's sentence
-  guard an input no command can deliver. Delete all three, or keep them.
+  guard an input no command can deliver. Decision: delete all three.
 
 ## Settled by the record — no item
 
