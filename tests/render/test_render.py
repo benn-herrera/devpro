@@ -21,6 +21,7 @@ from devpro.harnesses import a0lite, claude
 from devpro.identity import GENERATED_MARK
 from devpro.render import agent_fields
 from devpro.vocabulary import CATEGORIES, Kind, Tool, hole, optional_reference, reference
+from tests.conftest import carrier_and_body
 from tests.logcheck import Logged, expect_one
 from tests.render.conftest import SLOTS, SharedRenders
 
@@ -49,24 +50,6 @@ def rendered_files(root: Path) -> list[RenderedFile]:
             entry = relative.parts[0] == "skills" and relative.parts[2:] == ("SKILL.md",)
             found.append(RenderedFile(relative, relative.parts[0] == "skills" and not entry))
     return found
-
-
-def carrier_and_body(text: str) -> tuple[str, str]:
-    """A rendered definition split into its banner carrier and its body: through the closing `---` of a
-    file that opens with `---`, else through the line closing its opening HTML comment and the blank
-    line after it."""
-    lines = text.splitlines(keepends=True)
-    assert lines, "an empty rendered file"
-    if lines[0].rstrip("\n") == "---":
-        closing = next((index for index in range(1, len(lines)) if lines[index].rstrip("\n") == "---"), None)
-        assert closing is not None, f"frontmatter that does not close: {lines[:3]}"
-        split = closing + 1
-    else:
-        closing = next((index for index, line in enumerate(lines) if "-->" in line), None)
-        assert lines[0].startswith("<!--") and closing is not None, f"neither frontmatter nor a comment: {lines[:3]}"
-        assert closing + 1 < len(lines) and not lines[closing + 1].strip(), "no blank line after the comment"
-        split = closing + 2
-    return "".join(lines[:split]), "".join(lines[split:])
 
 
 def _texts(root: Path) -> dict[Path, str]:
@@ -116,7 +99,6 @@ def test_restricted_tools_rendering_empty_is_refused() -> None:
 
 
 def test_an_a0lite_harness_needs_every_text_but_its_tool_prefix() -> None:
-    dataclasses.replace(a0lite.HARNESS)
     with pytest.raises(InputError, match="a0lite"):
         dataclasses.replace(a0lite.HARNESS, display_name="")
 
@@ -126,7 +108,10 @@ def test_the_edit_tools_rule_renders_only_where_the_harness_has_edit_tools(share
     without_rule = shared_renders.agents_files["a0lite"].read_text(encoding="utf-8").splitlines()
     assert EDIT_TOOLS_RULE in with_rule
     assert not [line for line in EDIT_TOOLS_RULE.splitlines() if line in without_rule]
-    following = with_rule.split(EDIT_TOOLS_RULE, 1)[1].lstrip("\n").splitlines()[0]
+    before, after = with_rule.split(EDIT_TOOLS_RULE, 1)
+    preceding = before.removesuffix("- ").rstrip("\n").splitlines()[-1]
+    following = after.lstrip("\n").splitlines()[0]
+    assert preceding in without_rule
     assert following in without_rule
 
 

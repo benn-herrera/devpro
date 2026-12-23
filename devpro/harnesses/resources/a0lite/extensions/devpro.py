@@ -32,7 +32,10 @@ def add_agent_section(call: Call) -> None:
     """The named agent's body as the `devpro-agent` section. A name the plugin holds no single agent
     file for raises: a0lite catches nothing a hook raises, so the process fails before its model is
     asked anything."""
-    value = config.load().get("devpro", {}).get("agent")
+    settings = config.load().get("devpro", {})
+    if not isinstance(settings, dict):
+        raise LookupError(f"devpro.agent: the `devpro` setting is {settings!r}, not an object")
+    value = settings.get("agent")
     if value is None:
         return
     prefix = f"{PLUGIN.name}-"

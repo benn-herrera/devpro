@@ -20,6 +20,24 @@ def cli_status(argv: list[str]) -> int:
     return 0
 
 
+def carrier_and_body(text: str) -> tuple[str, str]:
+    """A rendered definition split into its banner carrier and its body: through the closing `---` of a
+    file that opens with `---`, else through the line closing its opening HTML comment and the blank
+    line after it."""
+    lines = text.splitlines(keepends=True)
+    assert lines, "an empty rendered file"
+    if lines[0].rstrip("\n") == "---":
+        closing = next((index for index in range(1, len(lines)) if lines[index].rstrip("\n") == "---"), None)
+        assert closing is not None, f"frontmatter that does not close: {lines[:3]}"
+        split = closing + 1
+    else:
+        closing = next((index for index, line in enumerate(lines) if "-->" in line), None)
+        assert lines[0].startswith("<!--") and closing is not None, f"neither frontmatter nor a comment: {lines[:3]}"
+        assert closing + 1 < len(lines) and not lines[closing + 1].strip(), "no blank line after the comment"
+        split = closing + 2
+    return "".join(lines[:split]), "".join(lines[split:])
+
+
 @pytest.fixture(autouse=True)
 def logged(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Iterator[Logged]:
     """Point `DEVPRO_LOG` at the test's own file, outside its `tmp_path`, and configure the log; at

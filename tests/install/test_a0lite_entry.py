@@ -17,7 +17,7 @@ from typing import Any, NamedTuple
 import pytest
 
 from devpro import log
-from tests.conftest import cli_status
+from tests.conftest import carrier_and_body, cli_status
 from tests.logcheck import Logged, reconcile
 
 A0LITE = Path(sys.executable).parent / "a0lite"
@@ -94,15 +94,13 @@ class A0lite(NamedTuple):
             **settings,
         }
 
-    def run(
-        self, settings: dict[str, Any], text: str, *, env: dict[str, str] | None = None
-    ) -> subprocess.CompletedProcess[str]:
+    def run(self, settings: dict[str, Any], text: str) -> subprocess.CompletedProcess[str]:
         """One `message --wait` run in the project, under `settings` as its `--config`."""
         argv = [str(A0LITE), f"--config={json.dumps(settings)}", "message", "--wait", text]
         return subprocess.run(
             argv,
             cwd=self.project,
-            env=env or self.env,
+            env=self.env,
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
@@ -163,13 +161,6 @@ def provider(a0lite: A0lite) -> Provider:
     return a0lite.provider
 
 
-def _without_frontmatter(path: Path) -> str:
-    """The file's text after its frontmatter, every line through the second `---` line."""
-    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-    fences = [index for index, line in enumerate(lines) if line.rstrip("\n") == "---"]
-    return "".join(lines[fences[1] + 1 :])
-
-
 def _text(message: dict[str, Any]) -> str:
     content = message.get("content") or ""
     return content if isinstance(content, str) else "".join(part.get("text", "") for part in content)
@@ -200,7 +191,7 @@ def test_a_dispatched_child_runs_with_its_agent_section(a0lite: A0lite, provider
     assert request["model"] == "m"
     users = [message for message in request["messages"] if message["role"] == "user"]
     assert brief.read_text(encoding="utf-8") in _text(users[-1])
-    body = _without_frontmatter(a0lite.project / PLUGIN / "agents" / "architect.md")
+    _, body = carrier_and_body((a0lite.project / PLUGIN / "agents" / "architect.md").read_text(encoding="utf-8"))
     assert f"<devpro-agent>\n{body}\n</devpro-agent>" in _text(request["messages"][0])
 
     provider.requests.clear()
@@ -213,20 +204,26 @@ def test_a_dispatched_child_runs_with_its_agent_section(a0lite: A0lite, provider
     assert "<devpro-agent>" not in _text(request["messages"][0])
 
 
-def test_an_unknown_agent_fails_the_child_naming_it(a0lite: A0lite, provider: Provider) -> None:
+@pytest.mark.parametrize(
+    ("devpro", "named"),
+    [({"agent": "devpro-nobody"}, "devpro-nobody"), ("x", "devpro.agent"), (None, "devpro.agent")],
+)
+def test_an_unknown_agent_fails_the_child_naming_it(
+    a0lite: A0lite, provider: Provider, devpro: object, named: str
+) -> None:
     provider.script.append("never asked")
 
-    run = a0lite.run(a0lite.config(devpro={"agent": "devpro-nobody"}), "anything")
+    run = a0lite.run(a0lite.config(devpro=devpro), "anything")
 
     assert run.returncode != 0
-    assert "devpro-nobody" in run.stdout + run.stderr
+    assert named in run.stdout + run.stderr
     assert provider.requests == []
 
 
 @pytest.mark.parametrize("case", ["cat", "echo", "cat-moved-aside"])
 def test_compaction_restates_the_development_skill_it_held(a0lite: A0lite, provider: Provider, case: str) -> None:
     skill = a0lite.project / PLUGIN / "skills" / "development" / "SKILL.md"
-    body = _without_frontmatter(skill)
+    _, body = carrier_and_body(skill.read_text(encoding="utf-8"))
     command = "echo hi" if case == "echo" else f"cat {shlex.quote(str(skill))}"
     # With `compact` at 1, a0lite compacts behind the answer too: the fourth reply is that summary.
     provider.script += [("terminal", {"command": command}), "the summary of it all", "the answer", "a later summary"]
