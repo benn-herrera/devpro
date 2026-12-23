@@ -5,7 +5,7 @@
 | P1 | landed | expert | shipped | af9398edc450fce6e |  |
 | P2 | landed | expert | shipped | abef52f441ac7f849 |  |
 | P3 | landed | mechanical | shipped | a1b7439b0c17b518b |  |
-| P4 | dispatchable | expert | shipped |  |  |
+| P4 | landed | expert | shipped | ac0e0d641cacbd4d4 | post-plan review: a never-set a0lite also logs the pass-over warning at home; uninstall inside ~/.a0lite refuses, untested |
 | P5 | dispatchable | expert | shipped |  |  |
 | P6 | dispatchable | mechanical | persistent |  |  |
 | P7 | dispatchable | expert | shipped |  |  |
