@@ -1,0 +1,14 @@
+## Status
+
+| Package | State | Rating | Lifetime | Dispatch | Notes |
+| --- | --- | --- | --- | --- | --- |
+| P1 | dispatchable | mechanical | shipped |  |  |
+| P2 | dispatchable | mechanical | shipped |  |  |
+| P3 | dispatchable | expert | shipped |  |  |
+| P4 | dispatchable | mechanical | shipped |  |  |
+| P5 | dispatchable | mechanical | shipped |  |  |
+| P6 | dispatchable | mechanical | shipped |  |  |
+| D1 | dispatchable | mechanical | shipped |  |  |
+| C1 | dispatchable | mechanical | shipped |  |  |
+| R1 | dispatchable | expert | shipped |  |  |
+| B1 | drafted | expert | shipped |  | its items are drafted from ACTIVE_PLAN_REVIEW.md, which does not exist yet |
