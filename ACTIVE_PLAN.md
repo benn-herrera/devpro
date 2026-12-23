@@ -74,13 +74,17 @@ The version is already bumped for this cycle, so no package bumps it:
   once enough of the change stands that it cannot fail on a missing file or function. Observe that
   failure before the edit that completes the change, and quote it in the report.
 - **Render footprint.** A package that says *render footprint* takes before/after slots. Before
-  any edit, run `just render <ID>-before-claude`, `just render <ID>-before-gemma --family=gemma-4`,
+  any edit, run `just render <ID>-before-claude`,
+  `just render <ID>-before-gemma --family=gemma-4 --config-file=devtools/reference-maps/claude.toml`,
   `just render <ID>-before-opencode --harness=opencode` and
   `just render <ID>-before-mage --harness=mage`. After the edits, render the same four as
   `<ID>-after-…`. Then run `just render-diff <ID>-before-<h> <ID>-after-<h>` for each pair. The
   report quotes each `render-diff` output whole. A package that runs after P8 takes a fifth pair,
   `just render <ID>-before-a0lite --harness=a0lite` and its `-after-` twin. P1 and P2 take no a0lite
-  pair: before P8 lands, no a0lite slot can be rendered.
+  pair: before P8 lands, no a0lite slot can be rendered. The installed tool tree carries a copy of
+  each `devpro/*.py`, so a package that edits a file under `devpro/` sees that file's copy as a pair
+  in every run (`…/tools/devpro/<file>.py … differ`); "lists no pair" in a package's footprint means
+  no pair beyond those copies.
 - **Commit.** Each package lands in one commit, carrying its own paths only
   (`git commit -- <paths>`), with a body. The commit message ends with the paragraph
   `ai assisted by [devpro](https://github.com/benn-herrera/devpro) on claude code. submitter takes full responsibility.`
