@@ -198,20 +198,23 @@ check-links:
 render-diff a="reference-claude" b="latest":
     @PYTHONPATH="{{PROJECT_ROOT}}" RENDERED_DIR="{{RENDERED_DIR}}" python3 -m devtools.render_diff "{{a}}" "{{b}}"
 
+# The scratch directory a test run's temporary directories are made under, for pytest and bun.
+TEST_TMPDIR := PROJECT_ROOT / ".devpro-temp/tmp"
+
 # Runs pytest over tests/ and devtools/tests/, then bun, then just check-links, then just
 # check-wheel. Arguments forward to pytest. Tests marked `slow` are left out, by `pyproject.toml`'s
-# `addopts`; `test-slow` runs them.
+# `addopts`; `test-slow` runs them. A `-m` among the arguments replaces `addopts`' `-m "not slow"`,
+# so slow tests run too.
 [doc("[dev] run the tests")]
 test *pytest_args: _venv _js-deps
-    @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test.sh "$@"
+    @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} TMPDIR="{{TEST_TMPDIR}}" JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test.sh "$@"
 
-# Runs only the tests under tests/ marked `slow`, pytest alone, under the TMPDIR and PYTHONPATH
-# `test.sh` gives pytest; its `-m slow` follows `addopts`' `-m "not slow"` and takes its place.
-# Arguments forward to pytest. No gate runs it.
+# Runs only the tests marked `slow`, pytest alone, over the roots and under the TMPDIR and
+# PYTHONPATH `test` gives pytest; its `-m slow` follows `addopts`' `-m "not slow"` and takes its
+# place. Arguments forward to pytest. No gate runs it.
 [doc("[dev] run only the tests marked slow, which no gate runs")]
 test-slow *pytest_args: _venv
-    @mkdir -p "{{PROJECT_ROOT}}/.devpro-temp/tmp"
-    @TMPDIR="{{PROJECT_ROOT}}/.devpro-temp/tmp" PYTHONPATH="{{PROJECT_ROOT}}" {{VENV_PYTHON}} -m pytest "{{PROJECT_ROOT}}/tests" -m slow "$@"
+    @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} TMPDIR="{{TEST_TMPDIR}}" ./devtools/scripts/_pytest.sh -m slow "$@"
 
 [doc("[dev] report the test run by file and by test, slowest first, naming each test over 100ms")]
 test-durations:
@@ -233,14 +236,7 @@ format-python *paths: _venv
 # TypeScript against `tests/tsconfig.json`'s program (`lint-runner-typescript`), then mypy in
 # its strict mode over the package and the dev tool, the harness resources left out, then mypy over the
 # a0lite plugin entry in a pass of its own (`_lint-a0lite-entry`), under Python 3.12, a0lite's floor.
-# The pass builds the installed plugin's layout from symbolic links under `.devpro-temp/a0lite-lint/`
-# and checks the entry there, because its relative imports into the package resolve only in that
-# layout: mypy raises a relative import beyond a top-level module as a blocker, which no
-# `# type: ignore` silences. Its `core` and `extensions` imports are read from the pinned a0lite's own
-# folder, the one a0lite puts first on its path, through MYPYPATH, which mypy refuses for a folder
-# inside site-packages unless site-packages lookup is off; what mypy reports inside a0lite is
-# silenced, and a0lite's decorators, which carry no annotations, are allowed. Then
-# `_lint-stream-writes`, which fails on a direct `stdout`/`stderr` write under `devpro/` and prints it. mypy writes its cache to
+# Then `_lint-stream-writes`, which fails on a direct `stdout`/`stderr` write under `devpro/` and prints it. mypy writes its cache to
 # `.devpro-temp/.mypy_cache`, as `pyproject.toml` sets — a run artifact and never a check input. A
 # reviewer runs this one, and `format-python` is what fixes what it reports.
 [doc("[dev] check the shell, the python (no print or stream write in the package), the types, the shipped TypeScript and the tests' TypeScript are clean, writing nothing")]
