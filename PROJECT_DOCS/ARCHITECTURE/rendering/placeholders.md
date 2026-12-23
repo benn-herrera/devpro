@@ -17,7 +17,7 @@ for the seven harness strings, the `HarnessText` members, which every harness su
 name, project harness directory, display name — the harness's name in prose, which the `development`
 skill's attribution postscript names — user harness directory, MCP tool prefix, `scratch_rule`, the
 agents file's rule for where scratch goes, and `memory_file`, the agents file's name for the
-operator's own instructions file), and for the nine harness-specific
+operator's own instructions file), and for the ten harness-specific
 paragraphs, the `OptionalHarnessText` members, each
 a whole rule: `recipe_rule` (the rule a dispatched agent follows running recipes),
 `kbase_project_rule` (how a kbase session locates its project where the server serves many),
@@ -32,7 +32,10 @@ the `development` skill's script), `read_before_edit_rule` (that a file is read 
 edited, a paragraph of its own before the list of the coder and platform-expert groups' and
 `tech-writer`'s *Parallel Execution* section), `dispatch_form_rule` (the dispatch form a
 dispatched brief and a follow-up take, a whole bullet of its own after the `development` skill's
-*Plan status* dispatch-note bullet) and `edit_tools_rule` (that files are created and changed only
+*Plan status* dispatch-note bullet), `dispatch_launch_rule` (how a dispatched agent is started
+where no agent tool of the harness's starts one, the first bullet of the `development` skill's
+*Dispatch* list, after the paragraph `agents_path` fills, so the launch sits in the section a
+session about to dispatch reads) and `edit_tools_rule` (that files are created and changed only
 with the edit and write tools, a whole bullet of the agents file's *Coding* list with its nested
 exemptions), which a
 harness supplies as text or as the empty string, an empty one dropping the paragraph it stands in —

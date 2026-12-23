@@ -64,8 +64,9 @@ Under every harness but opencode every file directly under `agents/` matching `*
 definition is an agent is a dispatchable agent definition, without exception, under a0lite
 dispatched as Shipped files states. Its frontmatter carries the dispatch fields the harness reads,
 each in that harness's spelling: `name`, `description` and, unless its model renders empty,
-`model`. a0lite reads none of them: a dispatch names the agent by its file's name, and its
-frontmatter carries `name` and `description` alone. A document's frontmatter carries no field. A command's frontmatter
+`model`. a0lite reads none of them: its frontmatter carries `name` and `description` alone, its
+`name` the agent's reference, `<plugin>-<name>`, so the name a session reads in the agent's file is
+the one its dispatch carries. A document's frontmatter carries no field. A command's frontmatter
 holds its banner alone. Under opencode a file has no frontmatter, and the registry
 holds a record for every such file whose definition is an agent: its id, `<plugin>-<name>`, its
 `description`, `mode: subagent` and, unless its model renders empty, the `model`. A document's

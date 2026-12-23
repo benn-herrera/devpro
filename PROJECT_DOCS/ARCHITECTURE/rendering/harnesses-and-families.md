@@ -10,7 +10,7 @@ fill refusing, naming the definition and the harness (Placeholders) —, `displa
 harness's name in prose, lowercase (`claude code`, `opencode`, `mage`, `a0lite`) and refused
 otherwise, and
 `scratch_rule` and `memory_file`, the agents file's rule for where scratch goes and its name for the
-operator's own instructions file (Placeholders); the nine
+operator's own instructions file (Placeholders); the ten
 harness-specific paragraphs, typed `OptionalHarnessText` — `recipe_rule`, `kbase_project_rule`
 (supplied under mage alone, whose server is started `--project-dir-required`), `tools_reload_rule` (supplied under claude alone: the sentence the
 `kbase` skill entry file and installation reference carry),
@@ -25,13 +25,13 @@ harness, a0lite's stating that no cold read runs there and the section's reads a
 value in `devpro/harnesses/mage.py`), `read_before_edit_rule` (the *Parallel Execution* paragraph
 before the section's list, supplied under every harness but claude as
 `harness.READ_BEFORE_EDIT_PARAGRAPH`; claude, whose edit tools refuse to edit a file the session has
-not read, supplies none) and `dispatch_form_rule` (the `development` skill's bullet on the form a
+not read, supplies none), `dispatch_form_rule` (the `development` skill's bullet on the form a
 dispatched brief and a follow-up take under that harness, supplied under every harness as its own
-module's `_DISPATCH_FORM_RULE` in `devpro/harnesses/`, a0lite's giving the command line that starts
-a dispatched agent as a child a0lite process — a model the dispatch chooses passed as a0lite's two
-config keys, `provider` and `model`, split at the first `/` of its `<provider>/<model id>` name —
-and the sentences two of them hold in common each one
-constant of `harness.py`) and `edit_tools_rule` (the agents file's *Coding* bullet that files are
+module's `_DISPATCH_FORM_RULE` in `devpro/harnesses/`, and each sentence more than one of them
+holds one constant of `harness.py`), `dispatch_launch_rule` (the `development` skill's bullet on how
+a dispatched agent is started, supplied where no agent tool of the harness's starts one: under
+a0lite alone, as `devpro/harnesses/a0lite.py`'s `_DISPATCH_LAUNCH_RULE`, the command line that
+starts a dispatched agent as a child a0lite process) and `edit_tools_rule` (the agents file's *Coding* bullet that files are
 created and changed only with the edit and write tools, its exemptions with it,
 `harness.EDIT_TOOLS_RULE`, supplied under every harness with edit and write tools of its own);
 the tool spellings (`()` for a `Tool` member the harness has no equivalent of, which a rendered
@@ -97,8 +97,10 @@ empty under it, dropping every row, item and paragraph that names either (Placeh
 harness has no model shape: `model_pattern` and `model_shape` are optional, a0lite gives neither,
 `Harness.__post_init__` requires both only of a harness whose `takes_model_settings` holds, and
 `build_render`'s `model_pattern` checks run only for such a harness. The fourth field is
-`skill_name_is_reference`, true where the harness's skill listing shows a skill's frontmatter
-`name` as its title, so a skill entry file's `name` is its reference rather than its bare name.
+`name_is_reference`, true where a definition's frontmatter `name` is its reference rather than its
+bare name, for both kinds whose frontmatter carries a `name`, a skill and an agent: under a0lite,
+whose skill listing shows a skill's `name` as its title and whose dispatch names an agent by its
+reference, so the name a session reads in an agent file is the one its dispatch carries.
 
 The values that vary by plugin are templates over `{plugin}`: `plugin_dir`,
 `reference_prefix`, `mcp_tool_prefix`, and each rendered file's and the registry's `marker`; mage's
