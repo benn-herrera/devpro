@@ -143,7 +143,7 @@ class Dispatch:
     """A dispatch as `dispatch_hues` ranks it: its identifier, its launch record's `at` and its store's
     harness."""
 
-    id: str  # the dispatch's identifier: the child session's id under opencode, `child_agent_id`'s under claude
+    id: str  # the dispatch's identifier: the child session's id under opencode, `child_agent_id`'s under claude and under a0lite
     at: str  # the launch record's `at`
     harness: str | None  # its store's harness, half its key in the collapse
 

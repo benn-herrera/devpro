@@ -1,6 +1,10 @@
 """The dashboard's address: the file a serving dashboard writes its URL to, the URL form it prints, and
 the one post either side of that address makes. The dashboard's server and the harness bridges both
-import it, and it loads neither the server nor the board, so a hook-run bridge pays for neither."""
+import it, and it loads neither the server nor the board, so a hook-run bridge pays for neither.
+
+The a0lite plugin entry imports this module by relative path, from the plugin's installed copy, where
+no `devpro.*` import resolves. So the module imports the standard library alone, and an absolute
+`devpro.*` import in it fails the entry's import, and with it every hook the entry registers."""
 
 import http.client
 import json

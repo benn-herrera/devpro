@@ -2,6 +2,10 @@
 the stores' names and the directories the readers read, the text helpers, and the git facts a record
 and a project root take without spawning git. The stores' rename and the two names it moves from are
 `stores`'s, which reads this module and nothing else of the package.
+
+The a0lite plugin entry imports this module by relative path, from the plugin's installed copy, where
+no `devpro.*` import resolves. So the module imports the standard library alone, and an absolute
+`devpro.*` import in it fails the entry's import, and with it every hook the entry registers.
 """
 
 import json
