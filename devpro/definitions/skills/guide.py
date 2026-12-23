@@ -72,7 +72,8 @@ installs with.
   and so is the `kb` include line an install with the kbase component also writes, which rides
   the same 1.33.0 floor. No install checks the version.
 - For the `{clauses.ref(name="profiler")}` skill's recording of a claude or opencode project install,
-  nothing beyond what that install delivers. Under any other harness nothing records a session; the
+  nothing beyond what that install delivers. A project a0lite install records a session's
+  dispatches alone, each one's launch and end. Under any other harness nothing records a session; the
   skill and the installation's wrapper still ship.
 
 Installing or upgrading kbase itself, the program the `kbase` MCP server runs, is the
@@ -96,7 +97,7 @@ the project's `.a0lite/plugins/devpro/{clauses.PLUGIN_NAME}/`.
 An a0lite install is refused, with nothing written, where its target is the home directory or its
 harness directory is `~/.a0lite` or inside it, and where it turns the kbase component on: a0lite has
 no MCP client. A session
-dispatches an agent as a child a0lite process, as the `{clauses.ref(name="development")}` skill's
+dispatches an agent with the plugin's `dispatch` tool, which starts it as a child a0lite process, as the `{clauses.ref(name="development")}` skill's
 *Dispatch* gives it.
 
 ## Updating

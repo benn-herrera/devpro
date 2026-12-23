@@ -22,16 +22,17 @@ DEFINITIONS = (
         description=_DESCRIPTION,
         body=f"""Serve this session's recorded trace to the user as a page in their browser. The trace is the newest
 session recording under `.devpro-temp/` at the repository root: `.devpro-temp/.profiler-claude/` under
-claude, `.devpro-temp/.profiler-opencode/` under opencode. `PROFILER` below is the tree's own wrapper,
-`{clauses.PROJECT_WRAPPER}`, run with `bash`; `bash PROFILER tree` reads both stores.
+claude, `.devpro-temp/.profiler-opencode/` under opencode, `.devpro-temp/.profiler-a0lite/` under a0lite.
+`PROFILER` below is the tree's own wrapper,
+`{clauses.PROJECT_WRAPPER}`, run with `bash`; `bash PROFILER tree` reads every store.
 
 ## Locate the profiler
 
 `PROFILER` is `{clauses.PROJECT_WRAPPER}` at the repository root: the project's committed wrapper where
 `init` rendered this skill beside it, and the installation's own where the install rendered it. Where
 that file does not stand — always, under mage, whose install ships no profiler — the profiler is not
-installed here: say so and stop. Under a0lite the file stands but no session is recorded: say so and
-stop.
+installed here: say so and stop. Under a0lite only the session's dispatches are recorded, each one's launch and end: say so, then serve the
+trace as below.
 
 Under claude, where the hook is not installed and the session cannot install it, `bash PROFILER init claude`
 writes it into this repository's `.claude/`, also registers the dispatch gate in the committed
