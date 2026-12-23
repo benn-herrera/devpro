@@ -82,6 +82,6 @@ loading no plugin's hooks picks up, and the dispatch gate above in the committed
 `.claude/settings.json`; it renames a store an older name left behind, and writes those committed
 settings and the skill copy the repository carries — the git-visible writes `init`
 reports. Under opencode the hook is the plugin's and already runs, so a store under the older name
-is what stands in the way, and the next install renames it.""",
+is what stands in the way, and the next install renames it. Under a0lite the plugin entry records a session's dispatches alone, so a session that has dispatched nothing has no trace yet, and nothing needs initializing: say so and stop.""",
     ),
 )

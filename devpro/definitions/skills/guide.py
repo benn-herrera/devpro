@@ -71,10 +71,10 @@ installs with.
   every project install of a nested plugin writes is an `import?`, which earlier `just` rejects,
   and so is the `kb` include line an install with the kbase component also writes, which rides
   the same 1.33.0 floor. No install checks the version.
-- For the `{clauses.ref(name="profiler")}` skill's recording of a claude or opencode project install,
-  nothing beyond what that install delivers. A project a0lite install records a session's
-  dispatches alone, each one's launch and end. Under any other harness nothing records a session; the
-  skill and the installation's wrapper still ship.
+- For the `{clauses.ref(name="profiler")}` skill's recording, a claude, opencode or a0lite project
+  install, and nothing beyond what that install delivers; an a0lite install has nothing to
+  initialize, and records a session's dispatches alone, each one's launch and end. Under any other
+  harness nothing records a session; the skill and the installation's wrapper still ship.
 
 Installing or upgrading kbase itself, the program the `kbase` MCP server runs, is the
 `{clauses.optional_ref(name="kbase")}` skill's: follow its `references/installing.md`.

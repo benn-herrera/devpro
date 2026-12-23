@@ -45,7 +45,7 @@ The skill carries two reference pages, which the session reads when its starting
   - the requirements: `just` 1.33.0 or later, where the project's runner is a justfile — the
     `import?` of the devpro include line every project install of a nested plugin writes, the kb
     line with the kbase component riding the same floor; and the
-    `profiler` skill's recording of a claude or opencode project install, which needs no more
+    `profiler` skill's recording of a claude, opencode or a0lite project install, which needs no more
     than what delivers it (Shipped files, the activity profiler), and records nothing under any other
     harness;
   - under claude and opencode, what the operator sets up for a cold read: `DEVPRO_COLD_READ_DIR`;
