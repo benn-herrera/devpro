@@ -126,11 +126,11 @@ check-wheel python="python3": build
     @PROJECT_ROOT="{{PROJECT_ROOT}}" GEN="{{GEN}}" PYBIN="{{PYBIN}}" EXE="{{EXE}}" ./devtools/scripts/check-wheel.sh "$@"
 
 # Renders the install product at its one slot project rendered/<slug>/devpro/, with the kbase
-# component on (slug defaults to latest; the first non-flag argument, in any position, is the
+# component on where the harness carries it (slug defaults to latest; the first non-flag argument, in any position, is the
 # slug), plus its agents file for --harness=NAME (default claude) into
 # rendered/<slug>/devpro/harness/<NAME>/, or at the slot project's root for a harness-directory
 # install (`mage`). Refuses a slug starting with reference, and refuses --components: the slot
-# renders with the kbase component on. Every other --* flag, --harness included, forwards verbatim
+# renders with the kbase component on where the harness carries it. Every other --* flag, --harness included, forwards verbatim
 # to `python3 -m devpro install` via install (--family, --config-file, --harness, --verbose, ...).
 [doc("[dev] render devpro to rendered/<slug>/")]
 render *args:
@@ -140,10 +140,11 @@ render *args:
 _render-slot slug *args:
     @PROJECT_ROOT="{{PROJECT_ROOT}}" GEN="{{GEN}}" RENDERED_DIR="{{RENDERED_DIR}}" ./devtools/scripts/_render-slot.sh "$@"
 
-# Re-takes rendered/reference-claude, reference-opencode, reference-gemma and reference-mage from
-# the current generator with their fixed flags — the deliberate counterpart of render's refusal to
-# touch them; run only after a content change is accepted.
-[doc("[dev] re-take the four reference slots")]
+# Re-takes the reference slots, rendered/reference-<harness> and reference-gemma, from the current
+# generator with their fixed flags, the kbase component on where the harness carries it — the
+# deliberate counterpart of render's refusal to touch them; run only after a content change is
+# accepted.
+[doc("[dev] re-take the reference slots")]
 retake-reference:
     @PROJECT_ROOT="{{PROJECT_ROOT}}" GEN="{{GEN}}" RENDERED_DIR="{{RENDERED_DIR}}" ./devtools/scripts/retake-reference.sh
 

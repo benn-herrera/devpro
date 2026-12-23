@@ -5,8 +5,9 @@
 #
 # The one slot project is rendered below the slot, <slot>/devpro/, which is also the install's
 # harness directory (`--subdir=`), so a claude slot project holds the install at
-# <slot>/devpro/skills/devpro/. The kbase component is on, so the slot project carries the whole
-# optional set as well as the required one.
+# <slot>/devpro/skills/devpro/. The kbase component is on where the harness carries it — where its
+# `mcp-tool-prefix` is not empty — so the slot project then carries the whole optional set as well
+# as the required one.
 #
 # The agents file lands in one of two shapes: at the slot project's root as `<agents-file>`, for a
 # harness whose own files sit at its root (`user-harness-dir` `.` — a harness-directory install,
@@ -36,6 +37,9 @@ done
 [[ -z "${harness}" ]] && { harness="claude" && args+=("--harness=${harness}"); } || true
 agents_file="$("${PROJECT_ROOT}/devtools/scripts/_harness-value.sh" "${harness}" agents-file)"
 user_harness_dir="$("${PROJECT_ROOT}/devtools/scripts/_harness-value.sh" "${harness}" user-harness-dir)"
+mcp_tool_prefix="$("${PROJECT_ROOT}/devtools/scripts/_harness-value.sh" "${harness}" mcp-tool-prefix)"
+components=()
+[[ -n "${mcp_tool_prefix}" ]] && components=(--components=kbase)
 out="${PROJECT_ROOT}/${RENDERED_DIR}/${slug}"
 rm -rf "${out}"
 mkdir -p "${out}"
@@ -51,4 +55,4 @@ else
 fi
 mkdir -p "$(dirname "${agents_target}")"
 "${PROJECT_ROOT}/devtools/scripts/render-agents-file.sh" "${harness}" "${agents_target}"
-PYTHONPATH="${PROJECT_ROOT}" python3 -m "${GEN}" install "${out}/devpro" --components=kbase --subdir= "${args[@]+"${args[@]}"}"
+PYTHONPATH="${PROJECT_ROOT}" python3 -m "${GEN}" install "${out}/devpro" "${components[@]+"${components[@]}"}" --subdir= "${args[@]+"${args[@]}"}"
