@@ -11,4 +11,11 @@
 | D1 | landed | mechanical | shipped | ae40239d75cb6b9cb |  |
 | C1 | landed | mechanical | shipped | ae798182d1a168d0d |  |
 | R1 | landed | expert | shipped | aebb13fed7749505f a7885be2513869020 aa81ec70707575b7e a87b6af33e728d189 |  |
-| B1 | dispatchable | expert | shipped |  |  |
+| B1 | landed | expert | shipped | a488dff5d0134998d a0bad6fe92a4a4332 |  |
+| BD1 | in progress | expert | shipped |  |  |
+| BD2 | dispatchable | mechanical | shipped |  |  |
+| BD3 | dispatchable | expert | shipped |  |  |
+| BD4 | dispatchable | mechanical | shipped |  |  |
+| BD5 | dispatchable | mechanical | shipped |  |  |
+| BD6 | dispatchable | expert | shipped |  |  |
+| BD7 | dispatchable | mechanical | shipped |  |  |

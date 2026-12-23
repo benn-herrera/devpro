@@ -98,9 +98,9 @@ The plan also carries three CONVENTIONS changes, which are not design deltas (C1
   `just test -k '<expression>'`, which forwards to pytest. That run also runs bun, `check-links` and
   `check-wheel`, a build included, so it costs most of a full run. From L1 on, `just test`
   deselects a test marked `slow`, whatever `-k` names. Run the done-line once, at the package's
-  end, apart from observing the expected failures the package names. On this host, by estimate,
-  `just test` takes about 16 s until P3 and about 26 s from P3 on, P3's tests 1 to 3 adding about
-  10 s; `just test-slow` runs test 4 alone in about 40 s. `just lint` takes about 3 s.
+  end, apart from observing the expected failures the package names. On this host
+  `just test` measured about 17 s (16 s of it pytest) from P3 on; BD1's new test is expected to add
+  about 4 s, one parent run like test 2's. `just test-slow` runs test 4 alone in about 40 s. `just lint` takes about 3 s.
 - **Formatting.** A package that edits Python runs `just format-python` after its last edit and
   before its done-line.
 - **Expected failures.** Each new-behavior check the package names states the failure it gives once
@@ -783,6 +783,722 @@ the commits that land P1 to P5, L1, D1 and C1, by hash. The session synthesizes 
 
 ## Post-plan burndown
 
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, one per root-cause group: each of the
+review's sections 1 to 6 is one group. Section 4 changes the project documents and the code's own
+text, which have different owners, so it is two items: BD7 for the documents, BD4 for the
+docstrings and the comment. Every finding in sections 1 to 6 is fixed by exactly one item, named in
+the item's **Fixes** line. The findings under *Not carried to the burndown* take no item. No design
+precedes these items, so each item that changes a test states its test entry beside it, in the
+design's `**CODE:**`/`**TEST:**` form.
+
+| ID | Title | Lifetime | Rating | Agent | Runs after |
+| --- | --- | --- | --- | --- | --- |
+| BD1 | Each dispatch takes a session of its own, and its end outlives the chat | shipped | expert | `devpro:python-coder` | B1 |
+| BD2 | A dispatch names a model only where the user named one | shipped | mechanical | `devpro:python-coder` | BD1 |
+| BD3 | The never-block wrapper is one helper, and the capture's tests read their own oracles | shipped | expert | `devpro:python-coder` | BD2 |
+| BD4 | The profiler modules' docstrings and comment name the a0lite entry | shipped | mechanical | `devpro:python-coder` | BD3 |
+| BD5 | The profiler skill and the guide state what an a0lite session needs and gets | shipped | mechanical | `devpro:prompt-engineer` | BD4 |
+| BD6 | `just test-slow` collects both test roots, and the test environment has one spelling | shipped | expert | `devpro:shell-dsl-coder` | BD5 |
+| BD7 | The project documents left stale or malformed | shipped | mechanical | `devpro:prompt-engineer` | BD6 |
+
+- **Every package.** The *Every package* section applies to each item. Each item closes in one
+  commit, the one carrying its work and its status row.
+- **Order.** The items run alone, in the order of the table.
+  - BD1 to BD5 share the build and the test suite. BD1, BD2 and BD3 each edit
+    `devpro/harnesses/resources/a0lite/extensions/devpro.py`. BD1 and BD3 each edit
+    `tests/install/test_a0lite_entry.py`. BD2 and BD5 each edit `devpro/definitions/skills/guide.py`,
+    at passages of their own.
+  - BD6 runs after the Python items and before BD7. BD7's Repo Layout text states the `just test-slow`
+    BD6 leaves.
+  - BD7 runs last. It edits `PROJECT_DOCS/SPEC/rendering.md` and
+    `PROJECT_DOCS/SPEC/guide-and-readme.md`, which BD2 and BD5 also edit, each at its own passage.
+    BD2 rewords the end of `rendering.md`'s line 101 and keeps its opening and its indent, so BD7's
+    re-indent fact for that line still matches after BD2.
+- **Line numbers.** BD1 moves lines of the entry that BD2 and BD3 cite. Each later item's facts give
+  the command, and a moved line with its quoted text unchanged is drift (*Every package*, *Facts*).
+- **Retakes.** After accepting each of BD1 to BD5, the session runs `just retake-reference`. Each one
+  changes a file under `devpro/`, which every rendered slot copies.
+- **`just test-slow`.** No item runs it over a slow test. BD1 changes code that test 4 covers, and the
+  slow-tests rule names no run for such a change
+  (`PROJECT_DOCS/CONVENTIONS/planning-and-execution/slow-tests-run-on-request.md`). BD6 runs it once
+  with `-k` naming its probe alone, which deselects test 4.
+- **The design's delta check.** BD1, BD2, BD5 and BD7 rewrite passages that D1 applied from the
+  design. After them, `just dev-check-design-deltas-applied` may report some of D1's pairs as no
+  longer found. No item and no gate runs it, and the commit that lands the plan deletes
+  `ACTIVE_DESIGN/`.
+
 ### B1 — Post-plan burndown — drafting
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+### BD1 — Each dispatch takes a session of its own, and its end outlives the chat
+
+**Fixes:** review 1.1, 1.2, 1.3 and 1.4.
+
+**Scope:**
+
+- `devpro/harnesses/resources/a0lite/extensions/devpro.py`:
+  - `dispatch`: the session number is computed after the launch capture, immediately before
+    `terminal.terminal`; the dispatch is registered as pending before its launch capture, inside a
+    `try` that covers that capture; `terminal.shells.get(number)` replaces `terminal.shells[number]`, and a missing shell counts as
+    ended, at the call site or in `_ended`;
+  - `_end`: the dispatch leaves the pending set before its end's capture begins;
+  - a new hook, `@after("extensions.chat.end")`, and the module state it reads;
+  - `_capture`: replaced by one synchronous, time-bounded run of the wrapper (Constraints), and a
+    new constant naming the bound;
+  - `_report` and `_post`, as far as the hook's synchronous report needs;
+  - the imports, gaining `subprocess`, and the module docstring, which names the new hook.
+- `tests/install/test_a0lite_entry.py`:
+  - `Reply`, `_chunks` and the `Provider` docstring: a reply may be several tool calls;
+  - `test_two_dispatches_of_one_reply_run_apart_and_end_with_the_parent`, new, placed after
+    `test_a_dispatch_out_of_form_is_refused_naming_why`.
+- `PROJECT_DOCS/ARCHITECTURE/install/a0lite-entry.md`: edits 1 to 4 below, verbatim.
+- `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md`: edit 5 below, verbatim.
+- `PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-harness-resource-s-version-claims-testing.md`:
+  edit 6 below, verbatim.
+
+**Facts:**
+
+- `grep -n -E 'number = max|await _capture\("start"|terminal\.terminal\(command|_ended\(terminal\.shells\[number\]\)|create_subprocess_exec|process\.communicate' devpro/harnesses/resources/a0lite/extensions/devpro.py`
+  → `137:`, `140:`, `150:`, `154:`, `212:`, `222:`. The number is computed three lines before the
+  launch capture's await, and the `try` opens on line 149, after it.
+- In a0lite 0.19.0 (*Every package*, *a0lite's source*):
+  - `grep -n 'all at the same time' $A0/extensions/agent.py` → `225:`: every tool call of one reply
+    runs at once.
+  - `grep -n -E '^async def terminal|shell = shells\[session\] = create_shell|async with shell.turn|if command and shell.busy' $A0/extensions/terminal.py`
+    → `241:`, `253:`, `254:`, `266:`. `terminal` enters a new shell in `shells` before its first
+    await, and refuses a command to a busy shell.
+  - `grep -n -E 'shells.pop\(number\)' $A0/extensions/terminal.py` → `333:`: `/terminals kill`
+    removes the shell.
+  - `grep -n -E '^def end|task.cancel' $A0/extensions/chat.py` → `126:`, `130:`: `chat.end` cancels
+    every task `chat.start` started.
+  - `grep -n -E 'atexit.register|os.execve' $A0/extensions/commands.py` → `72:`, `87:`: `shutdown`,
+    whose `@after` in `extensions/chat.py` calls `end()`, runs at exit and before `/reload`'s
+    `os.execve`, which keeps the pid.
+  - `grep -n 'asyncio.run' $A0/core/kernel.py` → `13:`. `asyncio.run` cancels every remaining task
+    when the command returns, so at exit a pending end task is cancelled before `shutdown` runs, and
+    no event loop runs during `shutdown`.
+  - `grep -n 'Release external resources in an' $A0/extensions/AGENTS.md` → `127:`, the line naming
+    an `@after` of `extensions.chat.end` as the place to release what outlives a turn.
+- `grep -n 'LOCK_EX' devpro/doccheck/ticketedit.py` → `250:`: a background launch's note write waits
+  on the lock with no bound.
+- `grep -n -E '^POLL_SECONDS|def _sweep' devpro/kanban/server.py` → `70:POLL_SECONDS = 0.25`, `349:`.
+  The dashboard drops a dead pid's agent state within a quarter second.
+- `grep -n -E '^Reply|^def _chunks|"id": "call_1"' tests/install/test_a0lite_entry.py` → `35:`, `63:`,
+  `72:`. A reply carries one tool call, index 0.
+- The ARCHITECTURE passages: `grep -n -E '^Otherwise the tool takes|^\*\*The end of a dispatch\.\*\*|^\*\*The bridge\.\*\*|asyncio.create_subprocess_exec|A failed run leaves' PROJECT_DOCS/ARCHITECTURE/install/a0lite-entry.md`
+  → `52:`, `71:`, `81:`, `88:`, `93:`. `grep -n -E 'and from no hook|in a worker thread' PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-agents-column.md`
+  → `124:`, `134:`. `grep -n 'compact.summary. and .extensions.tools.title' PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-harness-resource-s-version-claims-testing.md`
+  → `20:`.
+
+**Reference search:**
+
+- `_capture` is replaced: `grep -n -E '_capture\(' devpro/harnesses/resources/a0lite/extensions/devpro.py`
+  → `140:`, `183:`, `208:`, the two calls and the definition. No name outside the entry reads it:
+  `git grep -n -w _capture -- devpro tests devtools` lists that file alone.
+- `Reply` and `_chunks` change: `git grep -n -w -E '_chunks|Reply' -- tests` lists
+  `tests/install/test_a0lite_entry.py` alone, lines 35, 43, 57, 58, 63 and 103.
+- The new test's name is free:
+  `git grep -n two_dispatches_of_one_reply -- tests` → nothing.
+
+**Tests:**
+
+**CODE:** `dispatch` takes the session number after the launch capture, with nothing awaited
+between it and `terminal.terminal`, so two dispatches of one reply run in two sessions. A hook on
+`extensions.chat.end` records the end of every dispatch whose end no run has begun, and reports an
+empty running set once, so exit and `/reload` lose no end. A shell gone from `shells` counts as
+ended, and every run of the wrapper is bounded in time.
+
+**TEST:**
+
+- New, `test_two_dispatches_of_one_reply_run_apart_and_end_with_the_parent`, in
+  `tests/install/test_a0lite_entry.py`.
+  - Behavior: each dispatch runs in a terminal session of its own, and its launch and its end are
+    recorded, one line each (SPEC Shipped files). A dispatch's end is recorded once, by the hook on
+    `extensions.chat.end` where the chat ends first (ARCHITECTURE a0lite entry, *The end of a
+    dispatch*, as edit 2 gives it).
+  - Tier: integration. The real pinned a0lite runs the installed entry and the installed wrapper.
+  - Setup: the module's fixtures `a0lite`, `provider` and `status_plan`, and no dashboard. The stub
+    stays the one stand-in. Its one change is that a reply may be a list of `(name, arguments)` tool
+    calls, sent in one assistant message, each with its own `index` and `id`. A one-call reply's events
+    stay as they are. The parent's script is one reply carrying two `dispatch` calls, both
+    `background` true, the architect's reference, briefs with header lines `devpro-dispatch: P1` and
+    `devpro-dispatch: P2`; then `Held("parent done")`. The child script is two `Held` replies, which
+    the test never releases: `_parent` releases them on its way out. `before = _stores(a0lite.project)`
+    is taken before the parent starts.
+  - Steps and oracles, in this order:
+    1. Wait (`_until`) for the parent's second request. Its two tool messages (`_tool_texts`) each
+       name a terminal session (`_session_number`), and the two numbers differ.
+    2. Wait for two requests in `provider.child_requests`: both children were asked.
+    3. Release `parent done` and take the parent's output. The parent exits 0 while both children
+       still run.
+    4. The store's new records (`_records(_stores(...) - before)`) hold two launch records. The ids
+       of their end records equal their `child_agent_id`s, one end record for each.
+  - Why the parent exits at step 3 with no trailing reply. a0lite 0.19.0 settles it:
+    - `message --wait` returns `agent.prompt`'s one answer (`$A0/extensions/steer.py:140-141`,
+      `$A0/extensions/agent.py:297-315`).
+    - A turn ends when a step has no tool calls and `more` joins nothing (`$A0/extensions/agent.py:237-240`).
+    - `background.join` adds a completion message only for a background shell no longer busy or
+      exited (`$A0/extensions/background.py:15-32`).
+    - Both children are still held, so nothing joins. The turn ends on `parent done`, the command
+      returns, and `asyncio.run` cancels the rest (`$A0/core/kernel.py:13`).
+    - Test 2 needs its trailing `"seen"` because its child ended before `parent done`, so the
+      completion message joined that turn.
+  - The wrong implementations it fails on: the number taken before the launch capture's await (both
+    texts name one session, at step 1); an end recorded only by the task `chat.start` starts, which
+    `asyncio.run` cancels at exit (no end record, at step 4). A hook that also records an end a run
+    already began is caught by test 1, not this test: test 1's `launches == ends` is read after its
+    parent exits, so the hook's second end record would show there.
+- Not tested, and the reason for each:
+  - The empty running set the hook reports. At exit the dashboard drops the dead pid's state within
+    `POLL_SECONDS` whether or not the hook posts, so no read of the column tells the two apart. Only
+    `/reload`, which keeps the pid, would, and reaching it needs an interactive a0lite session driven
+    from outside, a setup this module does not have. The post is a reviewed line.
+  - Finding 1.3 needs `/terminals kill`, a command of an interactive session. The same reason
+    applies.
+  - Finding 1.4's bound shows only by waiting it out, and no new test waits out a time limit.
+  - A cancellation during the launch capture needs an interrupt in the middle of the call.
+- Tests 1 to 4 and the module's other tests pass unchanged. Test 4 is not run: no item runs
+  `just test-slow` over it (Order).
+
+**Edits to the documents,** each **As it stands** replaced by its **Becomes**, verbatim; line
+wrapping is not part of the match:
+
+1. `install/a0lite-entry.md`, the dispatch tool's second paragraph.
+
+   **As it stands:** from "Otherwise the tool takes the lowest terminal session number" through
+   "`extensions.background` gives." (lines 52 to 60).
+
+   **Becomes:**
+
+   ```
+   Otherwise the tool generates the dispatch's id, a hex token unique to the dispatch, then records
+   the launch (*The capture*) and reports the running set (*The bridge*). Then it takes the lowest
+   terminal session number above every number `extensions.terminal.shells` holds and calls
+   `extensions.terminal.terminal(command=..., session=<number>, background=<background>)` with it,
+   nothing awaited between the two: a0lite runs every tool call of one reply at once, and the terminal
+   function enters a new session's shell in `shells` before its first await, so each dispatch runs in
+   a fresh bash of its own, in the session's working directory, never in a session the model's own
+   commands or another dispatch use. Since the call is the terminal tool's own function, the shell,
+   the background flag, the status line's count, `/terminals` and an interrupt's Ctrl+C apply to the
+   child as to any command the model runs, and a dispatch in the background gets the completion
+   message `extensions.background` gives.
+   ```
+
+2. `install/a0lite-entry.md`, the whole *The end of a dispatch* paragraph (lines 71 to 79).
+
+   **Becomes:**
+
+   ```
+   **The end of a dispatch.** A dispatch ends when its terminal session's command does: `Shell.busy`
+   false after `Shell.absorb()`, or `Shell.exited()` not None, the states `extensions.background.ended`
+   reads; or when its shell is gone from `extensions.terminal.shells`, as `/terminals kill` leaves it.
+   Where that holds as the terminal call returns, the tool records the end and reports before it
+   returns. That is the case for a foreground dispatch that finished inside the call. In every other
+   case — a dispatch in the background, one still running when the call hands back, one an interrupt
+   or a failed launch cut off — a task started through `extensions.chat.start` checks the shell every
+   half second, as `extensions.background.wake` does, and records the end and reports once it holds.
+   The task reads the shell's state alone and takes none of its output, which the terminal tool and
+   the background message hand the model. `extensions.chat.end` cancels that task at exit and before
+   `/reload`, which keeps the process, so a hook `@after("extensions.chat.end")`, the place a0lite
+   names for releasing what outlives a turn, records the end of every dispatch whose end no run has
+   begun to record, and then, where it recorded any, reports an empty running set once. It runs the
+   wrapper and posts synchronously, since no event loop runs there, and raises nothing. A dispatch is
+   pending from before its launch is recorded until its end's run begins, so exactly one of the tool,
+   the task and the hook records and reports its end.
+   ```
+
+3. `install/a0lite-entry.md`, *The bridge*.
+
+   **As it stands:** "each report a task started through `extensions.chat.start`, which the tool
+   does not await."
+
+   **Becomes:**
+
+   ```
+   each report from the tool or its end task posted by a task started through `extensions.chat.start`,
+   which the tool does not await; the end hook posts its one report synchronously.
+   ```
+
+4. `install/a0lite-entry.md`, *The capture*.
+
+   **As it stands:** "through `asyncio.create_subprocess_exec`:"
+
+   **Becomes:** "through one function that runs it with `subprocess.run` under a time bound, which the
+   tool and its end task call in a worker thread (`asyncio.to_thread`) and the end hook calls directly:"
+
+   **As it stands:** "A failed run leaves the dispatch running and never fails the tool call."
+
+   **Becomes:** "A run that outlasts the bound is killed and named the same way. A failed run leaves
+   the dispatch running and never fails the tool call."
+
+5. `harness-profiler/the-agents-column.md`, *The a0lite bridge*.
+
+   **As it stands:** "reports from its own `dispatch` tool, and from no hook."
+
+   **Becomes:** "reports from its own `dispatch` tool, and from one hook, on `extensions.chat.end`,
+   which reports an empty running set where a dispatch's end was still pending (*The end of a
+   dispatch*, there)."
+
+   **As it stands:** "so a0lite's event loop never waits on the post."
+
+   **Becomes:** "so a0lite's event loop never waits on the post; the hook, where no event loop runs,
+   posts directly."
+
+6. `a-harness-resource-s-version-claims-testing.md`.
+
+   **As it stands:** "the hooks `extensions.agent.sections`, `extensions.compact.summary` and
+   `extensions.tools.title`;"
+
+   **Becomes:** "the hooks `extensions.agent.sections`, `extensions.compact.summary`,
+   `extensions.tools.title` and `extensions.chat.end`, which runs at exit and before `/reload`;"
+
+**Constraints:**
+
+- No `await` stands between computing the session number and calling `terminal.terminal`. The end's
+  partial, or whatever carries the number to `_end`, is built after the number is taken.
+- One function runs the wrapper: `subprocess.run` with `stdin` from the null device, `stdout`
+  discarded, `stderr` captured, and `timeout` a module constant of 10 seconds. The tool and `_end`
+  call it through `asyncio.to_thread`, and the hook calls it directly. A run past the bound, a
+  wrapper that cannot start, and each stderr line are each named through `ui.write(..., error=True)`,
+  the message opening `devpro: `. No run raises out of the tool or the hook.
+- The hook reads the dispatches still pending from the module's state. A dispatch enters that state
+  before its launch capture and leaves it before its end's capture begins, in the tool and in `_end`
+  alike, so no end is recorded twice. Whether that state is `running` or a set beside it is the
+  coder's call, but `running` still holds exactly the cards the bridge reports.
+- Where the launch capture is interrupted, the handler leaves the dispatch pending and re-raises,
+  and the hook on `extensions.chat.end` records its end. This is settled.
+- The hook posts through `address.post_agent_state`, called directly, no task and no thread. It
+  treats a missing address file as `_post` does, silently, and names any other `OSError`.
+- The entry imports nothing new but the standard library. No test plugin, patch or setting changes
+  a0lite's behavior, and the new test waits out no time limit: each of its polls returns as soon as
+  its condition holds.
+- No dashboard fixture, module fixture or a0lite installation is added. The new test takes the
+  module's existing fixtures.
+
+**Expected failures:**
+
+- Write the stub's change and the new test before any edit to the entry. Then
+  `just test -k two_dispatches_of_one_reply` fails at step 1: both tool texts name the same session.
+- Make the session-number change alone, then run the same command. It fails at step 4: the store
+  holds two launch records and no end record. Observe it before adding the hook.
+
+Neither failure waits out a poll's bound.
+
+**Render footprint:** the copy is `harnesses/resources/a0lite/extensions/devpro.py`. Beyond it, the
+a0lite run lists `plugins/devpro/devpro/extensions/devpro.py`. The claude, gemma, opencode and mage
+runs list no pair.
+
+**Done-line:** `just format-python` first, then `just test`, then `just lint`, then the five
+`render-diff` runs, each listing the footprint above.
+
+### BD2 — A dispatch names a model only where the user named one
+
+**Fixes:** review 2.1 and 2.2. The guide and SPEC sentences below state the same rule in other
+words, so they change with it.
+
+**Scope:**
+
+- `devpro/harnesses/resources/a0lite/extensions/devpro.py`: `DESCRIPTION`, whose text becomes,
+  verbatim, as one string:
+
+  ```
+  Start a devpro agent as a child a0lite process. `agent`: the agent's reference, the `name` in its agent file, such as `devpro-architect`. `brief`: the whole brief, its first non-blank line the header line `devpro-dispatch: <target>`. `model` (optional): `<provider>/<model id>`, given only where the user named a model for this dispatch; otherwise leave it out, and the child runs on the model a0lite's saved settings name. `background` (optional): true to go on without waiting; the child's answer then arrives as a message when it ends. The result opens with the terminal session the child runs in; a child still running is waited on, read or ended through the terminal tool with that session. A brief, agent or model out of form is refused, naming what is wrong.
+  ```
+
+- `devpro/definitions/skills/guide.py`, the *What the user sees* bullet: "or on one the session
+  chooses for that dispatch" becomes "or on one the user names for that dispatch".
+- `PROJECT_DOCS/SPEC/rendering.md`: "or on one the session chooses for that dispatch" becomes "or on
+  one the user names for that dispatch". On line 101, "a dispatch that chooses one names it in the
+  `dispatch`" becomes "a dispatch on a model the user names names it in the `dispatch`". The line
+  keeps its opening, "a0lite reads no model per agent", and its indent, which BD7 corrects.
+- `PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md:117`: "where the dispatch chooses the child's
+  model" becomes "where the user named the child's model".
+
+**Facts:**
+
+- `grep -n -E '^DESCRIPTION = |saved settings name|naming what"' devpro/harnesses/resources/a0lite/extensions/devpro.py`
+  → `35:`, `39:`, `42:` before BD1, which moves them. The constant's text runs from line 36 to line 43.
+- `grep -n 'or on one the session chooses for that dispatch' devpro/definitions/skills/guide.py PROJECT_DOCS/SPEC/rendering.md`
+  → `devpro/definitions/skills/guide.py:398:` and `PROJECT_DOCS/SPEC/rendering.md:108:`. The guide's
+  sentence opens on line 397 ("under a0lite devpro names no step-down model"), and SPEC's on line 107.
+- `git grep -n -i -E 'chooses (one|the child)' -- PROJECT_DOCS devpro/definitions` →
+  `PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md:117:` and `PROJECT_DOCS/SPEC/rendering.md:101:`.
+  After the edits the same search returns nothing; the report quotes it.
+- No test reads the description's text or any of these sentences:
+  `git grep -n -E 'saved settings name|session chooses' -- tests devtools` → nothing.
+- The guide body is an f-string. The new words hold no brace.
+
+**Reference search:** no name or signature changes.
+
+**Tests:** none. The description and the two sentences are prose no test reads, and the done-line's
+`just test` confirms no existing test breaks.
+
+**Expected failure:** none.
+
+**Render footprint:** the copies are `harnesses/resources/a0lite/extensions/devpro.py` and
+`definitions/skills/guide.py`. Beyond them:
+
+- the a0lite run lists `plugins/devpro/devpro/extensions/devpro.py`;
+- every run lists the guide's `references/using.md`: under claude and gemma at
+  `skills/devpro/skills/guide/references/using.md`, under opencode at `plugins/devpro/skills/…`,
+  under mage at `skills/…`, and under a0lite at `plugins/devpro/devpro/skills/…`.
+
+The report quotes the rendered description from the a0lite after-slot's entry, and the changed guide
+sentence from the claude after-slot.
+
+**Done-line:** `just format-python` first, then `just test`, then `just lint`, then the five
+`render-diff` runs, each listing the footprint above.
+
+### BD3 — The never-block wrapper is one helper, and the capture's tests read their own oracles
+
+**Fixes:** review 6.1, 6.2, 6.3, 6.4 and 6.5.
+
+**Scope:**
+
+- `devpro/profiler/cli.py`: `run`'s `capture`, `report` and `dispatch` branches each call one new
+  helper that sends console logging to stderr, silences stdout, runs the branch's work, logs any
+  exception at `ERROR` and returns 0. The comment above the branches stays one statement of the
+  contract.
+- `devpro/profiler/capture.py`: `session_file` raises `ValueError`, naming the harness, for a harness
+  `values.TRACE_HARNESSES` does not name.
+- `devpro/harnesses/resources/a0lite/extensions/devpro.py`: `dispatch`'s refusal condition reads
+  `failures` alone. `target`'s type is narrowed for the code after it without that condition.
+- `tests/install/test_a0lite_entry.py`: `test_a_dispatch_out_of_form_is_refused_naming_why` takes
+  the `status_plan` fixture.
+- `tests/profiler/test_profiler.py`:
+  - `test_a_dispatch_run_it_cannot_make_records_nothing`: its two cases matched by substring;
+  - `test_an_a0lite_launch_record_is_a_dispatch`: `"v": 6` becomes `SCHEMA_VERSION`, imported from
+    `devpro.profiler.values`;
+  - `test_a_store_path_for_an_unknown_harness_is_refused`, new, placed after
+    `test_a_background_start_for_no_package_row_writes_no_note`.
+
+**Facts:**
+
+- `grep -n -E 'if command == "(capture|report|dispatch)"|nothing (recorded|reported)"|never-block contract' devpro/profiler/cli.py`
+  → `133:`, `136:`, `142:`, `144:`, `156:`, `158:`, `164:`. Each branch logs
+  `<command>: <type>: <error>: nothing recorded`, `report`'s `nothing reported`. `report` takes
+  `taken_at` before it reads stdin.
+- `grep -n -E '^def session_file|^TRACE_HARNESSES' devpro/profiler/capture.py devpro/profiler/values.py`
+  → `devpro/profiler/capture.py:309:`, `devpro/profiler/values.py:25:`. `capture` passes the harness
+  from argv, `"unknown"` where none is given (`grep -n 'rest\[0\] if rest else "unknown"' devpro/profiler/cli.py`
+  → `140:`).
+- `grep -n -E 'if target is None or failures' devpro/harnesses/resources/a0lite/extensions/devpro.py`
+  → `133:` before BD1.
+- `grep -n -E '^def test_a_dispatch_out_of_form|"P9" not in second' tests/install/test_a0lite_entry.py`
+  → `413:`, `431:` before BD1. The test takes `a0lite` and `provider` alone.
+- `grep -n -E 'the following arguments are required|"v": 6|^from devpro.profiler' tests/profiler/test_profiler.py`
+  → `7:`, `8:`, `9:`, `10:`, `11:`, `86:`, `159:`. Each case of the dispatch test compares the log
+  record and stderr against one whole string. `expect_one` is `tests/logcheck.py:68:`.
+- `grep -n '^SCHEMA_VERSION' devpro/profiler/values.py` → `18:SCHEMA_VERSION = 6`.
+
+**Reference search:**
+
+- `session_file` keeps its signature. Its callers are `git grep -n -w session_file -- devpro tests devtools`
+  → `devpro/profiler/capture.py:309:`, `:350:`, `:368:`. Both callers pass a harness the code
+  already holds, so only the `capture` verb run by hand with an unknown harness meets the new refusal.
+- The new test's name is free: `git grep -n unknown_harness_is_refused -- tests` → nothing.
+
+**Tests:**
+
+**CODE:** one helper holds the never-block contract the three branches keep, with their logged
+lines unchanged. `session_file` refuses a store name no harness owns. The refusal's condition and
+one schema literal in a test are tidied.
+
+**TEST:**
+
+- Changes `test_a_dispatch_out_of_form_is_refused_naming_why`: it takes `status_plan`, so its
+  oracle that the refusal does not name `P9` holds whatever ran before it. It fails on a refusal that
+  judges the target against the status table (SPEC Plan Status Form: the target is not judged).
+- Changes `test_a_dispatch_run_it_cannot_make_records_nothing`: each case gives the substrings its
+  failure must hold, and the test finds the one `ERROR` record holding them all through
+  `expect_one`, and checks stderr is one line holding them all. The first case's substrings are
+  `dispatch: ValueError`, `--session`, `--id`, `--agent`, `--target` and `nothing recorded`. The
+  second's are `dispatch: ValueError`, `'opencode'` and `nothing recorded`. It fails on a run that
+  records, or that does not name a missing option. It no longer fails on argparse's wording.
+- New, `test_a_store_path_for_an_unknown_harness_is_refused`, a unit test of `session_file`'s
+  interface. Its setup is `tmp_path` alone. `session_file(tmp_path, "s", harness="../outside")` raises
+  `ValueError` whose message holds `../outside`. The oracle is `values.TRACE_HARNESSES`, which does
+  not name it. It fails on today's code, which returns a path outside the store's directory.
+- `test_an_a0lite_launch_record_is_a_dispatch`: the literal becomes `SCHEMA_VERSION`, and what the
+  test shows does not change.
+- The helper keeps behavior. `test_failed_capture_is_named_on_stderr` and the dispatch tests pin the
+  logged lines and stay as this entry gives them.
+
+**Expected failure:** write the new unit test before editing `session_file`. Then
+`just test -k unknown_harness_is_refused` fails: `session_file` raises nothing. Observe it before
+adding the check.
+
+**Constraints:**
+
+- The three logged lines stay as they are, word for word.
+- `report`'s `taken_at` is still taken before stdin is read, and `report.py` is still imported only
+  in the `report` branch.
+- The `gate` branch keeps its own contract and does not use the helper.
+
+**Render footprint:** the copies are `harnesses/resources/a0lite/extensions/devpro.py`,
+`profiler/cli.py` and `profiler/capture.py`. Beyond them, the a0lite run lists
+`plugins/devpro/devpro/extensions/devpro.py`. The claude, gemma, opencode and mage runs list no pair.
+
+**Done-line:** `just format-python` first, then `just test`, then `just lint`, then the five
+`render-diff` runs, each listing the footprint above.
+
+### BD4 — The profiler modules' docstrings and comment name the a0lite entry
+
+**Fixes:** review 4.8.
+
+**Scope:**
+
+- `devpro/profiler/values.py` and `devpro/profiler/address.py`, each module docstring, which gains
+  one statement: the a0lite plugin entry imports this module by relative path, from the plugin's
+  installed copy, where no `devpro.*` import resolves. So the module imports the standard library
+  alone, and an absolute `devpro.*` import in it fails the entry's import, and with it every hook the
+  entry registers. `address.py`'s existing sentence naming its importers stays true as it stands.
+- `devpro/profiler/__init__.py`, the package docstring: `capture` also builds the dispatch records of
+  the a0lite plugin entry, `cli` parses the `dispatch` subcommand, `report` stays the claude bridge,
+  and `address` is read by the dashboard's server, the claude bridge (`report`) and the a0lite plugin
+  entry.
+- `devpro/profiler/read.py`: the comment on `Dispatch.id`, which names a0lite's id beside the
+  opencode and claude ones: `child_agent_id`'s, as under claude.
+
+**Facts:**
+
+- `sed -n 1,5p devpro/profiler/values.py` and `sed -n 1,3p devpro/profiler/address.py`: the two
+  docstrings, neither naming the a0lite entry.
+- `grep -n -E 'the claude bridge|the bridge and the dashboard' devpro/profiler/__init__.py`
+  → `8:`, `11:`. No line of the docstring names the dispatch records or the `dispatch` subcommand.
+- `grep -n "the dispatch's identifier" devpro/profiler/read.py` → `146:`, naming the opencode and
+  claude ids alone.
+- Neither module imports beyond the standard library:
+  `grep -n -E '^(import|from)' devpro/profiler/values.py devpro/profiler/address.py` → standard
+  library modules only.
+
+**Reference search:** no name or signature changes.
+
+**Tests:** none. Docstrings and a comment, and the done-line's `just test` confirms no test breaks.
+
+**Expected failure:** none.
+
+**Done-line:** `just format-python` first, then `just test`, then `just lint`.
+
+### BD5 — The profiler skill and the guide state what an a0lite session needs and gets
+
+**Fixes:** review 3.1 and 3.2. SPEC's requirements item states the guide bullet's claim, so it
+changes with it.
+
+**Scope:** each edit is the text below, verbatim.
+
+- `devpro/definitions/skills/profiler.py`, the paragraph opening "Where the plain tree prints the
+  column header alone": after its last sentence, which ends "and the next install renames it.", and
+  before the body's closing quotes, add:
+
+  ```
+  Under a0lite the plugin entry records a session's dispatches alone, so a session that has dispatched nothing has no trace yet, and nothing needs initializing: say so and stop.
+  ```
+
+- `devpro/definitions/skills/guide.py`, the *Requirements* bullet opening "For the
+  `{clauses.ref(name="profiler")}` skill's recording". Its whole text becomes:
+
+  ```
+  - For the `{clauses.ref(name="profiler")}` skill's recording, a claude, opencode or a0lite project
+    install, and nothing beyond what that install delivers; an a0lite install has nothing to
+    initialize, and records a session's dispatches alone, each one's launch and end. Under any other
+    harness nothing records a session; the skill and the installation's wrapper still ship.
+  ```
+
+- `PROJECT_DOCS/SPEC/guide-and-readme.md`, the requirements item. **As it stands:** "`profiler`
+  skill's recording of a claude or opencode project install, which needs no more than what delivers
+  it (Shipped files, the activity profiler), and records nothing under any other harness;"
+  **Becomes:** "`profiler` skill's recording of a claude, opencode or a0lite project install, which
+  needs no more than what delivers it (Shipped files, the activity profiler), and records nothing
+  under any other harness;"
+
+**Facts:**
+
+- `grep -n -E 'No traces in|the next install renames it' devpro/definitions/skills/profiler.py`
+  → `79:`, `85:`. The paragraph's branches name claude and opencode alone.
+- `grep -n -E 'skill.s recording of a claude or opencode project install|Under any other harness nothing records' devpro/definitions/skills/guide.py`
+  → `74:`, `76:`. The bullet runs from line 74 to line 77.
+- `grep -n "recording of a claude or opencode project install" PROJECT_DOCS/SPEC/guide-and-readme.md`
+  → `48:`. The item runs from line 45 to line 50.
+- Both bodies are f-strings. The new text holds braces only in the `clauses.ref` call that stands
+  today.
+- No test pins the old text:
+  `git grep -n -E 'nothing records a session|No traces in|has dispatched nothing' -- tests devtools`
+  → nothing.
+
+**Reference search:** no name or signature changes.
+
+**Tests:** none. Prose no test reads, and the done-line's `just test` confirms no test breaks.
+
+**Expected failure:** none.
+
+**Render footprint:** the copies are `definitions/skills/guide.py` and
+`definitions/skills/profiler.py`. Beyond them, every run lists the guide's
+`references/installing.md` and the profiler skill's `SKILL.md`: under claude and gemma at
+`skills/devpro/skills/guide/references/installing.md` and `skills/devpro/skills/profiler/SKILL.md`;
+under opencode at `plugins/devpro/skills/…`; under mage at `skills/…`; under a0lite at
+`plugins/devpro/devpro/skills/…`. The report quotes the changed text from the claude and a0lite
+after-slots.
+
+**Done-line:** `just format-python` first, then `just test`, then `just lint`, then the five
+`render-diff` runs, each listing the footprint above.
+
+### BD6 — `just test-slow` collects both test roots, and the test environment has one spelling
+
+**Fixes:** review 5.1, 5.2, 5.3 and 5.4.
+
+**Scope:**
+
+- `justfile`:
+  - `test-slow`: pytest over `tests/` and `devtools/tests/`, as `test.sh` gives it; its comment,
+    which stops saying `tests/` alone;
+  - one spelling of the test environment that both `test-slow` and `test.sh` take (Constraints);
+  - `test`'s comment gains one sentence: a `-m` among the arguments replaces `addopts`' `not slow`,
+    so slow tests run;
+  - `lint`'s comment: the reasons for the a0lite pass's mypy flags, and the account of the linked
+    layout, leave it. It keeps one clause naming `_lint-a0lite-entry` as the pass that checks the
+    entry under Python 3.12, a0lite's floor.
+- `devtools/scripts/test.sh`: takes the environment from the recipe.
+- `devtools/scripts/_lint-a0lite-entry.sh`: its header gains the reasons the `lint` comment loses:
+  why each of `--no-site-packages`, `--follow-imports=silent`, `--allow-untyped-decorators` and
+  `--python-version=3.12` is set, and why `MYPYPATH` holds a0lite's folder.
+
+**Facts:**
+
+- `grep -n -E '^test \*pytest_args|^test-slow \*pytest_args|^lint:|^_lint-a0lite-entry:' justfile` →
+  `205:`, `212:`, `247:`, `264:`. `test-slow`'s body is lines 213 and 214. `lint`'s comment runs from
+  line 229 to line 245. Lines 236 to 242 hold the pass's account and the flags' reasons.
+- `git grep -n -E 'devpro-temp/tmp' -- justfile devtools/scripts` → `devtools/scripts/test.sh:11:`,
+  `justfile:213:`, `justfile:214:`: the scratch path, spelled twice.
+- `grep -n -E 'PYTHONPATH=|/tests"' devtools/scripts/test.sh justfile | grep -E 'test.sh|:21[34]:'`
+  → `devtools/scripts/test.sh:15:`, `:16:` and `justfile:214:`: pytest's `PYTHONPATH` and roots,
+  spelled in both.
+- `sed -n 1,6p devtools/scripts/_lint-a0lite-entry.sh`: the header states the layout and nothing of
+  the flags.
+- `grep -n -E '^addopts' pyproject.toml` → `74:addopts = ["-ra", "-m", "not slow"]`.
+- `git grep -n -E 'pytest\.mark\.slow' -- devtools/tests` → nothing: no slow test stands there yet.
+
+**Reference search:** `test.sh`'s environment changes. Its one caller is the `test` recipe:
+`git grep -n 'test.sh' -- justfile devtools` → `justfile:206:`, the recipe's body, and `justfile:209:`,
+`test-slow`'s comment.
+
+**Tests:** none tracked. A temporary probe checks the roots:
+
+- Before editing `test-slow`, add `devtools/tests/test_slow_probe.py`, holding one passing test named
+  `test_slow_probe`, marked `slow`.
+- Delete the probe after the done-line's `just test` (`git status --short -- devtools/tests` lists no
+  probe).
+
+**Expected failure:** with the probe standing and `test-slow` unchanged, `just test-slow -k slow_probe`
+selects no test: pytest reports no test run and exits 5. Quote its summary line. After the change the
+same command reports `1 passed`; quote that line too. `-k` deselects test 4, so neither run waits out
+a0lite's limit.
+
+**Constraints:**
+
+- The scratch `TMPDIR` path, the `PYTHONPATH` pytest takes and the two test roots each have one
+  spelling, which both `test-slow` and `test.sh` take. Whether that is a justfile variable passed to
+  both, or one small script both run for pytest, is the coder's call.
+- `test.sh` still exports `TMPDIR` for bun as well as pytest, and `test-slow` still runs pytest
+  under it. CONVENTIONS' scratch leaf says both point `TMPDIR` at `.devpro-temp/tmp/`, and that stays
+  true.
+- `test-slow` still runs pytest alone, with no bun, `check-links` or `check-wheel` step, and depends
+  on `_venv` alone. `addopts` stays the one place `slow` is deselected.
+- The `lint` recipe's commands do not change. `_lint-a0lite-entry.sh`'s commands do not change, only
+  its header.
+
+**Done-line:** `just lint`; then `just test`, the probe standing, its pytest summary counting the
+probe deselected; then delete the probe.
+
+### BD7 — The project documents left stale or malformed
+
+**Fixes:** review 4.1, 4.2, 4.3, 4.4, 4.5, 4.6 and 4.7.
+
+**Scope:** each edit below, verbatim; line wrapping is not part of the match.
+
+1. `PROJECT_DOCS/ARCHITECTURE/entry-point.md`: the line
+   `    - [The opencode capture](harness-profiler/the-opencode-capture.md)` loses two of its four
+   leading spaces, so it stands at its neighbors' depth.
+2. `PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md`:
+   - "Every session's store carries its operational context," becomes "Every claude and opencode
+     session's store carries its operational context,". After that sentence, which ends "the
+     session's is the first it holds.", add: "An a0lite session's store, which records its dispatches
+     alone, carries none."
+   - "opencode's periwinkle, claude's coral." becomes "opencode's periwinkle, claude's coral, and
+     a0lite's lavender, the highlight color of a0lite's own screen."
+3. `PROJECT_DOCS/ARCHITECTURE/repo-layout.md`:
+   - In the `profiler/` line, "run as the `profiler` verb's `capture`, `gate`, `report`, `tree` and
+     `init`" becomes "run as the `profiler` verb's `capture`, `dispatch`, `gate`, `report`, `tree` and
+     `init`". After "the board panel's routes a bridge posts to;" add: "`address.py` and `values.py`,
+     which the a0lite plugin entry imports by relative path from the installed copy (Install, a0lite
+     entry), import nothing of the package, and neither do `profiler/__init__.py` and
+     `devpro/__init__.py`, which that import runs;"
+   - The sentence "`just test` is one full run: pytest over `tests/` and `devtools/tests/`, `bun test
+     tests`, `just check-links` and `just check-wheel`; extra arguments go to pytest." becomes:
+
+     ```
+     `just test` is one full run: pytest over `tests/` and `devtools/tests/`, every test marked `slow`
+     deselected by `pyproject.toml`'s `addopts`, then `bun test tests`, `just check-links` and
+     `just check-wheel`; extra arguments go to pytest, and a `-m` among them replaces that
+     deselection. `just test-slow` runs pytest alone over the same two paths, the tests marked `slow`
+     and no others, under the `TMPDIR` and `PYTHONPATH` `just test` gives pytest.
+     ```
+
+4. `PROJECT_DOCS/ARCHITECTURE/subsystem-map.md`: "read from either `.profiler-claude/` or
+   `.profiler-opencode/` under `.devpro-temp/`, the two stores `devpro profiler tree` walks" becomes
+   "read from `.profiler-claude/`, `.profiler-opencode/` or `.profiler-a0lite/` under `.devpro-temp/`,
+   every store `devpro profiler tree` walks".
+5. `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-page-template-and-its-presentation.md`: after
+   "and under opencode the launch acknowledgment" add ", and under a0lite the plugin entry's `Agent`
+   launch record".
+6. Each of these lines loses the extra indent, standing at its neighbors' two spaces, or four in
+   the guide's nested item:
+   - `PROJECT_DOCS/SPEC/plan-status-form.md`, the lines opening "follow-up message carries no header
+     line." and "it names as well; under claude a follow-up writes none.": four spaces become two;
+   - `PROJECT_DOCS/SPEC/rendering.md`, the line opening "a0lite reads no model per agent": four spaces
+     become two;
+   - `PROJECT_DOCS/SPEC/guide-and-readme.md`, the line opening "refused; that the profiler records":
+     eight spaces become four.
+7. `PROJECT_DOCS/CONVENTIONS/planning-and-execution/slow-tests-run-on-request.md`: "or that waits out
+   a time limit of the host harness it runs under" becomes "or that waits out a time limit of a
+   harness it drives".
+
+**Facts:**
+
+- `grep -n -E '^ +- \[(What does not exist|The opencode capture|The a0lite capture)\]' PROJECT_DOCS/ARCHITECTURE/entry-point.md`
+  → `32:` and `34:` at two spaces, `33:` at four.
+- `grep -n -E "Every session's store carries|opencode's periwinkle, claude's coral" PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md`
+  → `229:`, `245:`; the first sentence ends on line 231. `grep -n -- '--harness-a0lite: ' devpro/kanban/assets/board.css` →
+  `51:  --harness-a0lite: #b4befe;`, and `grep -n '"highlight": "38;2;180;190;254"' $A0/core/ui.py`
+  → `18:`: that color is a0lite's highlight.
+- The operational-context stamp is written by the claude capture and the opencode plugin alone:
+  `git grep -n -E 'session_stamp\(' -- devpro` → `devpro/profiler/capture.py:324:` (the definition)
+  and `:353:` (in `capture`, on `SessionStart`), and `grep -n 'the operational-context stamp' devpro/harnesses/resources/opencode/profiler.ts`
+  → `450:`. The a0lite dispatch records carry none:
+  `sed -n 276,315p devpro/profiler/capture.py | grep -c -E '"plan"|"directives"'` → `0`, and
+  `record_dispatch` calls no `session_stamp`.
+- `grep -n -E "verb's .capture., .gate.|^.just test. is one full run" PROJECT_DOCS/ARCHITECTURE/repo-layout.md`
+  → `16:`, `60:`. The full-run sentence ends on line 61.
+- `grep -n -E '^(import|from)' devpro/__init__.py devpro/profiler/__init__.py` →
+  `devpro/__init__.py:69:import sys` alone.
+- `grep -n -E '^(import|from)' devpro/profiler/values.py devpro/profiler/address.py` → standard
+  library modules only, as BD4 also checks.
+- `grep -n 'the two stores' PROJECT_DOCS/ARCHITECTURE/subsystem-map.md` → `73:`.
+- `grep -n 'under opencode the launch acknowledgment' PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-page-template-and-its-presentation.md`
+  → `37:`.
+- `grep -n -E '^    (follow-up message carries|it names as well; under claude)' PROJECT_DOCS/SPEC/plan-status-form.md`
+  → `79:`, `91:`. `grep -n -E '^    a0lite reads no model per agent' PROJECT_DOCS/SPEC/rendering.md`
+  → `101:`. `grep -n -E '^        refused; that the profiler records' PROJECT_DOCS/SPEC/guide-and-readme.md`
+  → `41:`.
+- `grep -n 'the host harness it runs' PROJECT_DOCS/CONVENTIONS/planning-and-execution/slow-tests-run-on-request.md`
+  → `3:`.
+- `just test-slow` as BD6 leaves it: `grep -n -A3 '^test-slow' justfile` shows pytest over both
+  roots.
+
+**Application:** after the edits, search the document set for the replaced wordings and for the
+same claims in other words:
+`git grep -n -i -E "two stores|either .\.profiler-claude|every session's store|host harness it runs|periwinkle, claude's coral\.|is one full run" -- PROJECT_DOCS`.
+Read each hit. Report every statement still false, by file and line, and edit none of them.
+
+**Expected failure:** none.
+
+**Done-line:** `just check-links`.
