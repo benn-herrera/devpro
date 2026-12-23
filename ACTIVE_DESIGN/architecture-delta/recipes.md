@@ -3,6 +3,23 @@
 **As it stands:**
 
 ```
+`render` and `retake-reference` go through the private `_render-slot.sh`, which calls
+`python3 -m devpro install <slot>/devpro --components=kbase` with `--subdir=` once,
+```
+
+**Becomes:**
+
+```
+`render` and `retake-reference` go through the private `_render-slot.sh`, which calls
+`python3 -m devpro install <slot>/devpro` with `--subdir=` once — and with `--components=kbase`
+where the harness's `mcp-tool-prefix`, read through `_harness-value.sh`, is not empty, the value
+whose emptiness makes a render that turns the component on refuse (Rendering, Harnesses and
+families) —
+```
+
+**As it stands:**
+
+```
 change to the group line: the pin is the record, as the other tools' are.
 ```
 

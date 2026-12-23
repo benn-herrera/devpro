@@ -16,3 +16,6 @@ Contents:
 - [Recipes](recipes.md)
 - [The skill](the-skill.md)
 - [Subsystem Map](subsystem-map.md)
+- [Banner](banner.md)
+- [Repo Layout](repo-layout.md)
+- [Why There Is No Verification Verb](why-there-is-no-verification-verb.md)

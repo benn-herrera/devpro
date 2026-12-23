@@ -3,15 +3,16 @@
 **As it stands:**
 
 ```
-operator's own instructions file), and for the nine harness-specific
-paragraphs,
+`kbase_project_rule` (how a kbase session locates its project where the server serves many),
+`reload_rule` (what to do when an install's agents are not offered, in its own paragraph of the
+`guide` skill's installation reference), `tools_reload_rule` (what to do when an install's `kbase`
 ```
 
 **Becomes:**
 
 ```
-operator's own instructions file), and for the ten harness-specific
-paragraphs,
+`kbase_project_rule` (how a kbase session locates its project where the server serves many),
+`tools_reload_rule` (what to do when an install's `kbase`
 ```
 
 **As it stands:**
@@ -28,6 +29,20 @@ harness supplies as text or as the empty string,
 with the edit and write tools, a whole bullet of the agents file's *Coding* list with its nested
 exemptions), which a
 harness supplies as text or as the empty string,
+```
+
+**As it stands:**
+
+```
+`Harness.reference_prefix` followed by the name; the prefix is `{plugin}:` under claude and mage and
+`{plugin}-` under opencode, bound to the render's plugin,
+```
+
+**Becomes:**
+
+```
+`Harness.reference_prefix` followed by the name; the prefix is `{plugin}:` under claude and mage and
+`{plugin}-` under opencode and a0lite, bound to the render's plugin,
 ```
 
 **As it stands:**

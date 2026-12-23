@@ -23,32 +23,15 @@ otherwise, and
 **As it stands:**
 
 ```
-operator's own instructions file (Placeholders); the nine
-harness-specific paragraphs,
-```
-
-**Becomes:**
-
-```
-operator's own instructions file (Placeholders); the ten
-harness-specific paragraphs,
-```
-
-**As it stands:**
-
-```
-`reload_rule`
+(supplied under mage alone, whose server is started `--project-dir-required`), `reload_rule`
 (supplied under claude alone: the sentence a claude install prints and the `guide` skill's
-installation reference carries),
+installation reference carries), `tools_reload_rule`
 ```
 
 **Becomes:**
 
 ```
-`reload_rule`
-(supplied under claude and a0lite: the sentence an install under either prints and the `guide`
-skill's installation reference carries, under a0lite the one SPEC.md, Deployed Surfaces, Install
-destination states),
+(supplied under mage alone, whose server is started `--project-dir-required`), `tools_reload_rule`
 ```
 
 **As it stands:**
@@ -152,6 +135,23 @@ renders one registry, `registry.json`, from the same `AgentFields` the claude an
 
 ```
 renders one registry, `registry.json`, from the same `AgentFields` the frontmatter emitters read,
+```
+
+**As it stands:**
+
+```
+The remaining fields: `guardrail`
+```
+
+**Becomes:**
+
+```
+The remaining fields: `reload_rule`, the sentence an install prints after writing the plugin
+(Install, Renders and copies), supplied under claude and a0lite — under a0lite the one SPEC.md,
+Deployed Surfaces, Install destination states — and empty elsewhere; each is a `clauses` constant,
+`RELOAD_RULE_CLAUDE` and `RELOAD_RULE_A0LITE`, that the `guide` skill's installation reference
+carries as written in every harness's render, so it is no placeholder: one would fill with the
+rendering harness's own sentence, and under a0lite repeat the guide's a0lite section; `guardrail`
 ```
 
 **As it stands:**

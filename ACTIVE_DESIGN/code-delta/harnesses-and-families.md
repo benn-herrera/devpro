@@ -38,10 +38,19 @@ changes it needs in `devpro/harness.py`.
   `rendered_files=(<plugin.json>,)`, a `HarnessFile` at `plugin.json` whose builder writes `name`
   `devpro/<plugin>`, `title`, `description` and `version` with `json.dumps`, refuses a plugin name
   not matching `[a-z_][a-z0-9_]*`, and whose marker is `"name": "devpro/{plugin}"`.
+- The sentence an install prints after writing the plugin is a `clauses` constant per harness that
+  has one, which the harness's `reload_rule` takes and the `guide` skill's installation reference
+  carries as written, in every harness's render (Guide and README entry):
+  `clauses.RELOAD_RULE_CLAUDE`, holding claude's `_RELOAD_RULE` text unchanged, its comment moving
+  with it, and `clauses.RELOAD_RULE_A0LITE`, holding exactly "a0lite reads this project's `.a0lite`
+  only once the folder is trusted — `/trust` in a session, or `a0lite trust` run in the folder — and
+  loads the plugin at its next start or `/reload`." `reload_rule` stops being a placeholder:
+  `OptionalHarnessText.RELOAD_RULE` and `clauses.RELOAD_RULE` are deleted, `Harness.reload_rule`
+  stays a plain field the install prints, and `guide.py`'s `{clauses.RELOAD_RULE}` paragraph becomes
+  `{clauses.RELOAD_RULE_CLAUDE}`. Under claude the guide renders as before. Under opencode and
+  mage it gains claude's sentence, which SPEC.md, Guide and README already lists for every harness's
+  installation reference.
 - a0lite's harness paragraphs, each a module constant holding exactly this text:
-  - `reload_rule`: "a0lite reads this project's `.a0lite` only once the folder is trusted — `/trust`
-    in a session, or `a0lite trust` run in the folder — and loads the plugin at its next start or
-    `/reload`."
   - `agents_path`: "The plugin's agents files sit in `.a0lite/plugins/devpro/devpro/agents/`."
   - `dispatch_form_rule`, `{HEADER}` standing for the shared header-line constant and `{NESTED}` for
     the shared nested-dispatch constant, both of `harness.py`:
@@ -99,4 +108,9 @@ changes it needs in `devpro/harness.py`.
   ARCHITECTURE.md, Rendering, Harnesses and families — `edit_tools_rule` supplied under claude, none
   under a0lite. Tier: integration, on the shared renders. Oracle: the constant and claude's own
   render. It fails on an a0lite render that keeps the rule.
+- The reload sentences take no new test. The constant each harness's `reload_rule` and the guide
+  share is what keeps the printed sentence and the guide's from parting, and a test comparing the
+  two would pin the constant to itself. `test_no_prompt_repeats_a_passage`, over the a0lite slot,
+  fails where the guide carries a0lite's sentence twice. Renders and copies' install test reads
+  a0lite's printed sentence from the harness module.
 
