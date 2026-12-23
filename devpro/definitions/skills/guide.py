@@ -71,8 +71,6 @@ installs with.
   every project install of a nested plugin writes is an `import?`, which earlier `just` rejects,
   and so is the `kb` include line an install with the kbase component also writes, which rides
   the same 1.33.0 floor. No install checks the version.
-- `perl` on `PATH` with core `JSON::PP`, for the claude guardrail hook. Without them a claude install
-  skips the hook and its registration, says why in one line, and installs everything else.
 - For the `{clauses.ref(name="profiler")}` skill's recording of a claude or opencode project install,
   nothing beyond what that install delivers. Under any other harness nothing records a session; the
   skill and the installation's wrapper still ship.
@@ -97,7 +95,7 @@ the project's `.a0lite/plugins/devpro/{clauses.PLUGIN_NAME}/`.
 
 An a0lite install is refused, with nothing written, where its target is the home directory or its
 harness directory is `~/.a0lite` or inside it, and where it turns the kbase component on: a0lite has
-no MCP client. It registers no guardrail. A session
+no MCP client. A session
 dispatches an agent as a child a0lite process, as the `{clauses.ref(name="development")}` skill's
 *Dispatch* gives it.
 
@@ -127,9 +125,7 @@ A user-level install renders the set into a harness's user directory:
 `devpro install ~ --harness=claude` writes `~/.claude/skills/<plugin>/`, and `--harness=opencode`
 writes `~/.config/opencode/plugins/<plugin>/`. It installs the definitions and the devpro tools
 package, with no development scripts package, no kb-tools package and no include line; under opencode
-it also copies the plugin entry and the guardrail resource beside it, so the entry runs the guardrail
-at user level as it does in a project, while under claude it copies no claude resource and registers
-no guardrail. It also keeps the agents-file block current in the global agents file (*The agents
+it also copies the plugin entry, while under claude it copies no claude resource. It also keeps the agents-file block current in the global agents file (*The agents
 file*, below).
 
 While a user-level install stands, a project install of the same plugin under that harness is
