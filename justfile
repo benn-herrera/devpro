@@ -331,10 +331,14 @@ spellings:
 DIST := "dist"
 UNPACKED := DIST + "/" + GEN + "-unpacked"
 
+[doc("install agent set from the release installation on the host")]
+agents *args:
+  devpro install "{{PROJECT_ROOT}}" ${@+"${@}"}
+
 # The repository's own set, installed from the built wheel beside it: this repository is TARGET, and
 # the install's harness inference, its settings file and its components default are its own.
 [doc("install this checkout's devpro here, from the built wheel")]
-agents *args: build
+dev-agents *args: build
     #!/usr/bin/env bash
     set -euo pipefail
     unpacked="{{PROJECT_ROOT}}/{{UNPACKED}}"
