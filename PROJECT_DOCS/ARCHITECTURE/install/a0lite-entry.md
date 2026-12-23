@@ -49,16 +49,18 @@ found by the agent section's own lookup, one function the hook and the tool both
 a `/` with text on either side. A call that fails any of these returns `Result(<refusal>, ok=False)`,
 naming each failure and the accepted form, and starts, records and reports nothing.
 
-Otherwise the tool takes the lowest terminal session number above every number
-`extensions.terminal.shells` holds, so the child runs in a fresh bash of its own, in the session's
-working directory, never in a session the model's own commands use. It generates the dispatch's
-id, a hex token unique to the dispatch, then records the launch (*The capture*) and reports the
-running set (*The bridge*). Then it calls `extensions.terminal.terminal(command=..., session=<number>,
-background=<background>)`, the terminal tool's own function, so the shell, the background flag, the
-status line's count, `/terminals` and an interrupt's Ctrl+C apply to the child as to any command
-the model runs, and a dispatch in the background gets the completion message
-`extensions.background` gives. A foreground dispatch that outlasts the call gets none: the terminal
-call sets a shell's background flag from its own `background` alone. The command is
+Otherwise the tool generates the dispatch's id, a hex token unique to the dispatch, then records
+the launch (*The capture*) and reports the running set (*The bridge*). Then it takes the lowest
+terminal session number above every number `extensions.terminal.shells` holds and calls
+`extensions.terminal.terminal(command=..., session=<number>, background=<background>)` with it,
+nothing awaited between the two: a0lite runs every tool call of one reply at once, and the terminal
+function enters a new session's shell in `shells` before its first await, so each dispatch runs in
+a fresh bash of its own, in the session's working directory, never in a session the model's own
+commands or another dispatch use. Since the call is the terminal tool's own function, the shell,
+the background flag, the status line's count, `/terminals` and an interrupt's Ctrl+C apply to the
+child as to any command the model runs, and a dispatch in the background gets the completion
+message `extensions.background` gives. A foreground dispatch that outlasts the call gets none: the
+terminal call sets a shell's background flag from its own `background` alone. The command is
 `$A0LITE --session= --config=<settings> message --wait <brief>`, where `<settings>` is the JSON
 object `{"devpro":{"agent":<agent>}}`, holding `"provider"` and `"model"` beside `"devpro"`, split at
 the model's first `/`, where a model is given; the settings and the brief are each shell-quoted
@@ -70,28 +72,39 @@ brief.
 
 **The end of a dispatch.** A dispatch ends when its terminal session's command does: `Shell.busy`
 false after `Shell.absorb()`, or `Shell.exited()` not None, the states `extensions.background.ended`
-reads. Where that holds as the terminal call returns, the tool records the end and reports before it
+reads; or when its shell is gone from `extensions.terminal.shells`, as `/terminals kill` leaves it.
+Where that holds as the terminal call returns, the tool records the end and reports before it
 returns. That is the case for a foreground dispatch that finished inside the call. In every other
 case — a dispatch in the background, one still running when the call hands back, one an interrupt
-cut off — a task started through `extensions.chat.start` checks the shell every half second, as
-`extensions.background.wake` does, and records the end and reports once it holds. The task reads
-the shell's state alone and takes none of its output, which the terminal tool and the background
-message hand the model. A dispatch's end is recorded and reported once.
+or a failed launch cut off — a task started through `extensions.chat.start` checks the shell every
+half second, as `extensions.background.wake` does, and records the end and reports once it holds.
+The task reads the shell's state alone and takes none of its output, which the terminal tool and
+the background message hand the model. `extensions.chat.end` cancels that task at exit and before
+`/reload`, which keeps the process, so a hook `@after("extensions.chat.end")`, the place a0lite
+names for releasing what outlives a turn, records the end of every dispatch whose end no run has
+begun to record, and then, where it recorded any, reports an empty running set once. It runs the
+wrapper and posts synchronously, since no event loop runs there, and raises nothing. A dispatch is
+pending from before its launch is recorded until its end's run begins, so exactly one of the tool,
+the task and the hook records and reports its end.
 
 **The bridge.** After each launch and each end the entry reports the session's running set
 ([the agents column](../harness-profiler/the-agents-column.md#the-agents-column), *The a0lite
-bridge*), each report a task started through `extensions.chat.start`, which the tool does not await.
+bridge*), each report from the tool or its end task posted by a task started through
+`extensions.chat.start`, which the tool does not await; the end hook posts its one report
+synchronously.
 
 **The capture.** The launch and the end are recorded by running the installed wrapper,
 `<plugin>/tools/devpro.sh profiler dispatch a0lite start|end ...`
-([the a0lite capture](../harness-profiler/the-a0lite-capture.md#the-a0lite-capture)), through
-`asyncio.create_subprocess_exec`: its `--session` the session's id the bridge reports, so the store
+([the a0lite capture](../harness-profiler/the-a0lite-capture.md#the-a0lite-capture)), through one
+function that runs it with `subprocess.run` under a time bound, which the tool and its end task call
+in a worker thread (`asyncio.to_thread`) and the end hook calls directly: its `--session` the session's id the bridge reports, so the store
 and the card's session page are one, its `--agent` the call's `agent`, and its `--target` the
 header line's target. Its stdout is discarded, and its stderr, where it writes any, goes
 to `core.ui.write(..., error=True)`; a wrapper that cannot be started is named the same way. The
 tool awaits the launch's run before it starts the child, so the record and the note stand before
-the child runs, and awaits the end's run before it reports the end. A failed run leaves the dispatch
-running and never fails the tool call.
+the child runs, and awaits the end's run before it reports the end. A run that outlasts the bound is
+killed and named the same way. A failed run leaves the dispatch running and never fails the tool
+call.
 
 **What it does not do.** It registers no command and no hook on `tools.invoke`, and records nothing
 of a session but its dispatches. It holds no copy of a definition's text; the bodies it reads are

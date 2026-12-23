@@ -121,7 +121,8 @@ transcript, registry file or socket. The address file's name (`ADDRESS_FILE`), t
 the TypeScript bridge states the same three as its own, each naming the other; no tracked test asserts the two sides' agreement; it holds by review.
 
 **The a0lite bridge.** The a0lite plugin entry ([a0lite entry](../install/a0lite-entry.md#a0lite-entry))
-reports from its own `dispatch` tool, and from no hook. It holds the session's running set in
+reports from its own `dispatch` tool, and from one hook, on `extensions.chat.end`, which reports an
+empty running set where a dispatch's end was still pending (*The end of a dispatch*, there). It holds the session's running set in
 process: the dispatches the tool started whose child still runs, each with its `id`, the dispatch id
 the tool generated; its `name`, the agent's bare name, the plugin's prefix dropped; its `model`, the
 `<provider>/<model id>` the call named, absent where it named none; and its `target`, the one the
@@ -132,7 +133,7 @@ first turn (`extensions/session.py`'s `serve`), and `os.getpid()`, a0lite's own 
 dead-pid sweep drops the session's state when a0lite exits. `project` is the root
 `values.project_dir` resolves from the working directory. It posts through
 `address.post_agent_state` in a worker thread (`asyncio.to_thread`), so a0lite's event loop never
-waits on the post. Where the address file does not stand it posts nothing and names nothing: a
+waits on the post; the hook, where no event loop runs, posts directly. Where the address file does not stand it posts nothing and names nothing: a
 dashboard not running is the common case, and the session's screen is the user's. A refused address
 and an unanswered or refused post are named through `core.ui.write(..., error=True)` and dropped,
 never retried or queued. It reads no store or transcript.

@@ -17,7 +17,8 @@ result's top level, and the resources' observations stand on hosts of the 2.4 li
 
 a0lite's plugin entry, `extensions/devpro.py`, names no version and claims no floor. The
 observations it is written from — the hooks `extensions.agent.sections`,
-`extensions.compact.summary` and `extensions.tools.title`; `extensions.tools.tool` and its
+`extensions.compact.summary`, `extensions.tools.title` and `extensions.chat.end`, which runs at exit
+and before `/reload`; `extensions.tools.tool` and its
 `Result`; `extensions.terminal.terminal`, `extensions.terminal.shells` and a `Shell`'s `busy`,
 `absorb()` and `exited()`; `extensions.chat.start`; the message `extensions.background` gives when
 a background command ends; `core.config.load`, `core.ui.write`, and `core.extensions.package`'s

@@ -32,7 +32,8 @@ PLUGIN = Path(".a0lite/plugins/devpro/devpro")
 STORE = Path(".devpro-temp/.profiler-a0lite")
 RUN_TIMEOUT = 60
 
-Reply = str | tuple[str, dict[str, Any]]
+ToolCall = tuple[str, dict[str, Any]]
+Reply = str | ToolCall | list[ToolCall]
 T = TypeVar("T")
 
 
@@ -49,8 +50,8 @@ class Provider:
     """What the stub answers, in order, and every request body it was sent. With `prompt` set, a
     parent's, a request whose first user message is it is answered from `script` and recorded in
     `requests`, and any other, a dispatched child's, from `child_script` and recorded in
-    `child_requests`; with none set, every request is the first kind. A reply is either text or one
-    tool call, `(name, arguments)`, either of them `Held`."""
+    `child_requests`; with none set, every request is the first kind. A reply is text, one tool call
+    `(name, arguments)`, or a list of tool calls sent in one message; any of them `Held`."""
 
     url: str
     prompt: str | None = None
@@ -66,14 +67,16 @@ def _chunks(reply: Reply) -> list[dict[str, Any]]:
         delta: dict[str, Any] = {"role": "assistant", "content": reply}
         finish = "stop"
     else:
-        name, arguments = reply
-        call = {
-            "index": 0,
-            "id": "call_1",
-            "type": "function",
-            "function": {"name": name, "arguments": json.dumps(arguments)},
-        }
-        delta, finish = {"role": "assistant", "tool_calls": [call]}, "tool_calls"
+        calls = [
+            {
+                "index": index,
+                "id": f"call_{index + 1}",
+                "type": "function",
+                "function": {"name": name, "arguments": json.dumps(arguments)},
+            }
+            for index, (name, arguments) in enumerate([reply] if isinstance(reply, tuple) else reply)
+        ]
+        delta, finish = {"role": "assistant", "tool_calls": calls}, "tool_calls"
     usage = {"prompt_tokens": 10, "completion_tokens": 1, "total_tokens": 11}
     return [
         {"choices": [{"index": 0, "delta": delta}]},
@@ -431,6 +434,37 @@ def test_a_dispatch_out_of_form_is_refused_naming_why(a0lite: A0lite, provider: 
     assert "P9" not in second
     assert provider.child_requests == []
     assert _stores(a0lite.project) == before
+
+
+def test_two_dispatches_of_one_reply_run_apart_and_end_with_the_parent(
+    a0lite: A0lite, provider: Provider, status_plan: Path
+) -> None:
+    agent, _ = _architect(a0lite)
+    parent_done = Held("parent done")
+    provider.script += [
+        [
+            ("dispatch", {"agent": agent, "brief": "devpro-dispatch: P1\n\nAnswer and stop.", "background": True}),
+            ("dispatch", {"agent": agent, "brief": "devpro-dispatch: P2\n\nAnswer and stop.", "background": True}),
+        ],
+        parent_done,
+    ]
+    provider.child_script += [Held("the first child's answer"), Held("the second child's answer")]
+    before = _stores(a0lite.project)
+
+    with _parent(a0lite, "dispatch two at once") as parent:
+        _until(lambda: len(provider.requests) >= 2, "second parent request")
+        first, second = (_session_number(text) for text in _tool_texts(provider.requests[1]))
+        assert first != second
+        _until(lambda: len(provider.child_requests) >= 2, "two child requests")
+        parent_done.release.set()
+        out, err = parent.communicate(timeout=RUN_TIMEOUT)
+
+    assert parent.returncode == 0, err
+    records = _records(_stores(a0lite.project) - before)
+    launches = [record["child_agent_id"] for record in records if record.get("tool") == "Agent"]
+    ends = [record["agent_id"] for record in records if record.get("event") == "SubagentStop"]
+    assert len(launches) == 2
+    assert sorted(ends) == sorted(launches)
 
 
 @pytest.mark.slow

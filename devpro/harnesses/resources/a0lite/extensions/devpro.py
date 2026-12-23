@@ -7,13 +7,16 @@ A process whose config holds `devpro.agent`, `<plugin>-<name>`, runs as that age
 conversation that read the plugin's `skills/development/SKILL.md` restates that skill below the
 summary. The `dispatch` tool starts an agent as a child a0lite in a terminal session of its own,
 records the dispatch's launch and end through the plugin's `tools/devpro.sh`, and reports the
-session's running dispatches to the dashboard the project's address file names."""
+session's running dispatches to the dashboard the project's address file names. A hook on
+`extensions.chat.end`, which runs at exit and before `/reload`, records the end of every dispatch
+whose end no run has begun to record."""
 
 import asyncio
 import json
 import os
 import secrets
 import shlex
+import subprocess
 from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
@@ -53,10 +56,14 @@ PARAMETERS = {
     "required": ["agent", "brief"],
 }
 END_POLL_S = 0.5  # how often a dispatch that outlasted its call is checked, as `extensions.background.wake` checks
+CAPTURE_TIMEOUT_S = 10  # the bound on one run of the capture; a run past it is killed
 
 # The bridge's running set: the dispatches this session started whose child still runs, by dispatch id,
 # each as the agent state reports it.
 running: dict[str, dict[str, str]] = {}
+# The dispatches whose end no run has begun to record, by dispatch id, each its session's id and its
+# agent's reference: a0lite drops `A0LITE_SESSION` from the environment before `extensions.chat.end` runs.
+pending: dict[str, tuple[str, str]] = {}
 
 
 def _without_frontmatter(path: Path) -> str:
@@ -134,24 +141,29 @@ async def dispatch(agent: str, brief: str, model: str = "", background: bool | s
         return Result("dispatch refused: " + "; ".join(failures), ok=False)
     background = str(background).lower() == "true"
     session = os.environ["A0LITE_SESSION"]
-    number = max((0, *terminal.shells)) + 1
     dispatch_id = secrets.token_hex(8)
     launch = ["--session", session, "--id", dispatch_id, "--agent", agent, "--target", target]
-    await _capture("start", *launch, *(["--background"] if background else []))
     card = {"id": dispatch_id, "name": agent.removeprefix(f"{PLUGIN.name}-"), "target": target}
-    running[dispatch_id] = card | ({"model": model} if model else {})
-    _report(session)
     settings: dict[str, Any] = {"devpro": {"agent": agent}}
     if model:
         settings |= {"provider": provider, "model": model_id}
     command = f"$A0LITE --session= --config={shlex.quote(json.dumps(settings))} message --wait {shlex.quote(brief)}"
-    ending = partial(_end, shell_number=number, session=session, dispatch_id=dispatch_id, agent=agent)
+    ending = None
+    pending[dispatch_id] = (session, agent)
     try:
+        await asyncio.to_thread(_capture, "start", *launch, *(["--background"] if background else []))
+        running[dispatch_id] = card | ({"model": model} if model else {})
+        _report(session)
+        number = max((0, *terminal.shells)) + 1
+        ending = partial(_end, shell_number=number, session=session, dispatch_id=dispatch_id, agent=agent)
         result = await terminal.terminal(command=command, session=number, background=background)
-    except BaseException:  # an interrupt, or a launch that failed: the end is still recorded, once
-        chat.start(ending())
+    except BaseException:
+        # An interrupt, or a launch that failed: the end is still recorded, once. Cut off in the launch
+        # capture, the dispatch stays pending for the hook on `extensions.chat.end`.
+        if ending is not None:
+            chat.start(ending())
         raise
-    if _ended(terminal.shells[number]):
+    if _ended(terminal.shells.get(number)):
         await ending()
     else:
         chat.start(ending())
@@ -167,9 +179,12 @@ def dispatch_title(call: Call) -> None:
         call.result = f"{arguments.get('agent', '')} {values.first_line(str(arguments.get('brief', '')))}"
 
 
-def _ended(shell: terminal.Shell) -> bool:
-    """Whether the shell's command has ended, by the states `extensions.background.ended` reads; its
-    output stays in the shell, for the terminal tool and the background message."""
+def _ended(shell: terminal.Shell | None) -> bool:
+    """Whether the shell's command has ended, by the states `extensions.background.ended` reads, or the
+    shell is gone, as `/terminals kill` leaves it; its output stays in the shell, for the terminal tool
+    and the background message."""
+    if shell is None:
+        return True
     shell.absorb()
     return not shell.busy or shell.exited() is not None
 
@@ -178,50 +193,75 @@ async def _end(*, shell_number: int, session: str, dispatch_id: str, agent: str)
     """Once the child's shell has ended, or where none was opened, record the dispatch's end and report
     the running set without it."""
     shell = terminal.shells.get(shell_number)
-    while shell is not None and not _ended(shell):
+    while not _ended(shell):
         await asyncio.sleep(END_POLL_S)
-    await _capture("end", "--session", session, "--id", dispatch_id, "--agent", agent)
+    pending.pop(dispatch_id, None)
+    await asyncio.to_thread(_capture, "end", "--session", session, "--id", dispatch_id, "--agent", agent)
     running.pop(dispatch_id, None)
     _report(session)
 
 
-def _report(session: str) -> None:
-    """Post the running set as this session's agent state, stamped now, in a task the caller does not await."""
-    body = {
+@after("extensions.chat.end")
+def record_pending_ends(call: Call) -> None:
+    """Record the end of every dispatch whose end no run has begun to record, since `extensions.chat.end`
+    cancelled the tasks that would have, then, where there was any, report the running set empty once.
+    No event loop runs here, so the wrapper runs and the report is posted directly; nothing raises."""
+    if not pending:
+        return
+    while pending:
+        dispatch_id, (session, agent) = pending.popitem()
+        _capture("end", "--session", session, "--id", dispatch_id, "--agent", agent)
+    running.clear()
+    _post(_agent_state(session))
+
+
+def _agent_state(session: str) -> dict[str, Any]:
+    """The running set as this session's agent state, stamped now."""
+    return {
         "project": str(values.project_dir(os.getcwd())),
         "source": {"harness": HARNESS, "session": session, "pid": os.getpid()},
         "taken_at": datetime.now(timezone.utc).isoformat(),
         "agents": list(running.values()),
     }
-    chat.start(_post(body))
 
 
-async def _post(body: dict[str, Any]) -> None:
+def _report(session: str) -> None:
+    """Post the running set as this session's agent state, in a worker thread of a task the caller does
+    not await."""
+    chat.start(asyncio.to_thread(_post, _agent_state(session)))
+
+
+def _post(body: dict[str, Any]) -> None:
     try:
-        await asyncio.to_thread(address.post_agent_state, body["project"], body)
+        address.post_agent_state(body["project"], body)
     except FileNotFoundError:
         return  # no dashboard serving is the common case, and the session's screen is the user's
     except OSError as error:
         ui.write(f"devpro: the session's dispatches were not reported: {error}", error=True)
 
 
-async def _capture(*arguments: str) -> None:
-    """One run of the a0lite capture, `<plugin>/tools/devpro.sh profiler dispatch a0lite <arguments>`. Its
-    stdout is discarded and its stderr named; a run that fails or cannot start fails nothing else."""
+def _capture(*arguments: str) -> None:
+    """One run of the a0lite capture, `<plugin>/tools/devpro.sh profiler dispatch a0lite <arguments>`,
+    killed past `CAPTURE_TIMEOUT_S`. Its stdout is discarded and its stderr named; a run that fails,
+    cannot start or runs past the bound fails nothing else."""
     try:
-        process = await asyncio.create_subprocess_exec(
-            str(WRAPPER),
-            "profiler",
-            "dispatch",
-            HARNESS,
-            *arguments,
-            stdin=asyncio.subprocess.DEVNULL,
-            stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.PIPE,
+        run = subprocess.run(
+            [str(WRAPPER), "profiler", "dispatch", HARNESS, *arguments],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            encoding="utf-8",
+            errors="replace",
+            timeout=CAPTURE_TIMEOUT_S,
         )
-        _, errors = await process.communicate()
+    except subprocess.TimeoutExpired:
+        ui.write(
+            f"devpro: the dispatch was not recorded: {WRAPPER} ran past {CAPTURE_TIMEOUT_S}s and was killed",
+            error=True,
+        )
+        return
     except OSError as error:
         ui.write(f"devpro: the dispatch was not recorded: {WRAPPER} did not start: {error}", error=True)
         return
-    for line in errors.decode("utf-8", "replace").splitlines():
+    for line in run.stderr.splitlines():
         ui.write(f"devpro: {line}", error=True)
