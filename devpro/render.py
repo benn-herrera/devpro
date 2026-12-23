@@ -71,15 +71,18 @@ def seated(defn: Definition, ctx: Render) -> Render:
     return dataclasses.replace(ctx, category=defn.category, pin=ctx.agent_pins.get(defn.name))
 
 
-def _definition_reference(defn: Definition, ctx: Render) -> str:
-    """`defn`'s reference: the bound harness's `reference_prefix`, then its name."""
-    return ctx.bound_harness.reference_prefix + defn.name
+def _definition_reference(prefix: str, name: str) -> str:
+    """A definition's reference: `prefix`, then `name`. Every reference a render spells is built through
+    this function."""
+    return prefix + name
 
 
 def _frontmatter_name(defn: Definition, ctx: Render) -> str:
     """The `name` `defn`'s frontmatter carries: its reference where `ctx.harness.name_is_reference` holds,
     else its bare name."""
-    return _definition_reference(defn, ctx) if ctx.harness.name_is_reference else defn.name
+    if ctx.harness.name_is_reference:
+        return _definition_reference(ctx.bound_harness.reference_prefix, defn.name)
+    return defn.name
 
 
 def agent_fields(defn: Definition, ctx: Render) -> AgentFields:
@@ -174,7 +177,7 @@ def _references(prefix: str, shipped: frozenset[str]) -> dict[str, str]:
     values: dict[str, str] = {}
     for name in _referents().values():
         if name in shipped:
-            values[reference(name)] = values[optional_reference(name)] = prefix + name
+            values[reference(name)] = values[optional_reference(name)] = _definition_reference(prefix, name)
         else:
             values[optional_reference(name)] = ""
     return values
@@ -284,7 +287,7 @@ def shipped_definitions(ctx: Render) -> tuple[ShippedDefinition, ...]:
     return tuple(
         ShippedDefinition(
             name=defn.name,
-            reference=_definition_reference(defn, ctx),
+            reference=_definition_reference(ctx.bound_harness.reference_prefix, defn.name),
             kind=defn.kind,
             path=str(defn.output_path),
             description=None if defn.description is None else filled_description(defn, ctx),
