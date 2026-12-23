@@ -4,9 +4,13 @@ import json
 import re
 from collections.abc import Sequence
 
+from devpro import clauses
 from devpro.harness import (
     COLD_READ_SCRIPT_RULE,
+    DISPATCH_HEADER_SENTENCE,
+    EDIT_TOOLS_RULE,
     FOREGROUND_RECIPE_RULE,
+    NESTED_DISPATCH_SENTENCE,
     PLUGIN_MANIFEST,
     FrontmatterForm,
     GuardrailHook,
@@ -22,14 +26,9 @@ from devpro.profiler.hooks import capture_command, gate_command, report_command
 from devpro.profiler.values import CAPTURED_EVENTS, GATE_EVENT, GATE_TIMEOUT_S, REPORT_EVENTS
 from devpro.vocabulary import Tool
 
-# Claude Code registers a freshly written plugin's components only after a restart or `/reload-plugins`.
-# The sentence names the symptom and the remedy alone: the cause is Claude Code's and may change.
-_RELOAD_RULE = (
-    "If the new agents are not available after using `devpro install`, `/reload-plugins` rescans the agent list."
-)
-
-# The kbase MCP server's tools register the same way, so after an install its tools are not offered until
-# the plugin's servers are rescanned. Same remedy as _RELOAD_RULE, the kbase tools named instead of the agents.
+# The kbase MCP server's tools register the same way as the plugin's components, so after an install its
+# tools are not offered until the plugin's servers are rescanned. Same remedy as clauses.RELOAD_RULE_CLAUDE,
+# the kbase tools named instead of the agents.
 _TOOLS_RELOAD_RULE = (
     "If the kbase tools are not offered after an install, `/reload-plugins` rescans the plugin's servers."
 )
@@ -43,12 +42,11 @@ _AGENTS_PATH_RULE = (
     "`~/.claude/skills/devpro/agents/` when the set is installed for the user."
 )
 
-_DISPATCH_FORM_RULE = """- Every dispatched brief opens with the header line, its target `no-doc-or-ticket`
-  where the brief works under no package and attends neither the whole active design nor the whole
-  active plan. Its description opens with the same target in brackets and a space: `[P2] fix the
+_DISPATCH_FORM_RULE = f"""- {DISPATCH_HEADER_SENTENCE}
+  Its description opens with the same target in brackets and a space: `[P2] fix the
   parser`. A follow-up message carries no header line: a dispatch keeps the target it launched with
-  for its life, and work under another target is a new dispatch. A dispatch an agent makes from
-  inside its own dispatched work takes the target its own brief's header line names."""
+  for its life, and work under another target is a new dispatch.
+  {NESTED_DISPATCH_SENTENCE}"""
 
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
@@ -182,11 +180,12 @@ HARNESS = Harness(
     scratch_rule=scratch_rule(),
     memory_file=f"`{_USER_HARNESS_DIR}/{_AGENTS_FILE}`",
     user_plugin_shadows=True,
-    reload_rule=_RELOAD_RULE,
+    reload_rule=clauses.RELOAD_RULE_CLAUDE,
     tools_reload_rule=_TOOLS_RELOAD_RULE,
     agents_path=_AGENTS_PATH_RULE,
     cold_read_rule=COLD_READ_SCRIPT_RULE,
     dispatch_form_rule=_DISPATCH_FORM_RULE,
+    edit_tools_rule=EDIT_TOOLS_RULE,
     recipe_rule=FOREGROUND_RECIPE_RULE,
     kbase_project_rule="",
     tools={

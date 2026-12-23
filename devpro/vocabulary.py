@@ -78,7 +78,8 @@ class Kind(Enum):
 
 class HarnessText(Enum):
     """A harness string a definition's prose may name; each value is the `Harness` field it reads, and
-    every harness supplies all of them, so a body naming one always renders its text."""
+    every harness supplies all of them, so a body naming one always renders its text — but for
+    `MCP_TOOL_PREFIX`, empty under a harness with no MCP client, which refuses the component that names it."""
 
     AGENTS_FILE = "agents_file"
     PROJECT_HARNESS_DIR = "project_harness_dir"
@@ -97,13 +98,13 @@ class OptionalHarnessText(Enum):
 
     RECIPE_RULE = "recipe_rule"
     KBASE_PROJECT_RULE = "kbase_project_rule"
-    RELOAD_RULE = "reload_rule"
     TOOLS_RELOAD_RULE = "tools_reload_rule"
     SIDE_BY_SIDE_RULE = "side_by_side_rule"
     AGENTS_PATH = "agents_path"
     COLD_READ_RULE = "cold_read_rule"
     READ_BEFORE_EDIT_RULE = "read_before_edit_rule"
     DISPATCH_FORM_RULE = "dispatch_form_rule"
+    EDIT_TOOLS_RULE = "edit_tools_rule"
 
 
 class AgentsFileText(Enum):

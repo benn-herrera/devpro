@@ -228,7 +228,7 @@ refusal stops its run at that harness; the harnesses it already uninstalled stay
 
 ## Agents missing or doubled
 
-{clauses.RELOAD_RULE}
+{clauses.RELOAD_RULE_CLAUDE}
 
 Under Claude Code, agents still missing after a restart or a plugin reload mean the plugin did not
 load. By cause:

@@ -33,14 +33,24 @@ PLUGIN_NAME = "@!plg-name!@"
 PROJECT_WRAPPER = "@!plg-project-wrapper!@"
 RECIPE_RULE = "@!hrn-recipe-rule!@"
 KBASE_PROJECT_RULE = "@!hrn-kbase-project-rule!@"
-RELOAD_RULE = "@!hrn-reload-rule!@"
 TOOLS_RELOAD_RULE = "@!hrn-tools-reload-rule!@"
 SIDE_BY_SIDE_RULE = "@!hrn-side-by-side-rule!@"
 AGENTS_PATH = "@!hrn-agents-path!@"
 COLD_READ_RULE = "@!hrn-cold-read-rule!@"
 READ_BEFORE_EDIT_RULE = "@!hrn-read-before-edit-rule!@"
 DISPATCH_FORM_RULE = "@!hrn-dispatch-form-rule!@"
+EDIT_TOOLS_RULE = "@!hrn-edit-tools-rule!@"
 STEP_DOWN_MODEL = "@!tun-step-down-model!@"
+
+# Claude Code registers a freshly written plugin's components only after a restart or `/reload-plugins`.
+# The sentence names the symptom and the remedy alone: the cause is Claude Code's and may change.
+RELOAD_RULE_CLAUDE = (
+    "If the new agents are not available after using `devpro install`, `/reload-plugins` rescans the agent list."
+)
+RELOAD_RULE_A0LITE = (
+    "a0lite reads this project's `.a0lite` only once the folder is trusted — `/trust` in a session, or "
+    "`a0lite trust` run in the folder — and loads the plugin at its next start or `/reload`."
+)
 
 PLAN_SIZE_LIMIT_DEFAULT = "800 lines"
 PERIODIC_REVIEW_INTERVAL_DEFAULT = "5"

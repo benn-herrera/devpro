@@ -9,9 +9,11 @@ from collections.abc import Sequence
 from devpro import __version__
 from devpro.harness import (
     COLD_READ_SCRIPT_RULE,
+    EDIT_TOOLS_RULE,
     KBASE_NAME,
     KBASE_OWNER,
     KBASE_SERVER,
+    NESTED_DISPATCH_SENTENCE,
     READ_BEFORE_EDIT_PARAGRAPH,
     AgentFields,
     Harness,
@@ -24,11 +26,10 @@ from devpro.vocabulary import Kind, Tool
 _AGENTS_FILE = "AGENTS.md"
 _PROJECT_HARNESS_DIR = ".opencode"
 _USER_HARNESS_DIR = "~/.config/opencode"
-_DISPATCH_FORM_RULE = """- A follow-up message that resumes a dispatch to work under a package, the whole active design or
+_DISPATCH_FORM_RULE = f"""- A follow-up message that resumes a dispatch to work under a package, the whole active design or
   the whole active plan opens with the header line too; any other brief or follow-up message opens
-  with `devpro-dispatch: no-doc-or-ticket`, whether or not an active plan exists. A dispatch an
-  agent makes from inside its own dispatched work takes the target its own brief's header line
-  names."""
+  with `devpro-dispatch: no-doc-or-ticket`, whether or not an active plan exists.
+  {NESTED_DISPATCH_SENTENCE}"""
 
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
@@ -110,6 +111,7 @@ HARNESS = Harness(
     kbase_project_rule="",
     read_before_edit_rule=READ_BEFORE_EDIT_PARAGRAPH,
     dispatch_form_rule=_DISPATCH_FORM_RULE,
+    edit_tools_rule=EDIT_TOOLS_RULE,
     cold_read_rule=(
         f"{COLD_READ_SCRIPT_RULE} Under opencode the script is not yet reliable: a provider plugin's models are "
         "unavailable in its fresh run directory."

@@ -40,6 +40,7 @@ SLOTS = {
     "claude-gemma-4": Slot("claude", "kbase", "gemma-4"),
     "opencode": Slot("opencode", "kbase"),
     "mage": Slot("mage", "kbase"),
+    "a0lite": Slot("a0lite", ""),
 }
 
 

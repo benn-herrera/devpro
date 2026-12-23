@@ -1,3 +1,4 @@
+import dataclasses
 import difflib
 import json
 import re
@@ -15,6 +16,8 @@ from devpro.components import NAME
 from devpro.context import DEFAULT_FAMILY, build_render, families, harness_named, harnesses
 from devpro.definition import Definition
 from devpro.errors import InputError
+from devpro.harness import EDIT_TOOLS_RULE
+from devpro.harnesses import a0lite
 from devpro.identity import GENERATED_MARK
 from devpro.render import agent_fields
 from devpro.vocabulary import CATEGORIES, Kind, Tool, hole, optional_reference, reference
@@ -112,6 +115,31 @@ def test_restricted_tools_rendering_empty_is_refused() -> None:
         agent_fields(defn, ctx)
 
 
+@pytest.mark.parametrize(("plugin", "name"), [("devpro", "devpro/devpro"), ("my-plugin", None), ("2plugin", None)])
+def test_the_a0lite_plugin_json_builder_takes_only_a_plain_plugin_name(plugin: str, name: str | None) -> None:
+    (manifest,) = a0lite.HARNESS.rendered_files
+    if name is not None:
+        assert json.loads(manifest.text(plugin, ()))["name"] == name
+        return
+    with pytest.raises(InputError, match=re.escape(plugin)):
+        manifest.text(plugin, ())
+
+
+def test_an_a0lite_harness_needs_every_text_but_its_tool_prefix() -> None:
+    dataclasses.replace(a0lite.HARNESS)
+    with pytest.raises(InputError, match="a0lite"):
+        dataclasses.replace(a0lite.HARNESS, display_name="")
+
+
+def test_the_edit_tools_rule_renders_only_where_the_harness_has_edit_tools(shared_renders: SharedRenders) -> None:
+    with_rule = shared_renders.agents_files["claude"].read_text(encoding="utf-8")
+    without_rule = shared_renders.agents_files["a0lite"].read_text(encoding="utf-8").splitlines()
+    assert EDIT_TOOLS_RULE in with_rule
+    assert not [line for line in EDIT_TOOLS_RULE.splitlines() if line in without_rule]
+    following = with_rule.split(EDIT_TOOLS_RULE, 1)[1].lstrip("\n").splitlines()[0]
+    assert following in without_rule
+
+
 def _refusal(
     case: str, settings_text: str, change: list[str], values: tuple[str, ...], *, names_one_of: tuple[str, ...] = ()
 ) -> pytest.ParameterSet:
@@ -156,6 +184,7 @@ REFUSALS = [
         ("architect", "step-down", "gpt-4", "{settings}"),
     ),
     _refusal("component-unknown", "", ["--components=nope"], ("kbase",)),
+    _refusal("kbase-under-a0lite", "", ["--harness=a0lite", "--components=kbase"], ("a0lite", "kbase")),
     _refusal("family-unknown", "", ["--family=nope"], ()),
     _refusal("harness-unknown", "", ["--harness=vscode"], ()),
     _refusal("out-missing", "", ["--out", "{tmp}/missing"], ()),
@@ -203,7 +232,7 @@ def test_references_carry_the_harness_namespace(shared_renders: SharedRenders) -
     """Every reference is the plugin's name, `:` or `-`, then a shipped name. Literals such as
     `devpro-dispatch`, `devpro-help` and `.devpro-temp` match no shipped name, so they never count as
     references."""
-    for slot, wanted in (("claude", ":"), ("mage", ":"), ("opencode", "-")):
+    for slot, wanted in (("claude", ":"), ("mage", ":"), ("opencode", "-"), ("a0lite", "-")):
         root = shared_renders.slots[slot]
         shipped = [path.stem for path in (root / "agents").glob("*.md")]
         shipped += [path.name for path in (root / "skills").iterdir() if path.is_dir()]
@@ -442,7 +471,7 @@ def test_no_prompt_repeats_a_passage(shared_renders: SharedRenders) -> None:
 def test_every_banner_names_its_source(shared_renders: SharedRenders) -> None:
     checkout = Path(devpro.__file__).resolve().parent.parent
     definitions = checkout / "devpro" / "definitions"
-    for slot in ("claude", "mage", "opencode"):
+    for slot in ("claude", "mage", "opencode", "a0lite"):
         for path, text in _texts(shared_renders.slots[slot]).items():
             carrier, _ = carrier_and_body(text)
             tokens = _mark_line(carrier, (slot, path)).split()
@@ -457,7 +486,7 @@ def test_every_banner_names_its_source(shared_renders: SharedRenders) -> None:
 
 
 def test_no_rendered_definition_passes_the_line_cap(shared_renders: SharedRenders) -> None:
-    for slot in ("claude", "claude-gemma-4", "mage", "opencode"):
+    for slot in ("claude", "claude-gemma-4", "mage", "opencode", "a0lite"):
         for entry in rendered_files(shared_renders.slots[slot]):
             if entry.supporting:
                 continue

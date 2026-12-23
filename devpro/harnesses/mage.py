@@ -5,6 +5,7 @@ import re
 
 from devpro import clauses
 from devpro.harness import (
+    EDIT_TOOLS_RULE,
     FOREGROUND_RECIPE_RULE,
     PLUGIN_MANIFEST,
     READ_BEFORE_EDIT_PARAGRAPH,
@@ -49,6 +50,7 @@ HARNESS = Harness(
     kbase_project_rule=_KBASE_PROJECT_RULE,
     read_before_edit_rule=READ_BEFORE_EDIT_PARAGRAPH,
     dispatch_form_rule=_DISPATCH_FORM_RULE,
+    edit_tools_rule=EDIT_TOOLS_RULE,
     # mage's copy of cold-read.sh refuses to run, so the reader is started by hand
     cold_read_rule=(
         "- Write a brief holding the question and the documents, pasted in full, and run each reader by "

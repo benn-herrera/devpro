@@ -130,6 +130,29 @@ READ_BEFORE_EDIT_PARAGRAPH = """**Read before touching**: read every file you wi
 session edit a file it has not read. A paragraph, not a bullet: an empty fill drops its whole
 paragraph, so as a bullet it would stand apart and leave the list loose."""
 
+EDIT_TOOLS_RULE = f"""**Create or change files only with the edit and write tools** — never
+  `sed -i`, `perl -i`, a one-off script, a heredoc, or a redirect: a scripted edit hits every match,
+  not the one site meant, and shows no diff. Moving or copying a file as it stands is neither.
+  Specific exemptions:
+  - Writes to scratch space `{clauses.PROJECT_TEMP_DIR}/`
+  - File-writing tools — formatter, renderer, build"""
+"""The agents file's *Coding* bullet after its `- `, its exemptions with it, under each harness that has
+edit and write tools of its own. The marker stays in the agents file, so the placeholder opens the item
+an empty fill drops alone."""
+
+DISPATCH_HEADER_SENTENCE = (
+    "Every dispatched brief opens with the header line, its target `no-doc-or-ticket` where the brief works "
+    "under no package and attends neither the whole active design nor the whole active plan."
+)
+"""The development skill's dispatch-form sentence on the brief's header line, in the dispatch-form rules
+that state it."""
+
+NESTED_DISPATCH_SENTENCE = (
+    "A dispatch an agent makes from inside its own dispatched work takes the target its own brief's header line names."
+)
+"""The development skill's dispatch-form sentence on a dispatch made from dispatched work, in the
+dispatch-form rules that state it."""
+
 
 def scratch_rule() -> str:
     """The agents file's scratch rule, after its `/tmp` sentence: `clauses.SCRATCH_PARAGRAPH`, the text
@@ -209,20 +232,26 @@ class Harness:
     dispatch_form_rule: str = (
         ""  # the development skill's bullet on the form a dispatched brief and a follow-up take under this harness; "" for none
     )
+    edit_tools_rule: str = ""  # the agents file's bullet on changing files only with the edit tools; "" for none
+    user_level: bool = True  # whether it takes a user-level install; False refuses a home-directory target
+    instance_home: str = ""  # a directory the harness owns that no install of it writes into; "" for none
+    skill_name_is_reference: bool = False  # a skill entry file's `name` is its reference, not its bare name
 
     def __post_init__(self) -> None:
-        """Refuse a non-IDENTIFIER name, an empty HarnessText field or
-        model_shape, a display_name that is not lowercase, an OptionalHarnessText field that is not a string, a tools table not total in
+        """Refuse a non-IDENTIFIER name, an empty HarnessText field other than mcp_tool_prefix or an
+        empty model_shape, a display_name that is not lowercase, an OptionalHarnessText field that is not a string, a tools table not total in
         Tool order, or a guardrail hook lacking a script path, or either of its two registrations'
         path, builder and marker.
 
         An empty string is refused of the fields a body naming them always renders, since every
-        harness supplies each HarnessText and a model shape. An OptionalHarnessText is a rule a
-        harness imposes or does not, so there "" is a value rather than a missing one: it drops the
-        paragraph its placeholder stands in."""
+        harness supplies each HarnessText and a model shape. mcp_tool_prefix alone may be empty, for
+        a harness with no MCP client: a render that ships the kbase component under it is refused
+        instead. An OptionalHarnessText is a rule a harness imposes or does not, so there "" is a
+        value rather than a missing one: it drops the paragraph its placeholder stands in."""
         if re.fullmatch(IDENTIFIER, self.name) is None:
             raise InputError(f"harness '{self.name}': name is not a strict-kebab identifier")
-        if not all(self.text(part) for part in HarnessText) or not self.model_shape:
+        required = (part for part in HarnessText if part is not HarnessText.MCP_TOOL_PREFIX)
+        if not all(self.text(part) for part in required) or not self.model_shape:
             raise InputError(f"harness '{self.name}': an empty string field")
         if self.display_name != self.display_name.lower():
             raise InputError(f"harness '{self.name}': display_name is not lowercase")
