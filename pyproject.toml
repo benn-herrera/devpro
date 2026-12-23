@@ -69,4 +69,9 @@ cache_dir = ".devpro-temp/.mypy_cache"
 cache_dir = ".devpro-temp/.pytest_cache"
 # `-ra` lists every skip, xfail and xpass in the run's short summary with its reason — the witness
 # the interrupt rule's `isolate` verdict names: a quarantine that reports, not one that vanishes.
-addopts = ["-ra"]
+# `-m "not slow"` leaves out every test marked `slow` from every pytest run a recipe starts; the
+# summary line counts them deselected, and `just test-slow` runs them alone.
+addopts = ["-ra", "-m", "not slow"]
+markers = [
+    "slow: waits out a host harness's time limit; runs only on request, through `just test-slow`",
+]

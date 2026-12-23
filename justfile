@@ -199,10 +199,19 @@ render-diff a="reference-claude" b="latest":
     @PYTHONPATH="{{PROJECT_ROOT}}" RENDERED_DIR="{{RENDERED_DIR}}" python3 -m devtools.render_diff "{{a}}" "{{b}}"
 
 # Runs pytest over tests/ and devtools/tests/, then bun, then just check-links, then just
-# check-wheel. Arguments forward to pytest.
+# check-wheel. Arguments forward to pytest. Tests marked `slow` are left out, by `pyproject.toml`'s
+# `addopts`; `test-slow` runs them.
 [doc("[dev] run the tests")]
 test *pytest_args: _venv _js-deps
     @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test.sh "$@"
+
+# Runs only the tests under tests/ marked `slow`, pytest alone, under the TMPDIR and PYTHONPATH
+# `test.sh` gives pytest; its `-m slow` follows `addopts`' `-m "not slow"` and takes its place.
+# Arguments forward to pytest. No gate runs it.
+[doc("[dev] run only the tests marked slow, which no gate runs")]
+test-slow *pytest_args: _venv
+    @mkdir -p "{{PROJECT_ROOT}}/.devpro-temp/tmp"
+    @TMPDIR="{{PROJECT_ROOT}}/.devpro-temp/tmp" PYTHONPATH="{{PROJECT_ROOT}}" {{VENV_PYTHON}} -m pytest "{{PROJECT_ROOT}}/tests" -m slow "$@"
 
 [doc("[dev] report the test run by file and by test, slowest first, naming each test over 100ms")]
 test-durations:
@@ -223,21 +232,23 @@ format-python *paths: _venv
 # host's published declarations, the version `package.json` pins, `@opencode/plugin`, then the tests'
 # TypeScript against `tests/tsconfig.json`'s program (`lint-runner-typescript`), then mypy in
 # its strict mode over the package and the dev tool, the harness resources left out, then mypy over the
-# a0lite plugin entry in a pass of its own, under Python 3.12, a0lite's floor: its `core` and
-# `extensions` imports are read from the pinned a0lite's own folder, the one a0lite puts first on its
-# path, through MYPYPATH, which mypy refuses for a folder inside site-packages unless site-packages
-# lookup is off; what mypy reports inside a0lite is silenced, and a0lite's decorators, which carry no
-# annotations, are allowed. Then `_lint-stream-writes`, which fails on a
-# direct `stdout`/`stderr` write under `devpro/` and prints it. mypy writes its cache to
+# a0lite plugin entry in a pass of its own (`_lint-a0lite-entry`), under Python 3.12, a0lite's floor.
+# The pass builds the installed plugin's layout from symbolic links under `.devpro-temp/a0lite-lint/`
+# and checks the entry there, because its relative imports into the package resolve only in that
+# layout: mypy raises a relative import beyond a top-level module as a blocker, which no
+# `# type: ignore` silences. Its `core` and `extensions` imports are read from the pinned a0lite's own
+# folder, the one a0lite puts first on its path, through MYPYPATH, which mypy refuses for a folder
+# inside site-packages unless site-packages lookup is off; what mypy reports inside a0lite is
+# silenced, and a0lite's decorators, which carry no annotations, are allowed. Then
+# `_lint-stream-writes`, which fails on a direct `stdout`/`stderr` write under `devpro/` and prints it. mypy writes its cache to
 # `.devpro-temp/.mypy_cache`, as `pyproject.toml` sets — a run artifact and never a check input. A
 # reviewer runs this one, and `format-python` is what fixes what it reports.
 [doc("[dev] check the shell, the python (no print or stream write in the package), the types, the shipped TypeScript and the tests' TypeScript are clean, writing nothing")]
-lint: _venv _lint-shell _lint-stream-writes _lint-typescript lint-runner-typescript
+lint: _venv _lint-shell _lint-stream-writes _lint-typescript lint-runner-typescript _lint-a0lite-entry
     @{{VENV_PYTHON}} -m black --check --line-length=120 tests devpro devtools
     @{{VENV_PYTHON}} -m isort --profile black --check-only --line-length 120 tests devpro devtools
     @{{VENV_PYTHON}} -m flake8 --ignore="{{FLAKE8_IGNORE}}" --per-file-ignores="{{FLAKE8_PER_FILE_IGNORES}}" devpro devtools tests
     @{{VENV_PYTHON}} -m mypy devpro devtools
-    @MYPYPATH="$({{VENV_PYTHON}} -c 'import a0lite; print(*a0lite.__path__)')" {{VENV_PYTHON}} -m mypy --no-site-packages --follow-imports=silent --allow-untyped-decorators --python-version=3.12 devpro/harnesses/resources/a0lite/extensions/devpro.py
 
 # A missing shellcheck fails the lint, never skips the step.
 _lint-shell:
@@ -248,6 +259,10 @@ _lint-shell:
 # lint; the script states the search and the exemptions.
 _lint-stream-writes:
     @PROJECT_ROOT="{{PROJECT_ROOT}}" ./devtools/scripts/_lint-stream-writes.sh
+
+# The script states the layout it builds and why the entry is checked there.
+_lint-a0lite-entry: _venv
+    @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} ./devtools/scripts/_lint-a0lite-entry.sh
 
 # A missing bun, or an install that cannot reach the registry, fails the recipe that needs it,
 # through `_js-deps`, never as a skip. The declarations the resources import arrive through
