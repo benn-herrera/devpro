@@ -520,14 +520,14 @@ def test_a_rendered_body_stands_without_its_carrier(shared_renders: SharedRender
 def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRenders) -> None:
     mage_inherit = harness_named("mage").inherit_text
     for slot in ("claude", "mage", "a0lite"):
+        name_prefix = f"{NAME}-" if slot == "a0lite" else ""
         root = shared_renders.slots[slot]
         for agent in (defn for defn in _shipped(slot) if defn.kind is Kind.AGENT):
             path = root / agent.output_path
             assert path.is_file(), (slot, agent.name, path)
             fields = frontmatter_fields(path.read_text(encoding="utf-8"))
             assert {"name", "description"} <= fields.keys(), (slot, agent.name, fields)
-            name = f"{NAME}-{agent.name}" if slot == "a0lite" else agent.name
-            assert fields["name"] == name and fields["description"], (slot, agent.name, fields)
+            assert fields["name"] == name_prefix + agent.name and fields["description"], (slot, agent.name, fields)
             if slot == "a0lite":
                 assert fields.keys() == {"name", "description"}, (slot, agent.name, fields)
                 continue
@@ -542,7 +542,7 @@ def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRe
         for skill in sorted(path for path in (root / "skills").iterdir() if path.is_dir()):
             fields = frontmatter_fields((skill / "SKILL.md").read_text(encoding="utf-8"))
             assert fields.keys() == {"name", "description"}, (slot, skill.name, fields)
-            assert fields["name"] == (f"{NAME}-{skill.name}" if slot == "a0lite" else skill.name), (slot, skill.name)
+            assert fields["name"] == name_prefix + skill.name, (slot, skill.name)
     root = shared_renders.slots["opencode"]
     registry = json.loads((root / "registry.json").read_text(encoding="utf-8"))
     records = {kind: {record["id"]: record for record in registry[kind]} for kind in ("agents", "skills")}

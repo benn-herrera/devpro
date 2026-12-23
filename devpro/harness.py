@@ -43,8 +43,7 @@ KBASE_SERVER = "kbase"
 
 @dataclass(frozen=True)
 class AgentFields:
-    """One agent's frontmatter values in the one form every emitter reads: neutral except the frontmatter
-    name and the tool spellings, which depend on the harness."""
+    """One agent's frontmatter values, computed by `render` for the render's harness, in the one form every emitter reads."""
 
     name: str
     description: str

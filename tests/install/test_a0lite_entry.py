@@ -171,7 +171,7 @@ def test_a_dispatched_child_runs_with_its_agent_section(a0lite: A0lite, provider
     brief.write_text('devpro-dispatch: a probe\n\nAnswer "it\'s done" and stop.\nA second line.', encoding="utf-8")
     architect = (a0lite.project / PLUGIN / "agents" / "architect.md").read_text(encoding="utf-8")
     agent = frontmatter_fields(architect)["name"]
-    # The dispatch rule's object, `{"devpro":{"agent":…},"provider":…,"model":…}`, plus the stub's entry.
+    # The launch rule's object, `{"devpro":{"agent":…},"provider":…,"model":…}`, plus the stub's entry.
     settings = json.dumps({"devpro": {"agent": agent}, **a0lite.config()}, separators=(",", ":"))
     command = f"$A0LITE --session= --config='{settings}' message --wait \"$(cat {shlex.quote(str(brief))})\""
     env = a0lite.env | {"A0LITE": str(A0LITE), "A0LITE_SESSION": "nosessionholdsthis"}
