@@ -98,14 +98,14 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   that supplied it; a harness that takes none declares no model shape, and refuses every setting
   that names a model (below); an empty
   rendering leaves the definition without a model line, and under a0lite no definition carries one:
-    a0lite reads no model per agent, and a dispatch that chooses one names it in the `dispatch`
+    a0lite reads no model per agent, and a dispatch on a model the user names names it in the `dispatch`
   tool's model argument (SPEC.md, Deployed Surfaces, Shipped files). Under a0lite no devpro setting names a model:
   a category map holding a member other than `inherit`, and an agent pin holding a value other
   than `inherit` in either slot, `primary` or `step-down`, are refused before anything is written,
   the refusal naming the harness, the value, the category or the agent and the pin's slot, and
   what supplied it. Nor does the `development` skill rendered for a0lite name a step-down model or
   how a mechanical dispatch gets one: under a0lite a dispatch runs on the model a0lite's saved
-  settings name, or on one the session chooses for that dispatch. A session started on a chosen
+  settings name, or on one the user names for that dispatch. A session started on a chosen
   model, as a dispatched child can be, does not pass that model on to its own dispatches. The rendered set's tuning table, one per install under the install directory, beside the rendered definitions, records the
   family's name, the effective category map, the full category list in `CATEGORIES` order,
   comma-joined, `none` when empty (as `stock=`), the pins the shipped agents carry — one line the

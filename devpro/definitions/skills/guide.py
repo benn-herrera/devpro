@@ -395,7 +395,7 @@ reviews, are set the same way. The development skill says how the lands are coun
 - **What the user sees:** before each dispatch the session states the agent count and model; a
   package rated `mechanical` runs on the step-down model, an `expert` one on the agent's own, under
   every harness but a0lite; under a0lite devpro names no step-down model, and a dispatch runs on the
-  model a0lite's saved settings name, or on one the session chooses for that dispatch. The
+  model a0lite's saved settings name, or on one the user names for that dispatch. The
   agent's report is checked against the diff, the checkpoint gate runs, and the session commits the
   package with its Status row set to `landed`. A State cell reads `drafted`, then
   `dispatchable`, then `in progress`, then `landed`; a row with no state word is an error, not a

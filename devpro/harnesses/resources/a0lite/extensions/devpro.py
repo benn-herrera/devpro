@@ -38,12 +38,13 @@ HARNESS = "a0lite"
 DESCRIPTION = (
     "Start a devpro agent as a child a0lite process. `agent`: the agent's reference, the `name` in its"
     " agent file, such as `devpro-architect`. `brief`: the whole brief, its first non-blank line the"
-    " header line `devpro-dispatch: <target>`. `model` (optional): `<provider>/<model id>`; without it"
-    " the child runs on the model a0lite's saved settings name. `background`: true to go on without"
-    " waiting; the child's answer then arrives as a message when it ends. The result opens with the"
-    " terminal session the child runs in; a child still running is waited on, read or ended through"
-    " the terminal tool with that session. A brief, agent or model out of form is refused, naming what"
-    " is wrong."
+    " header line `devpro-dispatch: <target>`. `model` (optional): `<provider>/<model id>`, given only"
+    " where the user named a model for this dispatch; otherwise leave it out, and the child runs on the"
+    " model a0lite's saved settings name. `background` (optional): true to go on without waiting; the"
+    " child's answer then arrives as a message when it ends. The result opens with the terminal"
+    " session the child runs in; a child still running is waited on, read or ended through the"
+    " terminal tool with that session. A brief, agent or model out of form is refused, naming what is"
+    " wrong."
 )
 PARAMETERS = {
     "type": "object",

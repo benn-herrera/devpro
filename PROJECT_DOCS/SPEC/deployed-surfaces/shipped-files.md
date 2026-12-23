@@ -114,7 +114,7 @@ a0lite loads the plugin folder once the user trusts the project folder, at a0lit
 a0lite and the installed tree. The plugin's agents are not a0lite skills and are not listed. The
 plugin entry gives every a0lite session that loads it a `dispatch` tool, the one way a session
 dispatches an agent. The tool takes the agent's reference, `<plugin>-<name>`; the brief; a model,
-`<provider>/<model id>`, where the dispatch chooses the child's model; and whether the dispatch runs in the background. It
+`<provider>/<model id>`, where the user named the child's model; and whether the dispatch runs in the background. It
 refuses, telling the model why, a brief whose first line holding a non-whitespace character is not
 a header line (Plan Status Form), an agent the plugin holds no single agent file for, and a model
 not of that form, and then no child starts. Otherwise it starts the agent as a child a0lite process
