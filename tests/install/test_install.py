@@ -1,3 +1,4 @@
+import json
 import logging
 import re
 import shutil
@@ -7,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from devpro import __version__
 from devpro.errors import InputError
+from devpro.harnesses.a0lite import HARNESS as A0LITE
 from devpro.identity import PACKAGE_ROOT
 from devpro.install.install import SHIPPED_PACKAGES
 from devpro.install.runner_file import install_include_lines
@@ -458,6 +461,49 @@ def test_opencode_install_includes_its_snippets_in_the_justfile(tmp_path: Path, 
     assert not (project / "Makefile").exists()
     assert gitignore.read_bytes() == gitignore_bytes
     assert (project / ".devpro-temp" / ".gitignore").read_text(encoding="utf-8").splitlines() == ["*"]
+
+
+def test_a0lite_project_install_writes_its_plugin_folder(tmp_path: Path, run_verb: RunVerb) -> None:
+    project = tmp_path / "project"
+    (project / ".a0lite").mkdir(parents=True)
+    justfile = project / "justfile"
+    justfile.write_text("own-recipe:\n    echo the project's own recipe\n", encoding="utf-8")
+    agents_file = project / "AGENTS.md"
+    operator_text = "# The operator's own text\n\nKeep it.\n"
+    agents_file.write_text(operator_text, encoding="utf-8")
+
+    status, out, _ = run_verb(["install", str(project)])
+
+    assert status == 0
+    plugin_folder = project / ".a0lite" / "plugins" / "devpro" / "devpro"
+    manifest = json.loads((plugin_folder / "plugin.json").read_text(encoding="utf-8"))
+    assert manifest["name"] == "devpro/devpro"
+    assert manifest["version"] == __version__
+    shipped = PACKAGE_ROOT / "harnesses" / "resources" / "a0lite" / "extensions" / "devpro.py"
+    assert (plugin_folder / "extensions" / "devpro.py").read_bytes() == shipped.read_bytes()
+    assert not (plugin_folder / "hooks").exists()
+    # `tools/` is the package's own copy, which carries every harness's resources; a harness copy
+    # would stand beside it.
+    copied = {
+        path.name
+        for path in plugin_folder.rglob("*")
+        if path.is_file() and "tools" not in path.relative_to(plugin_folder).parts
+    }
+    assert not {name for name in copied if name.startswith("guardrail.") or name == "profiler.ts"}
+    installed_text = agents_file.read_text(encoding="utf-8")
+    _assert_one_block(installed_text)
+    include = "import? '.a0lite/plugins/devpro/devpro/tools/runner-snippets/devpro.just'"
+    assert justfile.read_text(encoding="utf-8").splitlines().count(include) == 1
+    assert A0LITE.reload_rule in out
+
+    status, _, _ = run_verb(["uninstall", str(project)])
+
+    assert status == 0
+    assert not plugin_folder.exists()
+    assert (project / ".a0lite").is_dir()
+    remaining = agents_file.read_text(encoding="utf-8")
+    assert remaining == _without_block(installed_text)
+    assert operator_text in remaining
 
 
 def test_include_lines_report_only_a_line_naming_another_tree(tmp_path: Path, logged: Logged) -> None:
