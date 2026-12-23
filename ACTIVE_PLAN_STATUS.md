@@ -9,6 +9,6 @@
 | P5 | landed | mechanical | shipped | ac11e9337086b496c |  |
 | P6 | landed | mechanical | shipped | a3a2fee7e352794a7 |  |
 | D1 | landed | mechanical | shipped | ae36fed5d30cb473c |  |
-| C1 | dispatchable | mechanical | shipped |  |  |
+| C1 | landed | mechanical | shipped | a10c328c28748a096 |  |
 | R1 | dispatchable | expert | shipped |  |  |
 | B1 | drafted | expert | shipped |  | its items are drafted from ACTIVE_PLAN_REVIEW.md, which does not exist yet |
