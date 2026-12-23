@@ -28,6 +28,16 @@ The version is already bumped for this cycle, so no package bumps it:
 | D1 | The contract documents | persistent | mechanical | `devpro:prompt-engineer` | P9 |
 | R1 | Post-plan review | persistent | expert | the post-plan reviewers | D1 |
 | B1 | Post-plan burndown — drafting | persistent | expert | `devpro:architect` | R1 |
+| BD1 | The development skill's cold-read and dispatch items under a0lite | shipped | mechanical | `devpro:python-coder` | B1 |
+| BD2 | An empty MCP tool prefix refused at the fill | shipped | mechanical | `devpro:python-coder` | BD1 |
+| BD3 | Every model setting under a0lite refused | shipped | expert | `devpro:python-coder` | BD2 |
+| BD3a | No step-down text under a0lite | shipped | expert | `devpro:python-coder` | BD3 |
+| BD4 | No plugin-name check under a0lite | shipped | mechanical | `devpro:python-coder` | BD3a |
+| BD5 | One predicate for where a harness takes an install | shipped | expert | `devpro:python-coder` | BD4 |
+| BD6 | The a0lite entry's malformed setting, and the test tidies | shipped | mechanical | `devpro:python-coder` | BD5 |
+| BD7 | The guide's remaining claims under a0lite | shipped | expert | `devpro:prompt-engineer` | BD6 |
+| BD8 | README's remaining claims under a0lite | shipped | expert | `devpro:tech-writer` | BD7 |
+| BD9 | The contract documents, burndown | persistent | mechanical | `devpro:prompt-engineer` | BD8 |
 
 ## Sequencing
 
@@ -88,9 +98,10 @@ The version is already bumped for this cycle, so no package bumps it:
   report quotes each `render-diff` output whole. A package that runs after P8 takes a fifth pair,
   `just render <ID>-before-a0lite --harness=a0lite` and its `-after-` twin. P1 and P2 take no a0lite
   pair: before P8 lands, no a0lite slot can be rendered. The installed tool tree carries a copy of
-  each `devpro/*.py`, so a package that edits a file under `devpro/` sees that file's copy as a pair
-  in every run (`…/tools/devpro/<file>.py … differ`); "lists no pair" in a package's footprint means
-  no pair beyond those copies.
+  the whole `devpro/` package tree, its subpackages and `harnesses/resources/` included, at the same
+  relative paths, so a package that edits any file under `devpro/` sees that file's copy as a pair
+  in every run (`…/tools/devpro/<path> … differ`, `<path>` the file's path below `devpro/`); "lists
+  no pair" in a package's footprint means no pair beyond those copies.
 - **Commit.** Each package lands in one commit, carrying its own paths only
   (`git commit -- <paths>`), with a body. The commit message ends with the paragraph
   `ai assisted by [devpro](https://github.com/benn-herrera/devpro) on claude code. submitter takes full responsibility.`
@@ -707,6 +718,518 @@ that file.
 
 ## Post-plan burndown
 
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, one per root-cause group: G1 is BD1, G3
+is BD2, the decision D1 is BD3 (its refusal) and BD3a (its step-down text), the decision D2 is BD4,
+G2 is BD5, G7 is BD6, G5 is BD7, G6 is BD8, and G4 with the contract text of every other group is
+BD9. The review's three items settled by the record take no item. Each package cites the design
+entries it implements, and every contract statement the burndown changes is a pair in the active
+design that BD9 applies.
+
+- **Order.** The items run alone, in the order of the table, after B1. BD1 to BD7 share the build
+  and the test suite. BD3a runs after BD1, both editing the `development` skill's `skill.py`, and
+  after BD3, which adds the field it reads. BD9 runs last: it writes `PROJECT_DOCS/`, which
+  `just test` reads through `just check-links`.
+- **Retakes.** After accepting BD1, BD3a, BD6 and BD7, whose `render-diff` lists a pair, the
+  session runs `just retake-reference`.
+
 ### B1 Post-plan burndown — drafting
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+### BD1 — The development skill's cold-read and dispatch items under a0lite
+
+**Implements:** [Code delta, Harnesses and families](ACTIVE_DESIGN/code-delta/harnesses-and-families.md):
+its a0lite paragraphs bullet (`cold_read_rule` and `dispatch_form_rule`), its **Item markers**
+bullet, and its **TEST:** bullet `test_the_cold_read_list_renders_under_every_harness`.
+
+**Scope:** `devpro/harnesses/a0lite.py`: `cold_read_rule` and `_DISPATCH_FORM_RULE`.
+`devpro/harnesses/claude.py`, `opencode.py` and `mage.py`: `_DISPATCH_FORM_RULE`, and mage's
+`cold_read_rule` value. `devpro/harness.py`: `COLD_READ_SCRIPT_RULE` and its docstring, and the
+comments on `Harness.cold_read_rule` and `Harness.dispatch_form_rule`.
+`devpro/definitions/skills/development/skill.py`: the `{clauses.DISPATCH_FORM_RULE}` line.
+`devpro/definitions/skills/development/project_documents.py`: the `{clauses.COLD_READ_RULE}` line.
+`tests/render/test_render.py`: the new test.
+
+**Facts:**
+
+- `grep -n '^{clauses.COLD_READ_RULE}$' devpro/definitions/skills/development/project_documents.py`
+  → `106:`, the first line of the cold-read list paragraph, whose next line
+  (`107:- Ask orientation questions only: …`) opens the list's first harness-independent item.
+- `grep -n '^{clauses.DISPATCH_FORM_RULE}$' devpro/definitions/skills/development/skill.py` →
+  `284:`.
+- `grep -n 'cold_read_rule=' devpro/harnesses/*.py` → `a0lite.py:90:    cold_read_rule="",`,
+  `claude.py:186:`, `mage.py:55:`, `opencode.py:115:`.
+- `grep -n '^_DISPATCH_FORM_RULE = ' devpro/harnesses/*.py` → `a0lite.py:33:`, `claude.py:45:`,
+  `mage.py:22:`, `opencode.py:29:`; each value opens with `- `.
+- `grep -n '"- Write a brief' devpro/harnesses/mage.py devpro/harness.py` → `mage.py:56:` and
+  `harness.py:111:` (`COLD_READ_SCRIPT_RULE`, defined at `harness.py:110`); opencode's value is
+  that constant with a sentence appended.
+- `render.filled_text` treats a paragraph as a list only where its first line opens with `- `
+  (`grep -n 'if lines\[0\].startswith("- "):' devpro/render.py` → `219:`). Line 106 above opens
+  with the placeholder, so a0lite's empty fill drops the whole cold-read list today.
+
+**Constraints:** the a0lite `cold_read_rule` and `dispatch_form_rule` text is the entry's two
+blocks verbatim, after each block's opening `- `; `DISPATCH_HEADER_SENTENCE` and
+`NESTED_DISPATCH_SENTENCE` stay the interpolated constants.
+
+**Reference search:** `git grep -l -e COLD_READ_SCRIPT_RULE -e _DISPATCH_FORM_RULE -e COLD_READ_RULE -e DISPATCH_FORM_RULE -- devpro tests devtools`
+→ `devpro/clauses.py`, `devpro/definitions/skills/development/project_documents.py`,
+`devpro/definitions/skills/development/skill.py`, `devpro/harness.py`,
+`devpro/harnesses/a0lite.py`, `claude.py`, `mage.py`, `opencode.py`, `devpro/vocabulary.py`. The
+`clauses.py` and `vocabulary.py` hits are the placeholder spelling and the enum member, which do not
+change. No signature changes.
+
+**Tests:** the entry's **TEST:** bullet `test_the_cold_read_list_renders_under_every_harness`, as
+written.
+
+**Expected failure:** add the test first. `just test -k cold_read_list_renders` fails on the
+`a0lite` slot: its `references/project-documents.md` holds none of the list's items.
+
+**Render footprint:** the claude, gemma, opencode and mage `render-diff` runs list no pair. The
+a0lite run lists the `development` skill's `SKILL.md` (the dispatch item) and
+`references/project-documents.md` (the cold-read list) and nothing else.
+
+**Done-line:** `just test`, then `just lint`.
+
+### BD2 — An empty MCP tool prefix refused at the fill
+
+**Implements:** [Code delta, Placeholders](ACTIVE_DESIGN/code-delta/placeholders.md): its **The MCP
+prefix** paragraph and its **TEST:** bullets for
+`test_a_definition_naming_an_mcp_tool_needs_an_mcp_client` and `kbase-under-a0lite`.
+
+**Scope:** `devpro/render.py`: `filled_text`'s `value` and its docstring. `devpro/context.py`:
+`build_render`'s kbase refusal, its docstring sentence, and the `KBASE_OWNER` import where nothing
+else in the module reads it. `devpro/vocabulary.py`: `HarnessText`'s docstring. `devpro/harness.py`:
+`Harness.__post_init__`'s docstring. `devtools/scripts/_render-slot.sh`: its header comment.
+`tests/render/test_render.py`: the new test.
+
+**Facts:**
+
+- `grep -n 'if not loaded_harness.mcp_tool_prefix and loaded_components.ships(KBASE_OWNER):' devpro/context.py`
+  → `445:`, the refusal running through line 448; its docstring sentence is at `435:` ("so is a
+  selection shipping `KBASE_OWNER` …").
+- `grep -n 'KBASE_OWNER' devpro/context.py` → `16:` (the import), `435:`, `445:`, `447:`.
+- `grep -n '    def value(match: re.Match\[str\]) -> str:' devpro/render.py` → `204:`.
+- `grep -n 'which refuses the component that names it' devpro/vocabulary.py` → `82:`.
+- `grep -n 'mcp_tool_prefix alone may be empty' devpro/harness.py` → `247:`, its sentence running
+  to line 249.
+- `grep -n 'mcp-tool-prefix' devtools/scripts/_render-slot.sh` → `9:` (the header comment) and
+  `40:` (the read, which stays).
+- `git grep -n 'MCP_TOOL_PREFIX' -- devpro/definitions` → `devpro/definitions/skills/kbase.py:173:`,
+  the one definition naming the placeholder today.
+- The fill runs for every shipped definition before any write, so a refusal at the fill writes
+  nothing, as the `build_render` refusal does. `grep -n '    renders = render_all(ctx)$\|    root.mkdir(parents=True, exist_ok=True)$' devpro/install/install.py`
+  → `545:` and `598:`: `preflighted_install` fills every shipped definition through `render_all`
+  before it creates the install directory, and every write follows line 598.
+  `grep -n 'renders = render_all(\|write_renders(args.out' devpro/cli.py` → `183:` (the fill) and
+  `186:` (the `dev-render` write after it). `git grep -n 'render_all(\|filled_body(\|filled_text(' -- devpro ':!devpro/render.py'`
+  → `devpro/cli.py:183:`, `devpro/install/install.py:545:` and `devpro/profiler/hooks.py:176:`,
+  the last a read of the profiler skill's text that writes nothing. A settings-file install runs
+  each harness's install whole before the next one's render, so a refusal there stops the run with
+  the earlier harnesses' installs standing, as the `build_render` refusal stops it now.
+
+**Constraints:** the fill's refusal lands, and its new test passes, before the `build_render`
+refusal is deleted, in this package: the new test's probe is a definition the `build_render`
+refusal never reaches, so its pass shows the fill refusing on its own. Before deleting the
+`build_render` refusal, run `just test -k 'definition_naming_an_mcp_tool or kbase-under-a0lite'`
+with the fill's refusal in place and quote its passing summary line in the report: the replacement
+is shown doing the job before the refusal it replaces goes. Run it again after the deletion; the
+`kbase-under-a0lite` case must still pass, its record now from the fill.
+
+**Reference search:** no signature changes. `git grep -l 'KBASE_OWNER' -- devpro tests devtools` →
+`devpro/context.py`, `devpro/harness.py`, `devpro/harnesses/opencode.py`,
+`devpro/install/install.py`; only `context.py`'s reads are this package's.
+
+**Tests:** the entry's **TEST:** part, as written.
+
+**Expected failure:** add the new test first. `just test -k definition_naming_an_mcp_tool` fails:
+no `InputError` is raised, the probe rendering a bare `query`.
+
+**Render footprint:** each of the five `render-diff` runs lists no pair.
+
+**Done-line:** `just test`, then `just lint`.
+
+### BD3 — Every model setting under a0lite refused
+
+**Implements:** [Code delta, Harnesses and families](ACTIVE_DESIGN/code-delta/harnesses-and-families.md):
+its **Model settings under a0lite** bullet, its a0lite `HARNESS` bullet's
+`takes_model_settings=False` and omitted `model_pattern` and `model_shape`, and its **TEST:**
+bullets for the four `REFUSALS` cases, with `names_none_of`, and `SETTINGS_TEXT`. BD3a adds the
+field's second reader.
+
+**Scope:** `devpro/harness.py`: `Harness` gains `takes_model_settings` and its comment;
+`model_pattern` and `model_shape` become optional, moved below the fields with no default, their
+comments saying what None means; `__post_init__`'s check and docstring require both only where
+`takes_model_settings` holds. `devpro/harnesses/a0lite.py`: `HARNESS` sets `takes_model_settings`
+false and drops its `model_pattern` and `model_shape`; the `re` import stays, `_PLUGIN_NAME` still
+reading it until BD4. `devpro/context.py`: `build_render`'s new check, the `takes_model_settings`
+guard on its `model_pattern` checks, and its docstring. `tests/render/test_render.py`: `_refusal` and
+`test_render_refusals_write_nothing` gain `names_none_of`, and `REFUSALS` gains the four cases.
+`tests/render/conftest.py`: `SETTINGS_TEXT`.
+
+**Facts:**
+
+- `grep -n '    skill_name_is_reference: bool = False' devpro/harness.py` → `238:`, the last
+  field; the new one follows it.
+- `grep -n '    shape = render.harness.model_shape' devpro/context.py` → `472:` before BD2, which
+  deletes the kbase refusal above it and so moves it up (drift). The new check sits after `render`
+  is built; this line and the two `model_pattern` loops after it (`474:`, `481:`) run only where
+  `takes_model_settings` holds.
+- `grep -n '    model_pattern: re.Pattern\[str\]\|    model_shape: str\|    definition_form: FrontmatterForm | HarnessFile\|    guardrail: GuardrailHook | None' devpro/harness.py`
+  → `208:`, `209:`, `213:` and `214:`: the two fields stand among fields with no default, so they
+  move below `guardrail`, the last of those, when they gain one.
+- `grep -n 'or not self.model_shape:' devpro/harness.py` → `254:`, the non-empty check that becomes
+  conditional.
+- `grep -n '^INHERIT_MODEL = \|^PRIMARY_PIN_KEY = \|^STEP_DOWN_PIN_KEY = ' devpro/context.py` →
+  `21:INHERIT_MODEL = "inherit"`, `30:` and `31:`; the check compares against `INHERIT_MODEL` and
+  names a slot by these keys.
+- `grep -n 'default_category_spec="inherit"' devpro/harnesses/a0lite.py` → `92:`: an a0lite render
+  with no settings file's map has every member `inherit`, so the check admits it.
+- `grep -n '^REFUSALS = \[' tests/render/test_render.py` → `152:`.
+  `grep -n '^SETTINGS_TEXT = ' tests/render/conftest.py` → `14:`.
+  `grep -n '^\[a0lite' tests/render/conftest.py` → nothing: the suite's settings file has no a0lite
+  table yet.
+- `grep -n '^def _refusal\|^@pytest.mark.parametrize(("settings_text", "change", "values", "names_one_of"), REFUSALS)' tests/render/test_render.py`
+  → `143:` and `194:`; the parametrize tuple gains `"names_none_of"`.
+- A string pin is the `primary` slot:
+  `grep -n 'pins.append(AgentPin(glob=glob, primary=value, step_down=None))' devpro/context.py` →
+  `385:`.
+
+**Constraints:**
+
+- The check reads `takes_model_settings`, never the harness's name.
+- It refuses every non-`inherit` value: each category map member, and each shipped agent's pin in
+  both slots, `primary` and `step-down` alike. `inherit` is accepted everywhere.
+- a0lite's `model_pattern` and `model_shape` are deleted, not narrowed to `inherit`: a harness
+  that takes no model settings has no model shape.
+
+**Reference search:** `git grep -l -E 'Harness\(' -- devpro tests devtools` →
+`devpro/harnesses/a0lite.py`, `claude.py`, `mage.py`, `opencode.py`; the new field defaults, so
+only `a0lite.py` sets it, and the four pass every field by keyword, so moving the two model fields
+changes no call. `git grep -l takes_model_settings -- devpro tests devtools` → nothing.
+`git grep -n 'model_pattern\|model_shape' -- devpro tests devtools` → `devpro/context.py:440`,
+`:441` (the docstring), `:472`, `:474`, `:481` (the checks); `devpro/harness.py:208`, `:209` (the
+fields), `:242` (the docstring), `:254` (the non-empty check); and the four profiles' values,
+`devpro/harnesses/a0lite.py:95`, `:96`, `claude.py:203`, `:204`, `mage.py:73`, `:74`,
+`opencode.py:142`, `:143`. The readers that must handle the fields unset are `build_render`'s
+checks (context.py:472–481), guarded by `takes_model_settings`, and `__post_init__`'s check
+(harness.py:254), made conditional on it. No test or devtools module reads either field.
+
+**Tests:** the entry's **TEST:** bullets named above, as written.
+
+**Expected failures:** add `names_none_of` and the four `REFUSALS` cases first.
+
+- `just test -k 'a0lite-map-names-a-model or a0lite-pin-names-a-model or a0lite-step-down-pin-names-a-model'`
+  fails all three: the render exits 0 and writes definitions.
+- `just test -k a0lite-map-names-a-misshapen-model` fails: the record is the `model_pattern`
+  refusal, which contains `a model for this harness is` and a0lite's model shape.
+- Change `SETTINGS_TEXT` next: it passes before the check and must pass after it.
+
+**Render footprint:** each of the five `render-diff` runs lists no pair; every slot's map is the
+default or a supply the check admits.
+
+**Done-line:** `just test`, then `just lint`.
+
+### BD3a — No step-down text under a0lite
+
+**Implements:** [Code delta, Placeholders](ACTIVE_DESIGN/code-delta/placeholders.md): its **The
+step-down terms** paragraph and its **TEST:** bullets for
+`test_the_step_down_terms_render_only_where_the_harness_takes_model_settings` and
+`test_the_step_down_terms_follow_takes_model_settings`.
+
+**Scope:** `devpro/vocabulary.py`: `TuningText` gains its two term members, and its docstring.
+`devpro/clauses.py`: the two term placeholders. `devpro/context.py`: `Render` gains the two term
+properties. `devpro/render.py`: `filled_text`'s two new values and its docstring.
+`devpro/definitions/skills/development/skill.py`: `STEP_DOWN_MODEL_TERM`,
+`STEP_DOWN_APPLICATION_TERM`, the *Plan status* `Rating` item, the *Dispatch* rating item, and
+the *Dispatch* plan-model item.
+`devpro/definitions/skills/development/project_setup.py`: its first list item.
+`tests/render/test_render.py`: the two new tests, and the imports the unit test needs
+(`devpro.harnesses.claude`, `devpro.components.selection`, `devpro.context.Render`).
+
+**Facts:**
+
+- `git grep -n -i 'step.down' -- devpro/definitions` lists every step-down text site: `skill.py`
+  lines `13:`, `14:` (the term constants), `71:`, `72:` (the *Bindable terms* rows), `77:` (the
+  default sentence, already a `tun` paragraph), `274:` (the `Rating` item, opening at `272:`),
+  `362:` and `365:` (*Dispatch*); `project_setup.py` lines `3:`, `11:`, `14:`, `15:`; and
+  `guide.py` lines `205:`–`208:`, `330:` and `395:`, which BD7 scopes in prose and this package
+  leaves alone.
+- `grep -n 'other than the two$' devpro/definitions/skills/development/project_setup.py` → `9:`,
+  the first item's bold lead, closed on line 10 by `below.**`.
+- `grep -n '^- Rate each dispatch mechanical or expert\|^- A plan states a package' devpro/definitions/skills/development/skill.py`
+  → `360:` and `365:`; the rating item runs through line 364.
+- `grep -n '    values\[hole(TuningText.STEP_DOWN_MODEL)\] = seat.step_down_model' devpro/render.py`
+  → `193:`. `drops_whole` (line `201:`) already takes every `TuningText` member that fills empty,
+  so the new members drop their rows, items and paragraphs with no change to `kept`.
+- `grep -n '^class TuningText' devpro/vocabulary.py` → `117:`; `grep -n '^STEP_DOWN_MODEL = ' devpro/clauses.py`
+  → `43:`; `grep -n '    def step_down_model' devpro/context.py` → `150:`.
+- `takes_model_settings` stands on `Harness` (BD3): `git grep -n takes_model_settings -- devpro`
+  → `devpro/harness.py` and `devpro/harnesses/a0lite.py`.
+
+**Constraints:**
+
+- The four changed items' text is the entry's blocks verbatim. No other definition text changes.
+- The term words, `step-down model` and `step-down application`, are written once, in the two
+  `Render` properties.
+
+**Reference search:** `git grep -l -e STEP_DOWN_MODEL_TERM -e STEP_DOWN_APPLICATION_TERM -- devpro tests devtools`
+→ `devpro/definitions/skills/development/project_setup.py`,
+`devpro/definitions/skills/development/skill.py`; both keep their imports and interpolations. No
+signature changes. `git grep -l TuningText -- devpro tests devtools` → `devpro/render.py`,
+`devpro/vocabulary.py`; `vocabulary.py`'s `RenderValue` union and `tun` prefix map take the new
+members unchanged.
+
+**Tests:** the entry's two **TEST:** bullets named above, as written.
+
+**Expected failures:**
+
+- Add the two tests, the `TuningText` members, the placeholders and the properties first, the
+  properties returning the words whatever the field holds, with `skill.py`'s two constants still the
+  literal words. `just test -k step_down_terms_follow` fails: the probe with
+  `takes_model_settings=False` has `step_down_model_term == "step-down model"`.
+- Make the properties read the field. `just test -k step_down_terms_render_only` still fails on
+  the `a0lite` slot: its `development` skill's files hold `step-down model`, since `skill.py`'s
+  constants are not yet the placeholders.
+
+**Render footprint:** the claude, gemma, opencode and mage `render-diff` runs each list the
+`development` skill's `SKILL.md` (the `Rating` item, the split *Dispatch* rating item and the
+plan-model item) and `references/project-setup.md` (its first item) and nothing else. The a0lite
+run lists the same two files: besides the `Rating`, rating and plan-model items changed as
+elsewhere, its `SKILL.md` loses the two step-down rows of *Bindable terms* and the *Dispatch*
+step-down item, and its `project-setup.md` loses the two step-down items.
+
+**Done-line:** `just test`, then `just lint`.
+
+### BD4 — No plugin-name check under a0lite
+
+**Implements:** [Code delta, Harnesses and families](ACTIVE_DESIGN/code-delta/harnesses-and-families.md):
+the sentences of its a0lite `HARNESS` bullet on the builder taking the plugin name as given, and its
+**TEST:** bullet deleting `test_the_a0lite_plugin_json_builder_takes_only_a_plain_plugin_name`.
+
+**Scope:** `devpro/harnesses/a0lite.py`: `_PLUGIN_NAME`, the refusal in `_plugin_json` and the
+docstring sentence stating it, and the `InputError` and `re` imports, which only that refusal and
+its pattern read once BD3 has dropped a0lite's `model_pattern`.
+`tests/render/test_render.py`: the deleted test. Every import it reads (`json`, `re`,
+`InputError`) has other readers in the module and stays.
+
+**Facts:**
+
+- `grep -n 'InputError\|_PLUGIN_NAME' devpro/harnesses/a0lite.py` → `9:` (the import), `29:` (the
+  pattern), `56:` and `57:` (the refusal); lines below BD3's edit may have drifted.
+  `grep -n 're\.' devpro/harnesses/a0lite.py` → `29:` alone after BD3, `_PLUGIN_NAME`'s
+  `re.compile`, so the `re` import goes with it.
+- `grep -n '^@pytest.mark.parametrize(("plugin", "name")' tests/render/test_render.py` → `118:`,
+  the test running through line 125.
+- `grep -n '^NAME = ' devpro/components.py` → `15:NAME = "devpro"`, the one plugin name an install
+  gives; no command passes another.
+
+**Reference search:** `git grep -l -e _PLUGIN_NAME -e plain_plugin_name -- devpro tests devtools` →
+`devpro/harnesses/a0lite.py`, `tests/render/test_render.py`.
+
+**Tests:** the test is deleted, as the entry directs. `test_a0lite_project_install_writes_its_plugin_folder`
+still holds the installed `plugin.json`.
+
+**Expected failure:** none: a pure removal, the job going with it.
+
+**Done-line:** `just test`, then `just lint`.
+
+### BD5 — One predicate for where a harness takes an install
+
+**Implements:** [Code delta, Install entry](ACTIVE_DESIGN/code-delta/install-entry.md) and
+[Code delta, Uninstall](ACTIVE_DESIGN/code-delta/uninstall.md): each entry's **One predicate**
+paragraph. Of the Install entry's **TEST:** bullets, the one changing
+`test_settings_file_passes_over_a0lite_at_home` and the one adding
+`test_settings_file_passes_over_a0lite_under_its_home`; of the Uninstall entry's, the one adding
+`test_an_uninstall_under_the_a0lite_home_runs_the_other_harness`. The entries' other **TEST:**
+bullets landed with P4, and their tests stand.
+
+**Scope:** `devpro/install/install_target.py`: the new `takes_install_at`, the helper it shares
+with `resolve_install_target`, `_dir_inside`, `_own_dir_names`, `_detected_harness`,
+`resolve_install_target` and `_refuse_home_install`. `devpro/install/install.py`: the settings-file
+loop in `install_selected` and its docstring. `devpro/install/uninstall.py`: `_installed_trees` and
+`uninstall_target`'s `not installed` branch. `devpro/harness.py`: the comment on
+`Harness.user_level`. `tests/install/test_install.py`: `test_settings_file_passes_over_a0lite_at_home`
+(parametrized) and the two new tests, `test_settings_file_passes_over_a0lite_under_its_home` and
+`test_an_uninstall_under_the_a0lite_home_runs_the_other_harness`.
+
+**Facts:**
+
+- `grep -n 'def _dir_inside\|def _own_dir_names\|def _detected_harness\|def resolve_install_target\|def _refuse_home_install\|    if not selected.user_level:' devpro/install/install_target.py`
+  → `47:`, `56:`, `140:`, `161:`, `190:` (the refusal's call), `195:`.
+- `grep -n 'user_level' devpro/install/install_target.py` → `52:` and `63:` (the two tests that
+  go) and `190:`.
+- `grep -n '        if at_home and not harness_named(name).user_level:\|        if setting == "never":' devpro/install/install.py`
+  → `871:` and `876:`: the home skip runs before the `never` skip.
+- `grep -n '        if harness.user_level or not at_home\|        if harness is not None and (harness_named(harness).user_level or not is_home(target)):' devpro/install/uninstall.py`
+  → `74:` and `92:`.
+- `grep -n '    user_level: bool = True' devpro/harness.py` → `236:`, its comment "False refuses a
+  home-directory target".
+- `grep -n '^def test_settings_file_passes_over_a0lite_at_home\|^def test_a_home_uninstall_passes_over_a0lite\|^def test_a_home_target_detects_no_a0lite' tests/install/test_install.py`
+  → `407:`, `421:`, `657:`.
+
+**Reference search:** a new public function; no existing signature changes.
+`git grep -l -e _dir_inside -e _own_dir_names -e _refuse_home_install -e _installed_trees -e takes_install_at -- devpro tests devtools`
+→ `devpro/install/install_target.py`, `devpro/install/uninstall.py`.
+
+**Tests:** the three **TEST:** bullets named above, as written.
+`REFUSAL_CASES`' `a0lite-*` cases, `test_a_home_target_detects_no_a0lite` and
+`test_a_home_uninstall_passes_over_a0lite`, which P4 landed, stay as they are and pass.
+
+**Expected failures:** add the tests first.
+
+- `just test -k 'under_its_home or under_the_a0lite_home'` fails both: the run refuses naming
+  `a0lite`, and claude's tree is neither written nor removed.
+- `just test -k 'passes_over_a0lite_at_home and never'` fails: the `logged` fixture finds the skip's
+  `warning` record naming `a0lite` unconsumed.
+
+**Done-line:** `just test`, then `just lint`.
+
+### BD6 — The a0lite entry's malformed setting, and the test tidies
+
+**Implements:** [Code delta, the a0lite entry](ACTIVE_DESIGN/code-delta/project-docs-architecture-install-a0lite-entry-md.md):
+its **A malformed setting** paragraph and its last two **TEST:** bullets.
+[Code delta, Harnesses and families](ACTIVE_DESIGN/code-delta/harnesses-and-families.md): its
+**TEST:** bullets for `test_an_a0lite_harness_needs_every_text_but_its_tool_prefix` and
+`test_the_edit_tools_rule_renders_only_where_the_harness_has_edit_tools`.
+
+**Scope:** `devpro/harnesses/resources/a0lite/extensions/devpro.py`: `add_agent_section`.
+`tests/install/test_a0lite_entry.py`: `A0lite.run`, `_without_frontmatter` and its two uses, and
+`test_an_unknown_agent_fails_the_child_naming_it`. `tests/conftest.py`: gains `carrier_and_body`.
+`tests/render/test_render.py`: `carrier_and_body` moves out and is imported;
+`test_an_a0lite_harness_needs_every_text_but_its_tool_prefix`;
+`test_the_edit_tools_rule_renders_only_where_the_harness_has_edit_tools`. Edited for the expected
+failure alone, then restored: `devpro/harness.py` (`EDIT_TOOLS_RULE`) and
+`devpro/definitions/harness_agents_file.py` (its `- {clauses.EDIT_TOOLS_RULE}` line). Neither is in
+the commit; after restoring them, `git diff --quiet -- devpro/harness.py devpro/definitions/harness_agents_file.py`
+exits 0, and the report quotes that exit status.
+
+**Facts:**
+
+- `grep -n '    value = config.load().get("devpro", {}).get("agent")' devpro/harnesses/resources/a0lite/extensions/devpro.py`
+  → `35:`: a `devpro` value that is a string or `null` raises `AttributeError` there.
+- `grep -n 'env: dict\[str, str\] | None = None\|env=env or self.env' tests/install/test_a0lite_entry.py`
+  → `98:` and `105:`. `grep -n 'a0lite.run(' tests/install/test_a0lite_entry.py` → `208:`, `219:`,
+  `237:`, none passing `env`.
+- `grep -n '^def _without_frontmatter\|_without_frontmatter(' tests/install/test_a0lite_entry.py`
+  → `166:` (the definition), `203:` and `229:`.
+- `grep -n '^def carrier_and_body\|    dataclasses.replace(a0lite.HARNESS)$' tests/render/test_render.py`
+  → `54:` and `129:`. `grep -n '^def cli_status' tests/conftest.py` → `11:`; test modules import
+  from `tests.conftest` already.
+- `grep -n '^def test_an_unknown_agent_fails_the_child_naming_it\|^def test_the_edit_tools_rule' tests/install/test_a0lite_entry.py tests/render/test_render.py`
+  → `test_a0lite_entry.py:216:` and `test_render.py:134:`.
+
+**Reference search:** `git grep -l carrier_and_body -- tests devpro devtools` →
+`tests/render/test_render.py`; after the move it and `tests/install/test_a0lite_entry.py` import it.
+`A0lite.run`'s callers are the three lines above.
+
+**Tests:** the entries' **TEST:** bullets named above, as written.
+
+**Expected failures:**
+
+- Change `test_an_unknown_agent_fails_the_child_naming_it` first.
+  `just test -k unknown_agent_fails_the_child` fails its `"x"` and `null` cases: the output names
+  no `devpro.agent`.
+- The edit-tools test's new assertion pins behavior that stands, so it passes once written.
+  Observe that it can fail: briefly move the `- ` back inside `harness.EDIT_TOOLS_RULE` and out of
+  `devpro/definitions/harness_agents_file.py`'s `- {clauses.EDIT_TOOLS_RULE}` line;
+  `just test -k edit_tools_rule_renders` fails, the a0lite agents file missing the preceding
+  bullet's last line. Restore both, confirm the restoration with the `git diff --quiet` check under
+  **Scope**, and quote the failure.
+
+**Render footprint:** the claude, gemma, opencode and mage `render-diff` runs list no pair. The
+a0lite run lists the copied `extensions/devpro.py` alone.
+
+**Done-line:** `just test`, then `just lint`.
+
+### BD7 — The guide's remaining claims under a0lite
+
+**Implements:** [Code delta, Guide and README](ACTIVE_DESIGN/code-delta/guide-and-readme.md): its
+**The guide's remaining claims** paragraph.
+
+**Scope:** `devpro/definitions/skills/guide.py`: the `references/installing.md` body, and in the
+`references/using.md` body the *Running the plan* item's step-down sentence.
+
+**Facts:**
+
+- `grep -n 'A claude or opencode project install$\|Under any other harness the profiler ships nothing\|and the profiler records no a0lite session\|Where claude and opencode project installs share\|^- A claude or opencode project install keeps the block\|^- What a rendering pins by default\|cold-read script needs' devpro/definitions/skills/guide.py`
+  → `62:` (*Running devpro*), `77:` (*Requirements*), `99:` (the a0lite section), `149:`
+  (*Uninstalling*), `162:` (*The agents file*), `189:` (the pins bullet), `214:` (*Cold reads*).
+- `grep -n 'runs on the step-down model, an' devpro/definitions/skills/guide.py` → `395:`, inside the `references/using.md` body (its `SkillFile` opens at `268:`).
+- The step-down paragraph at `guide.py:330:` holds `{clauses.STEP_DOWN_MODEL}`, which fills empty
+  under a0lite once BD3 lands, so that paragraph already drops there and does not change.
+- [Definition modules hold only constants](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/definition-modules-hold-only-constants.md)
+  and [Never comment in a rendered body](PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/never-comment-in-a-rendered-body.md)
+  govern the module.
+
+**Constraints:** the guide renders the same text under every harness, so each sentence scoped to
+some harnesses names them in prose.
+
+**Tests:** none (the entry's **TEST:** is none). `test_no_prompt_repeats_a_passage` and the line
+cap hold the guide's render.
+
+**Render footprint:** each of the five `render-diff` runs lists `guide`'s
+`references/installing.md` and `references/using.md`, and nothing else.
+
+**Done-line:** `just test`, then `just lint`.
+
+### BD8 — README's remaining claims under a0lite
+
+**Implements:** [Code delta, Guide and README](ACTIVE_DESIGN/code-delta/guide-and-readme.md): its
+**The README's remaining claims** paragraph.
+
+**Scope:** `README.md`: the introduction, *Requirements and Supported Platforms*, *Project install:
+every harness but Mage* and *Next: ask your agent*.
+
+**Facts:**
+
+- `grep -n "into Claude Code, opencode, or\|takes these three names\|^# opencode: .opencode/ instead\|unless \`~/.claude/CLAUDE.md\`\|restart under Claude Code" README.md`
+  → `4:`, `49:`, `100:` (inside the `.gitignore` block, lines 97–103), `130:` (the agents-file
+  paragraph, lines 129–133) and `161:` (the reload sentence, lines 160–164).
+- `grep -n 'def _is_project_install_of_a_nested_plugin' devpro/install/install.py` → `340:`; its
+  docstring: "Such an install keeps the agents-file block current in the project's AGENTS.md", and
+  its body, `return not user_level and not harness.is_harness_dir_plugin`, reads no global agents
+  file.
+
+**Tests:** none (the entry's **TEST:** is none). No test reads `README.md`; `just check-links`
+checks its links.
+
+**Done-line:** `just check-links`.
+
+### BD9 — The contract documents, burndown
+
+**Implements:** every pair under [SPEC delta](ACTIVE_DESIGN/spec-delta/index.md) and
+[ARCHITECTURE delta](ACTIVE_DESIGN/architecture-delta/index.md) that
+`just dev-check-design-deltas-applied` reports pending. D1 applied every other pair, and they stay
+landed. The pending pairs' entries are SPEC: Rendering, Install destination, Uninstall, Guide and
+README, Installed tree, Plan Status Form, Shipped files. ARCHITECTURE: Harnesses and families,
+Placeholders, Kinds, Plugins, Install entry, Uninstall, Installing this repository, and Subsystem
+Map.
+
+**Scope:** the pending pairs' target leaves, and no other file:
+
+- `PROJECT_DOCS/SPEC/rendering.md`
+- `PROJECT_DOCS/SPEC/deployed-surfaces/install-destination.md`
+- `PROJECT_DOCS/SPEC/deployed-surfaces/uninstall.md`
+- `PROJECT_DOCS/SPEC/deployed-surfaces/installed-tree.md`
+- `PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md`
+- `PROJECT_DOCS/SPEC/plan-status-form.md`
+- `PROJECT_DOCS/SPEC/guide-and-readme.md`
+- `PROJECT_DOCS/ARCHITECTURE/rendering/harnesses-and-families.md`
+- `PROJECT_DOCS/ARCHITECTURE/rendering/placeholders.md`
+- `PROJECT_DOCS/ARCHITECTURE/rendering/kinds.md`
+- `PROJECT_DOCS/ARCHITECTURE/install/plugins.md`
+- `PROJECT_DOCS/ARCHITECTURE/install/install-entry.md`
+- `PROJECT_DOCS/ARCHITECTURE/install/uninstall.md`
+- `PROJECT_DOCS/ARCHITECTURE/install/installing-this-repository.md`
+- `PROJECT_DOCS/ARCHITECTURE/subsystem-map.md`
+
+**Application:** as D1's: each **Becomes** replaces its **As it stands**, verbatim, links included
+exactly as written. Then search the document set for each replaced wording, and for the rule in
+other words, and report every statement the application leaves false, by file and line, editing
+none of them.
+
+**Expected failure:** before any edit, `just dev-check-design-deltas-applied` exits non-zero, its
+summary line reporting the pending pairs (34 at drafting) and no drifted or conflicting pair. Quote
+that line.
+
+**Done-line:** `just dev-check-design-deltas-applied`, which reports every pair landed; then
+`just check-links`.

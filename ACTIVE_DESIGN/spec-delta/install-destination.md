@@ -52,7 +52,11 @@ over it there (below).
 ```
 Under
 opencode the install product is one plugin directory, and its definitions register as
-`<plugin>-<name>`.
+`<plugin>-<name>`. Under a0lite the install product is one plugin folder, laid out as a0lite's
+`plugins/<author>/<repo>/` with `devpro` as the author; its skills are listed as `<plugin>-<name>`,
+and its agents are dispatched by that name (Shipped files). a0lite imports a plugin as
+`plugins.<author>.<repo>`, so a plugin whose name is not a lowercase Python identifier — letters,
+digits and `_`, not opening with a digit — is refused under a0lite with nothing written. The install directory may be absent and is created once every check has passed.
 ```
 
 **Becomes:**
@@ -62,9 +66,7 @@ Under
 opencode the install product is one plugin directory, and its definitions register as
 `<plugin>-<name>`. Under a0lite the install product is one plugin folder, laid out as a0lite's
 `plugins/<author>/<repo>/` with `devpro` as the author; its skills are listed as `<plugin>-<name>`,
-and its agents are dispatched by that name (Shipped files). a0lite imports a plugin as
-`plugins.<author>.<repo>`, so a plugin whose name is not a lowercase Python identifier — letters,
-digits and `_`, not opening with a digit — is refused under a0lite with nothing written.
+and its agents are dispatched by that name (Shipped files). The install directory may be absent and is created once every check has passed.
 ```
 
 **As it stands:**
@@ -100,14 +102,18 @@ frontmatter under every harness but opencode, in the registry under opencode: ea
 **As it stands:**
 
 ```
-harness that refused, and earlier harnesses' installs stand.
+harness that refused, and earlier harnesses' installs stand. Where the target is the home
+directory, the loop passes over a0lite, whatever its `install` setting, and says so on stderr:
+a0lite takes no user-level install, and the harnesses after it still install.
 ```
 
 **Becomes:**
 
 ```
 harness that refused, and earlier harnesses' installs stand. Where the target is the home
-directory, the loop passes over a0lite, whatever its `install` setting, and says so on stderr:
-a0lite takes no user-level install, and the harnesses after it still install.
+directory, or would put a0lite's harness directory at or inside `~/.a0lite`, the loop passes over
+a0lite and the harnesses after it still install: a0lite takes no install there. It says so on
+stderr, whatever a0lite's `install` setting, except `never`, which passes over a0lite silently as
+it does any harness.
 ```
 

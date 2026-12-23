@@ -18,15 +18,18 @@ install directory is a symlink, which is refused below.
 
 ```
 `--harness` narrows the
-run to that harness.
+run to that harness. An uninstall whose target is the home directory finds no a0lite tree there,
+a0lite having no user-level install; with `--harness=a0lite` it reports
+`not installed: <target> — nothing removed`.
 ```
 
 **Becomes:**
 
 ```
 `--harness` narrows the
-run to that harness. An uninstall whose target is the home directory finds no a0lite tree there,
-a0lite having no user-level install; with `--harness=a0lite` it reports
+run to that harness. An uninstall whose target is the home directory, or would put a0lite's
+harness directory at or inside `~/.a0lite`, finds no a0lite tree there, a0lite taking no install
+there, and uninstalls the other harnesses' trees it finds; with `--harness=a0lite` it reports
 `not installed: <target> — nothing removed`.
 ```
 

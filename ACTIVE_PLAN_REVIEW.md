@@ -150,12 +150,15 @@ From the delta application's doc-set search and the reviewers:
 
 ## Decided by the user
 
-- **D1 — model maps and agent pins under a0lite.** A category map or agent pin naming a model passes
+- **D1 — model settings under a0lite.** A category map or agent pin naming a model passes
   a0lite's `model_pattern` and is consumed nowhere: no model line renders and the entry sets none, so
-  an operator's map silently does nothing. Decision: under a0lite, a category map or an agent pin
-  other than `inherit` is refused with nothing written, naming the harness; the step-down pins stay
-  accepted, since the dispatch line consumes them. The refusal is its own check in `build_render`,
-  not `model_pattern`, which the step-down pins share. SPEC Rendering states the outcome.
+  an operator's map silently does nothing. Decision: under a0lite every category map value other
+  than `inherit` is refused, and so is every agent model pin, `primary` and `step-down` alike, with
+  nothing written, naming the harness. The a0lite render carries none of the step-down instructions:
+  the `development` skill names no step-down model and no way a mechanical dispatch gets one. The
+  a0lite dispatch rule's optional `"provider"`/`"model"` keys are not step-down text and stay: they
+  carry a model the session chooses for a child, such as one the user names during the session.
+  SPEC Rendering states the outcome.
 - **D2 — the a0lite plugin-name refusal.** `components.NAME` is `devpro`, the one name every install
   takes, so the identifier refusal in `a0lite.py`, its test and SPEC Install destination's sentence
   guard an input no command can deliver. Decision: delete all three.

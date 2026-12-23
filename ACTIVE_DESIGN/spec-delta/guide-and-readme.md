@@ -3,6 +3,19 @@
 **As it stands:**
 
 ```
+- **Installation** covers every harness, including a user-level install:
+```
+
+**Becomes:**
+
+```
+- **Installation** covers every harness, and a user-level install under each harness that takes
+  one:
+```
+
+**As it stands:**
+
+```
     which writes `~/Mage/Skills/devpro/`, and, with the kbase component, restarting Mage;
 ```
 
@@ -19,14 +32,41 @@
 **As it stands:**
 
 ```
-than what delivers it (Shipped files, the activity profiler), and ships nothing under mage;
+than what delivers it (Shipped files, the activity profiler), and ships nothing under any other
+    harness;
 ```
 
 **Becomes:**
 
 ```
-than what delivers it (Shipped files, the activity profiler), and ships nothing under any other
+than what delivers it (Shipped files, the activity profiler), and records nothing under any other
     harness;
+```
+
+**As it stands:**
+
+```
+  - what the operator sets up for a cold read: `DEVPRO_COLD_READ_DIR`;
+```
+
+**Becomes:**
+
+```
+  - under claude and opencode, what the operator sets up for a cold read: `DEVPRO_COLD_READ_DIR`;
+```
+
+**As it stands:**
+
+```
+    `model: inherit` — unless the devpro settings file carries entries for the harness;
+```
+
+**Becomes:**
+
+```
+    `model: inherit` — unless the devpro settings file carries entries for the harness; an a0lite
+    install pins none and takes none: its definitions carry no model, and a category map member or
+    an agent pin, `primary` or `step-down`, other than `inherit` is refused (Rendering);
 ```
 
 **As it stands:**
@@ -39,6 +79,21 @@ than what delivers it (Shipped files, the activity profiler), and ships nothing 
 
 ```
   - for every harness but mage: the command that installs into the consuming project, the harness
+```
+
+**As it stands:**
+
+```
+the project's scratch directory needing
+    none, since it ignores itself;
+```
+
+**Becomes:**
+
+```
+the project's scratch directory needing
+    none, since it ignores itself — and that a0lite takes a project install only, refusing the
+    home directory, a harness directory at or inside `~/.a0lite`, and the kbase component;
 ```
 
 **As it stands:**
@@ -79,4 +134,3 @@ records land in, and the mage and web-session states where nothing records;
 records land in, and the states where nothing records: any other harness's install, and a web
   session;
 ```
-

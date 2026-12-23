@@ -5,6 +5,11 @@ the agent-section hook and the compaction hook, standard library and a0lite impo
 `!INSTALLED! … devpro` banner a comment in its first ten lines. `pyproject.toml`'s `dev` group gains
 `a0lite==0.19.0`.
 
+**A malformed setting.** The agent-section hook raises the `LookupError` naming `devpro.agent`
+where the config's `devpro` value is present but not an object — a string, `null` — as it does for
+a value naming no agent, never an `AttributeError` from reading it. An absent `devpro` key still
+adds nothing.
+
 **TEST:**
 
 - New module `tests/install/test_a0lite_entry.py`, integration against the pinned real a0lite: a
@@ -54,4 +59,18 @@ the agent-section hook and the compaction hook, standard library and a0lite impo
     read it. Oracle: the installed skill file, read before any move. It fails on a hook that appends
     nothing, on one that appends to every compaction, such as one that reads the system message's
     skill listing, and on one whose exception fails the compaction.
+- Changes `test_an_unknown_agent_fails_the_child_naming_it`, parametrizing the `devpro` value and
+  the name the output must hold: `{"agent":"devpro-nobody"}` naming `devpro-nobody`, as now; `"x"`
+  naming `devpro.agent`; and `null` naming `devpro.agent`. Each run exits non-zero and the stub
+  records no request. Behavior: ARCHITECTURE.md, Install, a0lite entry — a value naming no agent
+  raises from the hook, naming the setting, before the model is asked anything. Oracle: the
+  setting's own name. Setup: the module's fixture, two more a0lite runs of about a second each. The
+  two new cases fail on a hook that reads `.get` off a value that is not an object, whose
+  `AttributeError` names neither the setting nor the value.
+- Changes the module's helpers. Its `_without_frontmatter` is deleted, and its two uses read the
+  body through `carrier_and_body`, moved from `tests/render/test_render.py` to
+  `tests/conftest.py` and imported by both test modules: a copy of the entry's own splitter passes
+  on a fence bug the entry and the copy share, where `carrier_and_body` is written independently.
+  `A0lite.run`'s `env` parameter, which no caller passes, is deleted with its `env or self.env`.
+  No expectation changes.
 

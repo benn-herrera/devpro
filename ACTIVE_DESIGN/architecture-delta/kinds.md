@@ -27,13 +27,13 @@ the harness's agent fields, the model from `category` through the category map; 
 **As it stands:**
 
 ```
-`description` required; no `tools`, `category` or `color`;
+`description` required, at most 500 characters as rendered under every harness, the most of one a0lite's skill listing keeps; no `tools`, `category` or `color`;
 ```
 
 **Becomes:**
 
 ```
-`description` required, at most 500 characters as rendered under every harness, the most of one a0lite's skill listing keeps; no `tools`, `category` or `color`;
+`description` required; no `tools`, `category` or `color`;
 ```
 
 **As it stands:**
@@ -61,5 +61,21 @@ mage, because both read the same two fields and neither has anything of its own 
 they are deliberately identical under claude and
 mage, because both read the same two fields and neither has anything of its own to say about them;
 under a0lite, where `Harness.skill_name_is_reference` holds, `name` carries the skill's reference.
+```
+
+**As it stands:**
+
+```
+A `Definition` refuses at construction any field outside its
+kind's contract.
+```
+
+**Becomes:**
+
+```
+A `Definition` refuses at construction any field outside its
+kind's contract. A skill's `description` is also held to at most 500 characters as rendered under
+every harness, the most of one a0lite's skill listing keeps: the render tests hold that, not the
+constructor, since the rendered length depends on what the harness fills in.
 ```
 

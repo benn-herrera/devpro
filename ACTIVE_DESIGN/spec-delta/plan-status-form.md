@@ -19,13 +19,14 @@ follow-up message carries no header line. Under a0lite every dispatched brief op
 **As it stands:**
 
 ```
-it names as well; under claude a follow-up writes none.
+it names as well; under claude a follow-up writes none. No capture records an a0lite dispatch, so
+  none writes a dispatch note.
 ```
 
 **Becomes:**
 
 ```
-it names as well; under claude a follow-up writes none. No capture records an a0lite dispatch, so
-  none writes a dispatch note.
+it names as well; under claude a follow-up writes none. Under a harness the activity capture does
+  not record, mage and a0lite, no dispatch note is written.
 ```
 

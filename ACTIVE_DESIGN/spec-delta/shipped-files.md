@@ -100,6 +100,22 @@ place, so the skill stays in force after the compaction.
 **As it stands:**
 
 ```
+read the `development` skill's entry file, that file's text joins what takes the conversation's
+place, so the skill stays in force after the compaction.
+```
+
+**Becomes:**
+
+```
+read the `development` skill's entry file, that file's text joins what takes the conversation's
+place, so the skill stays in force after the compaction. a0lite's one tool is its terminal, which
+every agent it runs is given, so under a0lite an agent's tool list is not enforced: an agent the
+other harnesses restrict to reading can write there.
+```
+
+**As it stands:**
+
+```
 hook, and a mage install ships none of them.
 ```
 

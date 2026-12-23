@@ -3,21 +3,17 @@
 **As it stands:**
 
 ```
-`mcp__plugin_{plugin}_kbase__` under claude, `mcp_kbase_` under mage and `kbase_` under
-opencode, a server tool's offered name being that prefix plus the tool's own, `display_name`, the
-harness's name in prose, lowercase (`claude code`, `opencode`, `mage`) and refused otherwise, and
+a0lite, which has no MCP client — the one harness string a harness may leave empty, and a render
+under a harness that leaves it so is refused where it turns on the component `harness.KBASE_OWNER`
+belongs to, naming the harness and the component —,
 ```
 
 **Becomes:**
 
 ```
-`mcp__plugin_{plugin}_kbase__` under claude, `mcp_kbase_` under mage and `kbase_` under
-opencode, a server tool's offered name being that prefix plus the tool's own, and empty under
 a0lite, which has no MCP client — the one harness string a harness may leave empty, and a render
-under a harness that leaves it so is refused where it turns on the component `harness.KBASE_OWNER`
-belongs to, naming the harness and the component —, `display_name`, the
-harness's name in prose, lowercase (`claude code`, `opencode`, `mage`, `a0lite`) and refused
-otherwise, and
+under a harness that leaves it so is refused where a definition it ships names an MCP tool, the
+fill refusing, naming the definition and the harness (Placeholders) —,
 ```
 
 **As it stands:**
@@ -55,14 +51,14 @@ under a project install and `~/.claude/skills/devpro/agents/` for a user-level o
 
 ```
 `cold_read_rule` (the `development` skill's bullet on how a cold reader is run, supplied under every
-harness:
+harness but a0lite, which supports no cold read:
 ```
 
 **Becomes:**
 
 ```
 `cold_read_rule` (the `development` skill's bullet on how a cold reader is run, supplied under every
-harness but a0lite, which supports no cold read:
+harness, a0lite's stating that no cold read runs there and the section's reads are skipped:
 ```
 
 **As it stands:**
@@ -82,21 +78,13 @@ before the section's list, supplied under every harness but claude as
 **As it stands:**
 
 ```
-supplied under every harness as its own
-module's `_DISPATCH_FORM_RULE`: `devpro/harnesses/claude.py`'s, `opencode.py`'s and `mage.py`'s);
+`harness.EDIT_TOOLS_RULE`, supplied under every harness but a0lite, whose one tool is its terminal);
 ```
 
 **Becomes:**
 
 ```
-supplied under every harness as its own
-module's `_DISPATCH_FORM_RULE` in `devpro/harnesses/`, a0lite's giving the command line that starts
-a dispatched agent as a child a0lite process — a model the dispatch chooses passed as a0lite's two
-config keys, `provider` and `model`, split at the first `/` from the one `<provider>/<model id>`
-string the a0lite profile's `model_pattern` accepts — and the sentences two of them hold in common each one
-constant of `harness.py`) and `edit_tools_rule` (the agents file's *Coding* bullet that files are
-created and changed only with the edit and write tools, its exemptions with it,
-`harness.EDIT_TOOLS_RULE`, supplied under every harness but a0lite, whose one tool is its terminal);
+`harness.EDIT_TOOLS_RULE`, supplied under every harness with edit and write tools of its own);
 ```
 
 **As it stands:**
@@ -159,17 +147,17 @@ rendering harness's own sentence, and under a0lite repeat the guide's a0lite sec
 **As it stands:**
 
 ```
-`harness.PLUGIN_MANIFEST`, one value claude and mage share, version included, and `.mcp.json`;
+a0lite's own `plugin.json` (`devpro/harnesses/a0lite.py`), its `name` `devpro/{plugin}` — its
+builder refusing a plugin name that is not a lowercase Python identifier, since a0lite imports the
+plugin as `plugins.devpro.{plugin}` — with a title, a
+description and the version, and no `a0lite` version requirement;
 ```
 
 **Becomes:**
 
 ```
-`harness.PLUGIN_MANIFEST`, one value claude and mage share, version included, and `.mcp.json`;
-a0lite's own `plugin.json` (`devpro/harnesses/a0lite.py`), its `name` `devpro/{plugin}` — its
-builder refusing a plugin name that is not a lowercase Python identifier, since a0lite imports the
-plugin as `plugins.devpro.{plugin}` — with a title, a
-description and the version, and no `a0lite` version requirement;
+a0lite's own `plugin.json` (`devpro/harnesses/a0lite.py`), its `name` `devpro/{plugin}`, with a
+title, a description and the version, and no `a0lite` version requirement;
 ```
 
 **As it stands:**
@@ -214,21 +202,75 @@ opencode's and a0lite's are `inherit` and mage's is `*=inherit`
 **As it stands:**
 
 ```
-Whether a harness is a harness-directory plugin is
-`Harness.is_harness_dir_plugin`, `user_harness_dir == "."`.
-```
-
-**Becomes:**
-
-```
-Whether a harness is a harness-directory plugin is
 `Harness.is_harness_dir_plugin`, `user_harness_dir == "."`. Three further fields:
 `user_level`, false where the harness takes no user-level install, so a home-directory target is
 refused for it and neither home detection, own-directory matching nor the user-level plugin refusal
 reads its `user_harness_dir`, which stays the prose value naming where the operator's own
 instructions sit (`~/.a0lite/config/.a0lite`); `instance_home`, a directory the harness owns that
 no install of it writes into (`~/.a0lite`), a harness directory there or below it refused; and
-`skill_name_is_reference`, true where the harness's skill listing shows a skill's frontmatter
-`name` as its title, so a skill entry file's `name` is its reference rather than its bare name.
+```
+
+**Becomes:**
+
+```
+`Harness.is_harness_dir_plugin`, `user_harness_dir == "."`. Four further fields follow.
+`user_level` is false where the harness takes no user-level install, and `instance_home` is a
+directory the harness owns that no install of it writes into (`~/.a0lite`); they are the two
+values `install_target.takes_install_at` reads (Install, Install entry). A harness whose
+`user_level` is false runs no user-level plugin refusal, and its `user_harness_dir` is only the
+prose value naming where the operator's own instructions sit (`~/.a0lite/config/.a0lite`).
+`takes_model_settings` is false where no devpro setting may name a model under the harness
+(a0lite), and it has two readers. `build_render`, before anything is written, refuses under it a
+category map member or an agent pin, in either slot, other than `inherit`, naming the harness, the
+value, the category or the agent and slot, and what supplied it. And the two step-down terms fill
+empty under it, dropping every row, item and paragraph that names either (Placeholders). Such a
+harness has no model shape: `model_pattern` and `model_shape` are optional, a0lite gives neither,
+`Harness.__post_init__` requires both only of a harness whose `takes_model_settings` holds, and
+`build_render`'s `model_pattern` checks run only for such a harness. The fourth field is
+```
+
+**As it stands:**
+
+```
+a dispatched agent as a child a0lite process — a model the dispatch chooses passed as a0lite's two
+config keys, `provider` and `model`, split at the first `/` from the one `<provider>/<model id>`
+string the a0lite profile's `model_pattern` accepts — and the sentences two of them hold in common each one
+```
+
+**Becomes:**
+
+```
+a dispatched agent as a child a0lite process — a model the dispatch chooses passed as a0lite's two
+config keys, `provider` and `model`, split at the first `/` of its `<provider>/<model id>` name —
+and the sentences two of them hold in common each one
+```
+
+**As it stands:**
+
+```
+model shape it accepts, the text `inherit` renders as (`inherit_text`), whether a bare category
+```
+
+**Becomes:**
+
+```
+model shape it accepts where it takes model settings (`model_pattern` and `model_shape`), the text
+`inherit` renders as (`inherit_text`), whether a bare category
+```
+
+**As it stands:**
+
+```
+where every side is. It is the one value behind the `tun` placeholder (Placeholders).
+```
+
+**Becomes:**
+
+```
+where every side is. It is one of three values behind the `tun` placeholders (Placeholders). The
+other two are `Render.step_down_model_term` and `Render.step_down_application_term`, the words
+`step-down model` and `step-down application` where the harness's `takes_model_settings` holds and
+the empty string where it is false; those two properties are the one home of the words the
+`development` skill renders.
 ```
 

@@ -5,7 +5,7 @@ beside claude, opencode and mage. An a0lite user gets the rendered skills, the a
 file, the devpro tools package with its board and docdicer verbs, and a way to dispatch any agent
 as a child a0lite process that runs with that agent's definition as its system prompt. a0lite
 installs are project installs only, and a0lite carries no guardrail, no activity profiler, no cold
-read and no kbase component.
+read, no kbase component and no model setting of devpro's.
 
 The preceding is a summary of the detailed design below. Summaries are unavoidably lossy. The summary text is not to be consistency checked. The design is authoritative.
 
@@ -32,6 +32,7 @@ Contents:
   - [Renders and copies](architecture-delta/renders-and-copies.md)
   - [Guardrail hook](architecture-delta/guardrail-hook.md)
   - [Uninstall](architecture-delta/uninstall.md)
+  - [Installing this repository](architecture-delta/installing-this-repository.md)
   - [Plugins](architecture-delta/plugins.md)
   - [Install](architecture-delta/install.md)
   - [PROJECT_DOCS/ARCHITECTURE/install/a0lite-entry.md](architecture-delta/project-docs-architecture-install-a0lite-entry-md.md)

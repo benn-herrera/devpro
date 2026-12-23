@@ -9,6 +9,7 @@ Contents:
 - [Renders and copies](renders-and-copies.md)
 - [Guardrail hook](guardrail-hook.md)
 - [Uninstall](uninstall.md)
+- [Installing this repository](installing-this-repository.md)
 - [Plugins](plugins.md)
 - [Install](install.md)
 - [PROJECT_DOCS/ARCHITECTURE/install/a0lite-entry.md](project-docs-architecture-install-a0lite-entry-md.md)

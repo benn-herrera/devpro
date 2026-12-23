@@ -70,19 +70,15 @@ harness but mage, and `CLAUDE.md` under mage
 **As it stands:**
 
 ```
-Under claude and mage every file directly under `agents/` matching `*.md` whose definition is an
-agent is a dispatchable agent definition, without exception. Its frontmatter carries the dispatch
-fields the harness reads, each in that harness's spelling: `name`, `description` and, unless its
-model renders empty, `model`.
+each in that harness's spelling: `name`, `description` and, unless its model renders empty,
+`model`; under a0lite `name` and `description` alone.
 ```
 
 **Becomes:**
 
 ```
-Under every harness but opencode every file directly under `agents/` matching `*.md` whose
-definition is an agent is a dispatchable agent definition, without exception, under a0lite
-dispatched as Shipped files states. Its frontmatter carries the dispatch fields the harness reads,
 each in that harness's spelling: `name`, `description` and, unless its model renders empty,
-`model`; under a0lite `name` and `description` alone.
+`model`. a0lite reads none of them: a dispatch names the agent by its file's name, and its
+frontmatter carries `name` and `description` alone.
 ```
 
