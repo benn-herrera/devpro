@@ -12,9 +12,9 @@ host's own attachment path, its id resolved from the plugin's skill domain; a lo
 no skill attaches nothing and logs. The hooks' names are the host's published declarations' to
 give, read there at execution and never assumed (CONVENTIONS, Code, Definitions and Install, A
 hook contract is read, not assumed). The
-install copies it, with `guardrail.ts` and, on a project install, the capture `profiler.ts` (Harness
-profiler), to the install directory as a harness resource (Renders
-and copies); a user-level install copies the entry and the guardrail resource beside it.
+install copies it, with the capture `profiler.ts` and the `bridge.ts` it imports on a project
+install (Harness profiler), to the install directory as a harness resource (Renders and copies); a
+user-level install copies the entry alone.
 
 The entry's host requirement is SPEC's (SPEC.md, Deployed Surfaces, Shipped files). The floor is a
 behavioral one: from the capture's floor the `subagent` call returns at once and the child runs in
@@ -29,8 +29,8 @@ would fail to resolve at load time, wherever the plugin is installed.
 
 - `id` is the plugin's: the registry's `plugin`, read synchronously from `registry.json` because
   opencode takes the id before `setup` runs; an unreadable registry falls back to the install
-  directory's name. Every module of the plugin reads it that way, the entry and each module it
-  awaits (`guardrail.ts`, `profiler.ts`), so a module carries no id of its own.
+  directory's name. Every module of the plugin reads it that way, the entry and the module it
+  awaits (`profiler.ts`), so a module carries no id of its own.
 - `setup(ctx)` receives four registration domains, `ctx.agent`, `ctx.skill`, `ctx.command` and
   `ctx.mcp`. Each has `transform(callback)`, which hands the callback an editor: `update(id, fn)` for
   agents, `add` for skills and commands, `set(name, config)` for MCP servers. Each also has
@@ -49,12 +49,9 @@ opencode itself.
 
 **What it does.**
 
-- *Guardrail first.* Where `guardrail.ts` stands beside it, `setup` awaits that module's `setup`
-  before registering anything or starting the watcher, so a failed guardrail leaves no watcher
-  running. A user-level install copies `guardrail.ts` beside the entry, and the entry runs it there as
-  it does in a project.
-- *The capture.* Where `profiler.ts` stands beside it, `setup` awaits that module's `setup` the same
-  way, which registers the activity capture's four hooks (Harness profiler), its `experimental.idle`
+- *The capture.* Where `profiler.ts` stands beside it, `setup` awaits that module's `setup` before
+  registering anything or starting the watcher. That `setup` registers the activity capture's four
+  hooks (Harness profiler), its `experimental.idle`
   recording every session's idle, a child's included, where the reminder's is parent-scoped. A
   user-level install ships none, and nothing records.
 - *Registry read.* It parses `registry.json` as the shape the opencode harness renders and validates

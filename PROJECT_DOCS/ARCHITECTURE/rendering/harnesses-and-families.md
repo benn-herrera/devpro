@@ -28,13 +28,10 @@ before the section's list, supplied under every harness but claude as
 not read, supplies none), `dispatch_form_rule` (the `development` skill's bullet on the form a
 dispatched brief and a follow-up take under that harness, supplied under every harness as its own
 module's `_DISPATCH_FORM_RULE` in `devpro/harnesses/`, and each sentence more than one of them
-holds one constant of `harness.py`), `dispatch_launch_rule` (the `development` skill's bullet on how
-a dispatched agent is started, supplied under a harness whose dispatch is a command its session
-runs: under
-a0lite alone, as `devpro/harnesses/a0lite.py`'s `_DISPATCH_LAUNCH_RULE`, the command line that
-starts a dispatched agent as a child a0lite process) and `edit_tools_rule` (the agents file's *Coding* bullet that files are
-created and changed only with the edit and write tools, its exemptions with it,
-`harness.EDIT_TOOLS_RULE`, supplied under every harness with edit and write tools of its own);
+holds one constant of `harness.py`) and `dispatch_launch_rule` (the `development` skill's bullet
+on how a dispatched agent is started, supplied under a harness whose dispatch is a command its
+session runs: under a0lite alone, as `devpro/harnesses/a0lite.py`'s `_DISPATCH_LAUNCH_RULE`, the
+command line that starts a dispatched agent as a child a0lite process);
 the tool spellings (`()` for a `Tool` member the harness has no equivalent of, which a rendered
 tools list then omits, and a render refuses an agent whose restricted list is left empty; a0lite
 spells every `Tool` its terminal reaches as `terminal`, so no agent's list is left empty, and its
@@ -64,9 +61,9 @@ The remaining fields: `reload_rule`, the sentence an install prints after writin
 Deployed Surfaces, Install destination states — and empty elsewhere; each is a `clauses` constant,
 `RELOAD_RULE_CLAUDE` and `RELOAD_RULE_A0LITE`, that the `guide` skill's installation reference
 carries as written in every harness's render, so it is no placeholder: one would fill with the
-rendering harness's own sentence, and under a0lite repeat the guide's a0lite section; `guardrail`
-(`GuardrailHook` or `None`), the hook script and the registration file beside it that a claude
-install writes (Install); `rendered_files` (`HarnessFile`), the harness-rendered files beside the
+rendering harness's own sentence, and under a0lite repeat the guide's a0lite section; `hook_registration`
+(`HarnessFile` or `None`), the file registering the harness's hooks that a claude project install
+writes (Install, Hook registration); `rendered_files` (`HarnessFile`), the harness-rendered files beside the
 definitions, each with a `marker` and an optional `owner` — the plugin manifest,
 `harness.PLUGIN_MANIFEST`, one value claude and mage share, version included, and `.mcp.json`;
 a0lite's own `plugin.json` (`devpro/harnesses/a0lite.py`), its `name` `devpro/{plugin}`, with a

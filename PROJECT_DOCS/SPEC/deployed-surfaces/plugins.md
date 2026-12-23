@@ -29,8 +29,7 @@ and the rest. The optional **kbase component** adds, and only adds:
 - the harness's `kbase` MCP entry and the MCP tool prefixes that name its tools;
 - the two harness paragraphs about it — how a kbase session locates its project under mage, and the
   reload remedy under claude;
-- the two optional references to it, in the `guide` skill and the `docdicer` skill;
-- the guardrail's `.index/` check, active where the skill's entry file is present.
+- the two optional references to it, in the `guide` skill and the `docdicer` skill.
 
 A project with the component on carries the full process with it: the component is an addition to
 the whole set, not a smaller install of it.
@@ -52,12 +51,14 @@ inside the `kbase` skill's own directory) and the harness's `kbase` MCP entry. T
 `.mcp.json` in the install directory under claude and mage (Install destination), and a
 record in the registry `registry.json` under opencode (Write Safety states which settings files no
 install writes). A user-level install delivers the devpro tools package and, under opencode, the
-plugin entry and the guardrail resource beside it; beyond those it renders the definitions and the
-harness-rendered files and writes no other package (Install destination).
+plugin entry; beyond those it renders the definitions and the harness-rendered files and writes no
+other package (Install destination).
 
 Where the `kbase` skill ships, the `docdicer` skill states that `kb-root/` and everything under it
 belongs to kbase, and that docdicer does not dice, undice or link-check it unless the user directs
-that for it specifically. Where it does not ship, the skill carries no such statement.
+that for it specifically. Where it does not ship, the skill carries no such statement. The `kbase`
+skill states that the `.index/` directory kbase keeps in a knowledge base is its tooling's alone: a
+session reads and writes nothing under it, and only tests that a path there exists.
 
 A **runner include line** is the line that includes one package's runner snippets in the project's
 **runner file**, its `justfile` or `Makefile`. Two packages carry snippets: the devpro tools

@@ -5,8 +5,7 @@ each supporting file it lists — and every harness-rendered file whose owner sh
 manifest and `.mcp.json` under claude and mage, `registry.json` under opencode, `plugin.json` under
 a0lite), replaces
 the destination of each `SHIPPED_PACKAGES` row whose owner ships whole with a copy — copies each
-harness resource the installing harness ships into the install directory as it stands — bar a
-guardrail script whose probe fails (below) — and writes the rendered definitions. The fresh tree is
+harness resource the installing harness ships into the install directory as it stands — and writes the rendered definitions. The fresh tree is
 made in one step: after every check and before the first write, the install removes the install
 directory's contents — every file and subdirectory below it, whatever wrote them — save the two
 pass-overs it takes by path, never by content: on a re-entry run, the devpro copy's own files under
@@ -18,8 +17,7 @@ to decide its fate: no generated banner, no installed header, no ownership marke
 a removal, no stale list is kept, no removal is exempt and no file is judged ours or foreign — the
 install directory is the plugin's own, and what a consumer left inside it goes with the tree. A
 user-level install's product is the plugin's definitions, the harness-rendered files, the devpro
-tools package and, under opencode, the entry and the guardrail resource beside it, each rewritten
-by the run that ships it. The install directory is refused where it is a symlink, beside the devpro
+tools package and, under opencode, the entry, each rewritten by the run that ships it. The install directory is refused where it is a symlink, beside the devpro
 copy's own symlink refusal — both decided on the real paths, before anything is written — for the
 same hazard: the replacement would clear and write through the link into whatever it names. Every
 definition is rendered before the first write.
@@ -95,13 +93,10 @@ directory with `copyfile` and `copymode`, so it lands as the harness ships it �
 stamped, whatever the file's type, and an installed banner a file already holds travels with it as
 the file's own text. No harness's list reaches another harness's resources: opencode's capture is its
 plugin's own, and `_CROSS_HARNESS_SOURCES` is gone with the profiler payload's cross-harness entry.
-A guardrail script is the exception to copying every file: it joins the
-copies only when the probe below passes; its registration joins the rendered definitions on every
-install, and the tuning table `tuning.md` is written at ROOT's root beside them. An
-opencode user-level install's resource copies are the harness's entry (`Harness.entry_resource`,
-opencode's `index.ts`) and the guardrail resource beside it: the plugin cannot register without the
-entry, and the entry imports the guardrail only where `guardrail.ts` stands beside it — the
-guardrail running at user level through the entry, as it does in a project. The harness resources join the same `copies` list as the packages', and the install report counts
+A project install's hook registration, where the harness has one (Hook registration), joins the
+rendered definitions, and on every install the tuning table `tuning.md` is written at ROOT's root
+beside them. An opencode user-level install's one resource copy is the harness's entry
+(`Harness.entry_resource`, opencode's `index.ts`): the plugin cannot register without it. The harness resources join the same `copies` list as the packages', and the install report counts
 them. What stands is only what this release ships — nothing is retired by name and no destination
 is cleared apart from the replacement. The changing install's report does not enumerate removals;
 the dry run is the enumeration surface.

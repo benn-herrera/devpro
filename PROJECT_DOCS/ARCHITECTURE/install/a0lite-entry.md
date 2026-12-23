@@ -35,7 +35,7 @@ returns the summary unchanged, since an exception there would fail the compactio
 
 **What it does not do.** It registers no tool, no command and no hook on `tools.invoke`: a session
 dispatches through its terminal as the `development` skill's *Dispatch* section gives the command
-line, and no guardrail and no capture runs under a0lite. It holds no copy of a definition's text;
+line, and no capture runs under a0lite. It holds no copy of a definition's text;
 the bodies it reads are the rendered files beside it.
 
 **The host as tested.** The entry is tested against the pinned real a0lite the `dev` group carries

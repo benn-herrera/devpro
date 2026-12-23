@@ -30,7 +30,7 @@ rendered file lands with the mode the process umask gives a new file. A harness 
 (Shipped files) carries its own installed banner, a `!INSTALLED! … devpro` line in its first ten
 lines, as shipped: the install adds nothing to it. A harness-rendered file — the plugin manifest and
 `.mcp.json` under claude and mage, `registry.json` under opencode, `plugin.json` under a0lite, and
-under claude the guardrail registration — carries no banner; its **ownership marker**, a fixed string in its content, states
+under claude the hook registration — carries no banner; its **ownership marker**, a fixed string in its content, states
 its origin: `"name": "devpro"` in the plugin manifest, `"command": "kbase"` in `.mcp.json`,
 `"plugin": "devpro"` in `registry.json`, `"name": "devpro/devpro"` in a0lite's `plugin.json`, and
 `no readable script at` in `hooks/hooks.json`. No banner sits where it changes how

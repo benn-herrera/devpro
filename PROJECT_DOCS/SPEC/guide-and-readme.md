@@ -38,13 +38,12 @@ The skill carries two reference pages, which the session reads when its starting
     which writes `~/Mage/Skills/devpro/`, and, with the kbase component, restarting Mage;
   - under a0lite: a project install only, the home directory refused; trusting the project folder
     and starting a0lite again or running `/reload` before the plugin loads; the kbase component
-    refused; no guardrail; nothing the profiler records; and that a session dispatches an agent as
+    refused; nothing the profiler records; and that a session dispatches an agent as
     a child a0lite process;
   - the agents file: where an install keeps its block, and the `CLAUDE.md` redirect;
   - the requirements: `just` 1.33.0 or later, where the project's runner is a justfile — the
     `import?` of the devpro include line every project install of a nested plugin writes, the kb
-    line with the kbase component riding the same floor; `perl` with core `JSON::PP` for the claude
-    guardrail; and the
+    line with the kbase component riding the same floor; and the
     `profiler` skill's recording of a claude or opencode project install, which needs no more
     than what delivers it (Shipped files, the activity profiler), and records nothing under any other
     harness;
@@ -109,10 +108,8 @@ The repository's `README.md` holds these things:
 - what using devpro asks of the user;
 - what using devpro gets the user;
 - the requirements and supported platforms: the platforms and the harnesses devpro runs on, the
-  Python 3.11 floor an older interpreter is refused naming, the `just` 1.33.0 floor the include
-  lines need where no install checks the version, and `perl` on `PATH` with core `JSON::PP` for
-  the claude guardrail hook the install skips — with its registration and one line of why — where
-  they are missing;
+  Python 3.11 floor an older interpreter is refused naming, and the `just` 1.33.0 floor the include
+  lines need where no install checks the version;
 - a minimal installation path, with no runner recipe:
   - installing devpro with Homebrew, or with pipx where Homebrew is absent, and the new shell the
     pipx bin directory needs before the next command runs;

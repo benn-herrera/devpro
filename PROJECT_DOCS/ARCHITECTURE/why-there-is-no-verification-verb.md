@@ -19,9 +19,7 @@ it
 holds, where the harness ships them, its own harness resources — the whole install product, which is
 what makes a `render-diff` a comparison of installs. A nested plugin's install also
 writes the project's `AGENTS.md` at its slot project's root, and the `CLAUDE.md` redirect beside it
-under claude (Agents File).
-A slot holds the claude hook script only where `perl` passes the probe on that machine, so a
-`render-diff` against a reference slot taken elsewhere can show it. The reference slots — one per harness, `reference-<harness>`, and `reference-gemma`, the gemma-4
+under claude (Agents File). The reference slots — one per harness, `reference-<harness>`, and `reference-gemma`, the gemma-4
 family, which fills the anchors — are the baseline, written only by `just retake-reference`, so a `render-diff` after a
 change reports that change and nothing the baseline already held. The plugin manifest (claude and
 mage), every slot's agents-file begin marker, every opencode slot's `registry.json` and every a0lite

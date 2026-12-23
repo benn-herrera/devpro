@@ -4,8 +4,7 @@ The install directory is the plugin's own, entire. An install replaces it wholes
 first write it removes the install directory's contents — every file and subdirectory, whatever
 wrote them — and writes the fresh tree into the emptied directory: what the install ships — the
 rendered definitions, the shipped packages and the harness-rendered files the component selection
-admits, and the harness resources the installing harness ships, the guardrail script's only where
-its install-time probe succeeds (Shipped files). A user-level install
+admits, and the harness resources the installing harness ships (Shipped files). A user-level install
 replaces wholesale as a project install does: the destination directory it owns is wiped and what it
 ships is written into it (Install destination states that set) — so the plugin a user-level install
 leaves behind loads, and a file the consumer kept in it goes like any other. Nothing inside the
@@ -49,12 +48,7 @@ the rendered files and the copied files; harness
 resources are counted as copied. The changing install does not enumerate its removals: the dry run
 is the enumeration surface.
 
-No install writes a harness's own settings or configuration files, at project or user level. A guardrail script joins the copies only where one install-time run of the script succeeds
-(Shipped files); where the probe fails, the registration is written without the entry, and no
-guardrail script stands in the install directory after the run — the replacement removed the one an
-earlier install wrote. The report names the skip and its reason, and no path: the banner read the
-old report's name relied on is gone.
-
+No install writes a harness's own settings or configuration files, at project or user level.
 An up-to-date run reports `up to date: <harness-dir> — nothing written`, exits 0 and touches
 nothing: no file written, no mode or modification time changed, no package destination replaced.
 "Nothing" is judged on the result: what the install would write is byte-identical and

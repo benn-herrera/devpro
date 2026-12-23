@@ -16,5 +16,5 @@ written once per install under the install directory, beside the rendered defini
 with the rest of the install (Renders and copies); what it records is SPEC.md's (Rendering). No per-definition tuning line
 exists, and `render.tuning_text` and `tuning_line` are gone with it. A harness-rendered file carries no banner: `registry.json` carries its marker,
 `"plugin": "devpro"`, as the plugin manifest carries `"name": "devpro"`, a0lite's `plugin.json`
-`"name": "devpro/devpro"` and `.mcp.json` the command `"command": "kbase"`; `index.ts` and `guardrail.ts` carry their own `!INSTALLED!` header.
+`"name": "devpro/devpro"` and `.mcp.json` the command `"command": "kbase"`; each harness resource carries its own `!INSTALLED!` header (SPEC.md, Deployed Surfaces, Installed tree).
 

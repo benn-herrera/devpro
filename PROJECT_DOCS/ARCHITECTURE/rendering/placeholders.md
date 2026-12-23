@@ -32,12 +32,10 @@ the `development` skill's script), `read_before_edit_rule` (that a file is read 
 edited, a paragraph of its own before the list of the coder and platform-expert groups' and
 `tech-writer`'s *Parallel Execution* section), `dispatch_form_rule` (the dispatch form a
 dispatched brief and a follow-up take, a whole bullet of its own after the `development` skill's
-*Plan status* dispatch-note bullet), `dispatch_launch_rule` (how a dispatched agent is started
+*Plan status* dispatch-note bullet) and `dispatch_launch_rule` (how a dispatched agent is started
 under a harness whose dispatch is a command its session runs, the first bullet of the `development` skill's
 *Dispatch* list, after the paragraph `agents_path` fills, so the launch sits in the section a
-session about to dispatch reads) and `edit_tools_rule` (that files are created and changed only
-with the edit and write tools, a whole bullet of the agents file's *Coding* list with its nested
-exemptions), which a
+session about to dispatch reads), which a
 harness supplies as text or as the empty string, an empty one dropping the paragraph it stands in —
 and `@!fam-<anchor>!@` for an anchor, an `Anchor` member (`ask-vs-stipulate`, the one a definition
 exposes today).

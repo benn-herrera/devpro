@@ -9,8 +9,7 @@ banner. A package ships with the definition it belongs to, and only where that d
 install delivers the **devpro tools package**, `tools/`
 (below), under every harness alike. An install with the kbase component also delivers
 the kb-tools package (below). A user-level install delivers the devpro tools package and, under
-opencode, the plugin entry and the guardrail resource beside it — no other package (SPEC.md,
-Deployed Surfaces, Install destination).
+opencode, the plugin entry — no other package (SPEC.md, Deployed Surfaces, Install destination).
 
 The development scripts package holds one file, `cold-read.sh`, a `bash` script, executable,
 carrying the installed banner below its shebang. A **cold read** is one agent reading one brief
@@ -91,27 +90,24 @@ their doc strings in either: under just from the recipes' own `[doc]` strings, u
 parsing the snippet's own target-list comments, the approach the retired set's make snippet used and
 the feature worked.
 
-A **harness resource** is a file a harness ships, such as a guardrail script, opencode's or
-a0lite's plugin entry or the plan-state reminder script, copied as it stands and never rendered. A harness also writes harness-rendered files into the
+A **harness resource** is a file a harness ships, such as opencode's or a0lite's plugin entry or
+the plan-state reminder script, copied as it stands and never rendered. A harness also writes harness-rendered files into the
 install directory — the plugin manifest `.claude-plugin/plugin.json`, one value shared by claude and
 mage, version included, `.mcp.json` under claude and mage where `kbase` ships, rendered whole
 with the `kbase` server alone, `registry.json` under opencode, `plugin.json` under a0lite — a0lite's
 own manifest: its `name` `devpro/<plugin>`, a title, a description and the version —, and under
-claude the guardrail registration `hooks/hooks.json` (below) — which are rendered, not copied, carry no banner, and are
+claude the hook registration `hooks/hooks.json` (below) — which are rendered, not copied, carry no banner, and are
 replaced whole. `registry.json` is opencode's **registry**: the plugin's name and version and one record
 per agent, command and skill — id, body file, description, and for an agent its mode, model, color
 and permissions — and the `kbase` MCP server where `kbase` ships. An install copies the harness
-resources into the install directory — a user-level install's copies being opencode's entry and the
-guardrail resource beside it — and saves a resource conditional on the install-time probe (below), so
-a resource lands at the path it holds below the install directory: opencode's at
-`<install-dir>/index.ts`, the plugin entry, `<install-dir>/guardrail.ts` and
-`<install-dir>/profiler.ts`; claude's at `<install-dir>/hooks/guardrail.pl` and
-`<install-dir>/hooks/state-table-reminder.sh`; a0lite's at `<install-dir>/extensions/devpro.py`, its
+resources into the install directory — a user-level install's copy being opencode's entry — so a
+resource lands at the path it holds below the install directory: opencode's at
+`<install-dir>/index.ts`, the plugin entry, `<install-dir>/profiler.ts` and
+`<install-dir>/bridge.ts`; claude's at `<install-dir>/hooks/state-table-reminder.sh`; a0lite's at `<install-dir>/extensions/devpro.py`, its
 plugin entry (mage ships none): in the install directory, outside
 its three deployed surfaces. Each keeps its bytes and its mode: the install stamps nothing on them.
 A harness resource ships with its banner as its source writes it, and an install adds nothing: every
-such file carries an installed banner (`!INSTALLED! … devpro`) in its first ten lines as shipped —
-the guardrails' name this repository and forbid edits. A harness shipping none copies nothing, which
+such file carries an installed banner (`!INSTALLED! … devpro`) in its first ten lines as shipped. A harness shipping none copies nothing, which
 is not an error.
 
 a0lite loads the plugin folder once the user trusts the project folder, at a0lite's start or
@@ -206,8 +202,7 @@ and exit 0 on every path, with nothing on the hook's stdout. A claude session on
 and records nothing there; the skill names the tool's `init` for committing the hook where a session
 needs one. A user-level install renders the profiler skill like any other definition; the activity
 capture is a project install's alone: it copies no claude resource, so no profiler hook and no
-`init` under claude, and under opencode it copies its entry and the guardrail resource beside it and
-no capture `profiler.ts`. A project opencode install ships the capture `profiler.ts` beside the
+`init` under claude, and under opencode it copies its entry and no capture `profiler.ts`. A project opencode install ships the capture `profiler.ts` beside the
 plugin entry and no profiler launcher, and
 registers no hook entries; each recorded call appends one line to the project's
 `.devpro-temp/.profiler-opencode/<session-id>.jsonl`, a capture that fails raises nothing out of the
@@ -252,13 +247,12 @@ own context wears the motif's accent, its labels dark enough to read on it; on a
 session's page it wears the color the context its dispatching call opened wears on the
 dispatcher's page; and no other context wears a hue that reads as the accent in the mode shown.
 
-A claude project install also carries the plan-state reminder in that registration: one ungated
+A claude project install also carries the plan-state reminder in that registration: one
 `PostToolUse` entry matched on `Agent`, running `<install-dir>/hooks/state-table-reminder.sh`, which
 reads the same gate at the project root and injects one sentence of plan-state context. That
 sentence's text lives in the script,
 `devpro/harnesses/resources/claude/hooks/state-table-reminder.sh`, which is its one home. That entry
-is written on every claude project install,
-whatever the probe decides about the guardrail's, so its script runs on every project claude
+is written on every claude project install, so its script runs on every project claude
 install. A user-level claude install writes no registration, so the reminder never registers there.
 
 Opencode loads the plugin directory and registers its agents, skills, commands and, where
@@ -269,58 +263,9 @@ whose context the host compacts has the `devpro-development` skill activated aga
 session's next exchange, the skill attached to that exchange's prompt through the host's own
 attachment path, where the session's context held the skill before it: the compaction drops the
 skill's text from what the session reads, and the plugin is what restores it. A change to
-the install directory is picked up without restarting opencode, except a change to `guardrail.ts` or
-`profiler.ts`, either of which the plugin entry imports when it loads, so a changed one takes effect
-at the next opencode start. The plugin entry is written for opencode and is the
+the install directory is picked up without restarting opencode, except a change to `profiler.ts` or `bridge.ts`, which the plugin entry imports when it loads —
+`bridge.ts` through `profiler.ts` — so a change to either takes effect at the next opencode start. The plugin entry is written for opencode and is the
 same file for both plugins; ARCHITECTURE.md, Install, Opencode entry holds how it works. It
 requires an opencode that returns the `subagent` call at dispatch and declares the
 `SessionHooks` events it registers on — the `prompt` and `compaction` hooks for the reload and
-`experimental.idle` for the reminder — the capture's floor or later. A resource
-may be conditional
-on the probe: claude's guardrail is
-delivered only when one run of the script on the installing machine succeeds within a few seconds,
-and is otherwise skipped, with the reason reported and the rest of the install unaffected. The
-guardrail catches common mistakes; it is not a security boundary, and does not contain an agent
-that sets out to evade it. Both guardrails are to block the same calls but one spelling, which only
-the claude guardrail reads: a path word of a shell command that, its surrounding quote stripped,
-opens with `$CLAUDE_PROJECT_DIR` or `${CLAUDE_PROJECT_DIR}` followed by `/` or the word's end is
-read as the rest of the word under the project root; where that variable is unset or empty, the word
-is read literally. File-tool arguments are read literally, and no other variable is read.
-
-Their mutation check blocks shell commands that change a file behind the edit tools, such as
-in-place `sed`, `perl` or `ruby` edits, shell redirections, `tee`, `cp` or `mv` onto an existing
-file, and inline scripts that write, and allows a redirect, a `tee` destination or a `cp`/`mv`
-target in the scratch directory, `.devpro-temp/` under the project root. A relative
-destination is judged lexically against the working directory of the call. A heredoc's body is data:
-no check reads it, unless the heredoc feeds a script: a shell's (`bash`, `sh`, `zsh`) body is read
-by every check, an interpreter's (`python3 -`, `perl`, `ruby`, `node`) only by the inline-script
-write check. Its own command line is read like any other. This check blocks with `Blocked: <reason>` and a pointer to the edit tools.
-
-Their `.index/` check is active only where the install directory holds the kbase skill's skill entry
-file, which they look for on every call, so an install without the kbase component is never blocked
-by it. It blocks a call
-that reaches into `<project>/kb-root/.index/`, whose index records kbase's own tools read and
-change:
-- a shell command with a word naming a path there, existence checks (`stat`, and `test` or `[` with `-e`, `-d` or `-f`) excepted
-- a recursive `grep`, `rg`, `find`, `ls -R` or `tree` rooted in `kb-root/` that does not exclude
-  `.index`
-- a file-tool call whose path lies there: Claude's Read, Write, Edit and NotebookEdit, opencode's
-  read, write, edit and patch
-- a Grep or Glob rooted in `kb-root/` whose file filter's last segment does not end in `.md`
-
-A path reaches `kb-root/.index/` when it does so through `..` segments, relative to the call's
-working directory (for opencode's file-tool calls, the project root). A Glob reaches it when its
-`path` together with its pattern's leading literal segments does. This check blocks with `Blocked:
-<reason>` alone, without the mutation check's pointer to the edit tools. Where both checks would
-block a shell command, the block reported is this check's.
-
-Claude's guardrail runs at session time and needs perl with core `JSON::PP`; an install also
-registers it as a `PreToolUse` entry for Bash and the file tools (Read, Write, Edit, NotebookEdit,
-Grep, Glob) in the plugin's own `hooks/hooks.json`, written beside the script and holding the guardrail's
-entry only where the install-time probe succeeds; no project settings file is written to register it. The entry runs the
-script only where it stands readable: where it is missing, a call reports `guardrail hook: no readable script at <path>`
-on stderr and proceeds, and is not blocked. A claude guardrail that fails while running, through a
-missing module or an error in the script, reports on stderr and does not block the call.
-Opencode's guardrail is run by the plugin entry, which imports `guardrail.ts` from the install
-directory: the install writes no settings entry for it. A user-level install copies the guardrail
-resource beside the entry, and the entry runs it there as it does in a project.
+`experimental.idle` for the reminder — the capture's floor or later.

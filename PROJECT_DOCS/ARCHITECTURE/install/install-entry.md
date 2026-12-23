@@ -36,8 +36,8 @@ copy to write and the real harness directory as `real_harness_dir`. `install` co
 `root = harness_dir / harness.plugin_dir` from the directory it writes and decides user-level from
 `install_target.is_user_dir(harness, real_dir)`, `real_dir` being the real harness directory,
 whatever the route to it, and then renders
-and skips the packages, guardrail and the runner include lines, and the harness resources but the
-entry that registers the plugin and the guardrail resource beside it (Install, Renders and copies). The wholesale replacement is in terms of
+and skips the packages, the hook registration and the runner include lines, and the harness
+resources but the entry that registers the plugin (Install, Renders and copies). The wholesale replacement is in terms of
 the install directory, and the agents file in terms of the harness directory, which holds the
 install directory. `install.py` writes the agents file in the harness directory on a user-level
 install and for a harness-directory plugin whose harness directory is not the project root. A
