@@ -283,8 +283,9 @@ class Harness:
 
     @property
     def harness_files(self) -> tuple[HarnessFile, ...]:
-        """Every file this harness renders beside the definitions: its `rendered_files`, then its registry
-        where its definition form is one."""
+        """Every file this harness renders beside the definitions on every install of the plugin, a
+        user-level one included: its `rendered_files`, then its registry where its definition form is
+        one. The hook registration, a project install's alone, is not among them."""
         registry = (self.definition_form,) if isinstance(self.definition_form, HarnessFile) else ()
         return (*self.rendered_files, *registry)
 

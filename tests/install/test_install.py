@@ -338,24 +338,24 @@ def test_user_level_install_writes_the_agents_file_beside_the_plugin(
     logged.expect("warning", shadowing)
 
 
-def test_opencode_user_level_install_copies_its_entry_alone(scratch_home: Path, run_verb: RunVerb) -> None:
-    (scratch_home / ".config" / "opencode").mkdir(parents=True)
-
-    status, _, _ = run_verb(["install", str(scratch_home), "--harness=opencode"])
-
-    assert status == 0
-    resources = PACKAGE_ROOT / "harnesses" / "resources" / "opencode"
-    plugin = scratch_home / ".config" / "opencode" / "plugins" / "devpro"
-    candidates = {path.relative_to(resources).as_posix() for path in resources.rglob("*") if path.is_file()}
-    copied = {name for name in candidates if (plugin / name).is_file()}
-    assert copied == {OPENCODE.entry_resource}
-
-
 # Each harness's user harness directory and its user-level plugin directory, below HOME, and its
 # project harness directory, below the project.
 USER_HARNESS_DIRS = {"claude": ".claude", "opencode": ".config/opencode"}
 USER_PLUGIN_DIRS = {"claude": ".claude/skills/devpro", "opencode": ".config/opencode/plugins/devpro"}
 PROJECT_HARNESS_DIRS = {"claude": ".claude", "opencode": ".opencode"}
+
+
+def test_opencode_user_level_install_copies_its_entry_alone(scratch_home: Path, run_verb: RunVerb) -> None:
+    (scratch_home / USER_HARNESS_DIRS["opencode"]).mkdir(parents=True)
+
+    status, _, _ = run_verb(["install", str(scratch_home), "--harness=opencode"])
+
+    assert status == 0
+    resources = PACKAGE_ROOT / HARNESS_RESOURCES_SOURCE / "opencode"
+    plugin = scratch_home / USER_PLUGIN_DIRS["opencode"]
+    candidates = {path.relative_to(resources).as_posix() for path in resources.rglob("*") if path.is_file()}
+    copied = {name for name in candidates if (plugin / name).is_file()}
+    assert copied == {OPENCODE.entry_resource}
 
 
 @pytest.mark.parametrize(
@@ -525,10 +525,10 @@ def test_a0lite_project_install_writes_its_plugin_folder(tmp_path: Path, run_ver
     manifest = json.loads((plugin_folder / "plugin.json").read_text(encoding="utf-8"))
     assert manifest["name"] == "devpro/devpro"
     assert manifest["version"] == __version__
-    shipped = PACKAGE_ROOT / "harnesses" / "resources" / "a0lite" / "extensions" / "devpro.py"
+    shipped = PACKAGE_ROOT / HARNESS_RESOURCES_SOURCE / "a0lite" / "extensions" / "devpro.py"
     assert (plugin_folder / "extensions" / "devpro.py").read_bytes() == shipped.read_bytes()
     assert not (plugin_folder / "hooks").exists()
-    resources = PACKAGE_ROOT / "harnesses" / "resources"
+    resources = PACKAGE_ROOT / HARNESS_RESOURCES_SOURCE
     other_harnesses = [directory for directory in resources.iterdir() if directory.name != A0LITE.name]
     candidates = {
         path.relative_to(directory).as_posix()
