@@ -3,17 +3,17 @@
 **As it stands:**
 
 ```
-install copies it, with `guardrail.ts` and, on a project install, the capture `profiler.ts` (Harness
-profiler), to the install directory as a harness resource (Renders
-and copies); a user-level install copies the entry and the guardrail resource beside it.
+install copies it, with the capture `profiler.ts` and the `bridge.ts` it imports on a project
+install (Harness profiler), to the install directory as a harness resource (Renders and copies); a
+user-level install copies the entry alone.
 ```
 
 **Becomes:**
 
 ```
 install copies it, with the capture `profiler.ts` and the `bridge.ts` it imports on a project
-install (Harness profiler), to the install directory as a harness resource (Renders and copies); a
-user-level install copies the entry alone.
+install (Harness profiler), to the install directory as a harness resource (Renders and copies);
+the entry is copied on a user-level install too (SPEC.md, Deployed Surfaces, Install destination).
 ```
 
 **As it stands:**
@@ -49,3 +49,45 @@ Every module of the plugin reads it that way, the entry and the module it
   hooks (Harness profiler),
 ```
 
+**As it stands:**
+
+```
+user-level install ships none, and nothing records.
+```
+
+**Becomes:**
+
+```
+user-level install ships none, and nothing records. A capture that fails to load, or whose `setup`
+  rejects, rejects the entry's `setup` before anything else registers or the watcher starts: the
+  dispatch gate is the capture's (Harness profiler, The dispatch gate), and an entry that went on
+  without it would leave dispatches ungated.
+```
+
+**As it stands:**
+
+```
+- *Reminder.* Two hooks, registered on every install and gated when they fire, so a project holding
+```
+
+**Becomes:**
+
+```
+- *Reminder.* Two hooks, registered on every install whose `setup` gets past the capture (above)
+  and gated when they fire, so a project holding
+```
+
+**As it stands:**
+
+```
+text lives in this entry — `devpro/harnesses/resources/opencode/index.ts`, its one home — and
+  restates the sentence claude's `state-table-reminder.sh` emits.
+```
+
+**Becomes:**
+
+```
+text lives in this entry, `devpro/harnesses/resources/opencode/index.ts`, as one text with the
+  sentence claude's `state-table-reminder.sh` emits (CONVENTIONS, Code, Definitions and Install, A
+  sentence two resources carry is one text).
+```

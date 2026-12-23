@@ -16,14 +16,15 @@ into the install directory as it stands — and writes the rendered definitions.
 **As it stands:**
 
 ```
-tools package and, under opencode, the entry and the guardrail resource beside it, each rewritten
-by the run that ships it.
+user-level install's product is the plugin's definitions, the harness-rendered files, the devpro
+tools package and, under opencode, the entry, each rewritten by the run that ships it.
 ```
 
 **Becomes:**
 
 ```
-tools package and, under opencode, the entry, each rewritten by the run that ships it.
+user-level install's product is what SPEC.md, Deployed Surfaces, Install destination lists, each
+file rewritten by the run that ships it.
 ```
 
 **As it stands:**

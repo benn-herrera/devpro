@@ -24,6 +24,60 @@ entry alone.
   `index.ts:6`, `index.ts:47`, `index.ts:166`, `index.ts:168` and `profiler.ts:55`, and nothing
   after the change.
 
+The entry's load of the capture is typed by the capture's own module. The entry's and the
+capture's comments say what that load carries and what its failure does. The load's order and its
+failure stay as they are: a capture that fails to load fails the entry's `setup`.
+
+- `devpro/harnesses/resources/opencode/index.ts`:
+  - The header comment's paragraph opening "It is written for opencode", seven lines ending
+    "compacted where that session's context held it.", becomes:
+
+    ```
+    // It is written for opencode: the entry of one plugin the devpro project ships, the
+    // directory holding this file. Runs the activity capture beside it where one stands — a project
+    // install's `profiler.ts`, which records the session's tool calls, gates each `subagent` dispatch on
+    // its brief's header line and reports running dispatches to the dashboard. Registers the plugin's
+    // agents, commands, skills and MCP servers from registry.json and the Markdown bodies it lists,
+    // re-reads them whenever anything in this directory changes, reminds a parent session to update
+    // the active plan's status table when it dispatches a subagent and when that subagent's session
+    // finishes, and re-activates the development skill on the next prompt of a session the host has
+    // compacted where that session's context held it.
+    ```
+
+  - In `setup`, the line
+    `if (existsSync(profilerPath)) await (await import(profilerPath)).default.setup(ctx)` and the
+    two comment lines above it, opening "A user-level install ships no capture", become:
+
+    ```
+        // The capture ships with a project install alone, so it runs only where it stands. It runs first:
+        // a capture that fails to load, or whose setup rejects, rejects this setup before anything below
+        // registers. The dispatch gate is the capture's, and an entry that went on without it would leave
+        // dispatches ungated.
+        if (existsSync(profilerPath)) {
+          const capture: typeof import("./profiler") = await import(profilerPath)
+          await capture.default.setup(ctx)
+        }
+    ```
+
+    The annotation is type-only, so it is erased: the entry's one package import stays
+    `@opencode/plugin`, and the module is still loaded from `profilerPath` at run time.
+  - The comment opening "The reminder is registered on every install:" becomes:
+
+    ```
+        // The reminder is registered on every install whose capture, where one stands, loaded: the gate
+        // paths at the project root are read when a hook fires, and a project holding none of them pays
+        // nothing. An injection is one model call.
+    ```
+
+- `devpro/harnesses/resources/opencode/profiler.ts`: the comment above `pluginId`, opening "The
+  module's id, as `index.ts` and this file take it", becomes:
+
+  ```
+  // The module's id: `Plugin.define` requires one, and this module takes the plugin's as `index.ts` does —
+  // read synchronously from `registry.json`, the install directory's name where the registry is
+  // unreadable. The host never reads it: it loads the entry, which calls this module's `setup`.
+  ```
+
 **TEST:**
 
 - New `test_opencode_user_level_install_copies_its_entry_alone` in `tests/install/test_install.py`.
@@ -51,4 +105,8 @@ entry alone.
     - a filter that drops the entry along with the guardrail resource.
 - The plugin entry's own edit keeps no behavior of the guardrail's for a test to show; `just
   lint`'s type check over the opencode resources covers it.
+- The capture's typed load changes no behavior, and no test is added for it. `just lint`'s type
+  check reads the annotation. A rename of the capture's default export, or a change to the context
+  its `setup` takes, now fails that check instead of every project install at load. The comments
+  have no behavior.
 

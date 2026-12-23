@@ -7,3 +7,6 @@ Contents:
 - [Placeholders](placeholders.md)
 - [Plugins](plugins.md)
 - [Guide and README](guide-and-readme.md)
+- [Installed tree](installed-tree.md)
+- [Shipped files](shipped-files.md)
+- [Renders and copies](renders-and-copies.md)

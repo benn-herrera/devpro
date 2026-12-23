@@ -30,6 +30,15 @@ Every package is shipped. The plan is in release 0.22.0, and the `development` s
 | C1 | The CONVENTIONS changes | shipped | mechanical | `devpro:prompt-engineer` | D1 |
 | R1 | Post-plan review | shipped | expert | the post-plan reviewers | C1 |
 | B1 | Post-plan burndown — drafting | shipped | expert | `devpro:architect` | R1 |
+| BD1 | The hook registration's marker has one literal in claude's module | shipped | mechanical | `devpro:python-coder` | B1 |
+| BD2 | `bridge.ts` carries its installed banner | shipped | mechanical | `devpro:python-coder` | BD1 |
+| BD2a | ARCHITECTURE names the type-checked resources by their pattern | shipped | mechanical | `devpro:prompt-engineer` | BD2 |
+| BD3 | The user-level delivery rule is stated once | shipped | mechanical | `devpro:prompt-engineer` | BD2a |
+| BD4 | The reminder sentence is one text in two resources | shipped | mechanical | `devpro:prompt-engineer` | BD3 |
+| BD5 | The capture's load, typed and described as it is | shipped | mechanical | `devpro:typescript-coder` | BD4 |
+| BD5a | ARCHITECTURE states what a failed capture does | shipped | mechanical | `devpro:prompt-engineer` | BD5 |
+| BD6 | `harness_files`' docstring, and the install tests' paths read from their homes | shipped | mechanical | `devpro:python-coder` | BD5a |
+| BD6a | The write-safety paragraph break, and the parked designs' guardrail notes | shipped | mechanical | `devpro:prompt-engineer` | BD6 |
 
 ## Sequencing
 
@@ -657,6 +666,541 @@ the commits landing P1 to P6, D1 and C1, by hash. The session synthesizes the re
 
 ## Post-plan burndown
 
+The items below are drafted from `ACTIVE_PLAN_REVIEW.md`, one per root-cause group. G1 is BD1, G3
+is BD3 and G4 is BD4. G2, G5 and G6 each change code and the project documents, which have
+different owners, so each is two items: the coder's, then the `devpro:prompt-engineer`'s, its ID
+suffixed `a`. G2 is BD2 and BD2a, G5 is BD5 and BD5a, and G6 is BD6 and BD6a. These findings take
+no item:
+
+- the review's *For the user* finding, where the `.index/` rule's text lives beyond the kbase
+  skill. It waits for the user's decision;
+- the two findings under *Not taken*.
+
+Each item cites the design entries it implements. Every contract statement an item changes is a
+pair in the active design, except the one blank line BD6a restores.
+
+- **Every package.** The *Every package* section applies to each item.
+- **Order.** The items run alone, in the order of the table, after B1.
+  - BD1, BD2, BD5 and BD6 share the build and the test suite. BD1, BD2 and BD6 each edit
+    `tests/install/test_install.py`. BD2 adds `HARNESS_RESOURCES_SOURCE` to that file's import from
+    `devpro.install.install`, and BD6 reads it there.
+  - BD2a, BD3, BD4, BD5a and BD6a write `PROJECT_DOCS/`, which `just test` reads through
+    `just check-links`. BD3, BD4 and BD5a each edit `PROJECT_DOCS/ARCHITECTURE/install/opencode-entry.md`,
+    and BD3 and BD4 each edit `PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md`, each at
+    passages of its own.
+  - Each documentation item's delta-check counts assume the items before it have landed.
+- **Retakes.** After accepting each of BD1, BD2, BD5 and BD6, the session runs
+  `just retake-reference`. Each changes a file the installed tool tree copies.
+- **Pairs.** The design holds 50 pairs. D1 applied 43; the burndown adds seven (BD3 2, BD4 3,
+  BD5a 2) and rewrites eight of D1's. Before BD2a, 35 are landed and 15 pending. BD2a lands 1, BD3
+  9, BD4 3 and BD5a 2.
+  - Eight of the pending pairs are D1's, rewritten because BD2a or BD3 changes their passage. Each
+    one's **As it stands** now holds the text D1 applied, and its **Becomes** the new wording
+    ([A delta application ends verified](PROJECT_DOCS/CONVENTIONS/planning-and-execution/a-delta-application-ends-verified.md)).
+  - BD6a's blank line has no pair. The delta check reads each run of whitespace as one space
+    ([check-design](PROJECT_DOCS/SPEC/dicing-and-checks/check-design.md), *The delta claims*), so no
+    pair could show it. The second pair of [SPEC delta, Write Safety](ACTIVE_DESIGN/spec-delta/write-safety.md)
+    already gives the text: it replaced a passage inside one paragraph and merged no two. BD6a's
+    grep is the check.
+
 ### B1 — Post-plan burndown — drafting
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+### BD1 — The hook registration's marker has one literal in claude's module
+
+**Implements:** [Code delta, Installed tree](ACTIVE_DESIGN/code-delta/installed-tree.md), all of it.
+
+**Scope:**
+
+- `devpro/harnesses/claude.py`:
+  - `_REGISTRATION_MARKER` and its new comment, placed directly after `_REGISTRATION`;
+  - the comment opening "The hook command.";
+  - `_MISSING_REMINDER_REPORT`;
+  - deleted from their place among the profiler constants: the comment opening "The registration's
+    marker:" and the `_REGISTRATION_MARKER` line below it.
+- `tests/install/test_install.py`: `test_claude_project_install_registers_the_hook_scripts_it_ships`,
+  one assertion added. The module's imports do not change.
+
+**Facts:**
+
+- `grep -n -E '^_(REMINDER_SCRIPT|REGISTRATION|MISSING_REMINDER_REPORT|REGISTRATION_MARKER) = |^# The hook command\.|^# The registration.s marker:' devpro/harnesses/claude.py`
+  → `55:`, `56:`, `57:`, `63:`, `95:`, `96:`. The comment opening "The hook command." runs over
+  lines 57 to 62.
+- The report's value today:
+  `63:_MISSING_REMINDER_REPORT = "state-table reminder: no readable script at $s"`. The value built
+  from the marker is the same string, so `hooks/hooks.json` does not change.
+- `git grep -n -F 'no readable script at' -- devpro tests devtools` →
+  `devpro/harnesses/claude.py:63:`, `:96:`, `devpro/harnesses/resources/opencode/profiler.ts:475:`,
+  `:477:`, `devpro/identity.py:31:`, `:35:`. This package changes the two `claude.py` lines alone.
+- `grep -n -E 'def test_claude_project_install_registers_the_hook_scripts_it_ships|assert "hooks/state-table-reminder.sh" in named' tests/install/test_install.py`
+  → `148:`, `157:`. Line 157 is the test's last. Line 150 already reads the installed
+  `hooks/hooks.json`'s text, as JSON.
+- Digest membership cannot be the check. `grep -n '^HARNESS_OWNERSHIP_MARKERS' devpro/identity.py`
+  → `35:`, a tuple holding `'"command": "'`. Every hook entry of the registration carries that
+  string: `grep -n -F '"type": "command", "command"' devpro/harnesses/claude.py` → `106:`, `113:`,
+  `132:`, which `json.dumps` writes as `"command": "…"`. So the digest lists the file with or
+  without `no readable script at`.
+
+**Reference search:** `git grep -n -w -E '_REGISTRATION_MARKER|_MISSING_REMINDER_REPORT' -- devpro tests devtools`
+→ `devpro/harnesses/claude.py:63:`, `:78:`, `:96:`, `:191:`. Every reader is in `claude.py`. No
+name or signature changes.
+
+**Tests:** the entry's **TEST:** part, as written: one assertion added to
+`test_claude_project_install_registers_the_hook_scripts_it_ships`. No other test changes.
+
+**Constraints:**
+
+- `_REGISTRATION_MARKER`'s value does not change. `devpro/identity.py` and
+  `devpro/harnesses/resources/opencode/profiler.ts` are not edited.
+- `_hook_command` and its docstring stay as they are.
+- The new assertion checks the installed text for `no readable script at`, written in the test as
+  that literal: the marker SPEC.md's Installed tree names. It reads neither the profile's
+  `hook_registration.marker` nor `directive_files`.
+
+**Expected failure:** none. The change keeps behavior. Today's report literal already holds
+`no readable script at`, so the new assertion holds before the change and after it. The render
+footprint shows the registration unchanged.
+
+**Render footprint:** beyond the copy of `harnesses/claude.py`, each of the five runs lists no pair.
+The claude and gemma runs do not list `skills/devpro/hooks/hooks.json`.
+
+**Done-line:** `just test`, then `just lint`, then the five `render-diff` runs, each listing the
+footprint above.
+
+### BD2 — `bridge.ts` carries its installed banner
+
+**Implements:** [Code delta, Shipped files](ACTIVE_DESIGN/code-delta/shipped-files.md), all of it.
+BD2a carries the group's documentation pair.
+
+**Scope:**
+
+- `devpro/harnesses/resources/opencode/bridge.ts`: two lines added at its top.
+- `tests/install/test_install.py`:
+  - `test_every_harness_resource_carries_its_installed_banner`, new, placed after
+    `test_a0lite_project_install_writes_its_plugin_folder`;
+  - the module's imports: `INSTALLED_BANNER` joins `from devpro.identity import PACKAGE_ROOT`, and
+    `HARNESS_RESOURCES_SOURCE` and `harness_resource_copies` join
+    `from devpro.install.install import SHIPPED_PACKAGES`. The test reads each by its bare name.
+
+**Facts:**
+
+- `grep -n -F '!INSTALLED!' devpro/harnesses/resources/opencode/*.ts` →
+  `devpro/harnesses/resources/opencode/index.ts:1:` and
+  `devpro/harnesses/resources/opencode/profiler.ts:1:`. `bridge.ts` has none. Its line 1 opens
+  `// opencode plugin module: the opencode bridge`.
+- `git ls-files devpro/harnesses/resources` → five files, each below
+  `devpro/harnesses/resources/`: `a0lite/extensions/devpro.py`,
+  `claude/hooks/state-table-reminder.sh`, `opencode/bridge.ts`, `opencode/index.ts` and
+  `opencode/profiler.ts`.
+- The names the test reads:
+  - `grep -n -E '^(HARNESS_RESOURCES_SOURCE = |def harness_resource_copies)' devpro/install/install.py`
+    → `138:HARNESS_RESOURCES_SOURCE = "harnesses/resources"`, `233:`;
+  - `grep -n '^INSTALLED_BANNER = ' devpro/identity.py` → `24:`.
+- The expected path is the source's path relative to `PACKAGE_ROOT.parent`, the repository root in
+  a checkout: the form `git ls-files` prints above. Each banner today names its file in that form:
+  `grep -rn -F '!INSTALLED! from devpro/harnesses/resources/' devpro/harnesses/resources` → four
+  lines, `a0lite/extensions/devpro.py:1:`, `claude/hooks/state-table-reminder.sh:2:`,
+  `opencode/index.ts:1:` and `opencode/profiler.ts:1:`, each naming its own path.
+- `grep -n -E '^from devpro\.(identity|install\.install) import' tests/install/test_install.py` →
+  `15:from devpro.identity import PACKAGE_ROOT` and
+  `16:from devpro.install.install import SHIPPED_PACKAGES`.
+- `grep -n -E '^def test_(a0lite_project_install_writes_its_plugin_folder|include_lines_report_only)' tests/install/test_install.py`
+  → `511:`, `555:`.
+- The name is free: `git grep -n every_harness_resource_carries_its_installed_banner -- tests` →
+  nothing.
+
+**Reference search:** no name or signature changes.
+
+**Tests:** the entry's **TEST:** part, as written: the new test. No existing test changes.
+
+**Constraints:**
+
+- The two lines are the entry's, verbatim, above `bridge.ts`'s first line. No other line of
+  `bridge.ts` changes.
+- The test builds each expected source path as the source's path relative to `PACKAGE_ROOT.parent`.
+  It copies no path string from a file's text.
+- The test's line count is its own `10`, SPEC.md Shipped files' count. It does not read
+  `directives.BANNER_LINES`: a raised `BANNER_LINES` would loosen the test while `profiler.ts`'s own
+  count stayed at ten.
+
+**Expected failure:** write the test first. Then
+`just test -k every_harness_resource_carries_its_installed_banner` fails on `opencode/bridge.ts`:
+none of its first ten lines matches the banner. Observe it before editing `bridge.ts`.
+
+**Render footprint:** beyond the copy of `harnesses/resources/opencode/bridge.ts`:
+
+- the opencode run lists `plugins/devpro/bridge.ts` as a changed pair, its two new top lines the
+  change;
+- the claude, gemma, mage and a0lite runs list no pair.
+
+**Done-line:** `just test`, then `just lint`, then the five `render-diff` runs, each listing the
+footprint above.
+
+### BD2a — ARCHITECTURE names the type-checked resources by their pattern
+
+**Implements:** [ARCHITECTURE delta, Recipes](ACTIVE_DESIGN/architecture-delta/recipes.md): its one
+pair, a D1 pair rewritten.
+
+**Scope:** `PROJECT_DOCS/ARCHITECTURE/recipes.md`, and no other file.
+
+**Facts:**
+
+- ``grep -n -F '(`index.ts`, `profiler.ts`) through' PROJECT_DOCS/ARCHITECTURE/recipes.md`` →
+  `61:`.
+- What the type check reads: `grep -n '"include"' tsconfig.json` →
+  `12:  "include": ["devpro/harnesses/resources/opencode/*.ts"]`. That pattern takes in `bridge.ts`.
+- The passage holds no link, so nothing is rebased.
+
+**Application:** the pair's **Becomes** replaces its **As it stands**, verbatim. The leaf's line
+wrapping is not part of the match. Then search the document set:
+`git grep -n -E 'index\.ts.{0,40}profiler\.ts' -- PROJECT_DOCS`. Two hits hold:
+`PROJECT_DOCS/ARCHITECTURE/repo-layout.md`, which lists the resources the repository holds, and
+`PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md`, which lists where each lands. Read each
+hit. Report, by file and line, every other hit of that search. Do not edit any of them.
+
+**Expected failure:** before any edit, `just dev-check-design-deltas-applied` exits non-zero. Its
+summary line holds `pairs: 50, landed: 35, pending: 15, drifted: 0, conflicting: 0`. Quote that
+line.
+
+**Done-line:** `just dev-check-design-deltas-applied`, which exits non-zero by design:
+
+- its line for `architecture-delta/recipes.md:3` reads `landed`;
+- its summary holds `pairs: 50, landed: 36, pending: 14, drifted: 0, conflicting: 0`;
+- the 14 pending pairs are BD3's, BD4's and BD5a's.
+
+Then `just check-links`.
+
+### BD3 — The user-level delivery rule is stated once
+
+**Implements:** nine pairs. Seven are D1's pairs, rewritten. The two new ones are the second
+*Plugins* pair below and *The skill*'s.
+
+- [SPEC delta, Plugins](ACTIVE_DESIGN/spec-delta/plugins.md): the pairs whose passages open "A
+  user-level install delivers the devpro tools package" and "A user-level install with the kbase
+  component".
+- [SPEC delta, Shipped files](ACTIVE_DESIGN/spec-delta/shipped-files.md): the pairs whose passages
+  open "A user-level install delivers the devpro tools package", "resources into the install
+  directory —" and "capture is a project install's alone:".
+- [ARCHITECTURE delta, Renders and copies](ACTIVE_DESIGN/architecture-delta/renders-and-copies.md):
+  the pair whose passage opens "user-level install's product is".
+- [ARCHITECTURE delta, Install entry](ACTIVE_DESIGN/architecture-delta/install-entry.md): its one
+  pair.
+- [ARCHITECTURE delta, Opencode entry](ACTIVE_DESIGN/architecture-delta/opencode-entry.md): the pair
+  whose passage opens "install copies it, with the capture".
+- [ARCHITECTURE delta, The skill](ACTIVE_DESIGN/architecture-delta/the-skill.md): its one pair.
+
+**Scope:** the nine passages, and no other text:
+
+- `PROJECT_DOCS/SPEC/deployed-surfaces/plugins.md` (2)
+- `PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md` (3)
+- `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md` (1)
+- `PROJECT_DOCS/ARCHITECTURE/install/install-entry.md` (1)
+- `PROJECT_DOCS/ARCHITECTURE/install/opencode-entry.md` (1)
+- `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-skill.md` (1)
+
+`PROJECT_DOCS/SPEC/deployed-surfaces/install-destination.md`, the rule's home, does not change.
+
+**Facts:** each passage, by its line in the target.
+
+- `grep -n -F 'A user-level install delivers the devpro tools package' PROJECT_DOCS/SPEC/deployed-surfaces/plugins.md PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md`
+  → `plugins.md:53:` and `shipped-files.md:11:`.
+- `grep -n -F 'install with the kbase component (SPEC.md, Deployed Surfaces, Install destination)' PROJECT_DOCS/SPEC/deployed-surfaces/plugins.md`
+  → `85:`. The passage opens with "A user-level" at the end of line 84.
+- ``grep -n -F "a user-level install's copy being opencode's entry" PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md``
+  → `103:`.
+- `grep -n -F "capture is a project install's alone: it copies no claude resource" PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md`
+  → `204:`.
+- `grep -n -F "user-level install's product is the plugin's definitions" PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`
+  → `19:`.
+- `grep -n -F 'and skips the packages, the hook registration' PROJECT_DOCS/ARCHITECTURE/install/install-entry.md`
+  → `39:`. The passage opens with "whatever the route to it" on line 38.
+- `grep -n -F 'user-level install copies the entry alone.' PROJECT_DOCS/ARCHITECTURE/install/opencode-entry.md`
+  → `17:`. The passage opens on line 15.
+- `grep -n -F 'user-level install renders the skill and copies no resource' PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-skill.md`
+  → `10:`.
+- No passage holds a link, so nothing is rebased.
+
+**Application:** each of the nine pairs' **Becomes** replaces its **As it stands**, verbatim. The
+leaf's line wrapping is not part of the match. Then search the document set:
+`git grep -n -i 'user-level' -- PROJECT_DOCS/SPEC PROJECT_DOCS/ARCHITECTURE`.
+
+- A hit holds where it cites Install destination, or states one file's, one package's or one step's
+  behavior at user level.
+- `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`'s sentence naming
+  `Harness.entry_resource` holds: it states the mechanism.
+
+Read each hit. Report, by file and line, every hit outside
+`PROJECT_DOCS/SPEC/deployed-surfaces/install-destination.md` that still lists what a user-level
+install delivers, writes or copies. Do not edit any of them.
+
+**Expected failure:** before any edit, `just dev-check-design-deltas-applied` exits non-zero. Its
+summary line holds `pairs: 50, landed: 36, pending: 14, drifted: 0, conflicting: 0`. Quote that
+line.
+
+**Done-line:** `just dev-check-design-deltas-applied`, which exits non-zero by design:
+
+- its lines for the nine pairs read `landed`: `spec-delta/plugins.md:16` and `:44`;
+  `spec-delta/shipped-files.md:3`, `:42` and `:73`; `architecture-delta/install-entry.md:3`,
+  `architecture-delta/renders-and-copies.md:16`, `architecture-delta/opencode-entry.md:3` and
+  `architecture-delta/the-skill.md:3`;
+- its summary holds `pairs: 50, landed: 45, pending: 5, drifted: 0, conflicting: 0`;
+- the five pending pairs are BD4's and BD5a's.
+
+Then `just check-links`.
+
+### BD4 — The reminder sentence is one text in two resources
+
+**Implements:** three new pairs.
+
+- [SPEC delta, Shipped files](ACTIVE_DESIGN/spec-delta/shipped-files.md): the pair whose passage
+  opens "sentence's text lives in the script,".
+- [ARCHITECTURE delta, Hook registration](ACTIVE_DESIGN/architecture-delta/hook-registration.md):
+  its one pair. The design also holds D1's whole-text entry for the same leaf,
+  [PROJECT_DOCS/ARCHITECTURE/install/hook-registration.md](ACTIVE_DESIGN/architecture-delta/project-docs-architecture-install-hook-registration-md.md).
+  D1 applied it, and this package does not.
+- [ARCHITECTURE delta, Opencode entry](ACTIVE_DESIGN/architecture-delta/opencode-entry.md): the pair
+  whose passage opens "text lives in this entry —".
+
+**Scope:** the three passages, in `PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md`,
+`PROJECT_DOCS/ARCHITECTURE/install/hook-registration.md` and
+`PROJECT_DOCS/ARCHITECTURE/install/opencode-entry.md`. No other text changes.
+
+**Facts:**
+
+- `git grep -n -F 'its one home' -- PROJECT_DOCS` →
+  `PROJECT_DOCS/ARCHITECTURE/install/hook-registration.md:20:`,
+  `PROJECT_DOCS/ARCHITECTURE/install/opencode-entry.md:76:` and
+  `PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md:254:`: the three passages. The
+  hook-registration passage opens on line 19, and the opencode-entry passage runs over lines 76
+  and 77.
+- Both resources carry the sentence:
+  `git grep -n -F 'keep the ACTIVE_PLAN state table up to date' -- devpro/harnesses/resources` →
+  `devpro/harnesses/resources/claude/hooks/state-table-reminder.sh:53:` and
+  `devpro/harnesses/resources/opencode/index.ts:100:`.
+- The rule the ARCHITECTURE passages cite:
+  `grep -n 'carry is one text this way' PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/a-sentence-two-resources-carry-is-one-text.md`
+  → `6:`.
+- No passage holds a link, so nothing is rebased.
+
+**Application:** each of the three pairs' **Becomes** replaces its **As it stands**, verbatim. The
+leaf's line wrapping is not part of the match. Then search the document set:
+`git grep -n -i -E "one home|script's alone|wording change|restates the sentence" -- PROJECT_DOCS/SPEC PROJECT_DOCS/ARCHITECTURE`.
+A hit that gives some other thing its one home holds, such as the legend's text or the bridges'
+address. Read each hit. Report, by file and line, every hit that still gives the plan-state
+reminder sentence one home or one resource. Do not edit any of them.
+
+**Expected failure:** before any edit, `just dev-check-design-deltas-applied` exits non-zero. Its
+summary line holds `pairs: 50, landed: 45, pending: 5, drifted: 0, conflicting: 0`. Quote that
+line.
+
+**Done-line:** `just dev-check-design-deltas-applied`, which exits non-zero by design:
+
+- its lines for the three pairs read `landed`: `spec-delta/shipped-files.md:101`,
+  `architecture-delta/hook-registration.md:3` and `architecture-delta/opencode-entry.md:80`;
+- its summary holds `pairs: 50, landed: 48, pending: 2, drifted: 0, conflicting: 0`;
+- the two pending pairs are BD5a's.
+
+Then `just check-links`.
+
+### BD5 — The capture's load, typed and described as it is
+
+**Implements:** [Code delta, Opencode entry](ACTIVE_DESIGN/code-delta/opencode-entry.md): the
+paragraph opening "The entry's load of the capture is typed" and the bullets after it, and the
+**TEST:** bullet opening "The capture's typed load". BD5a carries the group's documentation pairs.
+
+**Scope:**
+
+- `devpro/harnesses/resources/opencode/index.ts`:
+  - the header comment's paragraph opening "It is written for opencode";
+  - in `setup`, the capture's load and the two comment lines above it;
+  - the comment opening "The reminder is registered on every install:".
+- `devpro/harnesses/resources/opencode/profiler.ts`: the comment above `pluginId`.
+
+**Facts:**
+
+- `grep -n -E "^// It is written for opencode|compacted where that session's context held it\.|A user-level install ships no capture|existsSync\(profilerPath\)\) await|The reminder is registered on every install:" devpro/harnesses/resources/opencode/index.ts`
+  → `3:`, `9:`, `165:`, `167:`, `169:`. The comment above the load runs over lines 165 and 166,
+  and the reminder's comment over lines 169 and 170.
+- `grep -n -E "^// The module's id, as|^function pluginId" devpro/harnesses/resources/opencode/profiler.ts`
+  → `55:`, `58:`. The comment runs over lines 55 to 57.
+- What the annotation reads:
+  - `grep -n 'export default Plugin.define' devpro/harnesses/resources/opencode/profiler.ts` →
+    `778:`;
+  - `grep -n -E 'readonly setup|export declare function define' node_modules/@opencode/plugin/dist/promise/plugin.d.ts`
+    → `65:`, `67:`. `define` returns `Plugin`, whose `setup` takes the context.
+- The type check resolves a relative specifier without its suffix:
+  `grep -n 'from "./bridge"' devpro/harnesses/resources/opencode/profiler.ts` → `27:`, and
+  `grep -n -E '"module"|"moduleResolution"' tsconfig.json` → `6:    "module": "Preserve",`,
+  `7:    "moduleResolution": "bundler",`.
+- The dispatch gate is the capture's: `grep -n -F 'dispatchCheck(root, ' devpro/harnesses/resources/opencode/profiler.ts`
+  → `808:`, inside its `execute.before` hook.
+
+**Reference search:** no name or signature changes.
+`grep -n -w profilerPath devpro/harnesses/resources/opencode/index.ts` → `47:`, `167:`.
+
+**Tests:** the entry's **TEST:** bullet: no test is added. `just lint`'s type check reads the
+annotation, and the comments have no behavior.
+
+**Constraints:**
+
+- The capture's load keeps its place and its failure. It runs first in `setup`, and nothing catches
+  its rejection. Under opencode the capture is what refuses an out-of-form dispatch
+  ([Plan Status Form](PROJECT_DOCS/SPEC/plan-status-form.md)).
+- The annotation is type-only. No `import` statement is added, and the entry's one package import
+  stays `@opencode/plugin`.
+- No other line of either file changes.
+
+**Expected failure:** write the capture's load first with its call misspelled,
+`await capture.default.setupx(ctx)`. Then `just lint` fails with `TS2339` on `index.ts`: the
+property `setupx` does not exist on the capture's default export. Quote that line. Then write the
+call as the entry gives it, `await capture.default.setup(ctx)`.
+
+**Render footprint:** beyond the copies of `harnesses/resources/opencode/index.ts` and
+`harnesses/resources/opencode/profiler.ts`:
+
+- the opencode run lists `plugins/devpro/index.ts` and `plugins/devpro/profiler.ts` as changed
+  pairs;
+- the claude, gemma, mage and a0lite runs list no pair.
+
+**Done-line:** `just test`, then `just lint`, then the five `render-diff` runs, each listing the
+footprint above.
+
+### BD5a — ARCHITECTURE states what a failed capture does
+
+**Implements:** [ARCHITECTURE delta, Opencode entry](ACTIVE_DESIGN/architecture-delta/opencode-entry.md):
+the two new pairs whose passages open "user-level install ships none, and nothing records." and
+"- *Reminder.* Two hooks". The first is an addition: its **Becomes** keeps the passage and adds to
+it.
+
+**Scope:** `PROJECT_DOCS/ARCHITECTURE/install/opencode-entry.md`, the *The capture* and *Reminder*
+bullets of *What it does*. No other file.
+
+**Facts:**
+
+- `grep -n -F 'user-level install ships none, and nothing records.' PROJECT_DOCS/ARCHITECTURE/install/opencode-entry.md`
+  → `56:`.
+- `grep -n -F 'Two hooks, registered on every install' PROJECT_DOCS/ARCHITECTURE/install/opencode-entry.md`
+  → `69:`.
+- What the new text states is the code's once BD5 has landed: the capture's load is `setup`'s
+  first statement, awaited, inside no `try`.
+  `grep -n -B5 -A3 -F 'if (existsSync(profilerPath)) {' devpro/harnesses/resources/opencode/index.ts`
+  → `async setup(ctx: Context) {`, then the four comment lines and the block that
+  [Code delta, Opencode entry](ACTIVE_DESIGN/code-delta/opencode-entry.md) gives, verbatim: the
+  comment opening "The capture ships with a project install alone", the `if` line, its two body
+  lines and the closing `}`.
+- The gate is the capture's:
+  `grep -n -F 'dispatchCheck(root, ' devpro/harnesses/resources/opencode/profiler.ts` → `808:`.
+- No passage holds a link, so nothing is rebased.
+
+**Application:** each of the two pairs' **Becomes** replaces its **As it stands**, verbatim. The
+leaf's line wrapping is not part of the match. Then search:
+`git grep -n -i 'every install' -- PROJECT_DOCS/ARCHITECTURE/install PROJECT_DOCS/ARCHITECTURE/harness-profiler`.
+The hit in `PROJECT_DOCS/ARCHITECTURE/install/renders-and-copies.md`, on the tuning table, holds.
+Read each hit. Report, by file and line, every hit that says the entry's hooks, transforms or
+watcher register whatever the capture does. Do not edit any of them.
+
+**Expected failure:** before any edit, `just dev-check-design-deltas-applied` exits non-zero. Its
+summary line holds `pairs: 50, landed: 48, pending: 2, drifted: 0, conflicting: 0`. Quote that
+line.
+
+**Done-line:** `just dev-check-design-deltas-applied`, which reports
+`pairs: 50, landed: 50, pending: 0, drifted: 0, conflicting: 0, problems: 0`; then
+`just check-links`.
+
+### BD6 — `harness_files`' docstring, and the install tests' paths read from their homes
+
+**Implements:** [Code delta, Renders and copies](ACTIVE_DESIGN/code-delta/renders-and-copies.md),
+all of it.
+
+**Scope:**
+
+- `devpro/harness.py`: `harness_files`' docstring.
+- `tests/install/test_install.py`:
+  - `test_opencode_user_level_install_copies_its_entry_alone`: its three path spellings;
+  - the comment opening "Each harness's user harness directory" and the three dictionaries below
+    it, moved unchanged to sit above that test;
+  - `test_a0lite_project_install_writes_its_plugin_folder`: its two resource-tree spellings.
+
+**Facts:**
+
+- `grep -n -A2 'def harness_files' devpro/harness.py` → `285:`. The docstring is on lines 286 and
+  287.
+- `grep -n -E '"\.config" / "opencode"|"harnesses" / "resources"' tests/install/test_install.py` →
+  `341:`, `346:`, `347:`, `527:`, `530:`.
+  - Lines 341, 346 and 347 are in `test_opencode_user_level_install_copies_its_entry_alone`, which
+    opens on line 340.
+  - Lines 527 and 530 are in `test_a0lite_project_install_writes_its_plugin_folder`: its `shipped`
+    and its `resources` assignments.
+- `grep -n -E "^# Each harness's user harness directory|^(USER_HARNESS_DIRS|USER_PLUGIN_DIRS|PROJECT_HARNESS_DIRS) = " tests/install/test_install.py`
+  → `353:`, `355:`, `356:`, `357:`. The comment runs over lines 353 and 354.
+- BD1 and BD2 add lines above these, so each number may have moved (Every package, Facts).
+- BD2 added `HARNESS_RESOURCES_SOURCE` to the module's import:
+  `grep -n '^from devpro.install.install import' tests/install/test_install.py` →
+  `from devpro.install.install import HARNESS_RESOURCES_SOURCE, SHIPPED_PACKAGES, harness_resource_copies`,
+  in isort's order.
+
+**Reference search:** no name or signature changes. The docstring and the moved constants keep
+their names.
+
+**Tests:** the entry's **TEST:** part, as written: two existing tests change their spellings and
+keep every expectation. No test is added. The report quotes the two tests' diff, which shows path
+spellings alone changed and every expected value the same.
+
+**Constraints:**
+
+- `harness_files`' code does not change.
+- The moved comment and dictionaries are unchanged.
+
+**Expected failure:** none. No behavior changes.
+
+**Done-line:** `just test`, then `just lint`.
+
+### BD6a — The write-safety paragraph break, and the parked designs' guardrail notes
+
+**Implements:** no design entry.
+
+- The blank line restores the verbatim application of the second pair of
+  [SPEC delta, Write Safety](ACTIVE_DESIGN/spec-delta/write-safety.md). D1's commit took it (*Pairs*,
+  above).
+- The two lines in `ROADMAP_DESIGNS/` are in parked designs, which are not deltas of the design.
+
+**Scope:**
+
+- `PROJECT_DOCS/SPEC/write-safety.md`: one blank line, between the line ending "at project or user
+  level." and the line opening "An up-to-date run reports".
+- `ROADMAP_DESIGNS/CODEX_HARNESS_RESEARCH.md`: one paragraph directly under the heading
+  `### 4. Plugins, hooks, and the guardrail`, with a blank line on each side, verbatim:
+
+  ```
+  *2026-12, devpro 0.22.0:* devpro ships no guardrail. The **Guardrail fit** bullet below, and the
+  sandbox comparison's last point, describe a mechanism devpro no longer has.
+  ```
+
+- `ROADMAP_DESIGNS/PROCESS_NOPES_TO_PRINCIPLES.md`: one nested item directly under the item opening
+  "the edit and write tools only, no `sed -i`", verbatim:
+
+  ```
+    - 2026-12, devpro 0.22.0: the agents file no longer carries this rule.
+  ```
+
+**Facts:**
+
+- `grep -n -A1 -F 'configuration files, at project or user level.' PROJECT_DOCS/SPEC/write-safety.md`
+  → `51:No install writes …` and `52-An up-to-date run reports …`.
+- D1's commit took the line: in `git show dc2f9c5a -- PROJECT_DOCS/SPEC/write-safety.md`, the hunk
+  opening `@@ -49,12 +48,7 @@` removes the blank line that followed the deleted sentences and adds
+  none.
+- `grep -n -E '^### 4\. Plugins, hooks, and the guardrail|^- \*\*Guardrail fit\.\*\*' ROADMAP_DESIGNS/CODEX_HARNESS_RESEARCH.md`
+  → `171:`, `198:`.
+- ``grep -n -F 'the edit and write tools only, no `sed -i`' ROADMAP_DESIGNS/PROCESS_NOPES_TO_PRINCIPLES.md``
+  → `206:`.
+- `ROADMAP.md` links the research as the codex ticket's: `grep -n CODEX_HARNESS_RESEARCH ROADMAP.md`
+  → `30:`. `ROADMAP.md` does not change.
+
+**Constraints:** no other line of the three files changes.
+
+**Expected failure:** the done-line's `grep`, run before the edit, prints
+`52-An up-to-date run reports …` after line 51. Quote it.
+
+**Done-line:** `just check-links`. After it,
+`grep -n -A1 -F 'configuration files, at project or user level.' PROJECT_DOCS/SPEC/write-safety.md`
+prints `52-` with nothing after it, and the report quotes that run.

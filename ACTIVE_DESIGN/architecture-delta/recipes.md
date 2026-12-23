@@ -3,12 +3,11 @@
 **As it stands:**
 
 ```
-(`index.ts`, `guardrail.ts`, `profiler.ts`) through `bunx tsc --noEmit`
+(`index.ts`, `profiler.ts`) through `bunx tsc --noEmit`
 ```
 
 **Becomes:**
 
 ```
-(`index.ts`, `profiler.ts`) through `bunx tsc --noEmit`
+(`devpro/harnesses/resources/opencode/*.ts`, `tsconfig.json`'s `include`) through `bunx tsc --noEmit`
 ```
-

@@ -8,7 +8,8 @@ still registers its other hooks — the activity profiler's, the dispatch gate a
 reminder — in `hooks/hooks.json`, and the `kbase` skill states as its own rule that nothing but
 kbase's tooling reads or writes the `.index/` directory kbase keeps in a knowledge base. Operators
 installing devpro and the agents working in an installed project see the change; under a0lite the
-only rendered definition that changes is the `guide` skill's installation reference.
+only rendered definition that changes is the `guide` skill's installation reference. An installed
+opencode `bridge.ts` states its origin in the installed banner every harness resource carries.
 
 The preceding is a summary of the detailed design below. Summaries are unavoidably lossy. The summary text is not to be consistency checked. The design is authoritative.
 
@@ -39,9 +40,11 @@ Contents:
   - [Guardrail hook](architecture-delta/guardrail-hook.md)
   - [Guardrail registration](architecture-delta/guardrail-registration.md)
   - [PROJECT_DOCS/ARCHITECTURE/install/hook-registration.md](architecture-delta/project-docs-architecture-install-hook-registration-md.md)
+  - [Hook registration](architecture-delta/hook-registration.md)
   - [Opencode entry](architecture-delta/opencode-entry.md)
   - [a0lite entry](architecture-delta/a0lite-entry.md)
   - [Wiring](architecture-delta/wiring.md)
+  - [The skill](architecture-delta/the-skill.md)
   - [Harnesses and families](architecture-delta/harnesses-and-families.md)
   - [Placeholders](architecture-delta/placeholders.md)
   - [Banner](architecture-delta/banner.md)
@@ -53,3 +56,6 @@ Contents:
   - [Placeholders](code-delta/placeholders.md)
   - [Plugins](code-delta/plugins.md)
   - [Guide and README](code-delta/guide-and-readme.md)
+  - [Installed tree](code-delta/installed-tree.md)
+  - [Shipped files](code-delta/shipped-files.md)
+  - [Renders and copies](code-delta/renders-and-copies.md)

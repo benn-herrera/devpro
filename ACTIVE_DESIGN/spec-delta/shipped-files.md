@@ -4,15 +4,13 @@
 
 ```
 A user-level install delivers the devpro tools package and, under
-opencode, the plugin entry and the guardrail resource beside it — no other package (SPEC.md,
-Deployed Surfaces, Install destination).
+opencode, the plugin entry — no other package (SPEC.md, Deployed Surfaces, Install destination).
 ```
 
 **Becomes:**
 
 ```
-A user-level install delivers the devpro tools package and, under
-opencode, the plugin entry — no other package (SPEC.md, Deployed Surfaces, Install destination).
+A user-level install delivers only what SPEC.md, Deployed Surfaces, Install destination lists.
 ```
 
 **As it stands:**
@@ -44,18 +42,16 @@ claude the hook registration `hooks/hooks.json` (below)
 **As it stands:**
 
 ```
-resources into the install directory — a user-level install's copies being opencode's entry and the
-guardrail resource beside it — and saves a resource conditional on the install-time probe (below), so
-a resource lands at the path it holds below the install directory: opencode's at
-`<install-dir>/index.ts`, the plugin entry, `<install-dir>/guardrail.ts` and
-`<install-dir>/profiler.ts`; claude's at `<install-dir>/hooks/guardrail.pl` and
-`<install-dir>/hooks/state-table-reminder.sh`;
+resources into the install directory — a user-level install's copy being opencode's entry — so a
+resource lands at the path it holds below the install directory: opencode's at
+`<install-dir>/index.ts`, the plugin entry, `<install-dir>/profiler.ts` and
+`<install-dir>/bridge.ts`; claude's at `<install-dir>/hooks/state-table-reminder.sh`;
 ```
 
 **Becomes:**
 
 ```
-resources into the install directory — a user-level install's copy being opencode's entry — so a
+resources into the install directory — at user level, only those Install destination names — so a
 resource lands at the path it holds below the install directory: opencode's at
 `<install-dir>/index.ts`, the plugin entry, `<install-dir>/profiler.ts` and
 `<install-dir>/bridge.ts`; claude's at `<install-dir>/hooks/state-table-reminder.sh`;
@@ -77,14 +73,15 @@ in its first ten lines as shipped. A harness shipping none
 **As it stands:**
 
 ```
-`init` under claude, and under opencode it copies its entry and the guardrail resource beside it and
-no capture `profiler.ts`.
+capture is a project install's alone: it copies no claude resource, so no profiler hook and no
+`init` under claude, and under opencode it copies its entry and no capture `profiler.ts`.
 ```
 
 **Becomes:**
 
 ```
-`init` under claude, and under opencode it copies its entry and no capture `profiler.ts`.
+capture is a project install's alone (Install destination): no profiler hook and no `init` under
+claude, and no capture under opencode.
 ```
 
 **As it stands:**
@@ -99,6 +96,20 @@ one ungated
 ```
 one
 `PostToolUse` entry matched on `Agent`
+```
+
+**As it stands:**
+
+```
+sentence's text lives in the script,
+`devpro/harnesses/resources/claude/hooks/state-table-reminder.sh`, which is its one home.
+```
+
+**Becomes:**
+
+```
+sentence's text lives in the script,
+`devpro/harnesses/resources/claude/hooks/state-table-reminder.sh`.
 ```
 
 **As it stands:**
