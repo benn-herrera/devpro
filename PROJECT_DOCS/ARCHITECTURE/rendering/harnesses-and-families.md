@@ -1,7 +1,7 @@
 # Harnesses and families
 
 A harness is a `Harness` dataclass (`devpro/harness.py`) holding everything that differs between
-harnesses: the seven harness strings, typed `HarnessText` — `HarnessText.MCP_TOOL_PREFIX` among
+harnesses: the harness strings, typed `HarnessText` — `HarnessText.MCP_TOOL_PREFIX` among
 them, `mcp__plugin_{plugin}_kbase__` under claude, `mcp_kbase_` under mage and `kbase_` under
 opencode, a server tool's offered name being that prefix plus the tool's own, and empty under
 a0lite, which has no MCP client — the one harness string a harness may leave empty, and a render
@@ -10,7 +10,7 @@ fill refusing, naming the definition and the harness (Placeholders) —, `displa
 harness's name in prose, lowercase (`claude code`, `opencode`, `mage`, `a0lite`) and refused
 otherwise, and
 `scratch_rule` and `memory_file`, the agents file's rule for where scratch goes and its name for the
-operator's own instructions file (Placeholders); the ten
+operator's own instructions file (Placeholders); the
 harness-specific paragraphs, typed `OptionalHarnessText` — `recipe_rule`, `kbase_project_rule`
 (supplied under mage alone, whose server is started `--project-dir-required`), `tools_reload_rule` (supplied under claude alone: the sentence the
 `kbase` skill entry file and installation reference carry),
@@ -101,7 +101,7 @@ harness has no model shape: `model_pattern` and `model_shape` are optional, a0li
 `name_is_reference`, true where a definition's frontmatter `name` is its reference rather than its
 bare name, for both kinds whose frontmatter carries a `name`, a skill and an agent: under a0lite,
 whose skill listing shows a skill's `name` as its title and whose dispatch names an agent by its
-reference, so the name a session reads in an agent file is the one its dispatch carries.
+reference (SPEC.md, Deployed Surfaces, Installed tree).
 
 The values that vary by plugin are templates over `{plugin}`: `plugin_dir`,
 `reference_prefix`, `mcp_tool_prefix`, and each rendered file's and the registry's `marker`; mage's

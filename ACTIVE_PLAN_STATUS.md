@@ -13,4 +13,4 @@
 | BD2 | landed | mechanical | shipped | a6f42a4797fb2233a |  |
 | BD3 | landed | mechanical | shipped | a6e4d797906a04db7 |  |
 | BD4 | landed | mechanical | shipped | adbd4fb0430fa1ec6 |  |
-| BD5 | dispatchable | mechanical | shipped |  |  |
+| BD5 | landed | mechanical | shipped | a5790d4174f16af20 |  |
