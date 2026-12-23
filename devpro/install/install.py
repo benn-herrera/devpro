@@ -66,6 +66,7 @@ from devpro.render import (
 from .agents_file import AgentsFileWrite, checked_agents_file, write_agents_file
 from .install_base import KB_TOOLS_DIR, report_left_alone
 from .install_target import (
+    is_home,
     is_user_dir,
     require_existing_target,
     require_outside_package_source,
@@ -585,7 +586,8 @@ def install(
         *(target for _, target in resource_files),
     ]
     if nested_project_install:
-        _refuse_beside_user_level_plugin(ctx.bound_harness)
+        if ctx.bound_harness.user_level:
+            _refuse_beside_user_level_plugin(ctx.bound_harness)
         check_runner(project)
     agents_file_dir = agents_file_directory(harness_dir, ctx.harness, project=project, user_level=user_level)
     agents_file: AgentsFileWrite | None = None
@@ -841,8 +843,9 @@ def install_selected(
     `--subdir`'s reach into it are refused before the file's harnesses are judged, so the refusals hold
     whatever the settings say. A file naming no harness installs nothing, and reports the file's path and
     the ways an install happens, on stderr, and returns without writing. Every named harness's setting is
-    judged against `INSTALL_SETTINGS` before anything is written. The loop stops at the first refusal,
-    naming the harness that refused; earlier harnesses' installs stand."""
+    judged against `INSTALL_SETTINGS` before anything is written. Where the target is the home directory,
+    a harness that takes no user-level install is passed over, whatever its setting, with a warning. The
+    loop stops at the first refusal, naming the harness that refused; earlier harnesses' installs stand."""
     require_existing_target(target, verb="install")
     require_outside_package_source(target, verb="install")
     if subdir is not None:
@@ -863,7 +866,13 @@ def install_selected(
                 f"{', '.join(INSTALL_SETTINGS)}; nothing written"
             )
     stores_checked: set[Path] = set()
+    at_home = is_home(target)
     for name, setting in settings_by_harness.items():
+        if at_home and not harness_named(name).user_level:
+            report_left_alone(
+                f"harness '{name}' passed over: it takes no user-level install, and '{target}' is the home directory"
+            )
+            continue
         if setting == "never":
             continue
         if setting == "detect" and not target_holds_harness_dir(target, harness_named(name)):

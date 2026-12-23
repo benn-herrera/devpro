@@ -196,6 +196,34 @@ def _hand_written_claude_md(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]
     return ["install", str(project)], (str(claude_md),)
 
 
+def _a0lite_config_dir() -> Path:
+    """The scratch `HOME`'s a0lite instance configuration directory, holding a0lite's user harness
+    directory."""
+    config = Path.home() / ".a0lite" / "config"
+    (config / ".a0lite").mkdir(parents=True)
+    return config
+
+
+def _a0lite_home(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
+    _a0lite_config_dir()
+    return ["install", str(Path.home()), "--harness=a0lite"], ("a0lite",)
+
+
+def _a0lite_instance_home_itself(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
+    _a0lite_config_dir()
+    return ["install", str(Path.home() / ".a0lite"), "--harness=a0lite"], ("a0lite",)
+
+
+def _a0lite_instance_home(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
+    return ["install", str(_a0lite_config_dir()), "--harness=a0lite"], ("a0lite",)
+
+
+def _a0lite_instance_home_via_link(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
+    link = tmp_path / "link"
+    link.symlink_to(_a0lite_config_dir(), target_is_directory=True)
+    return ["install", str(link), "--harness=a0lite"], ("a0lite",)
+
+
 REFUSAL_CASES = {
     "missing-target": _missing_target,
     "relative-missing-target": _relative_missing_target,
@@ -205,6 +233,10 @@ REFUSAL_CASES = {
     "no-harness": _no_harness,
     "linked-install-dir": _linked_install_directory,
     "hand-written-claude-md": _hand_written_claude_md,
+    "a0lite-home": _a0lite_home,
+    "a0lite-instance-home-itself": _a0lite_instance_home_itself,
+    "a0lite-instance-home": _a0lite_instance_home,
+    "a0lite-instance-home-via-link": _a0lite_instance_home_via_link,
 }
 # The package-source case runs under `uninstall` alone: an install there that its refusal failed to stop
 # would write into the package source the suite runs from.
@@ -367,6 +399,37 @@ def test_settings_file_naming_no_harness_installs_nothing(
     assert snapshot(project) == before
     assert snapshot(scratch_home) == home_before
     expect_one(logged, "warning", str(settings))
+
+
+def test_a_home_target_detects_no_a0lite(scratch_home: Path, run_verb: RunVerb, logged: Logged) -> None:
+    (scratch_home / ".claude").mkdir()
+    (scratch_home / ".a0lite" / "config" / ".a0lite").mkdir(parents=True)
+    a0lite_before = snapshot(scratch_home / ".a0lite")
+
+    status, _, _ = run_verb(["install", str(scratch_home)])
+
+    assert status == 0
+    user_plugin = scratch_home / ".claude" / "skills" / "devpro"
+    assert user_plugin.is_dir()
+    assert snapshot(scratch_home / ".a0lite") == a0lite_before
+    expect_one(logged, "warning", str(user_plugin))
+
+
+def test_settings_file_passes_over_a0lite_at_home(
+    tmp_path: Path, scratch_home: Path, run_verb: RunVerb, logged: Logged
+) -> None:
+    (scratch_home / ".claude").mkdir()
+    settings = tmp_path / "devpro.toml"
+    settings.write_text('[a0lite]\ninstall = "always"\n\n[claude]\ninstall = "always"\n', encoding="utf-8")
+
+    status, _, _ = run_verb(["install", str(scratch_home), f"--config-file={settings}"])
+
+    assert status == 0
+    user_plugin = scratch_home / ".claude" / "skills" / "devpro"
+    assert user_plugin.is_dir()
+    assert not (scratch_home / ".a0lite").exists()
+    expect_one(logged, "warning", "a0lite")
+    expect_one(logged, "warning", str(user_plugin))
 
 
 def test_opencode_install_includes_its_snippets_in_the_justfile(tmp_path: Path, run_verb: RunVerb) -> None:
@@ -543,6 +606,31 @@ def test_user_level_uninstall_follows_a_project_uninstall_beside_it(
     assert status == 0
     assert not user_plugin.exists()
     assert global_file.read_text(encoding="utf-8") == _without_block(installed_text)
+
+
+def test_a_home_uninstall_passes_over_a0lite(scratch_home: Path, run_verb: RunVerb, logged: Logged) -> None:
+    (scratch_home / ".claude").mkdir()
+    status, _, _ = run_verb(["install", str(scratch_home), "--harness=claude"])
+    assert status == 0
+    user_plugin = scratch_home / ".claude" / "skills" / "devpro"
+    expect_one(logged, "warning", str(user_plugin))
+    marked = scratch_home / ".a0lite" / "plugins" / "devpro" / "devpro" / "plugin.json"
+    marked.parent.mkdir(parents=True)
+    marked.write_text('{\n  "name": "devpro/devpro"\n}\n', encoding="utf-8")
+    a0lite_before = snapshot(scratch_home / ".a0lite")
+
+    status, _, _ = run_verb(["uninstall", str(scratch_home)])
+
+    assert status == 0
+    assert not user_plugin.exists()
+    home_after = snapshot(scratch_home)
+
+    status, out, _ = run_verb(["uninstall", str(scratch_home), "--harness=a0lite"])
+
+    assert status == 0
+    assert f"not installed: {scratch_home} — nothing removed" in out.splitlines()
+    assert snapshot(scratch_home) == home_after
+    assert snapshot(scratch_home / ".a0lite") == a0lite_before
 
 
 def test_mage_uninstall_keeps_the_agents_file_inside_the_plugin(
