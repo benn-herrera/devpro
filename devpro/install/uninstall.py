@@ -25,12 +25,12 @@ from .install import (
 )
 from .install_target import (
     InstallTarget,
-    is_home,
     is_user_dir,
     require_existing_target,
     require_outside_package_source,
     require_subdir_inside,
     resolve_install_target,
+    takes_install_at,
 )
 
 _logger = logging.getLogger(__name__)
@@ -65,13 +65,12 @@ def _has_installed_tree(resolved: InstallTarget) -> bool:
 
 def _installed_trees(target: Path, *, subdir: str | None) -> list[InstallTarget]:
     """Each harness resolved as an install into `target` with `subdir` resolves it, in harness name order,
-    where an installed tree stands there. In the home directory a harness that takes no user-level install
-    has no tree, and is not resolved."""
-    at_home = is_home(target)
+    where an installed tree stands there. A harness `takes_install_at` refuses there has no tree, and is not
+    resolved."""
     resolved = (
         resolve_install_target(target, harness=name, plugin=NAME, subdir=subdir, verb="uninstall")
         for name, harness in sorted(harnesses().items())
-        if harness.user_level or not at_home
+        if takes_install_at(harness, target, subdir=subdir)
     )
     return [tree for tree in resolved if _has_installed_tree(tree)]
 
@@ -89,7 +88,7 @@ def uninstall_target(target: Path, *, harness: str | None, subdir: str | None, d
     run = trees if harness is None else [tree for tree in trees if tree.harness == harness]
     if not run:
         where = target
-        if harness is not None and (harness_named(harness).user_level or not is_home(target)):
+        if harness is not None and takes_install_at(harness_named(harness), target, subdir=subdir):
             where = resolve_install_target(
                 target, harness=harness, plugin=NAME, subdir=subdir, verb="uninstall"
             ).harness_dir

@@ -418,12 +418,13 @@ def test_a_home_target_detects_no_a0lite(scratch_home: Path, run_verb: RunVerb, 
     expect_one(logged, "warning", str(user_plugin))
 
 
+@pytest.mark.parametrize("a0lite_setting", ["always", "never"])
 def test_settings_file_passes_over_a0lite_at_home(
-    tmp_path: Path, scratch_home: Path, run_verb: RunVerb, logged: Logged
+    a0lite_setting: str, tmp_path: Path, scratch_home: Path, run_verb: RunVerb, logged: Logged
 ) -> None:
     (scratch_home / ".claude").mkdir()
     settings = tmp_path / "devpro.toml"
-    settings.write_text('[a0lite]\ninstall = "always"\n\n[claude]\ninstall = "always"\n', encoding="utf-8")
+    settings.write_text(f'[a0lite]\ninstall = "{a0lite_setting}"\n\n[claude]\ninstall = "always"\n', encoding="utf-8")
 
     status, _, _ = run_verb(["install", str(scratch_home), f"--config-file={settings}"])
 
@@ -431,8 +432,26 @@ def test_settings_file_passes_over_a0lite_at_home(
     user_plugin = scratch_home / ".claude" / "skills" / "devpro"
     assert user_plugin.is_dir()
     assert not (scratch_home / ".a0lite").exists()
-    expect_one(logged, "warning", "a0lite")
+    if a0lite_setting == "always":
+        expect_one(logged, "warning", "a0lite")
     expect_one(logged, "warning", str(user_plugin))
+
+
+def test_settings_file_passes_over_a0lite_under_its_home(
+    tmp_path: Path, scratch_home: Path, run_verb: RunVerb, logged: Logged
+) -> None:
+    project = scratch_home / ".a0lite" / "work" / "project"
+    (project / ".claude").mkdir(parents=True)
+    settings = tmp_path / "devpro.toml"
+    settings.write_text('[a0lite]\ninstall = "always"\n\n[claude]\ninstall = "always"\n', encoding="utf-8")
+
+    status, _, _ = run_verb(["install", str(project), f"--config-file={settings}"])
+
+    assert status == 0
+    assert (project / ".claude" / "skills" / "devpro").is_dir()
+    assert not (project / ".a0lite").exists()
+    # The project's own path holds `.a0lite`, so the record is matched on the quoted harness name.
+    expect_one(logged, "warning", "'a0lite'")
 
 
 def test_opencode_install_includes_its_snippets_in_the_justfile(tmp_path: Path, run_verb: RunVerb) -> None:
@@ -677,6 +696,18 @@ def test_a_home_uninstall_passes_over_a0lite(scratch_home: Path, run_verb: RunVe
     assert f"not installed: {scratch_home} — nothing removed" in out.splitlines()
     assert snapshot(scratch_home) == home_after
     assert snapshot(scratch_home / ".a0lite") == a0lite_before
+
+
+def test_an_uninstall_under_the_a0lite_home_runs_the_other_harness(scratch_home: Path, run_verb: RunVerb) -> None:
+    project = scratch_home / ".a0lite" / "work" / "project"
+    project.mkdir(parents=True)
+    status, _, _ = run_verb(["install", str(project), "--harness=claude"])
+    assert status == 0
+
+    status, _, _ = run_verb(["uninstall", str(project)])
+
+    assert status == 0
+    assert not (project / PROJECT_PLUGIN).exists()
 
 
 def test_mage_uninstall_keeps_the_agents_file_inside_the_plugin(
