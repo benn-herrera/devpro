@@ -19,7 +19,7 @@ from devpro.vocabulary import Tool
 _KBASE_PROJECT_RULE = """This session's kbase server serves many projects, so run the probes above with `.` read as the
 project path you have established for kbase's tool calls, not as the directory you are standing in."""
 
-_DISPATCH_FORM_RULE = """- A follow-up message that resumes a dispatch to work under a package, the whole active design or
+_DISPATCH_FORM_RULE = """A follow-up message that resumes a dispatch to work under a package, the whole active design or
   the whole active plan opens with the header line too; any other brief or follow-up message
   carries none."""
 
@@ -53,7 +53,7 @@ HARNESS = Harness(
     edit_tools_rule=EDIT_TOOLS_RULE,
     # mage's copy of cold-read.sh refuses to run, so the reader is started by hand
     cold_read_rule=(
-        "- Write a brief holding the question and the documents, pasted in full, and run each reader by "
+        "Write a brief holding the question and the documents, pasted in full, and run each reader by "
         "hand as a new session with no tools and only the brief, started outside the project: a subagent "
         "of this session cannot be a cold reader, since it holds the project documents this session "
         "loaded and cannot set them aside when told to."

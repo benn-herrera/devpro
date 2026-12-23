@@ -42,7 +42,7 @@ _AGENTS_PATH_RULE = (
     "`~/.claude/skills/devpro/agents/` when the set is installed for the user."
 )
 
-_DISPATCH_FORM_RULE = f"""- {DISPATCH_HEADER_SENTENCE}
+_DISPATCH_FORM_RULE = f"""{DISPATCH_HEADER_SENTENCE}
   Its description opens with the same target in brackets and a space: `[P2] fix the
   parser`. A follow-up message carries no header line: a dispatch keeps the target it launched with
   for its life, and work under another target is a new dispatch.

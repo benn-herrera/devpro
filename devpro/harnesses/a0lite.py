@@ -30,17 +30,24 @@ _PLUGIN_NAME = re.compile(r"[a-z_][a-z0-9_]*")
 
 _AGENTS_PATH_RULE = "The plugin's agents files sit in `.a0lite/plugins/devpro/devpro/agents/`."
 
-_DISPATCH_FORM_RULE = f"""- An agent is dispatched as a child a0lite process started from the terminal, the brief first
-  written to a file in the scratch directory:
-  `$A0LITE --session= --config='{{"devpro":{{"agent":"<agent>"}}}}' message --wait "$(cat <brief file>)"`,
-  `<agent>` the agent's name as this skill spells it, such as `devpro-architect`. Where the
-  dispatch chooses the child's model, the outer JSON object holds it beside `"devpro"`, split at
-  the first `/` of its `<provider>/<model id>` name into two keys:
-  `{{"devpro":{{"agent":"<agent>"}},"provider":"<provider>","model":"<model id>"}}`.
-  {DISPATCH_HEADER_SENTENCE} The command's output is the child's answer; a dispatch the session need not wait on
-  runs with the terminal tool's `background` set, its answer arriving as a message when it ends.
-  A dispatch takes no follow-up message: further work is a new dispatch whose brief carries what
-  it needs. {NESTED_DISPATCH_SENTENCE}"""
+_COLD_READ_RULE = """Under a0lite no cold read runs: a dispatched reader is an a0lite process started in this
+  repository, which loads the project's instruction files, so it cannot read cold. Skip the reads
+  this section gives, and where a step calls for a cold read, report the document as not
+  cold-read."""
+
+_DISPATCH_FORM_RULE = f"""An agent is dispatched as a child a0lite process started from the terminal. Write the brief
+  to a file in the scratch directory — inline in the command, its backticks and `$` would run as
+  shell. {DISPATCH_HEADER_SENTENCE} Then run
+  `$A0LITE --session= --config='{{"devpro":{{"agent":"<agent>"}}}}' message --wait "$(cat <brief file>)"`:
+  `$A0LITE` the a0lite command the session's terminal carries; `--session=` left empty, so the child
+  runs in a session of its own rather than this one; `<agent>` the agent's name as this skill spells
+  it, such as `devpro-architect`. Where the dispatch chooses the child's model, the outer JSON object
+  holds it beside `"devpro"`, split at the first `/` of its `<provider>/<model id>` name into two keys:
+  `{{"devpro":{{"agent":"<agent>"}},"provider":"<provider>","model":"<model id>"}}`. The command's
+  output is the child's answer; a dispatch the session need not wait on runs with the terminal tool's
+  `background` set, its answer arriving as a message when it ends. A dispatch takes no follow-up
+  message: further work is a new dispatch whose brief carries what it needs.
+  {NESTED_DISPATCH_SENTENCE}"""
 
 
 def _agent_frontmatter(fields: AgentFields) -> tuple[str, ...]:
@@ -87,7 +94,7 @@ HARNESS = Harness(
     kbase_project_rule="",
     tools_reload_rule="",
     side_by_side_rule="",
-    cold_read_rule="",
+    cold_read_rule=_COLD_READ_RULE,
     edit_tools_rule="",
     default_category_spec="inherit",
     inherit_text="",

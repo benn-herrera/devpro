@@ -103,7 +103,7 @@ After a document is drafted, or revised under *Full review* or *Recovering a dri
 with only the documents above it, to `{clauses.ref(name="architect")}` and to the project's coder agent
 (`{clauses.ref(name="tech-writer")}` for a project with no code).
 
-{clauses.COLD_READ_RULE}
+- {clauses.COLD_READ_RULE}
 - Ask orientation questions only: for THESIS.md, what each piece is most like and what it must not
   grow into; for a lower document, what it promises or how it meets that, where it pushes a piece
   past its "is not", what it contradicts, and what in it belongs in another document. Never ask what
