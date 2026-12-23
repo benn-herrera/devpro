@@ -18,7 +18,6 @@ from devpro.definition import Definition
 from devpro.errors import InputError
 from devpro.harness import (
     DISPATCH_HEADER_SENTENCE,
-    EDIT_TOOLS_RULE,
     NESTED_DISPATCH_SENTENCE,
     RESUMED_DISPATCH_SENTENCE,
     Harness,
@@ -107,18 +106,6 @@ def test_restricted_tools_rendering_empty_is_refused() -> None:
 def test_an_a0lite_harness_needs_every_text_but_its_tool_prefix() -> None:
     with pytest.raises(InputError, match="a0lite"):
         dataclasses.replace(a0lite.HARNESS, display_name="")
-
-
-def test_the_edit_tools_rule_renders_only_where_the_harness_has_edit_tools(shared_renders: SharedRenders) -> None:
-    with_rule = shared_renders.agents_files["claude"].read_text(encoding="utf-8")
-    without_rule = shared_renders.agents_files["a0lite"].read_text(encoding="utf-8").splitlines()
-    assert EDIT_TOOLS_RULE in with_rule
-    assert not [line for line in EDIT_TOOLS_RULE.splitlines() if line in without_rule]
-    before, after = with_rule.split(EDIT_TOOLS_RULE, 1)
-    preceding = before.removesuffix("- ").rstrip("\n").splitlines()[-1]
-    following = after.lstrip("\n").splitlines()[0]
-    assert preceding in without_rule
-    assert following in without_rule
 
 
 def _project_documents_lines(root: Path) -> list[str]:

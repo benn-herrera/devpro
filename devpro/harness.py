@@ -131,16 +131,6 @@ READ_BEFORE_EDIT_PARAGRAPH = """**Read before touching**: read every file you wi
 session edit a file it has not read. A paragraph, not a bullet: an empty fill drops its whole
 paragraph, so as a bullet it would stand apart and leave the list loose."""
 
-EDIT_TOOLS_RULE = f"""**Create or change files only with the edit and write tools** — never
-  `sed -i`, `perl -i`, a one-off script, a heredoc, or a redirect: a scripted edit hits every match,
-  not the one site meant, and shows no diff. Moving or copying a file as it stands is neither.
-  Specific exemptions:
-  - Writes to scratch space `{clauses.PROJECT_TEMP_DIR}/`
-  - File-writing tools — formatter, renderer, build"""
-"""The agents file's *Coding* bullet after its `- `, its exemptions with it, under each harness that has
-edit and write tools of its own. The marker stays in the agents file, so the placeholder opens the item
-an empty fill drops alone."""
-
 DISPATCH_HEADER_SENTENCE = (
     "Every dispatched brief opens with the header line, its target `no-doc-or-ticket` where the brief works "
     "under no package and attends neither the whole active design nor the whole active plan."
@@ -233,7 +223,6 @@ class Harness:
     dispatch_launch_rule: str = (
         ""  # the development skill's Dispatch bullet on how a dispatched agent is started under a harness whose dispatch is a command its session runs, after its `- `; "" for none
     )
-    edit_tools_rule: str = ""  # the agents file's bullet on changing files only with the edit tools; "" for none
     user_level: bool = True  # whether it takes a user-level install; read by `install_target.takes_install_at`
     instance_home: str = ""  # a directory the harness owns that no install of it writes into; "" for none
     name_is_reference: bool = False  # a skill's and an agent's frontmatter `name` is its reference, not its bare name

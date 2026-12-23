@@ -90,7 +90,6 @@ HARNESS = Harness(
     tools_reload_rule="",
     side_by_side_rule="",
     cold_read_rule=_COLD_READ_RULE,
-    edit_tools_rule="",
     default_category_spec="inherit",
     inherit_text="",
     bare_category_spec_is_all=True,

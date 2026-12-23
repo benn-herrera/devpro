@@ -8,7 +8,6 @@ from devpro import clauses
 from devpro.harness import (
     COLD_READ_SCRIPT_RULE,
     DISPATCH_HEADER_SENTENCE,
-    EDIT_TOOLS_RULE,
     FOREGROUND_RECIPE_RULE,
     NESTED_DISPATCH_SENTENCE,
     PLUGIN_MANIFEST,
@@ -169,7 +168,6 @@ HARNESS = Harness(
     agents_path=_AGENTS_PATH_RULE,
     cold_read_rule=COLD_READ_SCRIPT_RULE,
     dispatch_form_rule=_DISPATCH_FORM_RULE,
-    edit_tools_rule=EDIT_TOOLS_RULE,
     recipe_rule=FOREGROUND_RECIPE_RULE,
     kbase_project_rule="",
     tools={

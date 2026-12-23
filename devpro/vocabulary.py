@@ -105,7 +105,6 @@ class OptionalHarnessText(Enum):
     READ_BEFORE_EDIT_RULE = "read_before_edit_rule"
     DISPATCH_FORM_RULE = "dispatch_form_rule"
     DISPATCH_LAUNCH_RULE = "dispatch_launch_rule"
-    EDIT_TOOLS_RULE = "edit_tools_rule"
 
 
 class AgentsFileText(Enum):
