@@ -11,6 +11,7 @@ import pytest
 from devpro import __version__
 from devpro.errors import InputError
 from devpro.harnesses.a0lite import HARNESS as A0LITE
+from devpro.harnesses.opencode import HARNESS as OPENCODE
 from devpro.identity import PACKAGE_ROOT
 from devpro.install.install import SHIPPED_PACKAGES
 from devpro.install.runner_file import install_include_lines
@@ -322,6 +323,19 @@ def test_user_level_install_writes_the_agents_file_beside_the_plugin(
     assert UP_TO_DATE.format(harness_dir=scratch_home / ".claude") in out.splitlines()
     assert snapshot(scratch_home) == after_first
     logged.expect("warning", shadowing)
+
+
+def test_opencode_user_level_install_copies_its_entry_alone(scratch_home: Path, run_verb: RunVerb) -> None:
+    (scratch_home / ".config" / "opencode").mkdir(parents=True)
+
+    status, _, _ = run_verb(["install", str(scratch_home), "--harness=opencode"])
+
+    assert status == 0
+    resources = PACKAGE_ROOT / "harnesses" / "resources" / "opencode"
+    plugin = scratch_home / ".config" / "opencode" / "plugins" / "devpro"
+    candidates = {path.relative_to(resources).as_posix() for path in resources.rglob("*") if path.is_file()}
+    copied = {name for name in candidates if (plugin / name).is_file()}
+    assert copied == {OPENCODE.entry_resource}
 
 
 # Each harness's user harness directory and its user-level plugin directory, below HOME, and its

@@ -376,21 +376,15 @@ def _guardrail_in_play(harness: Harness, *, user_level: bool) -> GuardrailHook |
 
 def _resource_copies(root: Path, *, harness: Harness, user_level: bool) -> list[tuple[Path, Path]]:
     """The harness resources an install copies: every one on a project install, and on a user-level one
-    the entry that registers the plugin and the guardrail resource beside it — opencode's `index.ts` and
-    `guardrail.ts` — so the entry runs the guardrail at user level as it does in a project. A harness
-    with no entry copies nothing at user level."""
+    the entry that registers the plugin alone — opencode's `index.ts`. A harness with no entry copies
+    nothing at user level."""
     copies = harness_resource_copies(root, harness=harness.name)
     if not user_level:
         return copies
     if not harness.entry_resource:
         return []
-    entry = PurePosixPath(harness.entry_resource)
-    beside_the_entry = {entry.as_posix(), (entry.parent / GUARDRAIL_RESOURCE).as_posix()}
-    return [(source, target) for source, target in copies if target.relative_to(root).as_posix() in beside_the_entry]
-
-
-GUARDRAIL_RESOURCE = "guardrail.ts"
-"""The guardrail resource an entry that registers itself runs from beside itself."""
+    entry = PurePosixPath(harness.entry_resource).as_posix()
+    return [(source, target) for source, target in copies if target.relative_to(root).as_posix() == entry]
 
 
 def is_the_running_copy(root: Path) -> bool:

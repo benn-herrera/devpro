@@ -3,7 +3,7 @@
 // It is written for opencode: the entry of one plugin the devpro project ships, the
 // directory holding this file. Registers the plugin's agents, commands, skills and MCP servers from
 // registry.json and the Markdown bodies it lists, re-reads them whenever anything in this directory
-// changes, runs the guardrail beside it where one is installed, reminds a parent session to update
+// changes, reminds a parent session to update
 // the active plan's status table when it dispatches a subagent and when that subagent's session
 // finishes, and re-activates the development skill on the next prompt of a session the host has
 // compacted where that session's context held it.
@@ -44,7 +44,6 @@ type Bodied<E extends Entry> = { entry: E; body: string }
 
 const here = dirname(fileURLToPath(import.meta.url))
 const registryPath = join(here, "registry.json")
-const guardrailPath = join(here, "guardrail.ts")
 const profilerPath = join(here, "profiler.ts")
 
 function log(message: string, err?: unknown): void {
@@ -163,10 +162,8 @@ export default Plugin.define({
   // opencode takes the id before setup runs, so it is read synchronously; setup's read logs a failure.
   id: pluginId(),
   async setup(ctx: Context) {
-    // The guardrail stands beside the entry at user level as in a project, and the entry runs it where
-    // it is there.
-    if (existsSync(guardrailPath)) await (await import(guardrailPath)).default.setup(ctx)
-    // Nor does it ship the capture, which writes its records into the project's `.devpro-temp/`.
+    // A user-level install ships no capture, which writes its records into the project's
+    // `.devpro-temp/`, so the entry runs it only where it stands.
     if (existsSync(profilerPath)) await (await import(profilerPath)).default.setup(ctx)
 
     // The reminder is registered on every install: the gate paths at the project root are read when

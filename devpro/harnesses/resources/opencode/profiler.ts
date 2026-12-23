@@ -52,7 +52,7 @@ type Finished = Parameters<Parameters<typeof host.tool.hook<"execute.after">>[1]
 // The idle hook's event: the session that idled and the background work the host still held.
 type Idle = Parameters<Parameters<typeof host.session.hook<"experimental.idle">>[1]>[0]
 
-// The module's id, as `guardrail.ts` and this file take it: the plugin's, read synchronously from
+// The module's id, as `index.ts` and this file take it: the plugin's, read synchronously from
 // `registry.json` because opencode takes an id before `setup` runs, and the install directory's name where
 // the registry is unreadable.
 function pluginId(): string {

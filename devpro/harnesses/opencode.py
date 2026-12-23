@@ -147,6 +147,5 @@ HARNESS = Harness(
     inherit_text="",
     bare_category_spec_is_all=True,
     definition_form=REGISTRY,
-    # The plugin entry runs the guardrail.
     guardrail=None,
 )
