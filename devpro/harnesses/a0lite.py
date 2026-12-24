@@ -27,11 +27,6 @@ _USER_HARNESS_DIR = "~/.a0lite/config/.a0lite"
 
 _AGENTS_PATH_RULE = "The plugin's agents files sit in `.a0lite/plugins/devpro/devpro/agents/`."
 
-_COLD_READ_RULE = """Under a0lite no cold read runs: a dispatched reader is an a0lite process started in this
-  repository, which loads the project's instruction files, so it cannot read cold. Skip the reads
-  this section gives, and where a step calls for a cold read, report the document as not
-  cold-read."""
-
 _DISPATCH_FORM_RULE = f"""{DISPATCH_HEADER_SENTENCE}
   {NESTED_DISPATCH_SENTENCE}"""
 
@@ -81,7 +76,6 @@ HARNESS = Harness(
     kbase_project_rule="",
     tools_reload_rule="",
     side_by_side_rule="",
-    cold_read_rule=_COLD_READ_RULE,
     default_category_spec="inherit",
     inherit_text="",
     bare_category_spec_is_all=True,

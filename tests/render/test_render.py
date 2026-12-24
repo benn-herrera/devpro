@@ -108,25 +108,6 @@ def test_an_a0lite_harness_needs_every_text_but_its_tool_prefix() -> None:
         dataclasses.replace(a0lite.HARNESS, display_name="")
 
 
-def _project_documents_lines(root: Path) -> list[str]:
-    (path,) = root.rglob("skills/development/references/project-documents.md")
-    return path.read_text(encoding="utf-8").splitlines()
-
-
-def test_the_cold_read_list_renders_under_every_harness(shared_renders: SharedRenders) -> None:
-    claude = _project_documents_lines(shared_renders.slots["claude"])
-    rule = next(index for index, line in enumerate(claude) if line.startswith("- Write a brief"))
-    following = []
-    for line in claude[rule + 1 :]:
-        if not line:
-            break
-        if line.startswith("- "):
-            following.append(line)
-    assert following
-    for slot, root in shared_renders.slots.items():
-        assert set(following) <= set(_project_documents_lines(root)), slot
-
-
 def _development_skill(root: Path) -> Path:
     (skill,) = root.rglob("skills/development/SKILL.md")
     return skill

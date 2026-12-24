@@ -50,13 +50,6 @@ HARNESS = Harness(
     kbase_project_rule=_KBASE_PROJECT_RULE,
     read_before_edit_rule=READ_BEFORE_EDIT_PARAGRAPH,
     dispatch_form_rule=_DISPATCH_FORM_RULE,
-    # mage's copy of cold-read.sh refuses to run, so the reader is started by hand
-    cold_read_rule=(
-        "Write a brief holding the question and the documents, pasted in full, and run each reader by "
-        "hand as a new session with no tools and only the brief, started outside the project: a subagent "
-        "of this session cannot be a cold reader, since it holds the project documents this session "
-        "loaded and cannot set them aside when told to."
-    ),
     tools={
         Tool.READ: ("Read",),
         Tool.GREP: ("Grep",),

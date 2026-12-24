@@ -126,7 +126,7 @@ to date, and writes nothing.
 A user-level install renders the set into a harness's user directory:
 `devpro install ~ --harness=claude` writes `~/.claude/skills/<plugin>/`, and `--harness=opencode`
 writes `~/.config/opencode/plugins/<plugin>/`. It installs the definitions and the devpro tools
-package, with no development scripts package, no kb-tools package and no include line; under opencode
+package, with no kb-tools package and no include line; under opencode
 it also copies the plugin entry, while under claude it copies no claude resource. It also keeps the agents-file block current in the global agents file (*The agents
 file*, below).
 
@@ -210,13 +210,6 @@ rendered files, so that install proceeds where the set was otherwise up to date.
   falls back to its category's member, the step-down to its discipline's mechanical member, whether
   the category map comes from the model-map table, the harness's default or the family. An entry
   whose glob matches no agent is refused.
-
-## Cold reads
-
-Under a harness whose install runs it, the `{clauses.ref(name="development")}` skill's
-cold-read script needs `DEVPRO_COLD_READ_DIR`, which the operator sets: an existing directory outside the project, with no instruction file
-(`CLAUDE.md`, `AGENTS.md` or another a harness loads) at or above it, the operator's own `~/.claude/`
-excepted.
 
 ## Install refusals
 
@@ -320,8 +313,8 @@ by what the project already has:
   (`references/project-setup.md`): the terms below.
 - **Alongside any case above: no SPEC.md or ARCHITECTURE.md.** Say "Write the project documents"
   (`references/project-documents.md`, *Writing the first set*). The session first lists each
-  concept and the one term for it, for the user to accept; then each document, cold-read and
-  accepted before the next.
+  concept and the one term for it, for the user to accept; then each document, accepted before the
+  next.
 
 The terms (*Terms*): the session asks for one when a rule first needs it and the project has not
 set it, and records the answer as a line in CONVENTIONS.md. The one every project meets is the

@@ -101,7 +101,6 @@ class OptionalHarnessText(Enum):
     TOOLS_RELOAD_RULE = "tools_reload_rule"
     SIDE_BY_SIDE_RULE = "side_by_side_rule"
     AGENTS_PATH = "agents_path"
-    COLD_READ_RULE = "cold_read_rule"
     READ_BEFORE_EDIT_RULE = "read_before_edit_rule"
     DISPATCH_FORM_RULE = "dispatch_form_rule"
     DISPATCH_LAUNCH_RULE = "dispatch_launch_rule"

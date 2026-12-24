@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|
 | P1 | landed | mechanical | persistent | 8d1jpvzpio |  |
 | P2 | landed | mechanical | shipped | 0ixdxpav8r |  |
-| P3 | dispatchable | mechanical | shipped |  |  |
+| P3 | landed | mechanical | shipped | dpgyea64lp |  |
 | P4 | dispatchable | mechanical | persistent |  |  |
 | P5 | dispatchable | expert | persistent |  |  |
 | B1 | dispatchable | expert | persistent |  |  |

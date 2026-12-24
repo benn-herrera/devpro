@@ -105,23 +105,6 @@ class FrontmatterForm:
     document: tuple[str, ...]
 
 
-# "scratch directory" is the development skill's term for that slot: filled text is not rescanned, so
-# this string cannot interpolate the term and must change with it.
-COLD_READ_SCRIPT_RULE = (
-    "Write a brief holding the question and the documents, pasted in full, into the scratch directory, "
-    "and run each reader with this skill's `scripts/cold-read.sh <agent> <brief>`. A subagent of this "
-    "session cannot be a cold reader: it shares the session's harness, which loads the project documents "
-    "into every session started in the repository, and a reader holding the old text cannot set it aside "
-    "when told to. The script runs a new harness session instead, with no tools, from a fresh directory it "
-    "creates under the one `DEVPRO_COLD_READ_DIR` names, holding nothing the harness loads as "
-    "instructions, and removes it when the run ends: the one working location outside the scratch "
-    "directory, and an explicit exception to the agents file's scratch-space rule. Where `DEVPRO_COLD_READ_DIR` is unset, or the directory it names is unsuitable, the "
-    "script stops and says why. `DEVPRO_COLD_READ_MODEL`, where set, names the reader's model. Run the "
-    "script from this harness's own copy of the skill."
-)
-"""The development skill's cold-read bullet after its `- `, under each harness whose install runs
-`cold-read.sh`."""
-
 FOREGROUND_RECIPE_RULE = """Run recipes in the foreground with the shell tool's timeout set to cover them; a recipe that times out is reported by name, never rerun in the background."""
 """The recipe rule under each harness whose shell tool takes a per-command timeout and can run a command
 in the background."""
@@ -215,7 +198,6 @@ class Harness:
     tools_reload_rule: str = ""  # what to do when an install's kbase tools are not offered; "" for none
     side_by_side_rule: str = ""  # what a session does where another harness's install also reaches it; "" for none
     agents_path: str = ""  # the development skill's sentence naming the plugin's agents directory; "" for none
-    cold_read_rule: str = ""  # the development skill's bullet on how a cold reader is run, after its `- `; "" for none
     read_before_edit_rule: str = ""  # the Parallel Execution paragraph on reading a file before editing it; "" for none
     dispatch_form_rule: str = (
         ""  # the development skill's bullet on the form a dispatched brief and a follow-up take under this harness, after its `- `; "" for none

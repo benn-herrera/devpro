@@ -8,7 +8,6 @@ from collections.abc import Sequence
 
 from devpro import __version__
 from devpro.harness import (
-    COLD_READ_SCRIPT_RULE,
     KBASE_NAME,
     KBASE_OWNER,
     KBASE_SERVER,
@@ -110,10 +109,6 @@ HARNESS = Harness(
     kbase_project_rule="",
     read_before_edit_rule=READ_BEFORE_EDIT_PARAGRAPH,
     dispatch_form_rule=_DISPATCH_FORM_RULE,
-    cold_read_rule=(
-        f"{COLD_READ_SCRIPT_RULE} Under opencode the script is not yet reliable: a provider plugin's models are "
-        "unavailable in its fresh run directory."
-    ),
     side_by_side_rule=(
         "**Installed for Claude Code too.** Where any plugin the devpro project ships is also installed for Claude Code — in a "
         "`.claude/` of this directory or any above it, or in `~/.claude` — opencode also loads that "

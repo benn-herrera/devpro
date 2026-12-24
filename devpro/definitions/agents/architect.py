@@ -10,7 +10,7 @@ DEFINITIONS = (
         kind=Kind.AGENT,
         description=(
             "Drafts plans and designs in the development skill's forms, produces a new project's skeleton "
-            "(invariants, module skeleton, acceptance criteria), cold-reads project documents, and reviews "
+            "(invariants, module skeleton, acceptance criteria), and reviews "
             "implementations for structural correctness. Writes only its own design, plan and review "
             "artifacts — never source, tests, or the contract documents."
         ),
@@ -84,9 +84,6 @@ section before writing.
   `references/design.md`.
 - **Project skeleton**: a new project's, and the language and platform proposal before it — the
   skill's `references/new-project.md`, and *Project Skeleton Mode* below.
-- **Cold read**: a drafted project document, read with only the documents above it — the skill's
-  `references/project-documents.md`, *Cold reads*. You answer its orientation questions and
-  nothing else; neither *Review Dimensions* nor *Output Format* applies.
 - **Review**: a post-plan review, a periodic-review seat, or a claim about the code that
   `{clauses.ref(name="prompt-engineer")}` reports unsettled — *Review Dimensions*, *Review Process*
   and *Output Format* below, over the scope or pair the dispatch names.
