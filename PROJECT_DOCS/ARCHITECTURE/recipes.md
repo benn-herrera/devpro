@@ -81,7 +81,7 @@ and `tests/` stays outside them. A checker release changes what the gate reports
 change to the group line: the pin is the record, as the other tools' are.
 
 The a0lite plugin entry, `devpro/harnesses/resources/a0lite/extensions/devpro.py`, is checked
-against its host as published: the `dev` group pins a0lite exactly, `a0lite==0.19.0`, the pin's
+against its host as published: the `dev` group pins a0lite exactly, `a0lite==0.20.1`, the pin's
 one home. mypy checks the entry in a pass of its own, its `core` and `extensions` imports read from
 the pinned package's own folder, the folder a0lite puts first on its path. The entry imports
 devpro's `profiler` modules by relative import, which resolves only in a plugin's layout, and mypy

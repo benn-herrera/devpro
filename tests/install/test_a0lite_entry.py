@@ -30,7 +30,10 @@ from tests.logcheck import Logged, reconcile
 A0LITE = Path(sys.executable).parent / "a0lite"
 PLUGIN = Path(".a0lite/plugins/devpro/devpro")
 STORE = Path(".devpro-temp/.profiler-a0lite")
-RUN_TIMEOUT = 60
+# A0 Lite 0.20.1 hands a silent foreground command back after 60s, so the bound must exceed that for a
+# held child to outlast the call. It only bounds waits — the `Held` replies and subprocesses too — and
+# adds no delay to a passing test.
+RUN_TIMEOUT = 120
 
 ToolCall = tuple[str, dict[str, Any]]
 Reply = str | ToolCall | list[ToolCall]
@@ -447,8 +450,10 @@ def test_two_dispatches_of_one_reply_run_apart_and_end_with_the_parent(
             ("dispatch", {"agent": agent, "brief": "devpro-dispatch: P2\n\nAnswer and stop.", "background": True}),
         ],
         parent_done,
+        "seen",
     ]
-    provider.child_script += [Held("the first child's answer"), Held("the second child's answer")]
+    first_child, second_child = Held("the first child's answer"), Held("the second child's answer")
+    provider.child_script += [first_child, second_child]
     before = _stores(a0lite.project)
 
     with _parent(a0lite, "dispatch two at once") as parent:
@@ -456,6 +461,16 @@ def test_two_dispatches_of_one_reply_run_apart_and_end_with_the_parent(
         first, second = (_session_number(text) for text in _tool_texts(provider.requests[1]))
         assert first != second
         _until(lambda: len(provider.child_requests) >= 2, "two child requests")
+        first_child.release.set()
+        second_child.release.set()
+        _until(
+            lambda: len(
+                [r for r in _records(_stores(a0lite.project) - before) if r.get("event") == "SubagentStop"]
+            )
+            >= 2,
+            "two end records",
+        )
+        assert parent.poll() is None
         parent_done.release.set()
         out, err = parent.communicate(timeout=RUN_TIMEOUT)
 

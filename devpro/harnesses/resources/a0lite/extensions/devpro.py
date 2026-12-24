@@ -187,7 +187,6 @@ def _ended(shell: terminal.Shell | None) -> bool:
     and the background message."""
     if shell is None:
         return True
-    shell.absorb()
     return not shell.busy or shell.exited() is not None
 
 

@@ -71,7 +71,7 @@ step's title (`@after("extensions.tools.title")`) is the agent and the header li
 brief.
 
 **The end of a dispatch.** A dispatch ends when its terminal session's command does: `Shell.busy`
-false after `Shell.absorb()`, or `Shell.exited()` not None, the states `extensions.background.ended`
+false or `Shell.exited()` not None, the states `extensions.background.ended`
 reads; or when its shell is gone from `extensions.terminal.shells`, as `/terminals kill` leaves it.
 Where that holds as the terminal call returns, the tool records the end and reports before it
 returns. That is the case for a foreground dispatch that finished inside the call. In every other

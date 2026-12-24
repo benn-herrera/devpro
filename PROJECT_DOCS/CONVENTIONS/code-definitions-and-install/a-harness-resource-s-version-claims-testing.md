@@ -19,12 +19,12 @@ a0lite's plugin entry, `extensions/devpro.py`, names no version and claims no fl
 observations it is written from — the hooks `extensions.agent.sections`,
 `extensions.compact.summary`, `extensions.tools.title` and `extensions.chat.end`, which runs at exit
 and before `/reload`; `extensions.tools.tool` and its
-`Result`; `extensions.terminal.terminal`, `extensions.terminal.shells` and a `Shell`'s `busy`,
-`absorb()` and `exited()`; `extensions.chat.start`; the message `extensions.background` gives when
+`Result`; `extensions.terminal.terminal`, `extensions.terminal.shells` and a `Shell`'s `busy`
+and `exited()`; `extensions.chat.start`; the message `extensions.background` gives when
 a background command ends; `core.config.load`, `core.ui.write`, and `core.extensions.package`'s
 mount of a plugin folder as the package `plugins.<author>.<repo>`; and the `A0LITE` and
 `A0LITE_SESSION` variables a session's terminal carries, `A0LITE_SESSION` also set in a0lite's own
 process by `extensions.session.serve`, and dropped from it when the session ends, before
-`extensions.chat.end` runs, so a hook there reads the session from state the entry kept — stand on a0lite 0.19.0. The release its
+`extensions.chat.end` runs, so a hook there reads the session from state the entry kept — stand on a0lite 0.20.1. The release its
 tests and its type check run against is the `dev` group's pin in `pyproject.toml`, that pin's one
 home (ARCHITECTURE.md, Recipes).
