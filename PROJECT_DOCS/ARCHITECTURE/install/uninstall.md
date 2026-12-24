@@ -6,7 +6,10 @@ holds it. `uninstall_target` refuses the target and `--subdir` with the install'
 harness is resolved, the first two given the verb so their refusals name the uninstall. It then
 resolves every supported harness's directories with `install_target.resolve_install_target` given
 that harness, so the two verbs agree on every directory, and keeps each harness with an installed
-tree; `--harness` narrows those to the one it names. A harness has an installed tree where its
+tree; `--harness` narrows those to the one it names. A harness that `install_target.takes_install_at` refuses at the
+target (Install entry) is not resolved, since it has no installed tree there and resolving it
+would refuse, and the run goes on to the other harnesses' trees; with `--harness` naming it the run
+reports `not installed: <target> — nothing removed`. A harness has an installed tree where its
 install directory is a symlink, or holds every owner-less `harness_files` entry carrying its marker
 (`install.holds_installed_plugin`, the test `_refuse_beside_user_level_plugin` makes of a user-level
 plugin). Each such harness, in name order, runs `uninstall_for_harness`; a refusal is raised as

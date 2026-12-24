@@ -4,9 +4,9 @@ Each capture writes the Dispatch cell the same way, after it appends the record 
 call: where the brief's header line
 ([Plan Status Form](../../../PROJECT_DOCS/SPEC/plan-status-form.md#plan-status-form)) names a package, it
 adds the child's id to that package's row through `edit-plan-ticket`, once per record write — the
-opencode capture running the verb, the claude capture calling the verb's own edit in-process; where
+opencode capture running the verb, the claude and a0lite captures calling the verb's own edit in-process; where
 the line names `design`, `plan` or `no-doc-or-ticket`, nothing is written to the table. The note
-write reads no store, under either capture: the capture writing it has just appended a record
+write reads no store, under any capture: the capture writing it has just appended a record
 naming the child, so nothing checks that the stores record the child. The verb judges the target:
 a target no row holds is its refusal. A failure —
 a refusal or a failed run — leaves the record standing and the note unwritten, names the reason on
@@ -24,3 +24,10 @@ that did not launch in the background writes no note, and no other record writes
 the note is written at the launch acknowledgment, and at a follow-up's, into the row its message's
 header line names
 ([the opencode capture](the-opencode-capture.md#the-opencode-capture)).
+
+Under a0lite the note is written by `profiler dispatch a0lite start` run with `--background`, after
+the launch record ([the a0lite capture](the-a0lite-capture.md#the-a0lite-capture)): the dispatch the
+`dispatch` tool started with `background` set, the child's id the dispatch id, the target the one
+the tool read from the header line. A dispatch the session waited on writes none, even where it runs
+on past the tool call. A note the run cannot write is named on its stderr, which the plugin entry
+relays to the user.

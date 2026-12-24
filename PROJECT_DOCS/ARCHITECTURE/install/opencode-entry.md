@@ -12,9 +12,9 @@ host's own attachment path, its id resolved from the plugin's skill domain; a lo
 no skill attaches nothing and logs. The hooks' names are the host's published declarations' to
 give, read there at execution and never assumed (CONVENTIONS, Code, Definitions and Install, A
 hook contract is read, not assumed). The
-install copies it, with `guardrail.ts` and, on a project install, the capture `profiler.ts` (Harness
-profiler), to the install directory as a harness resource (Renders
-and copies); a user-level install copies the entry and the guardrail resource beside it.
+install copies it, with the capture `profiler.ts` and the `bridge.ts` it imports on a project
+install (Harness profiler), to the install directory as a harness resource (Renders and copies);
+the entry is copied on a user-level install too (SPEC.md, Deployed Surfaces, Install destination).
 
 The entry's host requirement is SPEC's (SPEC.md, Deployed Surfaces, Shipped files). The floor is a
 behavioral one: from the capture's floor the `subagent` call returns at once and the child runs in
@@ -29,8 +29,8 @@ would fail to resolve at load time, wherever the plugin is installed.
 
 - `id` is the plugin's: the registry's `plugin`, read synchronously from `registry.json` because
   opencode takes the id before `setup` runs; an unreadable registry falls back to the install
-  directory's name. Every module of the plugin reads it that way, the entry and each module it
-  awaits (`guardrail.ts`, `profiler.ts`), so a module carries no id of its own.
+  directory's name. Every module of the plugin reads it that way, the entry and the module it
+  awaits (`profiler.ts`), so a module carries no id of its own.
 - `setup(ctx)` receives four registration domains, `ctx.agent`, `ctx.skill`, `ctx.command` and
   `ctx.mcp`. Each has `transform(callback)`, which hands the callback an editor: `update(id, fn)` for
   agents, `add` for skills and commands, `set(name, config)` for MCP servers. Each also has
@@ -49,14 +49,14 @@ opencode itself.
 
 **What it does.**
 
-- *Guardrail first.* Where `guardrail.ts` stands beside it, `setup` awaits that module's `setup`
-  before registering anything or starting the watcher, so a failed guardrail leaves no watcher
-  running. A user-level install copies `guardrail.ts` beside the entry, and the entry runs it there as
-  it does in a project.
-- *The capture.* Where `profiler.ts` stands beside it, `setup` awaits that module's `setup` the same
-  way, which registers the activity capture's four hooks (Harness profiler), its `experimental.idle`
+- *The capture.* Where `profiler.ts` stands beside it, `setup` awaits that module's `setup` before
+  registering anything or starting the watcher. That `setup` registers the activity capture's four
+  hooks (Harness profiler), its `experimental.idle`
   recording every session's idle, a child's included, where the reminder's is parent-scoped. A
-  user-level install ships none, and nothing records.
+  user-level install ships none, and nothing records. A capture that fails to load, or whose `setup`
+  rejects, rejects the entry's `setup` before anything else registers or the watcher starts: the
+  dispatch gate is the capture's (Harness profiler, The dispatch gate), and an entry that went on
+  without it would leave dispatches ungated.
 - *Registry read.* It parses `registry.json` as the shape the opencode harness renders and validates
   nothing; the renderer is the only writer (Rendering, Harnesses and families). It reads each agent
   and skill body with async `readFile` and strips the leading comment lines, and the blank line
@@ -69,15 +69,17 @@ opencode itself.
 - *Commands.* A command's body is read when the command runs, banner stripped, and prepended to the
   text the operator typed; a read failure names the file. The session id and delivery mode pass
   through to `ctx.session.prompt` unchanged.
-- *Reminder.* Two hooks, registered on every install and gated when they fire, so a project holding
+- *Reminder.* Two hooks, registered on every install whose `setup` gets past the capture (above)
+  and gated when they fire, so a project holding
   no gate path pays nothing: a `subagent` call that completed is the dispatch moment, and a session
   going idle with an empty `background` list is a subagent's completion, whose parent — the
   `parentID` `ctx.session.get` reports — is the one injected into. An idle session that still holds
   running work reports nothing: the wake that follows that work fires the hook again, and that idle
   is the completion. Each injection is one `ctx.session.synthetic` message delivered `steer`, so it
   belongs to the execution that just ran, and its text is the plan-state reminder's sentence, whose
-  text lives in this entry — `devpro/harnesses/resources/opencode/index.ts`, its one home — and
-  restates the sentence claude's `state-table-reminder.sh` emits.
+  text lives in this entry, `devpro/harnesses/resources/opencode/index.ts`, as one text with the
+  sentence claude's `state-table-reminder.sh` emits (CONVENTIONS, Code, Definitions and Install, A
+  sentence two resources carry is one text).
 - *Watcher.* A recursive `fs.watch` on the install directory schedules a refresh after a 100 ms
   quiet period. Refreshes are serialized on one promise chain, so an older read never replaces a
   newer one. A refresh re-reads the registry and calls the four `reload()`s; a failure is logged and the

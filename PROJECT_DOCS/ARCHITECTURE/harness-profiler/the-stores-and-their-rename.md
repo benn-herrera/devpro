@@ -3,8 +3,8 @@
 Each harness's capture owns one store under the project's
 `.devpro-temp/`: both readers — `tree`'s render, and the dashboard's profiler view, whose index and
 session pages read the stores per request — read the stores the captures write, the directories named
-exactly `.profiler-<harness>` for a harness name the profiler's own captures use (claude and opencode
-today) — a dot name, so the stores group and sort at the top of the scratch tree. A directory of any
+exactly `.profiler-<harness>` for a harness name the profiler's own captures use (claude, opencode
+and a0lite) — a dot name, so the stores group and sort at the top of the scratch tree. A directory of any
 other shape beside a store is not a store and is not read. Both `devpro install` and
 `devpro profiler init claude` rename the two old-pattern stores: `.devpro-temp/claude-profiler/` to `.profiler-claude` and
 `.devpro-temp/opencode-profiler/` to `.profiler-opencode`, and the move is printed. A directory under

@@ -19,9 +19,9 @@ from .values import Json, _json, read_text
 # A harness's project harness directory below the project root. `devpro install` resolves the harness from
 # the harness's own module, which loads the renderer, so the directories are stated here: a capture runs on
 # the every-tool-call path and imports none of it. `.opencode/` is opencode's, beside the `.claude/` it also
-# loads; `devpro/` is mage's. The digest covers all three whatever harness the session runs on, so one
-# project state is one digest on either capture.
-PROJECT_HARNESS_DIRS = (".claude", ".opencode", "devpro")
+# loads; `devpro/` is mage's; `.a0lite/` is a0lite's. The digest covers all four whatever harness the session
+# runs on, so one project state is one digest on any capture.
+PROJECT_HARNESS_DIRS = (".claude", ".opencode", "devpro", ".a0lite")
 # The project's agents file is the project root's `AGENTS.md`, where the install keeps its block: the
 # digest covers it whenever it stands, whether or not the block is in it. It is no
 # harness directory's file.

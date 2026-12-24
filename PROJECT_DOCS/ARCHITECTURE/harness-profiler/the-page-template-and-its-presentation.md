@@ -34,7 +34,8 @@ dispatching call opens wears that dispatch's color — the palette hue `read.dis
 one plus the dispatch's rank, modulo the palette's size, in the order of each dispatch's launch
 record's `at` over every dispatch the stores hold, the launch record being under claude the `Agent`
 call record naming the child or the child's `SubagentStart`, the earlier where both stand, and
-under opencode the launch acknowledgment — not the page's sequence, so one color on every page the
+under opencode the launch acknowledgment, and under a0lite the plugin entry's `Agent`
+launch record — not the page's sequence, so one color on every page the
 dispatch shows; the page's remaining contexts keep the sequence hues
 from 1 up, skipping the root's and, while any hue remains, every hue a dispatch context on the page
 wears. No palette hue reads as the accent in the mode shown.
@@ -57,7 +58,7 @@ the name is, and the grammar it and the rest of the nav hold, is SPEC's (SPEC.md
 Shipped files).
 
 **The template's own rules.** The template's own rules are the page's alone: the layer clears the body's margin and sets the page's
-colours, and the template pads its `main`.
+colors, and the template pads its `main`.
 
 **The scripts and `globalThis.devproFormat`.** The deco's one script is named by the board page as its own file, and the
 profiler's pages link the same file; the band's legend carries the `Return to list` control on a

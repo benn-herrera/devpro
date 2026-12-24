@@ -153,14 +153,14 @@ def _is(expected: str) -> Callable[[str], bool]:
             LINK, _pair("Old sentence\nthat wraps.\n", "New.\n"), "Old sentence that\nwraps.\n", None, id="rewrapped"
         ),
         pytest.param(
-            LINK, _pair("See [x](../docs/x.md).\n", "New.\n"), "See [x](x.md).\n", None, id="link-from-each-side"
+            LINK,
+            _pair("See [x](../docs/x.md).\n", "New.\n"),
+            "See [x](x.md).\n",
+            _is("See [x](../docs/x.md)."),
+            id="link-rebased-to-the-design",
         ),
         pytest.param(
-            LINK,
-            _pair("See [x](y.md).\n", "New.\n"),
-            "Intro.\n\n```markdown\nSee [x](y.md).\n```\n",
-            None,
-            id="quoted-from-a-fenced-block",
+            LINK, _pair("See [x](x.md).\n", "New.\n"), "See [x](x.md).\n", None, id="link-as-the-target-spells-it"
         ),
         pytest.param(
             "../docs/missing.md",
@@ -202,7 +202,6 @@ def test_pairs_match_their_targets(
         {
             "design/d.md": PAIR_DESIGN_HEAD.format(link=link) + body,
             "docs/t.md": target_text,
-            "docs/x.md": "# X\n",
         },
     )
 

@@ -118,20 +118,6 @@ instrument. Byte-level instruments exist today — `just render-diff` between tw
 the render-property assertions in `tests/test_devpro.py` (ARCHITECTURE.md, Why There Is No
 Verification Verb); behavioral ones do not yet.
 
-### Git Flow light: publish the rework history
-
-Move development from squash-style landing to Git Flow light — work branches with granular
-history, landed by merge commit, branches public — because the rework record is data: the
-catch-rate and escape metrics for the review process read it, and public rework history is part
-of the transparency the project exercises. Tonight's losses motivate it: a squashed correction, a
-README amend, and a recalled branch left only reflog archaeology where the measurement wants plain
-history.
-
-The process consequence: the "one commit closes a package" rule was written for squash landing —
-its purpose survives (a package's row names the commit that carries its work; a merge commit can
-be that commit), its form changes, and the rule lives in the process skill and the agent
-definitions, so the change is a definitions-and-CONVENTIONS amendment, not a habit.
-
 ### The TypeScript compiler rides unpinned
 
 `just lint`'s type check runs `bunx tsc`, which takes the latest compiler at run time, so a compiler
@@ -140,14 +126,6 @@ beside `@opencode/plugin`, would hold it.
 
 currently vetoed because bun gets updated and if we break under a new bun that is a finding.
 mind may change about this later.
-
-### The cold-read script is unreliable under opencode
-
-`devpro/development-tools/cold-read.sh` runs each read in a fresh directory, and in a directory
-where opencode's background service has never run a session, models a provider plugin discovers
-(`opencode-models-discovery`) are reported "Model unavailable", even after `opencode models` runs
-there; the run fails or falls back to opencode's free models. Whether the composed agent file's
-`"*": deny` blocks every tool is therefore unconfirmed by a live run.
 
 ## Testing
 

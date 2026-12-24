@@ -1,8 +1,6 @@
 """The development skill's `references/project-documents.md` body."""
 
-from devpro import clauses
-
-PROJECT_DOCUMENTS_BODY = f"""How the project documents are written and kept right. They rank THESIS.md, SPEC.md, ARCHITECTURE.md,
+PROJECT_DOCUMENTS_BODY = """How the project documents are written and kept right. They rank THESIS.md, SPEC.md, ARCHITECTURE.md,
 CONVENTIONS.md: the documents *above* one are those before it in that order, and each is written and
 checked against them.
 
@@ -97,35 +95,12 @@ interpolate from, so it invents.
 
 *Purpose:* the documents and the code teach their readers only what the project does.
 
-## Cold reads
-
-After a document is drafted, or revised under *Full review* or *Recovering a drifted set*, give it,
-with only the documents above it, to `{clauses.ref(name="architect")}` and to the project's coder agent
-(`{clauses.ref(name="tech-writer")}` for a project with no code).
-
-{clauses.COLD_READ_RULE}
-- Ask orientation questions only: for THESIS.md, what each piece is most like and what it must not
-  grow into; for a lower document, what it promises or how it meets that, where it pushes a piece
-  past its "is not", what it contradicts, and what in it belongs in another document. Never ask what
-  the reader would build or where it was left guessing: the answer is a specification, not a
-  reading. Do not point the reader at the "is not" column: the test is whether the document holds
-  it unaided.
-- SPEC.md is read twice: with THESIS.md, and with no other document.
-- A finding counts when it shows a reach past an "is not", a contradiction, content in the wrong
-  document, or a term the document uses and does not define. A request for more detail is the next
-  document's to answer, not a gap. The reader sets aside the project's context, not general
-  knowledge: a finding no generally informed reader would raise is dropped.
-- Fix the document read, then read again with fresh readers; stop when findings shrink to trivia,
-  usually after two reads.
-
-*Purpose:* the document is tested as its readers will meet it.
-
 ## Writing the first set
 
 1. The vocabulary inventory (*Vocabulary first*).
-2. Write THESIS.md with the user, from the project's breakdown into pieces; cold-read it.
-3. Write SPEC.md against THESIS.md; cold-read it both ways.
-4. Write ARCHITECTURE.md against both; cold-read it.
+2. Write THESIS.md with the user, from the project's breakdown into pieces.
+3. Write SPEC.md against THESIS.md.
+4. Write ARCHITECTURE.md against both.
 5. Write CONVENTIONS.md last, holding only the rules the work has turned up so far; it grows as the
    project does.
 
@@ -163,10 +138,9 @@ A set whose faults are too many to correct one by one is revised whole, as its o
 
 - The vocabulary inventory (*Vocabulary first*).
 - Undice the documents, where diced, into a tracked working directory the plan names. Revise each as
-  one document, top down, against the accepted ones above it, cold-read before the next; then dice
-  them back over the originals.
-- Within a document, settle one kind of fault at a time, in the order *Full review* lists. A cold
-  read lists every kind; each finding waits for its turn.
+  one document, top down, against the accepted ones above it; then dice them back over the originals.
+- Within a document, settle one kind of fault at a time, in the order *Full review* lists. Each
+  finding waits for its turn.
 - Have the user decide principles once, and single findings only where a fact or a call between
   THESIS.md and the document needs it — one line per question, with the proposed answer.
 - Another plan that edits the same documents waits until they are diced back. Text that plan will

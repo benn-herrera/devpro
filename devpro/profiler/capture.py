@@ -1,7 +1,9 @@
 """The capture: one hook payload in, one record appended to the harness's store.
 
 The claude hook runs this through the installation's wrapper (`<wrapper> profiler capture claude`); the
-opencode plugin writes the same records itself. Neither a failed capture nor a missing toolchain may
+opencode plugin writes the same records itself, and the a0lite plugin entry runs `<wrapper> profiler
+dispatch a0lite start|end` for its dispatches' records and `<wrapper> profiler capture a0lite` for its
+session's other records. Neither a failed capture nor a missing toolchain may
 block the call that fired it, so `cli`'s capture path reads a bounded payload, silences the child's
 stdout and exits 0 on every path.
 """
@@ -19,17 +21,21 @@ from .directives import read_stamp, write_manifest
 from .values import (
     ARGS_LIMIT,
     CAPTURED_EVENTS,
+    COMMAND_TOOLS,
     DEFAULT_AGENT,
     HANDBACK,
+    HEADER_WORD,
     LAUNCHED,
     LINE_LIMIT,
     NAME_LIMIT,
+    NEW_STORE_PREFIX,
     PARENT_TOOLS,
     RESULT_LIMIT,
     SCHEMA_VERSION,
     SECRET_KEY,
     TOOL_EVENTS,
     TRACE_DIR,
+    TRACE_HARNESSES,
     WHOLE_DOCUMENTS,
     Json,
     _iso,
@@ -37,6 +43,7 @@ from .values import (
     branch_of,
     clip,
     first_line,
+    header_line_target,
     mask,
     one_line,
     project_dir,
@@ -56,7 +63,7 @@ def name_of(payload: Json) -> str | None:
         return tool_input.get("skill")
     if tool_name == "Agent":
         return tool_input.get("subagent_type") or DEFAULT_AGENT
-    if tool_name == "Bash":
+    if tool_name in COMMAND_TOOLS:
         return re.sub(r'^cd\s+("[^"]*"|\'[^\']*\'|\S+)\s*&&\s*', "", first_line(tool_input.get("command") or ""))
     return tool_name.split("__")[-1] if tool_name.startswith("mcp__") else None
 
@@ -69,7 +76,7 @@ def args_of(payload: Json) -> object:
         return tool_input.get("args")
     if tool_name == "Agent":
         return ": ".join(filter(None, (tool_input.get("description"), first_line(tool_input.get("prompt") or ""))))
-    if tool_name == "Bash":
+    if tool_name in COMMAND_TOOLS:
         return tool_input.get("command")
     if tool_name == HANDBACK:
         return None
@@ -133,12 +140,6 @@ def _args_text(args: object) -> str:
     return clip(mask(one_line(text)), ARGS_LIMIT)
 
 
-# The header line a dispatched brief opens with, `devpro-dispatch: <target>` on its first non-blank
-# line; the opencode capture's `profiler.ts` carries the same pattern.
-DISPATCH_HEADER = re.compile(r"^devpro-dispatch:\s*(\S+)$")
-# The word a first line opens with where it was meant as a header line, matched or not; `profiler.ts`
-# carries the same word.
-HEADER_WORD = "devpro-dispatch"
 # A dispatch's description opening, `[<target>] `: the bracketed target, a token as a header line's,
 # then a space. `[P2] fix the parser` holds `P2`.
 DESCRIPTION_TARGET = re.compile(r"\[([^\]\s]+)\] ")
@@ -149,12 +150,6 @@ def brief_of(payload: Json) -> str:
     tool_input = payload.get("tool_input")
     prompt = tool_input.get("prompt") if isinstance(tool_input, dict) else None
     return prompt if isinstance(prompt, str) else ""
-
-
-def header_line_target(line: str) -> str | None:
-    """The target a brief's first line names as a header line, None where it is no header line."""
-    found = DISPATCH_HEADER.match(line)
-    return found.group(1) if found else None
 
 
 def header_target(payload: Json) -> str | None:
@@ -281,12 +276,54 @@ def build_event_record(payload: Json, harness: str) -> Json:
     return {key: value for key, value in record.items() if value is not None}
 
 
-def session_file(directory: Path | str, session: object) -> Path:
-    """The trace file for one session under `directory`, its id made path-safe.
+def dispatch_launch_record(*, harness: str, session: str, dispatch_id: str, agent: str, target: str) -> Json:
+    """A plugin entry's dispatch launch, in schema order: an `Agent` call naming its child, written
+    before the child runs and so always a background launch, its end the end record's. It stands in
+    the dispatching session's own context, so it carries no `agent_id`."""
+    return {
+        "v": SCHEMA_VERSION,
+        "harness": harness,
+        "at": _iso(datetime.now(timezone.utc)),
+        "session": session,
+        "tool": "Agent",
+        "name": clip(mask(agent), NAME_LIMIT),
+        "ok": True,
+        "child_agent_id": dispatch_id,
+        "child_agent_type": agent,
+        "background": True,
+        "branch": branch_of(os.getcwd()),
+        "args": _args_text(f"{HEADER_WORD}: {target}"),
+    }
 
-    The store the profiler's readers read: the claude capture's, the harness `capture` runs."""
+
+def dispatch_end_record(*, harness: str, session: str, dispatch_id: str, agent: str) -> Json:
+    """A plugin entry's dispatch end, in schema order: the child's `SubagentStop`, carrying no result."""
+    return {
+        "v": SCHEMA_VERSION,
+        "harness": harness,
+        "at": _iso(datetime.now(timezone.utc)),
+        "session": session,
+        "agent_id": dispatch_id,
+        "event": "SubagentStop",
+        "agent_type": agent,
+    }
+
+
+def session_file(directory: Path | str, session: object, *, harness: str) -> Path:
+    """The trace file for one session under `directory`, its id made path-safe, in the store named for
+    `harness`, the harness its records carry. A harness no store is named for raises `ValueError`."""
+    if harness not in TRACE_HARNESSES:
+        raise ValueError(f"no trace store for the harness {harness!r}")
     safe = re.sub(r"[^\w.-]", "_", str(session))
-    return Path(directory) / TRACE_DIR / f"{safe}.jsonl"
+    return Path(directory) / TRACE_DIR.parent / f"{NEW_STORE_PREFIX}{harness}" / f"{safe}.jsonl"
+
+
+def _append(file: Path, record: Json) -> None:
+    """Append record's line to file, its store made where it does not stand. One small append per
+    record keeps concurrent writers from interleaving."""
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with file.open("a", encoding="utf-8", errors="replace") as handle:
+        handle.write(serialize(record) + "\n")
 
 
 def session_stamp(directory: Path) -> Json:
@@ -315,19 +352,28 @@ def capture(harness: str, text: str) -> Path | None:
     if is_tool and not payload.get("tool_name"):
         return None
     directory = project_dir(payload.get("cwd") or os.getcwd())
-    store = directory / TRACE_DIR
-    store.mkdir(parents=True, exist_ok=True)
-    file = session_file(directory, payload["session_id"])
+    file = session_file(directory, payload["session_id"], harness=harness)
     record = build_record(payload, harness) if is_tool else build_event_record(payload, harness)
     if event == "SessionStart":
         record.update(session_stamp(directory))
-    # One small append per record keeps concurrent hooks from interleaving.
-    with file.open("a", encoding="utf-8", errors="replace") as handle:
-        handle.write(serialize(record) + "\n")
+    _append(file, record)
     child = launched_child(payload)
     target = header_target(payload) if child else None
     if child and target and target not in WHOLE_DOCUMENTS:
         write_dispatch_note(directory, package=target, agent_id=child)
+    return file
+
+
+def record_dispatch(record: Json, *, note_target: str | None) -> Path:
+    """Append a plugin entry dispatch's record, `dispatch_launch_record`'s or `dispatch_end_record`'s,
+    to its session's store under the working directory's project, and return the file. With
+    `note_target`, a background launch's target, the dispatch note is written after the record, unless
+    the target is a whole document."""
+    directory = project_dir(os.getcwd())
+    file = session_file(directory, record["session"], harness=record["harness"])
+    _append(file, record)
+    if note_target is not None and note_target not in WHOLE_DOCUMENTS:
+        write_dispatch_note(directory, package=note_target, agent_id=record["child_agent_id"])
     return file
 
 

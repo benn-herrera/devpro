@@ -35,16 +35,24 @@ passes the harness directory to `preflighted_install`, whose scratch run hands `
 copy to write and the real harness directory as `real_harness_dir`. `install` computes
 `root = harness_dir / harness.plugin_dir` from the directory it writes and decides user-level from
 `install_target.is_user_dir(harness, real_dir)`, `real_dir` being the real harness directory,
-whatever the route to it, and then renders
-and skips the packages, guardrail and the runner include lines, and the harness resources but the
-entry that registers the plugin and the guardrail resource beside it (Install, Renders and copies). The wholesale replacement is in terms of
+whatever the route to it, and then renders. What a user-level install leaves out is SPEC.md,
+Install destination's to state; each part is left out at the step that writes it (Plugins,
+Renders and copies, Hook registration). The wholesale replacement is in terms of
 the install directory, and the agents file in terms of the harness directory, which holds the
 install directory. `install.py` writes the agents file in the harness directory on a user-level
 install and for a harness-directory plugin whose harness directory is not the project root. A
-claude or opencode project install writes it in the project root (Agents File). `resolve_install_target` makes the
+project install of a nested plugin writes it in the project root (Agents File). `resolve_install_target` makes the
 target, harness and `--subdir` refusals of SPEC.md, Install destination, before anything is written;
 the `--subdir` refusal is judged as typed. It adds the unexpanded-`~` hint to the target refusal
-where the target's first component is `~`. Refused too, with nothing written: an install directory that is a symlink — the wholesale
+where the target's first component is `~`. Whether a harness takes an install at a target is one predicate,
+`install_target.takes_install_at`: false, for a harness whose `user_level` is false (a0lite), at a
+target that is the home directory and at one whose harness directory, as `resolve_install_target`
+resolves it, is the harness's `instance_home` or lies inside it, the two compared resolved.
+`resolve_install_target` refuses where it is false, naming the harness. The settings-file loop
+(`install.install_selected`), the uninstall's search for installed trees and detection in the home
+directory read it and pass over the harness there instead, so a home directory holding
+`~/.a0lite/config/.a0lite` selects no harness for a0lite, under detection and the `detect` setting
+alike, and no other site tests `user_level` for this. Refused too, with nothing written: an install directory that is a symlink — the wholesale
 replacement would clear and write through it into whatever it names. The refusal is not one of
 these: it is decided inside `install`, beside the devpro-copy symlink refusal and after `root` is
 computed, still before the first write (Renders and copies). `check_runner` refuses a runner file that

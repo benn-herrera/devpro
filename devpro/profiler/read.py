@@ -105,10 +105,10 @@ def _joined(
     episodes: dict[tuple[str | None, str], Json],
     last_calls: dict[tuple[str | None, str], Json],
 ) -> Json:
-    """`session` with each dispatch row joined to its child's end, read off the two maps."""
+    """`session` with each opencode dispatch row joined to its child's end, read off the two maps."""
     records = []
     for record in session["records"]:
-        child = record.get("child_agent_id")
+        child = record.get("child_agent_id") if record.get("harness") == "opencode" else None
         key = (record.get("harness"), str(child))
         end = (episodes.get(key) or last_calls.get(key)) if child else None
         if end is not None:
@@ -143,7 +143,7 @@ class Dispatch:
     """A dispatch as `dispatch_hues` ranks it: its identifier, its launch record's `at` and its store's
     harness."""
 
-    id: str  # the dispatch's identifier: the child session's id under opencode, `child_agent_id`'s under claude
+    id: str  # the dispatch's identifier: the child session's id under opencode and under a0lite, `child_agent_id`'s under claude
     at: str  # the launch record's `at`
     harness: str | None  # its store's harness, half its key in the collapse
 
@@ -199,7 +199,8 @@ def self_naming(record: Json) -> bool:
 
 def _dispatched(record: Json) -> Dispatch | None:
     """The dispatch a record launches, or nothing where it launches none: under opencode the
-    acknowledgment, under claude the `Agent` call naming the child or the child's `SubagentStart`.
+    acknowledgment, under claude the `Agent` call naming the child or the child's `SubagentStart`, and
+    under a0lite the plugin entry's `Agent` launch record.
 
     A session's own records are not an agent: a record whose `child_agent_id` names its own
     `session` launches nothing, the id a mis-joined acknowledgment carries like the session page's
@@ -208,8 +209,10 @@ def _dispatched(record: Json) -> Dispatch | None:
     harness = record.get("harness")
     if not child or not isinstance(record.get("at"), str) or self_naming(record):
         return None
-    if harness == "opencode" or (
-        harness == "claude" and (record.get("tool") == "Agent" or record.get("event") == SUBAGENT_START)
+    if (
+        harness == "opencode"
+        or (harness in ("claude", "a0lite") and record.get("tool") == "Agent")
+        or (harness == "claude" and record.get("event") == SUBAGENT_START)
     ):
         return Dispatch(id=str(child), at=record["at"], harness=harness)
     return None
@@ -308,7 +311,7 @@ def list_sessions(directory: Path | str) -> list[Json]:
     """Every session trace under `directory`, with its records and its first and last moments.
 
     Every store under `.devpro-temp/` is read — the directories named exactly for a harness the
-    captures write, `values.TRACE_STORES` — so both harnesses' sessions reach one tree, and a session
+    captures write, `values.TRACE_STORES` — so every harness's sessions reach one tree, and a session
     id is unique across them."""
     traces: list[Path] = []
     stores = Path(directory) / TRACE_DIR.parent
@@ -344,11 +347,12 @@ def session_harness(session: Json) -> str:
 def dispatches(sessions: list[Json]) -> dict[str, tuple[str, str, str | None]]:
     """child session id -> the session that dispatched it, that call's name and the tool it ran as.
 
-    Only an opencode record names a session: its `child_agent_id` is a session id. A claude record's
-    is an agent id, and claude records its subagents' calls in the parent's own file, so no claude
-    session is ever a child here. A child two sessions name keeps the first in list order, and a
-    record naming its own session is no child (`self_naming`). The tool is the call's: a page
-    rendering the dispatcher's name drops the set's prefix on an Agent call and on no other."""
+    Only an opencode record or an a0lite `Agent` record names a session: its `child_agent_id` is a
+    session id. A claude record's is an agent id, and claude records its subagents' calls in the
+    parent's own file, so no claude session is ever a child here. A child two sessions name keeps the
+    first in list order, and a record naming its own session is no child (`self_naming`). The tool is
+    the call's: a page rendering the dispatcher's name drops the set's prefix on an Agent call and on
+    no other."""
     found: dict[str, tuple[str, str, str | None]] = {}
     for session in sessions:
         for record in session["records"]:
@@ -360,10 +364,11 @@ def dispatches(sessions: list[Json]) -> dict[str, tuple[str, str, str | None]]:
 
 def dispatch_child(record: Json) -> str | None:
     """The session a record dispatched, where it is one `dispatches` makes a child of: an opencode
-    record naming a session, and never the session naming itself (`self_naming`). A claude record's
-    `child_agent_id` is an agent id."""
+    record or an a0lite `Agent` record naming a session, and never the session naming itself
+    (`self_naming`). A claude record's `child_agent_id` is an agent id."""
     child = record.get("child_agent_id")
-    if record.get("harness") != "opencode" or not child or self_naming(record):
+    named = record.get("harness") == "opencode" or (record.get("harness") == "a0lite" and record.get("tool") == "Agent")
+    if not named or not child or self_naming(record):
         return None
     return str(child)
 
@@ -411,7 +416,7 @@ def child_dispatches(records: list[Json], page_prefix: str) -> list[Json]:
 
 def child_page(record: Json, page_prefix: str) -> str | None:
     """A record's child as a link to its page, where `dispatch_child` names a session — an opencode
-    record's, never claude's agent id."""
+    or a0lite record's, never claude's agent id."""
     return page_prefix + quote(str(record["child_agent_id"])) if dispatch_child(record) is not None else None
 
 

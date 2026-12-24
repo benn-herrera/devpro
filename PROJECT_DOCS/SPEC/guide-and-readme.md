@@ -20,7 +20,8 @@ serves it:
 
 The skill carries two reference pages, which the session reads when its starting place is reached.
 
-- **Installation** covers every harness, including a user-level install:
+- **Installation** covers every harness, and a user-level install under each harness that takes
+  one:
   - running devpro: devpro installed with Homebrew from the `benn-herrera/tap` tap, else, on a
     machine without Homebrew, installed by hand with pipx or into a venv;
   - updating: upgrade the installed devpro, through Homebrew or by installing the next release into
@@ -35,19 +36,26 @@ The skill carries two reference pages, which the session reads when its starting
     removes and what it leaves;
   - under mage: an install into Mage's skills directory, `~/Mage/Skills`, made first where absent,
     which writes `~/Mage/Skills/devpro/`, and, with the kbase component, restarting Mage;
+  - under a0lite: a project install only, the home directory refused; trusting the project folder
+    and starting a0lite again or running `/reload` before the plugin loads; the kbase component
+    refused; that a session dispatches an agent with the plugin's `dispatch` tool, which starts
+    it as a child a0lite process; and that a skill loaded with `/skill <name>`, or by the model
+    running `$A0LITE skill <name>`, stays in force across compactions, where one the model reads
+    without the command does not;
   - the agents file: where an install keeps its block, and the `CLAUDE.md` redirect;
   - the requirements: `just` 1.33.0 or later, where the project's runner is a justfile — the
     `import?` of the devpro include line every project install of a nested plugin writes, the kb
-    line with the kbase component riding the same floor; `perl` with core `JSON::PP` for the claude
-    guardrail; and the
-    `profiler` skill's recording of a claude or opencode project install, which needs no more
-    than what delivers it (Shipped files, the activity profiler), and ships nothing under mage;
-  - what the operator sets up for a cold read: `DEVPRO_COLD_READ_DIR`;
+    line with the kbase component riding the same floor; and the
+    `profiler` skill's recording of a claude, opencode or a0lite project install, which needs no more
+    than what delivers it (Shipped files, the activity profiler), and records nothing under any other
+    harness;
   - rendering for another model family: it names the flag and leaves its grammar to `devpro install
     --help`;
   - what a rendering pins by default: a claude install pins its family's members; an opencode or
     mage install pins none — under opencode the definitions carry no model, under mage they carry
-    `model: inherit` — unless the devpro settings file carries entries for the harness;
+    `model: inherit` — unless the devpro settings file carries entries for the harness; an a0lite
+    install pins none and takes none: its definitions carry no model, and a category map member or
+    an agent pin, `primary` or `step-down`, other than `inherit` is refused (Rendering);
   - the devpro settings file: its location (`~/.config/devpro/devpro.toml`, `--config-file` to
     name another), the `install` setting's three values in `[<harness>]`, and the entries in each
     harness's `[<harness>.model-map]` and `[<harness>.agent-pins]` tables;
@@ -101,28 +109,28 @@ The repository's `README.md` holds these things:
 - what using devpro asks of the user;
 - what using devpro gets the user;
 - the requirements and supported platforms: the platforms and the harnesses devpro runs on, the
-  Python 3.11 floor an older interpreter is refused naming, the `just` 1.33.0 floor the include
-  lines need where no install checks the version, and `perl` on `PATH` with core `JSON::PP` for
-  the claude guardrail hook the install skips — with its registration and one line of why — where
-  they are missing;
+  Python 3.11 floor an older interpreter is refused naming, and the `just` 1.33.0 floor the include
+  lines need where no install checks the version;
 - a minimal installation path, with no runner recipe:
   - installing devpro with Homebrew, or with pipx where Homebrew is absent, and the new shell the
     pipx bin directory needs before the next command runs;
-  - for claude and opencode: the command that installs into the consuming project, the harness
+  - for every harness but mage: the command that installs into the consuming project, the harness
     lines to add to `.gitignore`, each harness's own — the project's scratch directory needing
-    none, since it ignores itself;
+    none, since it ignores itself — and that a0lite takes a project install only, refusing the
+    home directory, a harness directory at or inside `~/.a0lite`, and the kbase component;
   - for mage: making `~/Mage/Skills` first where absent, and the install into it for the mage
-    harness; then, for the project the development process runs in, the claude or opencode install
-    this path gives — the mage install alone installing into no project;
+    harness; then, for the project the development process runs in, an install this path gives for
+    another harness — the mage install alone installing into no project;
 - what to do next: ask your agent, which loads the `guide` skill, invoked as SPEC.md, Deployed
   Surfaces, Install destination spells it, or the `profiler` skill for a session's profile; and,
-  after a mage install alone, the claude or opencode install into the project first: the guide's
+  after a mage install alone, another harness's install into the project first: the guide's
   getting-started step for a project with nothing yet creates the project documents in the directory
   the session runs in, and a mage session starts outside any project the install reached;
 - the dashboard: `devpro dashboard`, the project and `--port` its help states, its URL and its two
   views, and the stop in its nav;
-- the activity profiler: what a claude or opencode project install records and the store the
-  records land in, and the mage and web-session states where nothing records;
+- the activity profiler: what a claude, opencode or a0lite project install records and the store the
+  records land in, and the states where nothing records: any other harness's install, and a web
+  session;
 - updating: the brew and pipx update lines, the dry-run preview of an install, and what an
   install run from the project's own copy passes over — the `tools/devpro/` copy and the
   `tools/devpro.sh` wrapper, replaced only by an install run from the global devpro;

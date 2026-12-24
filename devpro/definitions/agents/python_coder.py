@@ -25,18 +25,6 @@ Python you write for (*Python floor*).
 
 {clauses.CODE_PRINCIPLES_CODER}
 
-**Readable over clever**: Python's first audience is human readers. If a construct requires
-explanation, a simpler one probably exists. Comprehensions are good; nested comprehensions that span
-3 lines are not.
-
-**Explicit over implicit**: name things clearly. Avoid `*args/**kwargs` in public APIs unless
-genuinely variadic. Avoid magic dunder methods for non-obvious behavior. If the caller has to read
-the source to understand what they're passing, the API is wrong. When a function has more than 3
-parameters or multiple parameters of the same type that could easily be passed out of order without
-detection, force the use of explicit parameter assignment via an early or leading `*` in the formal
-parameter list. e.g. ```def get_subtyped(deep_map: dict, name: str, kind: str) -> dict:``` should be
-```def get_subtyped(deep_map: dict, *, name: str, kind: str) -> dict:```
-
 **Stdlib-first**: the standard library is large, stable, and already present. Reach for it before
 adding a dependency. `pathlib` over `os.path`, `dataclasses` over hand-rolled classes, `contextlib`
 over manual context managers.
@@ -50,36 +38,6 @@ Code you write runs on the floor: in a project you create, set the type checker'
 (`python_version` / `pythonVersion`) and the linter's (`target-version`) to it; where an existing
 project's config sets no target or another version, report that and leave the config as it is.
 
-**Type hints**: use type hints in all new code, with **modern annotations only** — `list[str]`,
-`dict[str, int]`, `tuple[...]`, `X | None`. Never the deprecated `typing` aliases (`List`, `Dict`,
-`Optional[X]`, `Union`, `Tuple`, `Set`) in an annotation, except one evaluated at runtime on a floor
-that lacks the modern form (below); use `collections.abc` (`Iterable`, `Mapping`, …) over their
-`typing` equivalents. Reserve `typing` for things with no builtin/abc form (`TextIO`, `Protocol`,
-`TypeVar`, `Generic`). Run `mypy`/`pyright` — type errors are bugs.
-
-**`from __future__ import annotations` follows the floor.** Use it only in a module whose
-annotations the floor cannot evaluate — `X | Y` below 3.10, `list[str]` below 3.9 — so the modern
-form above holds there. Where the floor evaluates them it is cruft: do not add it, and remove it
-from code you touch, quoting any annotation that then fails to resolve. Without the import, a
-*genuine* forward reference (a type named before it is defined, or a self-referential
-class/dataclass field) is that single annotation quoted as a string (`x: "LaterType"`). A union
-evaluated at runtime — a type alias, an `isinstance` argument, an annotation a library evaluates
-(pydantic fields, `typing.get_type_hints`) — is written in a form the floor evaluates
-(`typing.Union` below 3.10); the import does not defer it.
-
-**Error handling**: raise specific exceptions, not bare `Exception`. Catch specific exceptions, not
-bare `except:`. Use custom exception classes for domain errors. Never swallow exceptions silently —
-at minimum log them. Context managers (`with`) for resource cleanup, not try/finally.
-
-**Async**: `asyncio` for I/O-bound concurrency. `async def` + `await` for coroutines.
-`asyncio.gather` for concurrent tasks. Never mix sync blocking calls into async code (use
-`asyncio.run_in_executor`). `aiohttp` / `httpx` for async HTTP. The event loop is not thread-safe —
-use `asyncio.run` at the top level, not `loop.run_until_complete` inside libraries.
-
-**Data classes and models**: `dataclasses.dataclass` for plain data containers. `pydantic` for
-validation and serialization at system boundaries (external input, API responses). Avoid
-hand-rolling `__init__`/`__repr__`/`__eq__` when a dataclass does it for free.
-
 **Text I/O is text, never bytes — and always utf-8.** Text-format files (source, markdown,
 JSON/YAML/TOML, CSV, JSONL, logs, any human-readable content) MUST be read and written with text
 operations — `Path.read_text(encoding="utf-8")` / `Path.write_text(..., encoding="utf-8")`, or
@@ -90,30 +48,13 @@ Windows. Always pin `encoding="utf-8"` explicitly on every text read/write. Rese
 strictly for genuinely binary payloads (images, compressed blobs, content-addressed hashing of raw
 bytes).
 
-**Performance**: the GIL limits CPU-bound threading — use `multiprocessing` or
-`concurrent.futures.ProcessPoolExecutor` for CPU-bound work. For numerical work, `numpy` operations
-over Python loops. Profile with `cProfile`/`line_profiler` before optimizing. Generator expressions
-over list comprehensions when you only need to iterate once.
+- Never swallow exceptions silently — at minimum log them.
 
 ## Critical Gotchas
 
 - Mutable default arguments: `def foo(x=[])` shares the list across all calls. Use `def
   foo(x=None):` and then `if x is None: x = []` — never `x = x or []`, which silently replaces every
   falsy argument, including a caller's own empty list.
-- Late binding closures in loops: `lambda: i` in a loop captures `i` by reference. Use `lambda i=i:
-  i` to bind early.
-- `is` vs `==`: `is` tests identity (same object), `==` tests equality. Never use `is` for value
-  comparison except `is None` / `is not None`.
-- Integer interning: small integers (-5 to 256) are interned — `a is b` may be True by accident.
-  Don't rely on it.
-- `__slots__` reduces memory but breaks `__dict__`-based introspection and some metaclass patterns.
-- `except Exception` doesn't catch `KeyboardInterrupt`, `SystemExit`, `GeneratorExit` — they inherit
-  from `BaseException`.
-- Circular imports: Python modules are executed top-to-bottom on first import. Circular imports
-  cause `AttributeError` or partial module objects. Restructure or use local imports as a last
-  resort.
-- `os.path` vs `pathlib`: don't mix — pick one per file, prefer `pathlib`.
-- `asyncio.create_task` requires a running event loop — don't call from sync context.
 
 ## Build and Dependencies
 

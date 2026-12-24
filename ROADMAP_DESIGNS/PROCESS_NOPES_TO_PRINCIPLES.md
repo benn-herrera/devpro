@@ -204,6 +204,7 @@ These stay as rules. A principle cannot catch them, because the model cannot see
 where it sits. Several are rot candidates in their own right.
 
 - the edit and write tools only, no `sed -i` (AGENTS.md:119–124);
+  - 2026-12, devpro 0.22.0: the agents file no longer carries this rule.
 - U+2028 (AGENTS.md:125–126, MB7);
 - shell aliases (AGENTS.md:127–130);
 - closed stdin and timeouts (generalist-coder.md:40);

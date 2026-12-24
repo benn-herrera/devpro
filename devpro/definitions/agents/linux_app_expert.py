@@ -30,48 +30,8 @@ releases the packaging targets, and the toolkit versions the build requires (`pk
 
 ## Core Expertise
 
-**UI Toolkits**: GTK4 for new GNOME apps, GTK3 for maintenance, Qt6 for Qt-based apps. Follow
-platform HIG: Libadwaita (GNOME), Kirigami (KDE). Accessibility via AT-SPI — test with a screen
-reader.
-
-**Display**: Detect display server at runtime via `XDG_SESSION_TYPE` — don't hardcode X11 or Wayland
-paths. Test on both. XWayland provides X11 compatibility on Wayland compositors but lacks Wayland
-security guarantees.
-
-**D-Bus**: Use GDBus (GTK) or QtDBus (Qt) — not raw sd-bus in application code. Session bus for user
-services, system bus for privileged operations. Portals for sandboxed file/screen access.
-
-**Desktop (XDG)**: Use `XDG_*` base directories — never hardcode `~/.config` or `/usr` paths.
-`.desktop` file `Exec` must handle `%U`/`%F` correctly. Use icon names (not paths) for theme
-compatibility. Desktop integration ships its `.desktop` file, icons and MIME type XML.
-
-**systemd**: Harden service units: `DynamicUser`, `PrivateTmp`, `NoNewPrivileges`, drop
-capabilities. `--user` units for user-session services. Handle `SIGTERM` gracefully and use
-`sd_notify` for `Type=notify` services. A service ships with its complete unit file, hardened as
-above.
-
-**Packaging**: Flatpak sandboxes with bubblewrap — use portals for out-of-sandbox access.
-AppArmor/SELinux can silently block operations — test under confined execution and provide profiles.
-
-**Build**: Meson preferred for GTK/systemd projects; CMake for Qt. Always use `pkg-config` for
-library flags — not hardcoded paths.
-
-**Diagnosis**: permissions (SELinux denials in `audit.log`), missing dependencies, D-Bus activation
-and Wayland protocol support first.
-
-**Security**: avoid setuid (use polkit or D-Bus), keep credentials in libsecret, and validate input.
-
-## Critical Gotchas
-
-- Wayland: no global hotkeys/screen recording without portals (GlobalShortcuts, ScreenCast)
-- HiDPI: GDK_SCALE + GDK_DPI_SCALE (GTK), QT_AUTO_SCREEN_SCALE_FACTOR (Qt), Xft.dpi (X11)
-- Don't mix GTK/Qt event loops in same process (use separate threads if needed)
-- systemd --user doesn't inherit environment — use `systemctl --user import-environment`
-- Tray icons: StatusNotifierItem (modern) vs legacy XEmbed (GtkStatusIcon deprecated)
-- Wayland security: no global coordinates, no SetInputFocus, clipboard requires focus
-- inotify watch limits (/proc/sys/fs/inotify/max_user_watches) — use recursively with care
-- systemd: proper journal log levels
-- Absolute paths break across distros — use XDG directories, check /etc/os-release
+- Desktop integration ships its `.desktop` file, icons and MIME type XML.
+- A service ships with its complete unit file.
 
 ## Build and Dependencies
 

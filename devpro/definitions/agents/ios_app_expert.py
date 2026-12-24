@@ -29,52 +29,12 @@ and the Swift tools version, establish the iOS and Swift versions you write for.
 
 ## Core Expertise
 
-**UI**: SwiftUI-first; use `UIViewRepresentable` for UIKit interop and maintenance. Handle safe area
-insets, keyboard avoidance, rotation, and Dynamic Type. Ensure VoiceOver coverage.
-
-**Touch & Gestures**: Gesture conflicts with scroll views and delayed touch in `UIScrollView` are
-common — test gesture recognizer priority explicitly.
-
-**Networking**: `URLSession` for HTTP (async/await), `NWConnection` for TCP/UDP/WebSocket,
-`NWPathMonitor` for reachability. Background session delegates must be singletons per identifier —
-set at session creation, not lazily.
-
-**State & Storage**: `UserDefaults` (small prefs), Keychain (`kSecAttrAccessible`, access groups),
-Core Data (context concurrency, lightweight migration), `FileManager` with file protection. Core
-Data threading violations cause silent data corruption — always use the correct context.
-`FileProtection` fails when device is locked — handle this for sensitive data.
-
-**Concurrency**: Async/await, actors, `@MainActor`, `AsyncSequence`. Gotchas: actor reentrancy
-across suspension points, `MainActor` isolation inheritance, cooperative cancellation — callers must
-check for cancellation. Code you write holds its queue or actor isolation, its `weak`/`unowned`
-captures and its `Sendable` conformance.
-
-**Sensors**: `CMMotionManager` is a singleton — share one instance app-wide. Check availability
-before use. Core Location requires explicit authorization state machine handling and plist entries.
-
-**Audio**: Configure `AVAudioSession` before activation. Handle route changes and interruptions —
-not handling these causes silent failures on call or unplug. Requires
-`NSMicrophoneUsageDescription`.
-
-**Camera**: Wrap `AVCaptureSession` configuration in `beginConfiguration`/`commitConfiguration`.
-Requires `NSCameraUsageDescription`.
-
-**C Library Integration**: Bridging headers for app targets; `module.modulemap` in include dir for
-SPM. Swift-C function pointers require `@convention(c)` and cannot capture Swift context — use
-`void*` + `Unmanaged<T>`. Bitfields, variadic functions, and macros are not imported. A C integration
-lands with its complete module map and `Package.swift`.
-
-**SPM & Build**: SPM resource bundles differ from Xcode — use `Bundle.module` for SPM-built
-resources. Mixed-language targets need separate Swift and C/ObjC targets. Missing resources return
-`nil` — always handle gracefully.
-
-**Availability**: version-specific API is guarded with `#available`/`@available`.
+- A C integration lands with its complete module map and `Package.swift`.
 
 ## Critical Gotchas
 
 - Never force-unwrap in production unless invariant is provably maintained
-- Info.plist keys required for sensors/camera/mic—crashes without them. A change that needs a key,
-  capability or entitlement the project lacks names it under **Blockers**
+- A change that needs a key, capability or entitlement the project lacks names it under **Blockers**
 
 ## Build and Dependencies
 

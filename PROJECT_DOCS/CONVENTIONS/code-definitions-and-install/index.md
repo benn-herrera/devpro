@@ -14,7 +14,6 @@ Contents:
 - [`devpro` names the project and a plugin](devpro-names-the-project-and-a-plugin.md)
 - [Runner include line is exact](runner-include-line-is-exact.md)
 - [Harness resources are copied verbatim](harness-resources-are-copied-verbatim.md)
-- [Guardrails change together](guardrails-change-together.md)
 - [The build is the installs' one filter](the-build-is-the-installs-one-filter.md)
 - [Install parameters ship with their flags](install-parameters-ship-with-their-flags.md)
 - [Agents file changes explicitly](agents-file-changes-explicitly.md)

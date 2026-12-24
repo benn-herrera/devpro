@@ -43,7 +43,7 @@ Read a reference only when its row is reached.""",
             SkillFile(
                 path="references/installing.md",
                 body=f"""How the `devpro` installer puts the {clauses.PLUGIN_NAME} plugin into a project or a user's
-harness setup — under claude (Claude Code), opencode or mage — and how the installed set is updated,
+harness setup — under claude (Claude Code), opencode, mage or a0lite — and how the installed set is updated,
 inspected and changed. `devpro install --help` gives each flag's grammar. Below, `<repository>` is the devpro repository, {clauses.REPOSITORY_URL}, and
 `v<version>` a release tag.
 
@@ -59,8 +59,8 @@ Every later `devpro` command runs as the `devpro` of that install: `devpro` on `
 and pipx, `<dir>/bin/devpro` for a venv.
 
 `devpro install TARGET` installs into the existing directory TARGET, with `--harness=claude`,
-`opencode` or `mage` where TARGET does not settle the harness. A claude or opencode project install
-runs from the project root: `devpro install .`. `--components=kbase` turns the optional kbase
+`opencode`, `mage` or `a0lite` where TARGET does not settle the harness. Every project install of a
+nested plugin runs from the project root: `devpro install .`. `--components=kbase` turns the optional kbase
 component on: the knowledge-base skill, its kb-tools package and the `kbase` MCP server. Every later
 `devpro install` for this project, a preview or an update, takes the target and flags it already
 installs with.
@@ -71,8 +71,11 @@ installs with.
   every project install of a nested plugin writes is an `import?`, which earlier `just` rejects,
   and so is the `kb` include line an install with the kbase component also writes, which rides
   the same 1.33.0 floor. No install checks the version.
-- `perl` on `PATH` with core `JSON::PP`, for the claude guardrail hook. Without them a claude install
-  skips the hook and its registration, says why in one line, and installs everything else.
+- For the `{clauses.ref(name="profiler")}` skill's recording, a claude, opencode or a0lite project
+  install, and nothing beyond what that install delivers; an a0lite install has nothing to
+  initialize, and records the session from its start: each tool call, each skill the `/skill`
+  command loads, each compaction and each dispatch. Under any other
+  harness nothing records a session; the skill and the installation's wrapper still ship.
 
 Installing or upgrading kbase itself, the program the `kbase` MCP server runs, is the
 `{clauses.optional_ref(name="kbase")}` skill's: follow its `references/installing.md`.
@@ -84,6 +87,19 @@ directory, made first where absent: `mkdir -p ~/Mage/Skills`, then
 `devpro install ~/Mage/Skills --harness=mage`, which writes `~/Mage/Skills/{clauses.PLUGIN_NAME}/`.
 After installing with the kbase component on, restart Mage, so it starts the `kbase` MCP server;
 restart it again after installing or upgrading kbase.
+
+## a0lite
+
+a0lite takes a project install only: `devpro install <project> --harness=a0lite` writes the plugin to
+the project's `.a0lite/plugins/devpro/{clauses.PLUGIN_NAME}/`.
+
+{clauses.RELOAD_RULE_A0LITE}
+
+An a0lite install is refused, with nothing written, where its target is the home directory or its
+harness directory is `~/.a0lite` or inside it, and where it turns the kbase component on: a0lite has
+no MCP client. A session
+dispatches an agent with the plugin's `dispatch` tool, which starts it as a child a0lite process, as the `{clauses.ref(name="development")}` skill's
+*Dispatch* gives it. A skill loads with `/skill <name>`, `<name>` the skill's name as a0lite's skill listing shows it, or by the model running `$A0LITE skill <name>` from its shell. A skill loaded either way is restated after each compaction, so it stays in force; one the model reads from its file falls out of force at the next compaction.
 
 ## Updating
 
@@ -110,10 +126,8 @@ to date, and writes nothing.
 A user-level install renders the set into a harness's user directory:
 `devpro install ~ --harness=claude` writes `~/.claude/skills/<plugin>/`, and `--harness=opencode`
 writes `~/.config/opencode/plugins/<plugin>/`. It installs the definitions and the devpro tools
-package, with no development scripts package, no kb-tools package and no include line; under opencode
-it also copies the plugin entry and the guardrail resource beside it, so the entry runs the guardrail
-at user level as it does in a project, while under claude it copies no claude resource and registers
-no guardrail. It also keeps the agents-file block current in the global agents file (*The agents
+package, with no kb-tools package and no include line; under opencode
+it also copies the plugin entry, while under claude it copies no claude resource. It also keeps the agents-file block current in the global agents file (*The agents
 file*, below).
 
 While a user-level install stands, a project install of the same plugin under that harness is
@@ -131,8 +145,9 @@ installed it says so and changes nothing.
 Each installation loses its plugin directory, whole, whatever is in it, save under mage the agents
 file the install writes there and its backup. From the
 agents file its install writes (*The agents file*, below) only the devpro block goes, marker lines
-included; every other byte of that file stays. Where claude and opencode project installs share the project's `AGENTS.md`, the block stays while the other
-harness's installation stands. The rest an install wrote stays too: the `CLAUDE.md` redirect, the include lines
+included; every other byte of that file stays. Where project installs of a nested plugin under more than one
+harness share the project's `AGENTS.md`, the block stays while another harness's installation
+stands. The rest an install wrote stays too: the `CLAUDE.md` redirect, the include lines
 and a runner file an install created, `.devpro-temp/`, earlier backups, and the hook entries
 `profiler init` wrote.
 
@@ -144,8 +159,8 @@ which it removes.
 The operator's working rules reach a session as one marked block in an agents file; where that file
 is follows.
 
-- A claude or opencode project install keeps the block in the project's `AGENTS.md`, created where
-  absent. A user-level install keeps it in the global agents file (`~/.claude/CLAUDE.md`,
+- Every project install of a nested plugin keeps the block in the project's `AGENTS.md`, created
+  where absent. A user-level install keeps it in the global agents file (`~/.claude/CLAUDE.md`,
   `~/.config/opencode/AGENTS.md`).
 - Under claude, with the block in the project, the project's `CLAUDE.md` is the one-line
   `@AGENTS.md` redirect, created where absent.
@@ -174,7 +189,9 @@ rendered files, so that install proceeds where the set was otherwise up to date.
 - What a rendering pins by default: a claude install pins its family's members; an opencode or mage
   install pins none — under opencode the definitions carry no model, under mage they carry
   `model: inherit` — unless the devpro settings file carries a model map or agent pins for the
-  harness.
+  harness. An a0lite install pins none and takes none: its definitions carry no model, and under
+  a0lite every category map member and every agent pin, `primary` and `step-down` alike, other than
+  `inherit` is refused.
 - The devpro settings file: `~/.config/devpro/devpro.toml`, or the file `--config-file` names. It is
   TOML, with each harness given a table named after it. `[<harness>]` holds that harness's settings:
   its `install` value — `always`, `detect` or `never` — settles whether an install into a target
@@ -193,13 +210,6 @@ rendered files, so that install proceeds where the set was otherwise up to date.
   falls back to its category's member, the step-down to its discipline's mechanical member, whether
   the category map comes from the model-map table, the harness's default or the family. An entry
   whose glob matches no agent is refused.
-
-## Cold reads
-
-The `{clauses.ref(name="development")}` skill's cold-read script needs `DEVPRO_COLD_READ_DIR`, which
-the operator sets: an existing directory outside the project, with no instruction file
-(`CLAUDE.md`, `AGENTS.md` or another a harness loads) at or above it, the operator's own `~/.claude/`
-excepted.
 
 ## Install refusals
 
@@ -228,7 +238,9 @@ refusal stops its run at that harness; the harnesses it already uninstalled stay
 
 ## Agents missing or doubled
 
-{clauses.RELOAD_RULE}
+Under Claude Code, and under no other harness:
+
+{clauses.RELOAD_RULE_CLAUDE}
 
 Under Claude Code, agents still missing after a restart or a plugin reload mean the plugin did not
 load. By cause:
@@ -301,8 +313,8 @@ by what the project already has:
   (`references/project-setup.md`): the terms below.
 - **Alongside any case above: no SPEC.md or ARCHITECTURE.md.** Say "Write the project documents"
   (`references/project-documents.md`, *Writing the first set*). The session first lists each
-  concept and the one term for it, for the user to accept; then each document, cold-read and
-  accepted before the next.
+  concept and the one term for it, for the user to accept; then each document, accepted before the
+  next.
 
 The terms (*Terms*): the session asks for one when a rule first needs it and the project has not
 set it, and records the answer as a line in CONVENTIONS.md. The one every project meets is the
@@ -375,7 +387,9 @@ reviews, are set the same way. The development skill says how the lands are coun
 *Dispatch*, *Acceptance*, *Gates and checkpoints*, *Commits and pull requests*.
 
 - **What the user sees:** before each dispatch the session states the agent count and model; a
-  package rated `mechanical` runs on the step-down model, an `expert` one on the agent's own. The
+  package rated `mechanical` runs on the step-down model, an `expert` one on the agent's own, under
+  every harness but a0lite; under a0lite devpro names no step-down model, and a dispatch runs on the
+  model a0lite's saved settings name, or on one the user names for that dispatch. The
   agent's report is checked against the diff, the checkpoint gate runs, and the session commits the
   package with its Status row set to `landed`. A State cell reads `drafted`, then
   `dispatchable`, then `in progress`, then `landed`; a row with no state word is an error, not a

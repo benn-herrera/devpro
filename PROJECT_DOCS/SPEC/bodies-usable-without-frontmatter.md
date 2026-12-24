@@ -2,7 +2,7 @@
 
 The body of every rendered definition under `agents/`, the content after its banner carrier, is
 usable without frontmatter as an external (non-Claude) model's system prompt. The banner carrier is
-what the file opens with: the frontmatter block under claude and mage, the banner comment lines and
+what the file opens with: the frontmatter block under every harness but opencode, the banner comment lines and
 the blank line after them under opencode. Dropping it, every line through the one that closes the
 frontmatter or the blank line that ends the comments, yields the body entire, losing no content and
 needing no knowledge of what the frontmatter or the registry holds. No rendered definition ships

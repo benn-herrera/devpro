@@ -22,6 +22,12 @@ SETTINGS_TEXT = """\
 [mage.model-map]
 "*" = "inherit"
 "stem-mechanical" = "haiku"
+
+[a0lite.model-map]
+"*" = "inherit"
+
+[a0lite.agent-pins]
+"python-coder" = { primary = "inherit", step-down = "inherit" }
 """
 
 
@@ -40,6 +46,7 @@ SLOTS = {
     "claude-gemma-4": Slot("claude", "kbase", "gemma-4"),
     "opencode": Slot("opencode", "kbase"),
     "mage": Slot("mage", "kbase"),
+    "a0lite": Slot("a0lite", ""),
 }
 
 

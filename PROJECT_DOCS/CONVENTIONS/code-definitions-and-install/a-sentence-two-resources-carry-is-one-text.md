@@ -2,8 +2,8 @@
 
 A harness resource is copied, never rendered, so a sentence two of them carry has no constant to
 share ([Shared text is one constant](shared-text-is-one-constant.md)): it is one text by the edit that
-changes both. The two guardrail scripts hold one policy this way, and the plan-state reminder
-sentence claude's `state-table-reminder.sh` and opencode's `index.ts` carry is one text the same way.
+changes both. The plan-state reminder sentence claude's `state-table-reminder.sh` and opencode's
+`index.ts` carry is one text this way.
 
 The rule's scope reaches a resource and a devpro module where one behavior runs in both. The
 profiler's capture is the case: it runs in two places — the opencode plugin's TypeScript resource,

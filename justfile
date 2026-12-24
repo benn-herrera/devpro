@@ -126,11 +126,11 @@ check-wheel python="python3": build
     @PROJECT_ROOT="{{PROJECT_ROOT}}" GEN="{{GEN}}" PYBIN="{{PYBIN}}" EXE="{{EXE}}" ./devtools/scripts/check-wheel.sh "$@"
 
 # Renders the install product at its one slot project rendered/<slug>/devpro/, with the kbase
-# component on (slug defaults to latest; the first non-flag argument, in any position, is the
+# component on where the harness carries it (slug defaults to latest; the first non-flag argument, in any position, is the
 # slug), plus its agents file for --harness=NAME (default claude) into
 # rendered/<slug>/devpro/harness/<NAME>/, or at the slot project's root for a harness-directory
 # install (`mage`). Refuses a slug starting with reference, and refuses --components: the slot
-# renders with the kbase component on. Every other --* flag, --harness included, forwards verbatim
+# renders with the kbase component on where the harness carries it. Every other --* flag, --harness included, forwards verbatim
 # to `python3 -m devpro install` via install (--family, --config-file, --harness, --verbose, ...).
 [doc("[dev] render devpro to rendered/<slug>/")]
 render *args:
@@ -140,10 +140,11 @@ render *args:
 _render-slot slug *args:
     @PROJECT_ROOT="{{PROJECT_ROOT}}" GEN="{{GEN}}" RENDERED_DIR="{{RENDERED_DIR}}" ./devtools/scripts/_render-slot.sh "$@"
 
-# Re-takes rendered/reference-claude, reference-opencode, reference-gemma and reference-mage from
-# the current generator with their fixed flags — the deliberate counterpart of render's refusal to
-# touch them; run only after a content change is accepted.
-[doc("[dev] re-take the four reference slots")]
+# Re-takes the reference slots, rendered/reference-<harness> and reference-gemma, from the current
+# generator with their fixed flags, the kbase component on where the harness carries it — the
+# deliberate counterpart of render's refusal to touch them; run only after a content change is
+# accepted.
+[doc("[dev] re-take the reference slots")]
 retake-reference:
     @PROJECT_ROOT="{{PROJECT_ROOT}}" GEN="{{GEN}}" RENDERED_DIR="{{RENDERED_DIR}}" ./devtools/scripts/retake-reference.sh
 
@@ -197,11 +198,23 @@ check-links:
 render-diff a="reference-claude" b="latest":
     @PYTHONPATH="{{PROJECT_ROOT}}" RENDERED_DIR="{{RENDERED_DIR}}" python3 -m devtools.render_diff "{{a}}" "{{b}}"
 
+# The scratch directory a test run's temporary directories are made under, for pytest and bun.
+TEST_TMPDIR := PROJECT_ROOT / ".devpro-temp/tmp"
+
 # Runs pytest over tests/ and devtools/tests/, then bun, then just check-links, then just
-# check-wheel. Arguments forward to pytest.
+# check-wheel. Arguments forward to pytest. Tests marked `slow` are left out, by `pyproject.toml`'s
+# `addopts`; `test-slow` runs them. A `-m` among the arguments replaces `addopts`' `-m "not slow"`,
+# so slow tests run too.
 [doc("[dev] run the tests")]
 test *pytest_args: _venv _js-deps
-    @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test.sh "$@"
+    @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} TMPDIR="{{TEST_TMPDIR}}" JUST="{{just_executable()}}" JUSTFILE="{{justfile()}}" ./devtools/scripts/test.sh "$@"
+
+# Runs only the tests marked `slow`, pytest alone, over the roots and under the TMPDIR and
+# PYTHONPATH `test` gives pytest; its `-m slow` follows `addopts`' `-m "not slow"` and takes its
+# place. Arguments forward to pytest. No gate runs it.
+[doc("[dev] run only the tests marked slow, which no gate runs")]
+test-slow *pytest_args: _venv
+    @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} TMPDIR="{{TEST_TMPDIR}}" ./devtools/scripts/_pytest.sh -m slow "$@"
 
 [doc("[dev] report the test run by file and by test, slowest first, naming each test over 100ms")]
 test-durations:
@@ -221,12 +234,13 @@ format-python *paths: _venv
 # `devpro/` — then the shipped TypeScript resources against the
 # host's published declarations, the version `package.json` pins, `@opencode/plugin`, then the tests'
 # TypeScript against `tests/tsconfig.json`'s program (`lint-runner-typescript`), then mypy in
-# its strict mode over the package and the dev tool, then `_lint-stream-writes`, which fails on a
-# direct `stdout`/`stderr` write under `devpro/` and prints it. mypy writes its cache to
+# its strict mode over the package and the dev tool, the harness resources left out, then mypy over the
+# a0lite plugin entry in a pass of its own (`_lint-a0lite-entry`), under Python 3.12, a0lite's floor.
+# Then `_lint-stream-writes`, which fails on a direct `stdout`/`stderr` write under `devpro/` and prints it. mypy writes its cache to
 # `.devpro-temp/.mypy_cache`, as `pyproject.toml` sets — a run artifact and never a check input. A
 # reviewer runs this one, and `format-python` is what fixes what it reports.
 [doc("[dev] check the shell, the python (no print or stream write in the package), the types, the shipped TypeScript and the tests' TypeScript are clean, writing nothing")]
-lint: _venv _lint-shell _lint-stream-writes _lint-typescript lint-runner-typescript
+lint: _venv _lint-shell _lint-stream-writes _lint-typescript lint-runner-typescript _lint-a0lite-entry
     @{{VENV_PYTHON}} -m black --check --line-length=120 tests devpro devtools
     @{{VENV_PYTHON}} -m isort --profile black --check-only --line-length 120 tests devpro devtools
     @{{VENV_PYTHON}} -m flake8 --ignore="{{FLAKE8_IGNORE}}" --per-file-ignores="{{FLAKE8_PER_FILE_IGNORES}}" devpro devtools tests
@@ -241,6 +255,10 @@ _lint-shell:
 # lint; the script states the search and the exemptions.
 _lint-stream-writes:
     @PROJECT_ROOT="{{PROJECT_ROOT}}" ./devtools/scripts/_lint-stream-writes.sh
+
+# The script states the layout it builds and why the entry is checked there.
+_lint-a0lite-entry: _venv
+    @PROJECT_ROOT="{{PROJECT_ROOT}}" VENV_PYTHON={{VENV_PYTHON}} ./devtools/scripts/_lint-a0lite-entry.sh
 
 # A missing bun, or an install that cannot reach the registry, fails the recipe that needs it,
 # through `_js-deps`, never as a skip. The declarations the resources import arrive through
@@ -324,10 +342,14 @@ spellings:
 DIST := "dist"
 UNPACKED := DIST + "/" + GEN + "-unpacked"
 
+[doc("install agent set from the release installation on the host")]
+agents *args:
+  devpro install "{{PROJECT_ROOT}}" ${@+"${@}"}
+
 # The repository's own set, installed from the built wheel beside it: this repository is TARGET, and
 # the install's harness inference, its settings file and its components default are its own.
 [doc("install this checkout's devpro here, from the built wheel")]
-agents *args: build
+dev-agents *args: build
     #!/usr/bin/env bash
     set -euo pipefail
     unpacked="{{PROJECT_ROOT}}/{{UNPACKED}}"
@@ -353,14 +375,24 @@ tap-update: tap-repo
 tap-local: tap-repo
   @just --justfile "{{HOSTED_TAP_DIR}}/scripts/justfile" TAP_FORMULA={{TAP_FORMULA}} tap-local
 
+[doc("DESTRUCTIVE; re-establishes global benn-herrera brew tap and then re-installs devpro from it")]
+tap-public: tap-repo
+  @just --justfile "{{HOSTED_TAP_DIR}}/scripts/justfile" TAP_FORMULA={{TAP_FORMULA}} tap-public
+
+# aliases for recipes from runner-snippets import at end of file
+check-design: devpro-check-design
+check-plan: devpro-check-plan
+check-roadmap: devpro-check-roadmap
+dashboard: devpro-dashboard
+
 dev-devpro *args:
   @PYTHONPATH="{{PROJECT_ROOT}}" python3 -m devpro "${@}"
 
-[doc("serve the dashboard — the board and the session records — from the checkout's devpro")]
+[doc("use in-dev local code to serve the dashboard — the board and the session records")]
 dev-dashboard:
   @just dev-devpro dashboard
 
-[doc("run ACTIVE_PLAN format compliance check")]
+[doc("use in-dev local code to run ACTIVE_PLAN format compliance check")]
 dev-check-plan:
   @just dev-devpro check-plan
 
@@ -368,7 +400,7 @@ dev-check-plan:
 dev-check-design:
   @just dev-devpro check-design
 
-[doc("run check that ACTIVE_DESIGN deltas have been applied to project docs")]
+[doc("use in-dev local code to run check that ACTIVE_DESIGN deltas have been applied to project docs")]
 dev-check-design-deltas-applied:
   @just dev-devpro check-design --deltas-applied
 
@@ -376,7 +408,7 @@ dev-check-design-deltas-applied:
 dev-check-roadmap:
   @just dev-devpro check-roadmap
 
-[doc("check doc links and the PROJECT_DOCS tree")]
+[doc("use in-dev local code check doc links and the PROJECT_DOCS tree")]
 dev-check-links:
   @just dev-devpro check-links PROJECT_DOCS *.md
   @just dev-devpro check-tree PROJECT_DOCS

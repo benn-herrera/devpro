@@ -53,26 +53,6 @@ implement `From` for your error enum rather than mapping at every call site. Res
 is never poisoned by design); when you use one, prefer `.expect("why this holds")` over `.unwrap()`.
 Never `.unwrap()` a value that depends on runtime input, I/O, or the environment.
 
-**Ownership, borrowing, lifetimes**: prefer `&T`/`&mut T` parameters over taking ownership unless
-the function needs to consume or store the value. Accept `&str`/`&[T]` over `&String`/`&Vec<T>`.
-Elide lifetimes wherever the compiler allows; name them only when the relationship is real and
-non-obvious. `Cow<'_, str>` when a value is usually borrowed but occasionally owned. Use
-`mem::replace`/`mem::take` to move out of a `&mut` rather than cloning.
-
-**Traits and generics**: define small traits and implement them at the point of use. Prefer static
-dispatch (generics with trait bounds, `impl Trait` in argument and return position) over `dyn Trait`
-unless you genuinely need heterogeneous collections or a stable ABI — generics monomorphize (fast,
-some code bloat), `dyn` adds a vtable indirection (smaller, slower). Implement `From`/`TryFrom` for
-conversions; derive (`Debug`, `Clone`, `PartialEq`, `Default`, …) rather than hand-writing. Don't
-genericize speculatively — add a type parameter when a second concrete type actually appears.
-
-**Concurrency**: `std::thread` plus channels (`std::sync::mpsc`) for coordination and pipelines;
-`Arc<Mutex<T>>` / `Arc<RwLock<T>>` for shared state; `std::sync::atomic` types for simple flags and
-counters. The type system enforces `Send`/`Sync` — a data race is a compile error, so lean on it
-rather than reasoning informally. Reach for an async runtime (`tokio`, `async-std`) only when the
-workload is I/O-concurrency-heavy enough to justify it; do not pull a runtime into a project that
-does simple blocking work across a few threads.
-
 **`unsafe` and FFI**: `unsafe` is justified for FFI (`extern "C"`, `#[repr(C)]`, `libc`,
 `windows-sys`), for sound abstractions the borrow checker can't prove, and for audited
 performance-critical paths — not for convenience. Every `unsafe` block carries a `// SAFETY:`
@@ -81,43 +61,6 @@ wrap it behind a safe API. Never let raw pointers or non-`'static` references es
 boundary in a way that outlives their backing storage. A `panic!` unwinding across an `extern "C"`
 boundary is undefined behavior — guard panicking code at the boundary (`catch_unwind`) or ensure it
 cannot panic.
-
-**Performance**: Rust's abstractions are zero-cost when used idiomatically — iterator chains compile
-to tight loops, so prefer them over manual index loops (and they sidestep bounds-check overhead and
-off-by-one bugs). Avoid needless allocation: watch for `.clone()` in hot paths, `String`/`Vec`
-churn, and `.collect()` into a container you immediately iterate once (use the iterator directly).
-Profile (`perf`, `cargo flamegraph`, `criterion`) before optimizing; name the constraint before
-reaching for `unsafe` or hand-tuned code.
-
-## Critical Gotchas
-
-- Integer overflow panics in debug builds and wraps (two's complement) in release. When overflow is
-  possible, use `checked_*` / `saturating_*` / `wrapping_*` explicitly.
-- `as` casts truncate or wrap silently (`300_i32 as u8 == 44`). Use `TryFrom`/`try_into()` when the
-  value might not fit.
-- `String` is not indexable by integer and slicing must land on UTF-8 char boundaries (`&s[0..1]`
-  panics mid-codepoint). Use `.chars()`, `.bytes()`, or `char_indices()`.
-- Holding a `Mutex`/`RwLock` guard too long — across an `.await`, a blocking call, or a large block
-  — causes contention or deadlock. Scope the guard tightly (`{{ let g = m.lock()?; ... }}`) and drop
-  it before slow work.
-- `Rc<RefCell<T>>` moves borrow checking to runtime: `borrow_mut()` panics on aliasing violations.
-  It is a design smell when used to dodge the borrow checker, not a general-purpose tool.
-- Drop order: struct fields drop in declaration order; local variables drop in reverse declaration
-  order. This matters for RAII guards (locks, file handles, restoration guards) — order declarations
-  so cleanup happens in the right sequence.
-- Model a nullable pointer as `Option<&T>` / `Option<Box<T>>`: the niche optimization makes them
-  layout-identical to a raw pointer with `None` as null, so the null case stays in the type system.
-  Do not hand-roll a raw pointer plus a manual null check to get the same thing.
-- Uninitialized memory is UB the moment it exists, not when it is read —
-  `mem::uninitialized`/`mem::zeroed` are deprecated for exactly this reason. Use `MaybeUninit<T>`
-  and call `assume_init()` only after every field has been initialized; a partially-initialized
-  `assume_init()` is UB even if the missing field is never read.
-- Blocking I/O or a CPU-bound loop inside an async task starves the executor — offload with
-  `spawn_blocking` (or don't use async for that work).
-- Trait objects (`dyn Trait`) require object safety (no generic methods, no `Self`-by-value
-  returns); if a trait won't be `dyn`-compatible, that's a design signal, not a bug to force around.
-- `#[derive(...)]` adds bounds you may not want (`#[derive(Clone)]` on a generic struct requires
-  `T: Clone`). Implement manually when the derived bound is wrong.
 
 ## Build and Dependencies
 

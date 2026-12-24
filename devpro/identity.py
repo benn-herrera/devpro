@@ -28,7 +28,7 @@ INSTALLED_BANNER = re.compile(re.escape(INSTALLED_MARK) + r" .* devpro")
 GENERATED_MARK = "!GENERATED! from "
 # The ownership markers a harness-rendered file is read as, wherever `{plugin}` stands: each marker's leading
 # quoted field, which is what a registry's and every other marker's `{plugin}` slot leaves of it — the
-# guardrail registrations' (`no readable script at`), the plugin manifest's (`"name": "`), the `.mcp.json`
+# hook registration's (`no readable script at`), the plugin manifest's (`"name": "`), the `.mcp.json`
 # entry's (`"command": "`), the registry's (`"plugin":`). The install's refusal reads a harness file by its
 # marker whole, from `devpro.harness`, which binds `{plugin}`; the directives digest cannot load the
 # harnesses, so it reads a file's ownership by one of these, the part a marker and its bound forms share.

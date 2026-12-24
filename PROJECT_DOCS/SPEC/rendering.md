@@ -39,7 +39,8 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   category begins `stem-`, `comm-mechanical` for one whose category begins `comm-`; for a definition
   that declares no category, both disciplines' as `stem-mechanical=<model>, comm-mechanical=<model>`.
   A side whose member renders as the harness's **inherit text** — what the harness renders for
-  `inherit`, its one **inherit word**, which tells the harness to use the session's own model — is
+  `inherit`, its one **inherit word**, which tells the harness to use the model it gives a dispatch
+  by default, the session's own except under a0lite (below) — is
   omitted, and where every side is, the step-down model appears nowhere. No family tuning text
   reaches it.
 - **Tuning by category, recorded once per install.** Every agent definition declares a
@@ -90,11 +91,22 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   table that is neither a supported harness's `[<harness>]` nor one of those two subtables is
   refused, naming the table and the supported harnesses; a key in a settings table that is no setting of it is refused, naming the model-map
   and agent-pins tables an entry belongs in; a file that does not
-  parse is refused before anything is written, naming the file and the line. A harness declares the
-  model shape a rendered model must have — a model outside it fails rendering before anything is
-  written, naming the category, or the agent and the pin's slot (`primary` or `step-down`), the value, and the settings-file entry, the pin, the
-  harness default, or the family that supplied it — and the text `inherit` renders as; an empty
-  rendering leaves the definition without a model line. The rendered set's tuning table, one per install under the install directory, beside the rendered definitions, records the
+  parse is refused before anything is written, naming the file and the line. Every harness declares the text `inherit` renders as, and a harness that takes model settings
+  also declares the model shape a rendered model must have — a model outside it fails rendering
+  before anything is written, naming the category, or the agent and the pin's slot (`primary` or
+  `step-down`), the value, and the settings-file entry, the pin, the harness default, or the family
+  that supplied it; a harness that takes none declares no model shape, and refuses every setting
+  that names a model (below); an empty
+  rendering leaves the definition without a model line, and under a0lite no definition carries one:
+  a0lite reads no model per agent, and a dispatch on a model the user names names it in the `dispatch`
+  tool's model argument (SPEC.md, Deployed Surfaces, Shipped files). Under a0lite no devpro setting names a model:
+  a category map holding a member other than `inherit`, and an agent pin holding a value other
+  than `inherit` in either slot, `primary` or `step-down`, are refused before anything is written,
+  the refusal naming the harness, the value, the category or the agent and the pin's slot, and
+  what supplied it. Nor does the `development` skill rendered for a0lite name a step-down model or
+  how a mechanical dispatch gets one: under a0lite a dispatch runs on the model a0lite's saved
+  settings name, or on one the user names for that dispatch. A session started on a chosen
+  model, as a dispatched child can be, does not pass that model on to its own dispatches. The rendered set's tuning table, one per install under the install directory, beside the rendered definitions, records the
   family's name, the effective category map, the full category list in `CATEGORIES` order,
   comma-joined, `none` when empty (as `stock=`), the pins the shipped agents carry — one line the
   primary pins, as `pins=`, one the step-down pins, as `step-down-pins=`, each line its `name=model`
@@ -109,7 +121,8 @@ Every rendering of the definitions in the deployed surfaces has five observable 
   refused before anything is rendered.
 
 A cross-definition reference renders with the plugin's namespace under the harness: under claude and
-mage `<plugin>:<name>` for an agent, a command or a skill, and under opencode `<plugin>-<name>`.
+mage `<plugin>:<name>` for an agent, a command or a skill, and under opencode and a0lite
+`<plugin>-<name>`.
 Apart from the namespace, text differs between installs only
 by an optional reference's paragraph, or table row, being present or absent.
 

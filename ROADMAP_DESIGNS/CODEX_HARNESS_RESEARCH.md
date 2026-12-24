@@ -169,6 +169,10 @@ instructions and model. Its own tool set is enforced only coarsely.
   inert text.
 
 ### 4. Plugins, hooks, and the guardrail
+
+*2026-12, devpro 0.22.0:* devpro ships no guardrail. The **Guardrail fit** bullet below, and the
+sandbox comparison's last point, describe a mechanism devpro no longer has.
+
 - **Plugins.** The manifest is root `plugin.json` ("Agent Plugins", portable), or
   `.codex-plugin/plugin.json` as a fallback. `.claude-plugin/plugin.json` is also accepted.
   - Components: `skills/`, `mcp.json`/`.mcp.json` (`mcpServers`), `hooks/hooks.json`, `apps`,
@@ -295,7 +299,6 @@ The mapping is from `devpro/harness.py` fields as described in
 | `user_plugin_shadows` | false **[inferred]** | roles merge per layer with project over user; same-named skills both list |
 | `reload_rule` | "start a new session" **[inferred]** | the docs say restart after config changes |
 | `side_by_side_rule` | possibly needed | Codex reads `.claude-plugin` manifests and marketplaces. Whether it reads `.claude/skills` is **[unknown]** |
-| `cold_read_rule` | `codex exec` with read-only sandbox **[unverified]** | no documented "no tools" switch |
 | `recipe_rule`, `kbase_project_rule` | same as claude / empty | |
 | `tools` | READ, GREP, GLOB, BASH → `exec_command`; EDIT, WRITE → `apply_patch`; WEBSEARCH → `web_search`; WEBFETCH → none; AGENT → `spawn_agent` | used only in prose; a role cannot restrict to these (gap 1) |
 | `model_pattern` / `model_shape` | permissive `^(inherit\|\S+)$`; "a model id your Codex provider serves, e.g. gpt-5.4, or inherit" | ids depend on the provider |
@@ -327,7 +330,6 @@ the layout" to "register with a marketplace". Under THESIS's table that is the
 - Whether `~/.codex/skills` is still read; whether Codex reads `.claude/skills`.
 - Whether `web_search` works on non-OpenAI or local providers, and whether oMLX serves the
   Responses API.
-- A way to run a tool-less cold reader under `codex exec`.
 - The exact text `wait_agent` returns (final message or status only). The docs say results reach
   the parent; the payload was not read.
 - How the 32 KiB `AGENTS.md` cap interacts with a large devpro agents-file block.

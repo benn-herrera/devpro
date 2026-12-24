@@ -31,6 +31,7 @@ dev = [
     "mypy~=2.4.1",
     "setuptools~=84.2",
     "build~=1.6",
+    "a0lite==0.20.1",
 ]
 
 [tool.setuptools.packages.find]
@@ -41,7 +42,6 @@ devpro = [
     "kb-tools/**/*",
     "runner-snippets/**/*",
     "harnesses/resources/**/*",
-    "development-tools/**/*",
     "kanban/assets/**/*",
     "profiler/view.html",
     "profiler/deco.js",
@@ -51,10 +51,12 @@ devpro = [
 version = { attr = "devpro.__version__" }
 
 # Strict mypy over what ships and the repository's own dev tool, the paths `just lint` passes.
-# See `PROJECT_DOCS/ARCHITECTURE/recipes.md`.
+# The harness resources are left out: they run under their host, and `just lint` checks the a0lite
+# entry in a pass of its own, against the pinned a0lite. See `PROJECT_DOCS/ARCHITECTURE/recipes.md`.
 [tool.mypy]
 strict = true
 python_version = "3.11"
+exclude = ["^devpro/harnesses/resources/"]
 # Keep mypy's cache out of the project root: it writes under the scratch directory instead, so a lint
 # run leaves no `.mypy_cache` beside the source.
 cache_dir = ".devpro-temp/.mypy_cache"
@@ -66,4 +68,9 @@ cache_dir = ".devpro-temp/.mypy_cache"
 cache_dir = ".devpro-temp/.pytest_cache"
 # `-ra` lists every skip, xfail and xpass in the run's short summary with its reason — the witness
 # the interrupt rule's `isolate` verdict names: a quarantine that reports, not one that vanishes.
-addopts = ["-ra"]
+# `-m "not slow"` leaves out every test marked `slow` from every pytest run a recipe starts; the
+# summary line counts them deselected, and `just test-slow` runs them alone.
+addopts = ["-ra", "-m", "not slow"]
+markers = [
+    "slow: waits out a host harness's time limit; runs only on request, through `just test-slow`",
+]

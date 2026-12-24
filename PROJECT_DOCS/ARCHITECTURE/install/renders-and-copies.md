@@ -2,10 +2,10 @@
 
 An install renders every definition its plugin ships — for a skill, its skill entry file and then
 each supporting file it lists — and every harness-rendered file whose owner ships (the plugin
-manifest and `.mcp.json` under claude and mage, `registry.json` under opencode), replaces
+manifest and `.mcp.json` under claude and mage, `registry.json` under opencode, `plugin.json` under
+a0lite), replaces
 the destination of each `SHIPPED_PACKAGES` row whose owner ships whole with a copy — copies each
-harness resource the installing harness ships into the install directory as it stands — bar a
-guardrail script whose probe fails (below) — and writes the rendered definitions. The fresh tree is
+harness resource the installing harness ships into the install directory as it stands — and writes the rendered definitions. The fresh tree is
 made in one step: after every check and before the first write, the install removes the install
 directory's contents — every file and subdirectory below it, whatever wrote them — save the two
 pass-overs it takes by path, never by content: on a re-entry run, the devpro copy's own files under
@@ -16,9 +16,8 @@ resources and the renders fill the emptied directory. Nothing inside the install
 to decide its fate: no generated banner, no installed header, no ownership marker gates a write or
 a removal, no stale list is kept, no removal is exempt and no file is judged ours or foreign — the
 install directory is the plugin's own, and what a consumer left inside it goes with the tree. A
-user-level install's product is the plugin's definitions, the harness-rendered files, the devpro
-tools package and, under opencode, the entry and the guardrail resource beside it, each rewritten
-by the run that ships it. The install directory is refused where it is a symlink, beside the devpro
+user-level install's product is what SPEC.md, Deployed Surfaces, Install destination lists, each
+file rewritten by the run that ships it. The install directory is refused where it is a symlink, beside the devpro
 copy's own symlink refusal — both decided on the real paths, before anything is written — for the
 same hazard: the replacement would clear and write through the link into whatever it names. Every
 definition is rendered before the first write.
@@ -38,21 +37,7 @@ is in `STAMPED_NAMES`; `stamped` places the banner below a shebang. Any other fi
 `.gitignore`
 among them — is copied byte-verbatim.
 
-The development scripts package, `devpro/development-tools/`, takes the same package copy and adds
-no code path: one row, `("development-tools", DEVELOPMENT_SCRIPTS_PACKAGE, "development")`, in
-`SHIPPED_PACKAGES`. Its one file, `cold-read.sh`, is stamped by suffix and keeps its execute bits under the umask's
-mode, and the package is replaced whole. It is one script for both harnesses, never rendered. It
-finds its harness by name, from the nearest ancestor of its own resolved path called `.claude` or
-`.opencode`. Under claude its run directory stays empty and the plugin loads by `--plugin-dir`, from
-the nearest ancestor holding `.claude-plugin/`; under opencode it finds the nearest ancestor holding
-`registry.json`, reads the named agent's record there with `python3 -I`'s `json` module, never by
-matching the JSON text, and composes the run directory's agent file, `.opencode/agents/<plugin>-<name>.md`:
-frontmatter holding the record's description, its model where present, the mode and
-`permission: "*": deny`, then the body file with its banner lines stripped. It restates the two
-directory names and the instruction names. Mage's install of the devpro plugin ships the
-file too, since `development` ships there, and there it refuses.
-
-**The scratch directory.** A project install of a nested plugin — claude's, or opencode's — prepares
+**The scratch directory.** A project install of a nested plugin prepares
 the project's scratch directory for the work the hooks and the agents write into it: it creates
 `.devpro-temp/` under the project root when it is missing, and writes `.devpro-temp/.gitignore`
 holding the one line `*` where the directory holds no such file, so the directory ignores itself and
@@ -94,13 +79,10 @@ directory with `copyfile` and `copymode`, so it lands as the harness ships it �
 stamped, whatever the file's type, and an installed banner a file already holds travels with it as
 the file's own text. No harness's list reaches another harness's resources: opencode's capture is its
 plugin's own, and `_CROSS_HARNESS_SOURCES` is gone with the profiler payload's cross-harness entry.
-A guardrail script is the exception to copying every file: it joins the
-copies only when the probe below passes; its registration joins the rendered definitions on every
-install, and the tuning table `tuning.md` is written at ROOT's root beside them. An
-opencode user-level install's resource copies are the harness's entry (`Harness.entry_resource`,
-opencode's `index.ts`) and the guardrail resource beside it: the plugin cannot register without the
-entry, and the entry imports the guardrail only where `guardrail.ts` stands beside it — the
-guardrail running at user level through the entry, as it does in a project. The harness resources join the same `copies` list as the packages', and the install report counts
+A project install's hook registration, where the harness has one (Hook registration), joins the
+rendered definitions, and on every install the tuning table `tuning.md` is written at ROOT's root
+beside them. An opencode user-level install's one resource copy is the harness's entry
+(`Harness.entry_resource`, opencode's `index.ts`): the plugin cannot register without it. The harness resources join the same `copies` list as the packages', and the install report counts
 them. What stands is only what this release ships — nothing is retired by name and no destination
 is cleared apart from the replacement. The changing install's report does not enumerate removals;
 the dry run is the enumeration surface.
@@ -170,7 +152,8 @@ install manages no dependencies across
 packages, and needs no network.
 
 **The user-level plugin refusal.** Among `install`'s pre-write checks, a project install of a
-nested plugin (`_is_project_install_of_a_nested_plugin`) is refused with an `InputError`
+nested plugin (`_is_project_install_of_a_nested_plugin`) under a harness whose `user_level` holds
+is refused with an `InputError`
 (`_refuse_beside_user_level_plugin`) where a user-level plugin is present (SPEC.md, Deployed
 Surfaces, Install destination): each `harness_files` entry with no `owner` stands at
 `<user_harness_dir>/<plugin_dir>`, carrying its marker (`holds_installed_plugin`). A component's own

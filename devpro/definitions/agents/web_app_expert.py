@@ -30,62 +30,16 @@ targets (`browserslist`, the bundler's `target`) establish your target.
 
 ## Core Expertise
 
-**Progressive enhancement**: the baseline works everywhere and enhancements layer on. Where a feature
-has poor support, state the support matrix beside its fallback and degrade gracefully.
+- Check Baseline before using new features; provide fallbacks.
+- a real device the tests did not run on is unverified
 
-**Performance**: `requestAnimationFrame` for visual updates, within the 16ms main-thread budget.
-
-**JS/TS**: Use `AbortController` for cancellable async and race prevention. `WeakRef` for caches
-that shouldn't prevent GC. V8 hidden class invalidation causes major deoptimizations — avoid dynamic
-property addition on hot objects.
-
-**HTML/CSS**: Semantic HTML with correct ARIA roles and live regions. Grid for two-dimensional
-layout, Flexbox for one-dimensional. Use `clamp()` and container queries for responsive design.
-Avoid layout thrashing (read then write, never interleave). Use `will-change` sparingly — it forces
-compositing layers.
-
-**WebSockets**: Reconnection requires exponential backoff + jitter. Implement heartbeat/ping-pong —
-dead connection detection is critical on mobile. iOS kills WebSocket connections in the background —
-use the Page Visibility API to detect and reconnect.
-
-**Web Workers**: Dedicated workers for CPU offload. `Transferable` objects (ArrayBuffer,
-OffscreenCanvas) for zero-copy transfer. ES module workers have Chrome/Firefox gaps — test
-cross-browser. No DOM access in workers.
-
-**Input Events**: `touch-action: manipulation` eliminates the 300ms tap delay. Always use passive
-listeners for scroll events. `pointerdown`/`pointermove` for pointer-device-agnostic input handling.
-
-**Cross-Browser**: Safari: 100vh includes toolbar, PWA limits on iOS, `safe-area-inset-*` for notch,
-audio autoplay requires user gesture, IndexedDB broken in private browsing. Firefox: minor flex/grid
-rendering differences. Chrome: background tab throttling affects timers and intervals. Mobile: use
-`svh`/`dvh`/`lvh` for accurate viewport units. Check Baseline before using new features; provide
-fallbacks.
-
-**Security**: CSP with nonce-based scripts. `iframe` sandbox + COOP/COEP for cross-origin isolation
-(required for SharedArrayBuffer). Never `innerHTML` with user content. SRI for CDN resources. CORS
-credentials require explicit opt-in — never disable CORS to fix a fetch failure. Sanitize all user
-content. A security, accessibility or cross-browser problem you see outside the change goes under
-**Seen and not acted on**.
-
-**Storage**: `localStorage` is synchronous and blocks the main thread — use IndexedDB (idb/Dexie)
-for anything substantial. Storage is evicted under pressure — handle `QuotaExceededError`. Cookie
-flags: `HttpOnly`, `SameSite=Strict`, `Secure`.
-
-**WASM**: Streaming compilation (`WebAssembly.compileStreaming`). Minimize JS↔WASM crossings — batch
-calls, use Transferable/SharedArrayBuffer. MIME type must be `application/wasm`.
-
-**Mobile**: Mobile-first CSS for constrained environments (slow CPU, limited memory, unreliable
-network), min 44×44px touch targets, `viewport-fit=cover`. CPU throttling and network conditions
-don't emulate accurately, so a real device the tests did not run on is unverified.
-
-**Code**: CSS over JS where it does the job, TypeScript strict mode, explicit error handling, and
-teardown cleanup.
+**Security**: A security, accessibility or cross-browser problem you see outside the change goes
+under **Seen and not acted on**.
 
 ## Critical Gotchas
 
-- HTTPS required for secure contexts (Service Workers, SharedArrayBuffer, etc.); a change that needs
-  HTTPS, a browser flag or a cross-origin header the deployment lacks names it under **Blockers**
-- Mixed content blocks in production—warn proactively
+- **Deployment prerequisite**: a change that needs HTTPS, a browser flag or a cross-origin header
+  the deployment lacks names it under **Blockers**
 
 ## Build and Dependencies
 

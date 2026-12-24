@@ -10,8 +10,8 @@ PARKED_DESIGNS_TERM = "parked-designs directory"
 SCRATCH_TERM = "scratch directory"
 CHECKPOINT_GATE_TERM = "checkpoint gate"
 REFERENCE_SEARCH_TERM = "reference search"
-STEP_DOWN_MODEL_TERM = "step-down model"
-STEP_DOWN_APPLICATION_TERM = "step-down application"
+STEP_DOWN_MODEL_TERM = clauses.STEP_DOWN_MODEL_TERM
+STEP_DOWN_APPLICATION_TERM = clauses.STEP_DOWN_APPLICATION_TERM
 POST_PLAN_REVIEWERS_TERM = "post-plan reviewers"
 REVIEW_DOCUMENT_TERM = "review document"
 STATUS_DOCUMENT_TERM = "status document"
@@ -160,10 +160,8 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   a sentence of the design can still change them.
 - The plan written from a design cites each entry by a link to it — its leaf in a diced design,
   else its heading's `#anchor` — instead of carrying it, and the package that implements an entry
-  under `{SPEC_DELTA_TERM}` or `{ARCHITECTURE_DELTA_TERM}` applies it to its target verbatim except
-  its relative links: those are written relative to the file the entry is in, and each move rebases
-  them where the destination is in another directory. The project's link check, where it has one,
-  confirms them. The design's delta application is verified by the dicing verb
+  under `{SPEC_DELTA_TERM}` or `{ARCHITECTURE_DELTA_TERM}` applies it to its target verbatim, its
+  links included. The project's link check, where it has one, confirms them. The design's delta application is verified by the dicing verb
   `check-design --deltas-applied`, and is done when that run reports every pair landed.
   *Purpose:* the text the user accepted reaches the contract documents as accepted, its links still
   resolving.
@@ -270,18 +268,17 @@ plan the same way.
   withholds the state, and a wait for run order above it is not a note's condition. `in progress`:
   dispatched and not landed. `landed`: accepted and committed.
 - Each package's `Rating` cell holds `mechanical` or `expert` alone, rated as *Dispatch* rates its
-  dispatch. *Purpose:* whoever reads the table sees which work runs on the
-  {STEP_DOWN_MODEL_TERM}.
+  dispatch. *Purpose:* whoever reads the table sees which work is settled and which needs judgment.
 - **dispatch note** — the identifier of the dispatched agent run a package is under, as the
   activity capture records it, written into the package's row's `Dispatch` cell once the capture
   holds the dispatch's record, for a dispatch launched in the background alone — a call that waited
   on its child writes none. A brief dispatched under a package, or attending the whole
   {ACTIVE_DESIGN_TERM} or the whole {ACTIVE_PLAN_TERM}, opens with a header line:
   `devpro-dispatch: <target>` as the first line of the brief holding a non-whitespace character,
-  where `<target>` is that package's ID, or `design`, `plan` or `no-doc-or-ticket`. The cell is
+  where `<target>` is that package's ID, or `design` or `plan`. The cell is
   the capture's to write — no session writes it, through the verb or otherwise — and ids
   accumulate there, one per dispatch, and are not removed.
-{clauses.DISPATCH_FORM_RULE}
+- {clauses.DISPATCH_FORM_RULE}
 - The post-plan review is a package whose title opens with `Post-plan review`; the burndown section
   is a `## Post-plan burndown` section holding its drafting ticket, whose title opens with
   `Post-plan burndown`. That section heading is not a package title: a package titled only with its
@@ -357,14 +354,14 @@ A work package is dispatchable only when:
 
 {clauses.AGENTS_PATH}
 
+- {clauses.DISPATCH_LAUNCH_RULE}
 - Rate each dispatch mechanical or expert by what it must decide, not how much it types: mechanical
-  is every edit enumerated, no design choice, no debugging; anything else is expert. Mechanical
-  runs on the {STEP_DOWN_MODEL_TERM}, through the {STEP_DOWN_APPLICATION_TERM} where a dispatch cannot choose
-  its model; expert runs on the agent's own model. *Purpose:* settled work costs less, and judgment
-  keeps the model it needs.
-- A plan states a package's rating, never its model: the {STEP_DOWN_MODEL_TERM} is resolved when the
-  dispatch is made, as *Terms* states, not written into the plan. *Purpose:* a model recorded in a
-  plan is a pin the plan cannot keep current.
+  is every edit enumerated, no design choice, no debugging; anything else is expert.
+- A mechanical dispatch runs on the {STEP_DOWN_MODEL_TERM}, through the {STEP_DOWN_APPLICATION_TERM}
+  where a dispatch cannot choose its model; an expert one runs on the agent's own model. *Purpose:*
+  settled work costs less, and judgment keeps the model it needs.
+- A plan states a package's rating, never its model: the model is resolved when the dispatch is
+  made. *Purpose:* a model recorded in a plan is a pin the plan cannot keep current.
 - Before dispatching, state the agent count and model. A dispatch that would raise the count past the
   {CONCURRENT_DISPATCHES_TERM} cap waits for a go naming the count. The cap counts every agent
   running at once, whatever its model, each instance of the same agent separately, and it governs
@@ -382,8 +379,7 @@ A work package is dispatchable only when:
   writes every row, as *Plan status* directs; no dispatched agent edits the table, not on a
   package's dispatch, a revision or a review, whatever its dispatch does to the tree, and every
   brief says so. The `Dispatch` cell is the one exception, written as the dispatch-note definition
-  in *Plan status* states. A brief or follow-up message opens with a header line only where *Plan status* gives it
-  one. *Purpose:* the next row the dispatching session writes would silently revert an agent's
+  in *Plan status* states. *Purpose:* the next row the dispatching session writes would silently revert an agent's
   edit, so the board's every cell must be one seat's claim.
 - Every brief carries the verification discipline: verification is proportionate to the edit — the
   default is reading the file; a test runs only where the edit's correctness is genuinely in doubt,

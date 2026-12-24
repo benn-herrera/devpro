@@ -30,8 +30,8 @@
 # Every `--*` flag but `--components` is forwarded to the install; `--components` or
 # `--components=…` is refused, since the slot is rendered with its one fixed selection.
 #
-# The one slot project is rendered with the kbase component on, so a `render-diff` compares the whole
-# set: it carries the kb-tools package and, under a harness that renders one, the MCP entry (a
+# The one slot project is rendered with the kbase component on where the harness carries it, so a
+# `render-diff` compares the whole set: it carries the kb-tools package and, under a harness that renders one, the MCP entry (a
 # claude slot project's at <slot>/devpro/skills/devpro/.mcp.json), and, where the harness writes a
 # runner file, the runner include line — kb's. A harness-directory install's slot
 # project (`mage`) carries no runner include line and no `Makefile`, its harness writing neither.
@@ -43,7 +43,7 @@ args=()
 have_slug=""
 for arg in "$@"; do
     if [[ "${arg}" == --components || "${arg}" == --components=* ]]; then
-        printf '%s\n' "error: render renders the slot with the kbase component on; --components is not accepted" >&2
+        printf '%s\n' "error: render renders the slot with the kbase component on where the harness carries it; --components is not accepted" >&2
         exit 1
     fi
     if [[ -z "${have_slug}" && "${arg}" != --* ]]; then

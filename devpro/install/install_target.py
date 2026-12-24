@@ -133,16 +133,24 @@ def _only(target: Path, matches: dict[str, str]) -> str | None:
 def _detected_harness(target: Path, *, at_home: bool) -> str:
     """The one harness `target` holds the harness directory of, or is the harness directory of;
     `target_holds_harness_dir` is the same judgment read one harness at a time, so a change to either
-    belongs in both. None, or several, is refused."""
+    belongs in both. In the home directory only the harnesses `takes_install_at` admits there are
+    candidates. None, or several, is refused."""
     known = harnesses()
+    candidates = {
+        name: harness
+        for name, harness in known.items()
+        if not at_home or takes_install_at(harness, target, subdir=None)
+    }
     inside = {
         name: directory
-        for name, harness in known.items()
+        for name, harness in candidates.items()
         if (directory := _dir_inside(harness, at_home=at_home)) is not None and (target / directory).is_dir()
     }
     found = _only(target, inside)
     if found is None:
-        found = _only(target, {name: str(target) for name, harness in known.items() if _is_own_dir(target, harness)})
+        found = _only(
+            target, {name: str(target) for name, harness in candidates.items() if _is_own_dir(target, harness)}
+        )
     if found is None:
         raise InputError(
             f"cannot tell the harness for '{target}': it holds no harness directory and is not one — "
@@ -161,25 +169,70 @@ def resolve_install_target(
     there; a target that is itself the nested-plugin harness's directory is the harness directory, under
     its parent as the project root; any other target holds it at `<target>/<project harness directory>`. A
     target that is not an existing directory, or that resolves into the running package's source, is
-    refused, the refusal naming `verb`, the command that runs."""
+    refused, the refusal naming `verb`, the command that runs; so, for a harness that takes no user-level
+    install, is the home directory, and a harness directory at or inside the harness's instance home."""
     require_existing_target(target, verb=verb)
     require_outside_package_source(target, verb=verb)
     target, at_home = _lexical_target(target)
     name = _detected_harness(target, at_home=at_home) if harness is None else harness
     selected = harness_named(name).bound(plugin)
-    in_home = _user_dir_in_home(selected) if at_home else None
-    project_root = target
     if subdir is not None:
         require_subdir_inside(subdir)
-        harness_dir = target / subdir
-    elif in_home is not None:
-        harness_dir = target / in_home
-    elif not selected.is_harness_dir_plugin and _is_own_dir(target, selected):
-        harness_dir = target
-        project_root = target.parent
-    else:
-        harness_dir = target / selected.project_harness_dir
+    harness_dir, project_root = _harness_dir_and_project_root(selected, target, at_home=at_home, subdir=subdir)
+    if not takes_install_at(selected, target, subdir=subdir):
+        _refuse_home_install(selected, target=target, at_home=at_home, harness_dir=harness_dir, verb=verb)
     return InstallTarget(harness=name, harness_dir=harness_dir, project_root=project_root)
+
+
+def _harness_dir_and_project_root(
+    harness: Harness, target: Path, *, at_home: bool, subdir: str | None
+) -> tuple[Path, Path]:
+    """`harness`'s harness directory and project root for an install into the normalized `target`, as
+    `resolve_install_target` states them."""
+    if subdir is not None:
+        return target / subdir, target
+    in_home = _user_dir_in_home(harness) if at_home else None
+    if in_home is not None:
+        return target / in_home, target
+    if not harness.is_harness_dir_plugin and _is_own_dir(target, harness):
+        return target, target.parent
+    return target / harness.project_harness_dir, target
+
+
+def _instance_home(harness: Harness) -> Path:
+    """`harness`'s instance home, `~` expanded and resolved."""
+    return Path(harness.instance_home).expanduser().resolve()
+
+
+def takes_install_at(harness: Harness, target: Path, *, subdir: str | None) -> bool:
+    """Whether `harness` takes an install into `target` with `subdir`. A harness that takes a user-level
+    install takes one at any target. One that does not takes none where the target is the home directory,
+    nor where the harness directory the target resolves to with `subdir`, as `resolve_install_target`
+    resolves it, is the harness's instance home or lies inside it, the two compared resolved."""
+    if harness.user_level:
+        return True
+    normalized, at_home = _lexical_target(target)
+    if at_home:
+        return False
+    if not harness.instance_home:
+        return True
+    harness_dir, _ = _harness_dir_and_project_root(harness, normalized, at_home=at_home, subdir=subdir)
+    return not harness_dir.resolve().is_relative_to(_instance_home(harness))
+
+
+def _refuse_home_install(harness: Harness, *, target: Path, at_home: bool, harness_dir: Path, verb: str) -> None:
+    """Refuse `harness` at a `target` `takes_install_at` refuses it at: the home directory, or one that
+    puts `harness_dir` at or inside the harness's instance home."""
+    if at_home:
+        raise InputError(
+            f"{verb} target '{target}' is the home directory: {harness.name} takes no user-level install — "
+            "name a project directory; nothing written"
+        )
+    raise InputError(
+        f"{verb} target '{target}' puts {harness.name}'s harness directory '{harness_dir}' at or inside "
+        f"{harness.name}'s own home, {_instance_home(harness)}: {harness.name} takes no install there — name a "
+        "project directory; nothing written"
+    )
 
 
 def _absolute_user_dir(harness: Harness) -> Path | None:

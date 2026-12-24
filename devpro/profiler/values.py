@@ -2,6 +2,10 @@
 the stores' names and the directories the readers read, the text helpers, and the git facts a record
 and a project root take without spawning git. The stores' rename and the two names it moves from are
 `stores`'s, which reads this module and nothing else of the package.
+
+The a0lite plugin entry imports this module by relative path, from the plugin's installed copy, where
+no `devpro.*` import resolves. So the module imports the standard library alone, and an absolute
+`devpro.*` import in it fails the entry's import, and with it every hook the entry registers.
 """
 
 import json
@@ -22,7 +26,9 @@ NEW_STORE_PREFIX = ".profiler-"
 # Each harness's capture owns one store, named exactly for the harness its records carry, and `tree`
 # reads them all — a dot name, so the stores group at the top of the scratch tree. A directory of any
 # other shape there is no store, so a copy of one is not read beside it.
-TRACE_HARNESSES = ("claude", "opencode")
+TRACE_HARNESSES = ("claude", "opencode", "a0lite")
+# The tools that run a shell command: claude's and a0lite's. Their records name the command and carry it as args.
+COMMAND_TOOLS = ("Bash", "terminal")
 TRACE_DIR = Path(".devpro-temp") / f"{NEW_STORE_PREFIX}claude"
 TRACE_STORES = tuple(f"{NEW_STORE_PREFIX}{harness}" for harness in TRACE_HARNESSES)
 TOOL_EVENTS = ("PostToolUse", "PostToolUseFailure")
@@ -135,6 +141,20 @@ def one_line(text: str) -> str:
 def first_line(text: str) -> str:
     """`text`'s first non-blank line, trimmed."""
     return next(iter(_lines(text)), "")
+
+
+# The header line a dispatched brief opens with, `devpro-dispatch: <target>` on its first non-blank
+# line; the opencode capture's `profiler.ts` carries the same pattern.
+DISPATCH_HEADER = re.compile(r"^devpro-dispatch:\s*(\S+)$")
+# The word a first line opens with where it was meant as a header line, matched or not; `profiler.ts`
+# carries the same word.
+HEADER_WORD = "devpro-dispatch"
+
+
+def header_line_target(line: str) -> str | None:
+    """The target a brief's first line names as a header line, None where it is no header line."""
+    found = DISPATCH_HEADER.match(line)
+    return found.group(1) if found else None
 
 
 def read_text(file: Path | str | None) -> str | None:

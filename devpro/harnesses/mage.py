@@ -6,8 +6,10 @@ import re
 from devpro import clauses
 from devpro.harness import (
     FOREGROUND_RECIPE_RULE,
+    NESTED_DISPATCH_SENTENCE,
     PLUGIN_MANIFEST,
     READ_BEFORE_EDIT_PARAGRAPH,
+    RESUMED_DISPATCH_SENTENCE,
     FrontmatterForm,
     Harness,
     agent_frontmatter,
@@ -18,9 +20,8 @@ from devpro.vocabulary import Tool
 _KBASE_PROJECT_RULE = """This session's kbase server serves many projects, so run the probes above with `.` read as the
 project path you have established for kbase's tool calls, not as the directory you are standing in."""
 
-_DISPATCH_FORM_RULE = """- A follow-up message that resumes a dispatch to work under a package, the whole active design or
-  the whole active plan opens with the header line too; any other brief or follow-up message
-  carries none."""
+_DISPATCH_FORM_RULE = f"""{RESUMED_DISPATCH_SENTENCE} Any other brief or follow-up message carries none.
+  {NESTED_DISPATCH_SENTENCE}"""
 
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
@@ -49,13 +50,6 @@ HARNESS = Harness(
     kbase_project_rule=_KBASE_PROJECT_RULE,
     read_before_edit_rule=READ_BEFORE_EDIT_PARAGRAPH,
     dispatch_form_rule=_DISPATCH_FORM_RULE,
-    # mage's copy of cold-read.sh refuses to run, so the reader is started by hand
-    cold_read_rule=(
-        "- Write a brief holding the question and the documents, pasted in full, and run each reader by "
-        "hand as a new session with no tools and only the brief, started outside the project: a subagent "
-        "of this session cannot be a cold reader, since it holds the project documents this session "
-        "loaded and cannot set them aside when told to."
-    ),
     tools={
         Tool.READ: ("Read",),
         Tool.GREP: ("Grep",),
@@ -74,6 +68,5 @@ HARNESS = Harness(
     bare_category_spec_is_all=False,
     default_category_spec="*=inherit",
     definition_form=FrontmatterForm(agent=agent_frontmatter, document=()),
-    guardrail=None,
     rendered_files=(PLUGIN_MANIFEST, mcp_json(_mcp_entry)),
 )

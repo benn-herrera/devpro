@@ -17,4 +17,4 @@ Contents:
 - [A verification entry names what the run produced](a-verification-entry-names-what-the-run-produced.md)
 - [A dispatched run adds no tooling](a-dispatched-run-adds-no-tooling.md)
 - [A renamed leaf takes its contents entries](a-renamed-leaf-takes-its-contents-entries.md)
-- [Browser tests run on request](browser-tests-run-on-request.md)
+- [Slow tests run on request](slow-tests-run-on-request.md)

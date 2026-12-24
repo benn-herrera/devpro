@@ -71,11 +71,25 @@ def seated(defn: Definition, ctx: Render) -> Render:
     return dataclasses.replace(ctx, category=defn.category, pin=ctx.agent_pins.get(defn.name))
 
 
+def _definition_reference(prefix: str, name: str) -> str:
+    """A definition's reference: `prefix`, then `name`. Every reference a render spells is built through
+    this function."""
+    return prefix + name
+
+
+def _frontmatter_name(defn: Definition, ctx: Render) -> str:
+    """The `name` `defn`'s frontmatter carries: its reference where `ctx.harness.name_is_reference` holds,
+    else its bare name."""
+    if ctx.harness.name_is_reference:
+        return _definition_reference(ctx.bound_harness.reference_prefix, defn.name)
+    return defn.name
+
+
 def agent_fields(defn: Definition, ctx: Render) -> AgentFields:
-    """Map an agent through ctx.harness: description filled as `filled_description` fills it; model the
-    rendered text of the seat's member (`Render.member`); tools to spellings (None for ALL), refusing a
-    restricted list that spells to nothing; governed as the de-duplicated image of ctx.harness.tools in
-    table order."""
+    """Map an agent through ctx.harness: name the frontmatter name `_frontmatter_name` chooses; description
+    filled as `filled_description` fills it; model the rendered text of the seat's member (`Render.member`);
+    tools to spellings (None for ALL), refusing a restricted list that spells to nothing; governed as the
+    de-duplicated image of ctx.harness.tools in table order."""
     table = ctx.harness.tools
     # An agent's `tools` and `category` are non-None by `Definition.__post_init__`'s refusal.
     tools = cast(Tools, defn.tools)
@@ -84,7 +98,7 @@ def agent_fields(defn: Definition, ctx: Render) -> AgentFields:
         raise InputError(f"agent '{defn.name}': no tool it names has an equivalent under harness '{ctx.harness.name}'")
     seat = seated(defn, ctx)
     return AgentFields(
-        name=defn.name,
+        name=_frontmatter_name(defn, ctx),
         description=filled_description(defn, ctx),
         model=seat.rendered_model(seat.member),
         color=defn.color,
@@ -129,7 +143,7 @@ def _field_lines(defn: Definition, ctx: Render, *, form: FrontmatterForm) -> tup
     if defn.kind is Kind.DOCUMENT:
         return form.document
     if defn.kind is Kind.SKILL:
-        return (f"name: {defn.name}", f"description: {quoted(filled_description(defn, ctx))}")
+        return (f"name: {_frontmatter_name(defn, ctx)}", f"description: {quoted(filled_description(defn, ctx))}")
     return ()
 
 
@@ -163,7 +177,7 @@ def _references(prefix: str, shipped: frozenset[str]) -> dict[str, str]:
     values: dict[str, str] = {}
     for name in _referents().values():
         if name in shipped:
-            values[reference(name)] = values[optional_reference(name)] = prefix + name
+            values[reference(name)] = values[optional_reference(name)] = _definition_reference(prefix, name)
         else:
             values[optional_reference(name)] = ""
     return values
@@ -173,20 +187,27 @@ def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
     """`body` with every placeholder filled in one pass: a harness text from ctx.bound_harness, the
     plugin's name from ctx.plugin and its project install's wrapper from ctx.bound_harness, an anchor from
     the overlay of the render seated for the definition (`seated`; "" where the family fills none), the
-    step-down model from that seat for every kind, a reference to a definition
+    step-down model and the step-down terms from that seat for every kind, a reference to a definition
     the render ships as ctx.bound_harness.reference_prefix and its name, and for the agents file alone its
     scope name and the package version. A paragraph that fills to nothing is dropped with its blank
     line, so an unfilled anchor standing as its own paragraph leaves no empty one. A paragraph whose
     source holds a tuning hole or an optional harness text that fills to "", or an optional reference
     to a definition the render does not ship, is dropped whole, whatever else it says — except in a table,
     a paragraph every line of which opens with `|`, where such a placeholder in a body row below the
-    delimiter row drops that row alone; one in the header or delimiter row drops the table. A plain reference to a definition the render does not ship is refused, naming `where` and the
-    definition; so is a placeholder-shaped span naming no key. Filled text is not rescanned."""
+    delimiter row drops that row alone; one in the header or delimiter row drops the table. Likewise in a
+    list, a paragraph whose first line opens with `- `, split into items at each line that opens with
+    `- `: such a placeholder on any line of an item drops that item alone, and the list goes only where
+    every item drops. A plain reference to a definition the render does not ship is refused, naming `where` and the
+    definition; so is a placeholder-shaped span naming no key, and so is the MCP tool prefix under a
+    harness whose prefix is empty — it has no MCP client — naming `where` and the harness. Filled text is not rescanned.
+    """
     seat = seated(defn, ctx)
     shipped = frozenset(name for name in _referents().values() if ctx.plugin.ships(name))
     values = {hole(part): ctx.bound_harness.text(part) for part in (*HarnessText, *OptionalHarnessText)}
     values.update({hole(anchor): seat.overlay(anchor) for anchor in Anchor})
     values[hole(TuningText.STEP_DOWN_MODEL)] = seat.step_down_model
+    values[hole(TuningText.STEP_DOWN_MODEL_TERM)] = seat.step_down_model_term
+    values[hole(TuningText.STEP_DOWN_APPLICATION_TERM)] = seat.step_down_application_term
     values[hole(PluginText.NAME)] = ctx.plugin.name
     values[hole(PluginText.PROJECT_WRAPPER)] = ctx.bound_harness.project_wrapper
     references = _references(ctx.bound_harness.reference_prefix, shipped)
@@ -198,6 +219,8 @@ def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
     drops_whole.update(placeholder for placeholder, text in references.items() if not text)
 
     def value(match: re.Match[str]) -> str:
+        if match[0] == hole(HarnessText.MCP_TOOL_PREFIX) and not values[match[0]]:
+            raise InputError(f"{where}: names an MCP tool, and harness '{ctx.bound_harness.name}' has no MCP client")
         if match[0] in values:
             return values[match[0]]
         if match[0] in _referents():
@@ -212,6 +235,11 @@ def filled_text(body: str, defn: Definition, ctx: Render, *, where: str) -> str:
         if all(line.startswith("|") for line in lines) and not drops("\n".join(lines[:2])):
             filled_lines = [PLACEHOLDER.sub(value, line) for line in lines]
             return "\n".join(text for text, line in zip(filled_lines, lines) if not drops(line))
+        if lines[0].startswith("- "):
+            starts = [index for index, line in enumerate(lines) if line.startswith("- ")]
+            items = ["\n".join(lines[start:end]) for start, end in zip(starts, [*starts[1:], len(lines)])]
+            filled_items = [PLACEHOLDER.sub(value, item) for item in items]
+            return "\n".join(text for text, item in zip(filled_items, items) if not drops(item)) or None
         text = PLACEHOLDER.sub(value, paragraph)
         return text if (text or not paragraph) and not drops(paragraph) else None
 
@@ -259,7 +287,7 @@ def shipped_definitions(ctx: Render) -> tuple[ShippedDefinition, ...]:
     return tuple(
         ShippedDefinition(
             name=defn.name,
-            reference=ctx.bound_harness.reference_prefix + defn.name,
+            reference=_definition_reference(ctx.bound_harness.reference_prefix, defn.name),
             kind=defn.kind,
             path=str(defn.output_path),
             description=None if defn.description is None else filled_description(defn, ctx),

@@ -9,7 +9,9 @@ component is refused, naming the optional components; a required definition's na
 target, so a component name there is read as a target directory (a lone `devpro install kbase` is
 refused where no directory `kbase` exists),
 and a second positional is refused before anything is written. Every harness carries every
-definition of the plugin's set, the named components included.
+definition of the plugin's set, the named components included, with one exception: a0lite has no
+MCP client, so an install or render under a0lite that turns the kbase component on is refused with
+nothing written, the refusal naming the harness and the component.
 
 The devpro settings file's `[<harness>]` table carries `components` beside `install`: the CSV of
 optional components that harness's install turns on. `--components` given is a hard override — it
@@ -27,8 +29,7 @@ and the rest. The optional **kbase component** adds, and only adds:
 - the harness's `kbase` MCP entry and the MCP tool prefixes that name its tools;
 - the two harness paragraphs about it — how a kbase session locates its project under mage, and the
   reload remedy under claude;
-- the two optional references to it, in the `guide` skill and the `docdicer` skill;
-- the guardrail's `.index/` check, active where the skill's entry file is present.
+- the two optional references to it, in the `guide` skill and the `docdicer` skill.
 
 A project with the component on carries the full process with it: the component is an addition to
 the whole set, not a smaller install of it.
@@ -38,9 +39,8 @@ A component naming a definition that does not exist refuses every render, `dev-r
 destination); a component changes what it holds, never where it is.
 
 A supporting artifact is delivered with the definition that uses it, and only where that definition
-ships. The development scripts package goes to its destination inside the `development` skill's, and
-ships with every project install, a user-level install's alone excepted (Install destination). The
-devpro tools package — the installation's own copy of devpro, its wrapper and the runner snippets —
+ships. The devpro tools package — the installation's own copy of devpro, its wrapper and the runner
+snippets —
 is the plugin's own, inside no definition's directory, and ships with every install (Shipped files).
 The dicing and check verbs — `check-plan` and plan dicing
 included — are verbs of the `devpro` command (Package and Command, Dicing and Checks); the runner
@@ -49,25 +49,25 @@ the kb-tools package (runner snippets: `justfile` and `Makefile` fragments a pro
 inside the `kbase` skill's own directory) and the harness's `kbase` MCP entry. The MCP entry is the
 `.mcp.json` in the install directory under claude and mage (Install destination), and a
 record in the registry `registry.json` under opencode (Write Safety states which settings files no
-install writes). A user-level install delivers the devpro tools package and, under opencode, the
-plugin entry and the guardrail resource beside it; beyond those it renders the definitions and the
-harness-rendered files and writes no other package (Install destination).
+install writes). A user-level install delivers only what Install destination lists.
 
 Where the `kbase` skill ships, the `docdicer` skill states that `kb-root/` and everything under it
 belongs to kbase, and that docdicer does not dice, undice or link-check it unless the user directs
-that for it specifically. Where it does not ship, the skill carries no such statement.
+that for it specifically. Where it does not ship, the skill carries no such statement. The `kbase`
+skill states that the `.index/` directory kbase keeps in a knowledge base is its tooling's alone: a
+session reads and writes nothing under it, and only tests that a path there exists.
 
 A **runner include line** is the line that includes one package's runner snippets in the project's
 **runner file**, its `justfile` or `Makefile`. Two packages carry snippets: the devpro tools
 package, a set called `devpro`, and the kb-tools, a set called `kb`. Every project install of a
 nested plugin writes the `devpro` line; one with the kbase component also writes the `kb` line. Only
 a project install under a harness whose plugin
-nests in the project (claude, opencode) writes one; a mage install writes no runner include line and
+nests in the project writes one; a mage install writes no runner include line and
 creates no `Makefile`. A line names
 the snippets inside the installed tree (under claude,
 `.claude/skills/devpro/tools/runner-snippets/` or
 `.claude/skills/devpro/skills/kbase/kb-tools/runner-snippets/`; under opencode, the same below
-`.opencode/plugins/devpro/`). The line does nothing where the snippets are absent: `import? '<path>'`
+`.opencode/plugins/devpro/`; under a0lite, below `.a0lite/plugins/devpro/devpro/`). The line does nothing where the snippets are absent: `import? '<path>'`
 in a justfile, `-include <path>` in a Makefile. A project with neither runner file gets a `Makefile`
 created to hold every line the install writes. No install edits a runner include line it did not
 write: a line naming a set this release ships and this install writes is updated as below; a line
@@ -79,10 +79,7 @@ directory is updated in place. Updating it changes only the snippets path it nam
 line, and every line ending in the file, stay as written. A line whose first non-blank character is
 `#` is not such a line. A line naming another top-level directory's snippets, or more than one line
 for the same set, is reported and left, and the other sets' lines are still written. A user-level
-install with the kbase component (SPEC.md, Deployed Surfaces, Install destination) writes its
-definitions, the devpro tools package and the `kbase` MCP entry, `.mcp.json` under claude and the
-registry's record under opencode. It writes no other package, no runner include line and no runner
-file (Write Safety states which settings files no install writes).
+install writes no runner include line and no runner file (Install destination).
 
 No install reads, rewrites or removes a file outside its own managed set. Under mage the install
 directory is `Mage/Skills/devpro/`. A file the operator keeps inside `Mage/Skills/devpro/` is removed by

@@ -25,8 +25,7 @@ checks of the destination.
 `install` uses it in two places. On a user-level install, and for a harness-directory plugin
 (mage) installed below its project root, it writes into the harness directory
 (`_installs_agents_file`). On every project install of a
-nested plugin (`_is_project_install_of_a_nested_plugin`: claude and
-opencode) it writes into the project root, with the redirect file for a harness that reads another
+nested plugin (`_is_project_install_of_a_nested_plugin`) it writes into the project root, with the redirect file for a harness that reads another
 name. Each runs `checked_agents_file` among the install's own pre-write checks and writes after its
 rendered definitions, so a refusal leaves the install unwritten. Where the file's text is
 identical to what the destination

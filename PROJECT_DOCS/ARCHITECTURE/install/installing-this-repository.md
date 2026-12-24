@@ -7,8 +7,9 @@ harnesses left to the install's own resolution. The unpacked copy stands in the 
 directory, there to inspect, and an install run from it stages from wheel content (Renders and
 copies).
 
-opencode and mage need no category map: their `default_category_spec` values leave every model
-unpinned. Each install also keeps the agents-file block current in this repository's `AGENTS.md`. Under claude the install lands
+opencode, mage and a0lite need no category map: their `default_category_spec` values leave every
+model unpinned, and under a0lite a category map member or an agent pin, in either slot, other than
+`inherit` is refused (SPEC.md, Rendering). Each install also keeps the agents-file block current in this repository's `AGENTS.md`. Under claude the install lands
 in the plugin, `.claude/skills/devpro/`, and under opencode in `.opencode/plugins/devpro/`.
 `install_include_lines` writes this repository's include lines as it writes any project's. None are
 written for a harness-directory plugin (mage, whose `project_harness_dir` is `devpro` and whose

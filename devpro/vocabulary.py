@@ -78,7 +78,8 @@ class Kind(Enum):
 
 class HarnessText(Enum):
     """A harness string a definition's prose may name; each value is the `Harness` field it reads, and
-    every harness supplies all of them, so a body naming one always renders its text."""
+    every harness supplies all of them, so a body naming one always renders its text — but for
+    `MCP_TOOL_PREFIX`, empty under a harness with no MCP client, where a render naming it is refused at the fill."""
 
     AGENTS_FILE = "agents_file"
     PROJECT_HARNESS_DIR = "project_harness_dir"
@@ -93,17 +94,16 @@ class OptionalHarnessText(Enum):
     """A harness string a definition's prose may name that a harness may supply nothing for; each value
     is the `Harness` field it reads. Spelled and filled as a `HarnessText` is, and a harness supplying
     nothing fills it to the empty string, which drops the paragraph the placeholder stands in whole,
-    whatever else it says."""
+    whatever else it says — or, in a table, the body row it stands in, and in a list, the item."""
 
     RECIPE_RULE = "recipe_rule"
     KBASE_PROJECT_RULE = "kbase_project_rule"
-    RELOAD_RULE = "reload_rule"
     TOOLS_RELOAD_RULE = "tools_reload_rule"
     SIDE_BY_SIDE_RULE = "side_by_side_rule"
     AGENTS_PATH = "agents_path"
-    COLD_READ_RULE = "cold_read_rule"
     READ_BEFORE_EDIT_RULE = "read_before_edit_rule"
     DISPATCH_FORM_RULE = "dispatch_form_rule"
+    DISPATCH_LAUNCH_RULE = "dispatch_launch_rule"
 
 
 class AgentsFileText(Enum):
@@ -114,10 +114,13 @@ class AgentsFileText(Enum):
 
 
 class TuningText(Enum):
-    """A value computed from the render's category map and harness, filled in a body of every kind; one that
-    fills to `""` drops its paragraph."""
+    """A value computed from the render's category map and harness, filled in a body of every kind: the
+    step-down model, and the step-down terms, which name it and its application only under a harness that
+    takes model settings. One that fills to `""` drops its paragraph."""
 
     STEP_DOWN_MODEL = "step_down_model"
+    STEP_DOWN_MODEL_TERM = "step_down_model_term"
+    STEP_DOWN_APPLICATION_TERM = "step_down_application_term"
 
 
 class PluginText(Enum):

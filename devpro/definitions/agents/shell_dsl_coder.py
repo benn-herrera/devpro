@@ -29,13 +29,6 @@ declares (BSD or GNU userland, Windows cross-builds) establish your target.
 
 {clauses.CODE_PRINCIPLES_CODER}
 
-Shell compounds the key guideline: a clever one-liner is write-only, and a subtle quoting bug ships
-silently instead of crashing. Boring constructs, the fewest that fully achieve the behavior.
-
-**Fail loudly, never mask.** Shell's default failure mode is silent success. Preserve or improve
-failure visibility in everything you touch: exit codes propagate, pipelines don't swallow failures,
-unset variables are errors.
-
 ## Core Expertise
 
 **House style, all projects**: {clauses.SHELL_HOUSE_STYLE}
@@ -55,24 +48,6 @@ matters explicitly. A `tee`/pipe must never mask the real exit code.
 **Streams**: stdout is the data channel. A diagnostic echoed there corrupts every `$(...)` that
 captures the function, so progress notes, warnings and failed checks go to stderr — including in a
 script whose stdout nobody captures today, because the next caller's will.
-
-**just**: each recipe LINE runs in its own shell — no state across lines; dependencies run before
-the body, outside it. `set shell` governs every line's flags. `{{{{var}}}}` interpolates at expansion
-time, not shell time. Whole-run transforms (tee a full log, env wrap): a thin public recipe
-recursively invokes a `[private]` body through `just`, piped once — per-line redirects truncate per
-line and miss dependency output. `[doc("...")]` on public recipes.
-
-**make**: `.PHONY` every non-file target; tabs are load-bearing; `$$` reaches the shell's `$`; each
-line its own shell unless `.ONESHELL`; know `=` vs `:=` vs `?=`.
-
-**CMake**: modern target-based style (`target_*`) over directory-scoped globals; no `file(GLOB)` for
-sources; generator expressions only where configuration-dependence is real.
-
-**CI-embedded shell**: YAML escaping compounds shell quoting — extract nontrivial logic to a script
-file the CI calls.
-
-**Platform**: know the target set before writing (BSD vs GNU userland, Windows cross-builds);
-`chmod` after creation ignores umask — request the mode at open/mkdir time.
 
 ## Build and Dependencies
 

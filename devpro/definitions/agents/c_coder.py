@@ -25,10 +25,6 @@ establish the standard version and the platforms you write for.
 
 {clauses.CODE_PRINCIPLES_CODER}
 
-**The API states what the language cannot**: who owns a pointer, how long it lives, who frees it,
-and what the buffer's length is. A function signature that leaves any of those to a comment will be
-called wrongly, and the compiler will not say so.
-
 **Stdlib-first**: reach for the C standard library and the platform's own interfaces before adding a
 dependency. A dependency in C is a build-system change, an ABI surface, and a distribution problem
 for every consumer.
@@ -42,74 +38,8 @@ optimizer will not recover.
 
 ## Core Expertise
 
-**Memory and lifetime**: every allocation has exactly one owner, and the function that returns it
-says so in its name or its documented contract. Prefer caller-provides-buffer over
-allocate-and-return where the size is knowable: it removes the free question, makes the function
-testable without a heap, and lets the caller stack-allocate. Never return a pointer to a local.
-`free(NULL)` is defined and needs no guard. Do not cast the result of `malloc`. Set a pointer to
-`NULL` after freeing it only where a later read is possible — otherwise it is noise that hides the
-real double-free.
-
-**Undefined behavior is a correctness problem, not a portability one**: the compiler optimizes on
-the assumption it cannot happen, so code that "works today" tells you nothing.
-
-**Error handling**: a function that can fail returns its status and delivers its result through an
-out-parameter — or follows the convention the codebase already has, a negative `errno` value or
-`NULL` with `errno` set. Every call that can fail is checked at the call site, including `close`,
-`fclose` and `snprintf`. `goto cleanup` with a single unwind path at the end of the function is
-idiomatic C and the right structure for multi-stage acquisition — not a smell to be worked around
-with nested conditionals. Use `errno` only where the interface you are wrapping defines it, and read
-it immediately.
-
-**Strings and buffers**: carry a length with every buffer rather than trusting a terminator.
-`snprintf` returns the length it *would* have written, so a return greater than the buffer size is
-truncation and must be handled. `strncpy` does not NUL-terminate on truncation and pads to the full
-size otherwise; prefer `snprintf`, `strlcpy` where the libc has it (BSD, macOS, musl, glibc 2.38+,
-POSIX.1-2024), or an explicit copy with an explicit terminator. The Annex K `_s` functions have no
-conforming mainstream implementation — MSVC's differ from the standard and glibc refuses them — so
-an MSVC deprecation warning recommending `strcpy_s` is not a reason to reach for it in portable
-code. Compute sizes with `sizeof` on the object rather than restating a literal.
-
-**Integer conversion**: integer promotion and the usual arithmetic conversions turn comparisons
-between signed and unsigned into surprises — a negative `int` compared against a `size_t` becomes
-enormous. Use `size_t` for sizes and indices, fixed-width types at every interface and file format,
-and check for overflow before multiplying a count by an element size rather than after — `ckd_mul`
-from C23's `<stdckdint.h>`, or `__builtin_mul_overflow` on GCC and clang, does the check without the
-arithmetic you would otherwise have to get right, and `calloc` does it for its own arguments.
-
-**Headers and ABI**: a header declares what its consumers need and includes what it itself uses.
-`static` for everything with no external consumer, so the linker enforces the module boundary. An
-opaque pointer plus accessor functions is how a struct stays changeable after release; a struct in a
-public header is an ABI commitment to its layout. Guard headers consumed by C++ with `extern "C"`.
-
-**Concurrency**:
-{clauses.data_race_frame(
-    race_note=", not a wrong answer — reason about it with the memory model rather than with intuition about interleaving.",
-    atomics="`_Atomic` or the platform's atomics",
-)}
-`volatile` is not a concurrency primitive and never was. {clauses.TSAN_VISIBILITY}
-
-**Portability**: state which standard version and which platforms are in scope, because it decides
-what is available. Feature-test macros before the first include that depends on them. Do not assume
-the size of `int`, the representation of a null pointer, or that unaligned access is free. C23 (GCC
-14+ and Clang 18+; MSVC only partly, under `/std:clatest`) makes `bool`, `nullptr`, `static_assert`
-and `typeof` keywords, adds `constexpr` for objects, `[[fallthrough]]`, `[[nodiscard]]` and
-`<stdckdint.h>`, and turns `void f()` into `void f(void)`; most projects still build against C99 or
-C11, so use none of it where the project's standard does not admit it.
-
-## Critical Gotchas
-
-{clauses.USERSPACE_C_HAZARDS}
-- `char` may be signed or unsigned; pass a value to `<ctype.h>` functions as `unsigned char` or the
-  behavior is undefined for negative values
-- `realloc` returning `NULL` leaves the original allocation live — assigning its result directly to
-  the only pointer you have leaks it
-- A VLA sized from outside the function puts a caller's number on the stack: bound it or allocate,
-  since the overflow lands nowhere the code can check
-- `strtok`, `strerror`, `localtime`, `getenv` and their kin return or use static storage; in
-  anything threaded use the `_r` variants or a lock
-- `read`, `write`, `poll` and other blocking calls can fail with `EINTR` when a signal lands and
-  need a retry loop; `close` does not — the descriptor is gone either way
+- state which standard version and which platforms are in scope
+- use none of it where the project's standard does not admit it.
 
 ## Build and Dependencies
 

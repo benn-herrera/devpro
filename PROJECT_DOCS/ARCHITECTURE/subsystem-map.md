@@ -44,7 +44,7 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   repository's `devpro/kb-tools/runner-snippets/kb.just` and `kb.mk`, prefixed so they cannot
   collide with a consuming project's own targets. The skill entry file's not-offered branch and
   `installing.md`'s restart section carry a harness-conditional paragraph, the `tools_reload_rule`
-  `OptionalHarnessText` hole beside the guide's `reload_rule`: where the harness reloads plugins, it
+  `OptionalHarnessText` hole: where the harness reloads plugins, it
   names that remedy for the `kbase` MCP server's tools; a harness without one drops the paragraph.
 - **Specialists** — applied-mathematician, biz-dev-strategist, economic-historian, literature-scout,
   marketing-comms-expert, ml-engineer, prompt-engineer, prose-architect, theoretical-economist:
@@ -70,7 +70,7 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   renders only where kbase ships.
 - **Profile skill** — `profiler` (`definitions/skills/profiler.py`): one `SKILL.md` with no
   supporting files, delivered under every harness. It renders the newest session's trace — read from
-  either `.profiler-claude/` or `.profiler-opencode/` under `.devpro-temp/`, the two stores
+  `.profiler-claude/`, `.profiler-opencode/` or `.profiler-a0lite/` under `.devpro-temp/`, every store
   `devpro profiler tree` walks — as text, as a self-contained HTML page, or
   served over HTTP by the dashboard's profiler view: its serve section names the `dashboard` verb,
   run through the tree's own wrapper, which `clauses.WRAPPER_PROFILER` names — the project's committed
@@ -90,10 +90,11 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   `development` skill's *Route* table is: one row per starting place SPEC.md, Guide and README
   lists, under the never-edit rule it states. The `development`, `docdicer` and `profiler` rows name
   their skill by a plain reference (`clauses.ref`), safe because every install carries all three.
-  `references/installing.md` carries everything else about the installed set. That includes three
+  `references/installing.md` carries everything else about the installed set. It carries, under
+  every harness, the sentence a claude install prints and the one an a0lite install prints, each the
+  `clauses` constant that harness's `reload_rule` takes (Rendering, Harnesses and families): claude's
+  under *Agents missing or doubled*, a0lite's in its a0lite section. It also includes two
   paragraphs of its own, each dropped where its value is empty:
-  - the `reload_rule` placeholder (Rendering, Placeholders), which says to run `/reload-plugins`
-    when the agents an install wrote are not offered. It is kept under claude alone;
   - the `side_by_side_rule` placeholder, which says how to stop opencode loading a claude
     install's skills. It is kept under opencode alone;
   - an optional reference to `kbase` (`clauses.optional_ref`), which hands installing kbase itself
@@ -105,9 +106,7 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   (Rendering, Structural rules)): one `SKILL.md` and the
   supporting files under `references/` that its *Route* table names, carried as `SkillFile`s,
   delivered under every
-  harness, mage included. Beside them in the skill's directory sits the development scripts
-  package, `scripts/cold-read.sh`, owned by `development`: a shipped package, not one of the
-  `SkillFile`s (Install, Renders and copies). The skill states one development process for the main
+  harness, mage included. The skill states one development process for the main
   session; the agents file's *Task management* points the session at it. `development/skill.py` writes
   the roadmap's tickets, plan, review document, design and set-aside locations and the forms stated
   in SPEC.md, Plan Status Form, at five sites: the *Terms* section's fixed table (the locations),
@@ -156,7 +155,9 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   alone, followed by the author's one revision. *Roadmap tickets* has it run `check-roadmap` after
   each edit to `ROADMAP.md`. Each term the process names (active plan, step-down model and the
   rest), and a design's fixed summary line, is one `*_TERM` constant in `development/skill.py` that every mention
-  in `SKILL.md` and every supporting file interpolates. Its
+  in `SKILL.md` and every supporting file interpolates. The step-down model's and the step-down
+  application's constants hold `tun` placeholders, `clauses.STEP_DOWN_MODEL_TERM` and
+  `clauses.STEP_DOWN_APPLICATION_TERM` (Rendering, Placeholders). Its
   `docdicer` references are optional references (Rendering, Placeholders), and `docdicer` ships
   with every install, so each fills. The *Plan status* and *Roadmap tickets* sections render whole
   under every install; each one's `check-plan` or `check-roadmap` instruction is a paragraph of its

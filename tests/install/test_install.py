@@ -1,3 +1,4 @@
+import json
 import logging
 import re
 import shutil
@@ -7,9 +8,12 @@ from pathlib import Path
 
 import pytest
 
+from devpro import __version__
 from devpro.errors import InputError
-from devpro.identity import PACKAGE_ROOT
-from devpro.install.install import SHIPPED_PACKAGES
+from devpro.harnesses.a0lite import HARNESS as A0LITE
+from devpro.harnesses.opencode import HARNESS as OPENCODE
+from devpro.identity import INSTALLED_BANNER, PACKAGE_ROOT
+from devpro.install.install import HARNESS_RESOURCES_SOURCE, SHIPPED_PACKAGES, harness_resource_copies
 from devpro.install.runner_file import install_include_lines
 from devpro.preflight import preflight
 from tests.install.conftest import STORE_LINE, SharedInstall, expect_left_store, snapshot
@@ -141,6 +145,19 @@ def test_project_install_prepares_a_self_ignoring_scratch_directory(shared_insta
     assert not (project / ".gitignore").exists()
 
 
+def test_claude_project_install_registers_the_hook_scripts_it_ships(shared_install: SharedInstall) -> None:
+    plugin = shared_install.project / ".claude" / "skills" / "devpro"
+    registration = json.loads((plugin / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+    commands = [hook["command"] for groups in registration.values() for group in groups for hook in group["hooks"]]
+    named = {path for command in commands for path in re.findall(r'\$\{CLAUDE_PLUGIN_ROOT\}/([^"]+)', command)}
+    assert not {path for path in named if not (plugin / path).is_file()}
+    hook_files = {path.relative_to(plugin).as_posix() for path in (plugin / "hooks").rglob("*") if path.is_file()}
+    assert hook_files - {"hooks/hooks.json"} <= named
+    assert [group["matcher"] for group in registration["PreToolUse"]] == ["Agent"]
+    assert "hooks/state-table-reminder.sh" in named
+    assert "no readable script at" in (plugin / "hooks" / "hooks.json").read_text(encoding="utf-8")
+
+
 def _missing_target(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
     target = tmp_path / "missing"
     return ["install", str(target)], (str(target),)
@@ -196,6 +213,34 @@ def _hand_written_claude_md(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]
     return ["install", str(project)], (str(claude_md),)
 
 
+def _a0lite_config_dir() -> Path:
+    """The scratch `HOME`'s a0lite instance configuration directory, holding a0lite's user harness
+    directory."""
+    config = Path.home() / ".a0lite" / "config"
+    (config / ".a0lite").mkdir(parents=True)
+    return config
+
+
+def _a0lite_home(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
+    _a0lite_config_dir()
+    return ["install", str(Path.home()), "--harness=a0lite"], ("a0lite",)
+
+
+def _a0lite_instance_home_itself(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
+    _a0lite_config_dir()
+    return ["install", str(Path.home() / ".a0lite"), "--harness=a0lite"], ("a0lite",)
+
+
+def _a0lite_instance_home(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
+    return ["install", str(_a0lite_config_dir()), "--harness=a0lite"], ("a0lite",)
+
+
+def _a0lite_instance_home_via_link(tmp_path: Path) -> tuple[list[str], tuple[str, ...]]:
+    link = tmp_path / "link"
+    link.symlink_to(_a0lite_config_dir(), target_is_directory=True)
+    return ["install", str(link), "--harness=a0lite"], ("a0lite",)
+
+
 REFUSAL_CASES = {
     "missing-target": _missing_target,
     "relative-missing-target": _relative_missing_target,
@@ -205,6 +250,10 @@ REFUSAL_CASES = {
     "no-harness": _no_harness,
     "linked-install-dir": _linked_install_directory,
     "hand-written-claude-md": _hand_written_claude_md,
+    "a0lite-home": _a0lite_home,
+    "a0lite-instance-home-itself": _a0lite_instance_home_itself,
+    "a0lite-instance-home": _a0lite_instance_home,
+    "a0lite-instance-home-via-link": _a0lite_instance_home_via_link,
 }
 # The package-source case runs under `uninstall` alone: an install there that its refusal failed to stop
 # would write into the package source the suite runs from.
@@ -296,6 +345,19 @@ USER_PLUGIN_DIRS = {"claude": ".claude/skills/devpro", "opencode": ".config/open
 PROJECT_HARNESS_DIRS = {"claude": ".claude", "opencode": ".opencode"}
 
 
+def test_opencode_user_level_install_copies_its_entry_alone(scratch_home: Path, run_verb: RunVerb) -> None:
+    (scratch_home / USER_HARNESS_DIRS["opencode"]).mkdir(parents=True)
+
+    status, _, _ = run_verb(["install", str(scratch_home), "--harness=opencode"])
+
+    assert status == 0
+    resources = PACKAGE_ROOT / HARNESS_RESOURCES_SOURCE / "opencode"
+    plugin = scratch_home / USER_PLUGIN_DIRS["opencode"]
+    candidates = {path.relative_to(resources).as_posix() for path in resources.rglob("*") if path.is_file()}
+    copied = {name for name in candidates if (plugin / name).is_file()}
+    assert copied == {OPENCODE.entry_resource}
+
+
 @pytest.mark.parametrize(
     ("user_harness", "project_harness", "components", "refused"),
     [
@@ -369,6 +431,56 @@ def test_settings_file_naming_no_harness_installs_nothing(
     expect_one(logged, "warning", str(settings))
 
 
+def test_a_home_target_detects_no_a0lite(scratch_home: Path, run_verb: RunVerb, logged: Logged) -> None:
+    (scratch_home / ".claude").mkdir()
+    (scratch_home / ".a0lite" / "config" / ".a0lite").mkdir(parents=True)
+    a0lite_before = snapshot(scratch_home / ".a0lite")
+
+    status, _, _ = run_verb(["install", str(scratch_home)])
+
+    assert status == 0
+    user_plugin = scratch_home / ".claude" / "skills" / "devpro"
+    assert user_plugin.is_dir()
+    assert snapshot(scratch_home / ".a0lite") == a0lite_before
+    expect_one(logged, "warning", str(user_plugin))
+
+
+@pytest.mark.parametrize("a0lite_setting", ["always", "never"])
+def test_settings_file_passes_over_a0lite_at_home(
+    a0lite_setting: str, tmp_path: Path, scratch_home: Path, run_verb: RunVerb, logged: Logged
+) -> None:
+    (scratch_home / ".claude").mkdir()
+    settings = tmp_path / "devpro.toml"
+    settings.write_text(f'[a0lite]\ninstall = "{a0lite_setting}"\n\n[claude]\ninstall = "always"\n', encoding="utf-8")
+
+    status, _, _ = run_verb(["install", str(scratch_home), f"--config-file={settings}"])
+
+    assert status == 0
+    user_plugin = scratch_home / ".claude" / "skills" / "devpro"
+    assert user_plugin.is_dir()
+    assert not (scratch_home / ".a0lite").exists()
+    if a0lite_setting == "always":
+        expect_one(logged, "warning", "a0lite")
+    expect_one(logged, "warning", str(user_plugin))
+
+
+def test_settings_file_passes_over_a0lite_under_its_home(
+    tmp_path: Path, scratch_home: Path, run_verb: RunVerb, logged: Logged
+) -> None:
+    project = scratch_home / ".a0lite" / "work" / "project"
+    (project / ".claude").mkdir(parents=True)
+    settings = tmp_path / "devpro.toml"
+    settings.write_text('[a0lite]\ninstall = "always"\n\n[claude]\ninstall = "always"\n', encoding="utf-8")
+
+    status, _, _ = run_verb(["install", str(project), f"--config-file={settings}"])
+
+    assert status == 0
+    assert (project / ".claude" / "skills" / "devpro").is_dir()
+    assert not (project / ".a0lite").exists()
+    # The project's own path holds `.a0lite`, so the record is matched on the quoted harness name.
+    expect_one(logged, "warning", "'a0lite'")
+
+
 def test_opencode_install_includes_its_snippets_in_the_justfile(tmp_path: Path, run_verb: RunVerb) -> None:
     project = tmp_path / "project"
     (project / ".opencode").mkdir(parents=True)
@@ -395,6 +507,64 @@ def test_opencode_install_includes_its_snippets_in_the_justfile(tmp_path: Path, 
     assert not (project / "Makefile").exists()
     assert gitignore.read_bytes() == gitignore_bytes
     assert (project / ".devpro-temp" / ".gitignore").read_text(encoding="utf-8").splitlines() == ["*"]
+
+
+def test_a0lite_project_install_writes_its_plugin_folder(tmp_path: Path, run_verb: RunVerb) -> None:
+    project = tmp_path / "project"
+    (project / ".a0lite").mkdir(parents=True)
+    justfile = project / "justfile"
+    justfile.write_text("own-recipe:\n    echo the project's own recipe\n", encoding="utf-8")
+    agents_file = project / "AGENTS.md"
+    operator_text = "# The operator's own text\n\nKeep it.\n"
+    agents_file.write_text(operator_text, encoding="utf-8")
+
+    status, out, _ = run_verb(["install", str(project)])
+
+    assert status == 0
+    plugin_folder = project / ".a0lite" / "plugins" / "devpro" / "devpro"
+    manifest = json.loads((plugin_folder / "plugin.json").read_text(encoding="utf-8"))
+    assert manifest["name"] == "devpro/devpro"
+    assert manifest["version"] == __version__
+    shipped = PACKAGE_ROOT / HARNESS_RESOURCES_SOURCE / "a0lite" / "extensions" / "devpro.py"
+    assert (plugin_folder / "extensions" / "devpro.py").read_bytes() == shipped.read_bytes()
+    assert not (plugin_folder / "hooks").exists()
+    resources = PACKAGE_ROOT / HARNESS_RESOURCES_SOURCE
+    other_harnesses = [directory for directory in resources.iterdir() if directory.name != A0LITE.name]
+    candidates = {
+        path.relative_to(directory).as_posix()
+        for directory in other_harnesses
+        for path in directory.rglob("*")
+        if path.is_file()
+    }
+    assert not {name for name in candidates if (plugin_folder / name).is_file()}
+    installed_text = agents_file.read_text(encoding="utf-8")
+    _assert_one_block(installed_text)
+    include = "import? '.a0lite/plugins/devpro/devpro/tools/runner-snippets/devpro.just'"
+    assert justfile.read_text(encoding="utf-8").splitlines().count(include) == 1
+    assert A0LITE.reload_rule in out
+
+    status, _, _ = run_verb(["uninstall", str(project)])
+
+    assert status == 0
+    assert not plugin_folder.exists()
+    assert (project / ".a0lite").is_dir()
+    remaining = agents_file.read_text(encoding="utf-8")
+    assert remaining == _without_block(installed_text)
+    assert operator_text in remaining
+
+
+def test_every_harness_resource_carries_its_installed_banner() -> None:
+    harness_directories = [path for path in (PACKAGE_ROOT / HARNESS_RESOURCES_SOURCE).iterdir() if path.is_dir()]
+    sources = [
+        source
+        for directory in harness_directories
+        for source, _ in harness_resource_copies(Path("unused-root"), harness=directory.name)
+    ]
+    assert sources
+    for source in sources:
+        expected_path = source.relative_to(PACKAGE_ROOT.parent).as_posix()
+        first_lines = source.read_text(encoding="utf-8").splitlines()[:10]
+        assert any(INSTALLED_BANNER.search(line) and expected_path in line for line in first_lines), expected_path
 
 
 def test_include_lines_report_only_a_line_naming_another_tree(tmp_path: Path, logged: Logged) -> None:
@@ -444,18 +614,19 @@ def test_mage_install_keeps_the_agents_file_and_removes_a_stray(
     # Mage's user harness directory is `.`: run from the plugin, it names the plugin itself.
     monkeypatch.chdir(plugin)
 
-    status, _, _ = run_verb(["install", str(skills)])
+    status, _, _ = run_verb(["install", str(skills), "--components=kbase"])
 
     assert status == 0
     assert not (plugin / "stray.md").exists()
-    assert (plugin / "skills" / "development" / "scripts" / "cold-read.sh").is_file()
+    assert not (plugin / "skills" / "development" / "scripts").exists()
+    assert (plugin / "skills" / "kbase" / "kb-tools" / "runner-snippets" / "kb.just").is_file()
     agents = (plugin / "CLAUDE.md").read_bytes()
     assert agents.startswith(operator.encode("utf-8"))
     _assert_one_block(agents.decode("utf-8"))
     for name in ("Makefile", "justfile", ".gitignore", ".devpro-temp"):
         assert not (skills / name).exists()
 
-    status, _, _ = run_verb(["install", str(skills)])
+    status, _, _ = run_verb(["install", str(skills), "--components=kbase"])
 
     assert status == 0
 
@@ -543,6 +714,43 @@ def test_user_level_uninstall_follows_a_project_uninstall_beside_it(
     assert status == 0
     assert not user_plugin.exists()
     assert global_file.read_text(encoding="utf-8") == _without_block(installed_text)
+
+
+def test_a_home_uninstall_passes_over_a0lite(scratch_home: Path, run_verb: RunVerb, logged: Logged) -> None:
+    (scratch_home / ".claude").mkdir()
+    status, _, _ = run_verb(["install", str(scratch_home), "--harness=claude"])
+    assert status == 0
+    user_plugin = scratch_home / ".claude" / "skills" / "devpro"
+    expect_one(logged, "warning", str(user_plugin))
+    marked = scratch_home / ".a0lite" / "plugins" / "devpro" / "devpro" / "plugin.json"
+    marked.parent.mkdir(parents=True)
+    marked.write_text('{\n  "name": "devpro/devpro"\n}\n', encoding="utf-8")
+    a0lite_before = snapshot(scratch_home / ".a0lite")
+
+    status, _, _ = run_verb(["uninstall", str(scratch_home)])
+
+    assert status == 0
+    assert not user_plugin.exists()
+    home_after = snapshot(scratch_home)
+
+    status, out, _ = run_verb(["uninstall", str(scratch_home), "--harness=a0lite"])
+
+    assert status == 0
+    assert f"not installed: {scratch_home} — nothing removed" in out.splitlines()
+    assert snapshot(scratch_home) == home_after
+    assert snapshot(scratch_home / ".a0lite") == a0lite_before
+
+
+def test_an_uninstall_under_the_a0lite_home_runs_the_other_harness(scratch_home: Path, run_verb: RunVerb) -> None:
+    project = scratch_home / ".a0lite" / "work" / "project"
+    project.mkdir(parents=True)
+    status, _, _ = run_verb(["install", str(project), "--harness=claude"])
+    assert status == 0
+
+    status, _, _ = run_verb(["uninstall", str(project)])
+
+    assert status == 0
+    assert not (project / PROJECT_PLUGIN).exists()
 
 
 def test_mage_uninstall_keeps_the_agents_file_inside_the_plugin(

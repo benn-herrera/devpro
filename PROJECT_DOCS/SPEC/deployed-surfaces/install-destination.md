@@ -8,7 +8,7 @@ the refusal says the shell did not expand it. The **harness** is, in order: the 
 `.claude/`) or, in the user's home directory, its **user harness directory** (where it looks for
 the user's own, such as `~/.claude/`); otherwise the one the target itself is the
 directory of, matched on the target's trailing path elements (`.claude`, `.opencode`,
-`.config/opencode`, and `Mage/Skills` for mage); otherwise the install is refused, naming
+`.config/opencode`, `.a0lite`, and `Mage/Skills` for mage); otherwise the install is refused, naming
 `--harness`. More than one harness directory inside the target is refused the same way. No other
 part of a path selects a harness.
 
@@ -23,8 +23,12 @@ the project it installs into; a user-level install places nothing relative to a 
 | the user's home directory, for a harness whose user harness directory is inside it | the harness's user harness directory inside it | — (user-level) |
 | any other | `<target>/<project-harness-dir>` | the target |
 
-The project harness directory is `.claude/` by default, `.opencode/` for `opencode`, and `devpro/`
-for mage, so a `Mage/Skills` target gives `<target>/devpro`. A home-directory target with
+The project harness directory is `.claude/` by default, `.opencode/` for `opencode`, `.a0lite/` for
+`a0lite`, and `devpro/` for mage, so a `Mage/Skills` target gives `<target>/devpro`. a0lite has no
+user-level install: an a0lite install whose target is the user's home directory, or whose harness
+directory is `~/.a0lite`, a0lite's own home, or lies inside it, is refused with nothing written. An
+install whose target is the home directory never detects a0lite, and the settings-file loop passes
+over it there (below). A home-directory target with
 `--harness=mage` takes the last row, mage having no user harness directory: it is a project install
 with the project root `~`, the plugin at `~/devpro/`, every package shipped, and the agents file in
 `~/devpro/CLAUDE.md` titled `Global`, as a user harness directory's is. Mage loads nothing at
@@ -38,11 +42,14 @@ plugin's own below the harness directory:
 | claude | `<harness-dir>/skills/<plugin>/` |
 | opencode | `<harness-dir>/plugins/<plugin>/` |
 | mage | `<harness-dir>` itself |
+| a0lite | `<harness-dir>/plugins/devpro/<plugin>/` |
 
 Under claude and mage the install product is one plugin, so its agents,
 commands and skills are invoked as `<plugin>:<name>`, in a project and at user level alike. Under
 opencode the install product is one plugin directory, and its definitions register as
-`<plugin>-<name>`. The install directory may be absent and is created once every check has passed.
+`<plugin>-<name>`. Under a0lite the install product is one plugin folder, laid out as a0lite's
+`plugins/<author>/<repo>/` with `devpro` as the author; its skills are listed as `<plugin>-<name>`,
+and its agents are dispatched by that name (Shipped files). The install directory may be absent and is created once every check has passed.
 
 An install is **user-level** when its harness directory is the harness's user harness directory,
 however the target reached it, and names the plugin's directory: `~/.claude/skills/devpro/` or
@@ -52,11 +59,8 @@ manifest and `.mcp.json` where `kbase` ships, or
 the registry `registry.json`), replaces the install directory wholesale as any install does
 (SPEC.md, Write Safety), and writes nothing else but the agents-file block in the global agents file
 and its rolling backup (SPEC.md, Agents File), the devpro tools package (Shipped files) and,
-under opencode, the plugin entry and the guardrail resource beside it, both rewritten on every
-user-level run, never deleted — so the entry runs the guardrail at user level as it does in a
-project. No install-time probe or guardrail registration (Shipped files), no other shipped package
-(neither `kb-tools/` nor the development scripts package), no runner include line and no runner
-file; and the capture `profiler.ts` is not copied, the activity capture staying a project install's. A user-level install with the kbase
+under opencode, the plugin entry, rewritten on every user-level run, never deleted. No hook
+registration (Shipped files), no `kb-tools/` package, no runner include line and no runner file; and the capture `profiler.ts` is not copied, the activity capture staying a project install's. A user-level install with the kbase
 component under opencode registers the `kbase` MCP server through the registry ([Plugins](plugins.md)).
 
 A claude or opencode project install is refused with nothing written where a user-level install of
@@ -75,7 +79,9 @@ up-to-date run as on a changing one. No other harness reports it.
 
 A claude install that writes the plugin prints one sentence after it: "If the new agents are not
 available after using `devpro install`, `/reload-plugins` rescans the agent list." The installed
-`guide` skill says the same.
+`guide` skill says the same. An a0lite install that writes the plugin prints one sentence after it,
+which the installed `guide` skill also carries: a0lite reads a project's `.a0lite` only once the
+user trusts the project folder, and loads the plugin at its next start or `/reload`.
 
 An install writes into its install directory: every definition its plugin carries,
 rendered by that same invocation, together with the shipped packages those definitions read (Shipped files),
@@ -91,7 +97,7 @@ devpro settings file `--config-file=<file>` names — render the definitions und
 Rendering). The optional harness
 argument names the supported
 harness whose values the definitions are rendered with, and whose metadata they carry — in the
-frontmatter under claude and mage, in the registry under opencode: each
+frontmatter under every harness but opencode, in the registry under opencode: each
 field in the spelling that harness reads, and absent where that harness has no use for it; an
 unsupported name is refused before anything is written. `dev-render` defaults it to `claude`; install
 has no default, and resolves its harness as this section's first paragraph states. The devpro
@@ -110,7 +116,11 @@ order, each as its own install — the render built per harness from that harnes
 `[<harness>.model-map]` and `[<harness>.agent-pins]` tables, where the file has them (SPEC.md,
 Rendering) — with this section's guarantees; a
 harness it does not name is not installed. The loop stops at the first refusal, naming the
-harness that refused, and earlier harnesses' installs stand. A target that is not an existing
+harness that refused, and earlier harnesses' installs stand. Where the target is the home
+directory, or would put a0lite's harness directory at or inside `~/.a0lite`, the loop passes over
+a0lite and the harnesses after it still install: a0lite takes no install there. It says so on
+stderr, whatever a0lite's `install` setting, except `never`, which passes over a0lite silently as
+it does any harness. A target that is not an existing
 directory, and a `--subdir` outside it, are refused before the harnesses the file names are
 judged. `--harness` given installs for that harness only, whatever the file's `install` setting
 says, its model map and agent pins still applying. Without the file, or with `--harness` given, the

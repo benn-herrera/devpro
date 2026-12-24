@@ -5,7 +5,20 @@ from collections.abc import Callable, Iterator
 import pytest
 
 from devpro import cli, log
+from devpro.identity import GENERATED_MARK
 from tests.logcheck import Logged, reconcile
+
+# An `ACTIVE_PLAN.md` whose status table holds rows `P1` and `P2`, their `Dispatch` cells empty, for
+# the tests that run a dispatch's note.
+STATUS_PLAN = """# Plan
+
+## Status
+
+| STATE | Package | notes | Rating | Dispatch | Lifetime |
+|---|---|---|---|---|---|
+| dispatchable | P1 |  | mechanical |  | shipped |
+| dispatchable | P2 |  | expert |  | shipped |
+"""
 
 
 def cli_status(argv: list[str]) -> int:
@@ -18,6 +31,35 @@ def cli_status(argv: list[str]) -> int:
             return 0
         return exit_info.code if isinstance(exit_info.code, int) else 1
     return 0
+
+
+def carrier_and_body(text: str) -> tuple[str, str]:
+    """A rendered definition split into its banner carrier and its body: through the closing `---` of a
+    file that opens with `---`, else through the line closing its opening HTML comment and the blank
+    line after it."""
+    lines = text.splitlines(keepends=True)
+    assert lines, "an empty rendered file"
+    if lines[0].rstrip("\n") == "---":
+        closing = next((index for index in range(1, len(lines)) if lines[index].rstrip("\n") == "---"), None)
+        assert closing is not None, f"frontmatter that does not close: {lines[:3]}"
+        split = closing + 1
+    else:
+        closing = next((index for index, line in enumerate(lines) if "-->" in line), None)
+        assert lines[0].startswith("<!--") and closing is not None, f"neither frontmatter nor a comment: {lines[:3]}"
+        assert closing + 1 < len(lines) and not lines[closing + 1].strip(), "no blank line after the comment"
+        split = closing + 2
+    return "".join(lines[:split]), "".join(lines[split:])
+
+
+def frontmatter_fields(text: str) -> dict[str, str]:
+    """The field lines of a rendered file's frontmatter carrier, the `---` fences and the banner left out,
+    each value unquoted."""
+    carrier, _ = carrier_and_body(text)
+    lines = [line for line in carrier.splitlines() if line != "---" and GENERATED_MARK not in line]
+    pairs = [line.split(":", 1) for line in lines]
+    assert all(len(pair) == 2 for pair in pairs), lines
+    assert len({key for key, _ in pairs}) == len(pairs), lines
+    return {key: value.strip().strip('"') for key, value in pairs}
 
 
 @pytest.fixture(autouse=True)

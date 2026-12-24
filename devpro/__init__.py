@@ -36,7 +36,6 @@ or a family overlay anchor, filled once by `render.filled_body`.
     dicing/          the absorbed dicing engine: the dicing verbs, `check-links` and `check-tree`
     doccheck/        the plan, design and roadmap checks the check verbs run
     runner-snippets/ the shipped runner snippets a project install writes an include line for
-    development-tools/ the development component's shipped scripts
     kb-tools/        the kbase component's shipped runner snippets
     cli.py           the argparse surface
     __main__.py      the `-m` entry
@@ -73,4 +72,4 @@ if getattr(sys, "version_info") < (3, 11):
     sys.stderr.write("error: devpro needs Python 3.11 or later, running under %s (%s)\n" % (_running, sys.executable))
     sys.exit(1)
 
-__version__ = "0.21.0"
+__version__ = "0.22.0"

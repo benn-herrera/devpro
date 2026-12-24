@@ -1,3 +1,5 @@
+// !INSTALLED! from devpro/harnesses/resources/opencode/bridge.ts — do not edit here: request changes from the devpro project; local needs belong in your CONVENTIONS.md.
+//
 // opencode plugin module: the opencode bridge beside the capture's `profiler.ts`, reporting the
 // session's running dispatches to the dashboard's board panel from the hooks the capture already
 // registers. The payloads it posts, and the rules it holds, are the agents-column leaf's section
@@ -11,7 +13,7 @@ import { join } from "node:path"
 import { Plugin } from "@opencode/plugin"
 
 // The address and the post path have one home in Python, `devpro/profiler/address.py`, which the
-// dashboard's server and the claude bridge both import: `ADDRESS_FILE`, `loopback(url)` and
+// dashboard's server, the claude bridge and the a0lite bridge import: `ADDRESS_FILE`, `loopback(url)` and
 // `SNAPSHOT_PATH` are restated here as the plugin's own, each naming that home. The two sides'
 // agreement is verified by a throwaway probe under `.devpro-temp/`, not by a tracked test.
 // `address.py`'s `ADDRESS_FILE`: the address file, under the project root the dashboard serves.

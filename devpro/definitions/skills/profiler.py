@@ -22,8 +22,9 @@ DEFINITIONS = (
         description=_DESCRIPTION,
         body=f"""Serve this session's recorded trace to the user as a page in their browser. The trace is the newest
 session recording under `.devpro-temp/` at the repository root: `.devpro-temp/.profiler-claude/` under
-claude, `.devpro-temp/.profiler-opencode/` under opencode. `PROFILER` below is the tree's own wrapper,
-`{clauses.PROJECT_WRAPPER}`, run with `bash`; `bash PROFILER tree` reads both stores.
+claude, `.devpro-temp/.profiler-opencode/` under opencode, `.devpro-temp/.profiler-a0lite/` under a0lite.
+`PROFILER` below is the tree's own wrapper,
+`{clauses.PROJECT_WRAPPER}`, run with `bash`; `bash PROFILER tree` reads every store.
 
 ## Locate the profiler
 
@@ -80,6 +81,6 @@ loading no plugin's hooks picks up, and the dispatch gate above in the committed
 `.claude/settings.json`; it renames a store an older name left behind, and writes those committed
 settings and the skill copy the repository carries — the git-visible writes `init`
 reports. Under opencode the hook is the plugin's and already runs, so a store under the older name
-is what stands in the way, and the next install renames it.""",
+is what stands in the way, and the next install renames it. Under a0lite the plugin entry records the session itself from its start, so a missing trace means its records could not be written, which the entry named to the user at the time; nothing needs initializing: say so and stop.""",
     ),
 )

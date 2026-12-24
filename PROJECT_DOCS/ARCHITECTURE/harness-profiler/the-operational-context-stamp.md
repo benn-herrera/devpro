@@ -6,7 +6,7 @@ tuning is judged by. The stamp is two fields on a session-start record, `plan` a
 at each session start: `plan` the active plan's title, the first level-1 heading of the project's
 `ACTIVE_PLAN.md`, or of `ACTIVE_PLAN/entry-point.md` where the plan is diced; `directives` a digest
 of the directives in force — every file beneath each of the project's harness directories, `.claude/`,
-`.opencode/` and `devpro/`, that carries an installed banner or an ownership marker (Installed tree),
+`.opencode/`, `.a0lite/` and `devpro/`, that carries an installed banner or an ownership marker (Installed tree),
 walked whole whatever harness the session runs on, together with the project root's `AGENTS.md` — the
 set whatever stands when the stamp is taken, so the digest fingerprints state and not install history.
 The digest is sha256 over the sorted `(path, digest)` pairs, each file's digest sha256 of its
@@ -17,7 +17,7 @@ entered, so the walk cannot leave a harness directory or cycle. A field the proj
 gives the capture nothing for — no active plan, no file carrying a banner or marker — is `null` on a session-start record under either capture, as it is where the stamp step fails, so a
 session-start record always carries both fields and governs the reader's choice.
 
-Under claude the session-start record is a `SessionStart` record; under opencode, whose capture has no
+Under claude and a0lite the session-start record is a `SessionStart` record; under opencode, whose capture has no
 session-start event, it is the record whose append a stat finds the store absent or empty for
 ([the opencode capture](../../../PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-opencode-capture.md#the-opencode-capture)).
 No capture reads the store's content to learn whether its record is one. Under claude

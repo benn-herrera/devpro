@@ -70,21 +70,31 @@ A plan states:
 - A notes cell holds the row's note: any text, or none.
 - A brief dispatched under a work package, or attending the whole design or the whole plan under
   way, opens with a **header line**: `devpro-dispatch: <target>` as the first line of the brief
-  holding a non-whitespace character, `<target>` the package's ID, `design`, `plan` or
-  `no-doc-or-ticket`. Under opencode a follow-up message that resumes a dispatch to work under a
+  holding a non-whitespace character, `<target>` the package's ID, `design` or `plan`. Under opencode a follow-up message that resumes a dispatch to work under a
   work package, the whole design or the whole plan opens with a header line in the same form, and
   any other brief or follow-up message opens with `devpro-dispatch: no-doc-or-ticket`. Under claude
   every dispatched brief opens
   with a header line — `no-doc-or-ticket` where it attends none of these — the dispatch's
   description opens with the same target in brackets and a space, `[P2] fix the parser`, and a
-  follow-up message carries no header line. Under either harness, a dispatch an agent makes from
-  inside its own dispatched work takes the target its own brief's header line names.
+  follow-up message carries no header line. Under a0lite every dispatched brief opens with a header
+  line, `no-doc-or-ticket` where it attends none of these. At every depth and whether or not a plan
+  is under way, a dispatch whose brief does not open with one, or whose target is neither a row of
+  the status table nor one of `design`, `plan` and `no-doc-or-ticket`, is refused at the dispatching
+  call: a missing header line's refusal names the line it found and the accepted form, a target
+  refusal names the target, the accepted form and the valid targets, no child starts, no launch is
+  recorded, and the dispatcher corrects the brief and reissues.
+  a0lite judges no description. Where no plan is under way, no target names a row. Wherever a
+  dispatched brief carries a header line, a dispatch an agent makes from inside its own dispatched
+  work takes the target its own brief's header line names.
 - A dispatch note is written once the capture holds the dispatch's record, by the activity
   capture, into the row of the package the dispatched brief's header line names, once per
   dispatch, at its launch, for a dispatch launched in the background alone — a call that waited
   on its child writes none — and nothing is read from the brief beyond that line's declaration.
   Under opencode a resuming follow-up's header line writes the resumed dispatch's note into the row
-  it names as well; under claude a follow-up writes none. The Dispatch cell is the capture's to
+  it names as well; under claude a follow-up writes none. Under a0lite a dispatch the session started
+  in the background writes its note at its launch, and one the session waited on writes none, even
+  where it ran on past the dispatching call. Under mage, which the activity capture does not record,
+  no dispatch note is written. The Dispatch cell is the capture's to
   write, and no session edits it by hand; it records the dispatches that worked the package.
 - Under opencode, while the plan under way exists at the project root, the capture enforces the
   header line at the dispatch itself: a subagent dispatch whose brief carries no header line, or whose target names no

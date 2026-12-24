@@ -1,3 +1,4 @@
+import dataclasses
 import difflib
 import json
 import re
@@ -10,14 +11,22 @@ from typing import NamedTuple
 import pytest
 
 import devpro
-from devpro import render
-from devpro.components import NAME
-from devpro.context import DEFAULT_FAMILY, build_render, families, harness_named, harnesses
+from devpro import clauses, render
+from devpro.components import NAME, selection
+from devpro.context import DEFAULT_FAMILY, Render, build_render, families, harness_named, harnesses
 from devpro.definition import Definition
 from devpro.errors import InputError
+from devpro.harness import (
+    DISPATCH_HEADER_SENTENCE,
+    NESTED_DISPATCH_SENTENCE,
+    RESUMED_DISPATCH_SENTENCE,
+    Harness,
+)
+from devpro.harnesses import a0lite, claude
 from devpro.identity import GENERATED_MARK
 from devpro.render import agent_fields
 from devpro.vocabulary import CATEGORIES, Kind, Tool, hole, optional_reference, reference
+from tests.conftest import carrier_and_body, frontmatter_fields
 from tests.logcheck import Logged, expect_one
 from tests.render.conftest import SLOTS, SharedRenders
 
@@ -46,24 +55,6 @@ def rendered_files(root: Path) -> list[RenderedFile]:
             entry = relative.parts[0] == "skills" and relative.parts[2:] == ("SKILL.md",)
             found.append(RenderedFile(relative, relative.parts[0] == "skills" and not entry))
     return found
-
-
-def carrier_and_body(text: str) -> tuple[str, str]:
-    """A rendered definition split into its banner carrier and its body: through the closing `---` of a
-    file that opens with `---`, else through the line closing its opening HTML comment and the blank
-    line after it."""
-    lines = text.splitlines(keepends=True)
-    assert lines, "an empty rendered file"
-    if lines[0].rstrip("\n") == "---":
-        closing = next((index for index in range(1, len(lines)) if lines[index].rstrip("\n") == "---"), None)
-        assert closing is not None, f"frontmatter that does not close: {lines[:3]}"
-        split = closing + 1
-    else:
-        closing = next((index for index, line in enumerate(lines) if "-->" in line), None)
-        assert lines[0].startswith("<!--") and closing is not None, f"neither frontmatter nor a comment: {lines[:3]}"
-        assert closing + 1 < len(lines) and not lines[closing + 1].strip(), "no blank line after the comment"
-        split = closing + 2
-    return "".join(lines[:split]), "".join(lines[split:])
 
 
 def _texts(root: Path) -> dict[Path, str]:
@@ -112,13 +103,100 @@ def test_restricted_tools_rendering_empty_is_refused() -> None:
         agent_fields(defn, ctx)
 
 
+def test_an_a0lite_harness_needs_every_text_but_its_tool_prefix() -> None:
+    with pytest.raises(InputError, match="a0lite"):
+        dataclasses.replace(a0lite.HARNESS, display_name="")
+
+
+def _development_skill(root: Path) -> Path:
+    (skill,) = root.rglob("skills/development/SKILL.md")
+    return skill
+
+
+def _development_skill_lines(root: Path) -> list[str]:
+    return _development_skill(root).read_text(encoding="utf-8").splitlines()
+
+
+def _development_texts(root: Path) -> dict[Path, str]:
+    """The `development` skill's rendered `SKILL.md` and every file under its `references/`, by path."""
+    skill = _development_skill(root)
+    paths = [skill, *(path for path in (skill.parent / "references").rglob("*") if path.is_file())]
+    return {path: path.read_text(encoding="utf-8") for path in paths}
+
+
+def test_the_step_down_terms_render_only_where_the_harness_takes_model_settings(
+    shared_renders: SharedRenders,
+) -> None:
+    for slot, root in shared_renders.slots.items():
+        texts = _development_texts(root)
+        if slot == "a0lite":
+            assert not [path for path, text in texts.items() if "step-down" in text.casefold()]
+        else:
+            together = "\n".join(texts.values())
+            assert "step-down model" in together, slot
+            assert "step-down application" in together, slot
+    claude_skill = _development_skill_lines(shared_renders.slots["claude"])
+    a0lite_skill = _development_skill_lines(shared_renders.slots["a0lite"])
+    for opening in ("- Rate each dispatch", "- Each package's `Rating` cell", "- A plan states a package's rating"):
+        (line,) = [line for line in claude_skill if line.startswith(opening)]
+        assert line in a0lite_skill, opening
+
+
+def test_the_step_down_terms_follow_takes_model_settings() -> None:
+    family = families()[DEFAULT_FAMILY]
+
+    def terms(harness: Harness) -> tuple[str, str]:
+        ctx = Render(harness=harness, plugin=selection(""), family=family, category_map=dict(family.categories))
+        return ctx.step_down_model_term, ctx.step_down_application_term
+
+    assert terms(dataclasses.replace(claude.HARNESS, takes_model_settings=False)) == ("", "")
+    assert terms(claude.HARNESS) == ("step-down model", "step-down application")
+
+
+def _development_section(root: Path, heading: str) -> str:
+    """The `development` skill's rendered section under the line equal to `heading`, up to the next `## `."""
+    section: list[str] = []
+    inside = False
+    for line in _development_skill_lines(root):
+        if line.startswith("## "):
+            inside = line == heading
+        if inside:
+            section.append(line)
+    return "\n".join(section)
+
+
+def test_each_dispatch_rule_renders_in_its_development_section(shared_renders: SharedRenders) -> None:
+    for slot, root in shared_renders.slots.items():
+        harness = harness_named(SLOTS[slot].harness)
+        plan_status = _development_section(root, "## Plan status")
+        dispatch = _development_section(root, "## Dispatch")
+        assert harness.dispatch_form_rule in plan_status, slot
+        if harness.dispatch_launch_rule:
+            assert harness.dispatch_launch_rule in dispatch, slot
+        if SLOTS[slot].harness == "a0lite":
+            assert harness.dispatch_launch_rule, slot
+        assert NESTED_DISPATCH_SENTENCE in plan_status, slot
+        if SLOTS[slot].harness in {"claude", "a0lite"}:
+            assert DISPATCH_HEADER_SENTENCE in plan_status, slot
+        if SLOTS[slot].harness in {"mage", "opencode"}:
+            assert RESUMED_DISPATCH_SENTENCE in plan_status, slot
+        if SLOTS[slot].harness == "opencode":
+            assert "no-doc-or-ticket" in plan_status, slot
+
+
 def _refusal(
-    case: str, settings_text: str, change: list[str], values: tuple[str, ...], *, names_one_of: tuple[str, ...] = ()
+    case: str,
+    settings_text: str,
+    change: list[str],
+    values: tuple[str, ...],
+    *,
+    names_one_of: tuple[str, ...] = (),
+    names_none_of: tuple[str, ...] = (),
 ) -> pytest.ParameterSet:
     """One refusal case. `{settings}` is the case's settings file and `{tmp}` the test's `tmp_path`, in
     the change and the values; `names_one_of` asks the record, case-folded, to name at least one of them
-    as a whole word too."""
-    return pytest.param(settings_text, change, values, names_one_of, id=case)
+    as a whole word too, and `names_none_of` asks it to contain none of them."""
+    return pytest.param(settings_text, change, values, names_one_of, names_none_of, id=case)
 
 
 REFUSALS = [
@@ -156,18 +234,46 @@ REFUSALS = [
         ("architect", "step-down", "gpt-4", "{settings}"),
     ),
     _refusal("component-unknown", "", ["--components=nope"], ("kbase",)),
+    _refusal("kbase-under-a0lite", "", ["--harness=a0lite", "--components=kbase"], ("a0lite", "kbase")),
+    _refusal(
+        "a0lite-map-names-a-model",
+        '[a0lite.model-map]\n"*" = "imp/q"\n',
+        ["--harness=a0lite"],
+        ("a0lite", "imp/q", "{settings}"),
+        names_one_of=CATEGORIES,
+    ),
+    _refusal(
+        "a0lite-pin-names-a-model",
+        '[a0lite.agent-pins]\n"architect" = "imp/q"\n',
+        ["--harness=a0lite"],
+        ("a0lite", "architect", "primary", "imp/q", "{settings}"),
+    ),
+    _refusal(
+        "a0lite-step-down-pin-names-a-model",
+        '[a0lite.agent-pins]\n"architect" = { step-down = "imp/q" }\n',
+        ["--harness=a0lite"],
+        ("a0lite", "architect", "step-down", "imp/q", "{settings}"),
+    ),
+    _refusal(
+        "a0lite-map-names-a-misshapen-model",
+        '[a0lite.model-map]\n"*" = "sonnet"\n',
+        ["--harness=a0lite"],
+        ("a0lite", "sonnet"),
+        names_none_of=("a model for this harness is",),
+    ),
     _refusal("family-unknown", "", ["--family=nope"], ()),
     _refusal("harness-unknown", "", ["--harness=vscode"], ()),
     _refusal("out-missing", "", ["--out", "{tmp}/missing"], ()),
 ]
 
 
-@pytest.mark.parametrize(("settings_text", "change", "values", "names_one_of"), REFUSALS)
+@pytest.mark.parametrize(("settings_text", "change", "values", "names_one_of", "names_none_of"), REFUSALS)
 def test_render_refusals_write_nothing(
     settings_text: str,
     change: list[str],
     values: tuple[str, ...],
     names_one_of: tuple[str, ...],
+    names_none_of: tuple[str, ...],
     tmp_path: Path,
     run_verb: RunVerb,
     logged: Logged,
@@ -187,6 +293,7 @@ def test_render_refusals_write_nothing(
     message = expect_one(logged, "error", *(value.format(**named) for value in values))
     if names_one_of:
         assert any(re.search(rf"\b{re.escape(name)}\b", message.casefold()) for name in names_one_of), message
+    assert not any(name in message for name in names_none_of), message
     assert not any(out.iterdir())
     assert not (tmp_path / "missing").exists()
 
@@ -203,7 +310,7 @@ def test_references_carry_the_harness_namespace(shared_renders: SharedRenders) -
     """Every reference is the plugin's name, `:` or `-`, then a shipped name. Literals such as
     `devpro-dispatch`, `devpro-help` and `.devpro-temp` match no shipped name, so they never count as
     references."""
-    for slot, wanted in (("claude", ":"), ("mage", ":"), ("opencode", "-")):
+    for slot, wanted in (("claude", ":"), ("mage", ":"), ("opencode", "-"), ("a0lite", "-")):
         root = shared_renders.slots[slot]
         shipped = [path.stem for path in (root / "agents").glob("*.md")]
         shipped += [path.name for path in (root / "skills").iterdir() if path.is_dir()]
@@ -269,6 +376,11 @@ def test_a_component_only_adds(shared_renders: SharedRenders) -> None:
 TABLE_HEAD = ["| Name | Use |", "| --- | --- |"]
 TABLE_ROWS = ["| one | first |", f"| two | {optional_reference('kbase')} |"]
 PARAGRAPH = "A paragraph after the table."
+LIST_ITEMS = [
+    "- first item",
+    f"- second item\n  continues here\n  - nested, see {optional_reference('kbase')}",
+    "- third item",
+]
 
 
 @pytest.mark.parametrize(
@@ -286,11 +398,29 @@ PARAGRAPH = "A paragraph after the table."
             (),
             id="header-row-drops-the-table",
         ),
+        pytest.param(
+            "\n".join([*LIST_ITEMS, "", PARAGRAPH]),
+            "\n".join([LIST_ITEMS[0], LIST_ITEMS[2], "", PARAGRAPH]),
+            (),
+            id="list-item-drops-the-item",
+        ),
+        pytest.param(
+            "\n".join([f"- one {optional_reference('kbase')}", f"- two {optional_reference('kbase')}", "", PARAGRAPH]),
+            PARAGRAPH,
+            (),
+            id="every-item-drops-the-list",
+        ),
+        pytest.param(
+            "\n".join(["A lead-in line.", "- first item", f"- second {optional_reference('kbase')}", "", PARAGRAPH]),
+            PARAGRAPH,
+            (),
+            id="lead-in-paragraph-drops-whole",
+        ),
         pytest.param(f"See {reference('kbase')}.", None, ("probe", "kbase"), id="plain-reference-refused"),
         pytest.param("Holds @!zzz-nope!@ here.", None, ("probe", "@!zzz-nope!@"), id="unknown-span-refused"),
     ],
 )
-def test_a_placeholder_drops_its_row_or_table_or_is_refused(
+def test_a_placeholder_drops_its_row_item_or_table_or_is_refused(
     body: str, expected: str | None, refusal_names: tuple[str, ...]
 ) -> None:
     ctx = build_render(harness="claude", components="", family="claude")
@@ -301,6 +431,15 @@ def test_a_placeholder_drops_its_row_or_table_or_is_refused(
     with pytest.raises(InputError) as refused:
         render.filled_body(probe, ctx)
     assert all(name in str(refused.value) for name in refusal_names), refused.value
+
+
+def test_a_definition_naming_an_mcp_tool_needs_an_mcp_client() -> None:
+    ctx = build_render(harness="a0lite", components="", family="claude")
+    probe = Definition(
+        name="probe", body=f"Call {clauses.MCP_TOOL_PREFIX}query.", kind=Kind.SKILL, description="Probe skill."
+    )
+    with pytest.raises(InputError, match=r"'probe'.*a0lite"):
+        render.filled_body(probe, ctx)
 
 
 @pytest.mark.parametrize("devpro_dev", [None, "0"], ids=["unset", "zero"])
@@ -328,7 +467,7 @@ def test_maintainer_verbs_exist_only_under_devpro_dev(
 
 
 def test_a_rendered_body_stands_without_its_carrier(shared_renders: SharedRenders) -> None:
-    for slot in ("claude", "mage"):
+    for slot in ("claude", "mage", "a0lite"):
         root = shared_renders.slots[slot]
         for path in sorted((root / "agents").glob("*.md")):
             carrier, body = carrier_and_body(path.read_text(encoding="utf-8"))
@@ -346,27 +485,20 @@ def test_a_rendered_body_stands_without_its_carrier(shared_renders: SharedRender
         assert not any(GENERATED_MARK in line for line in body.splitlines()), path
 
 
-def _fields(text: str) -> dict[str, str]:
-    """The field lines of a rendered file's frontmatter carrier, the `---` fences and the banner left out,
-    each value unquoted."""
-    carrier, _ = carrier_and_body(text)
-    lines = [line for line in carrier.splitlines() if line != "---" and GENERATED_MARK not in line]
-    pairs = [line.split(":", 1) for line in lines]
-    assert all(len(pair) == 2 for pair in pairs), lines
-    assert len({key for key, _ in pairs}) == len(pairs), lines
-    return {key: value.strip().strip('"') for key, value in pairs}
-
-
 def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRenders) -> None:
     mage_inherit = harness_named("mage").inherit_text
-    for slot in ("claude", "mage"):
+    for slot in ("claude", "mage", "a0lite"):
+        name_prefix = f"{NAME}-" if slot == "a0lite" else ""
         root = shared_renders.slots[slot]
         for agent in (defn for defn in _shipped(slot) if defn.kind is Kind.AGENT):
             path = root / agent.output_path
             assert path.is_file(), (slot, agent.name, path)
-            fields = _fields(path.read_text(encoding="utf-8"))
+            fields = frontmatter_fields(path.read_text(encoding="utf-8"))
             assert {"name", "description"} <= fields.keys(), (slot, agent.name, fields)
-            assert fields["name"] == agent.name and fields["description"], (slot, agent.name, fields)
+            assert fields["name"] == name_prefix + agent.name and fields["description"], (slot, agent.name, fields)
+            if slot == "a0lite":
+                assert fields.keys() == {"name", "description"}, (slot, agent.name, fields)
+                continue
             if slot == "claude":
                 pinned = fnmatch(agent.name, "*-coder") and agent.name != "python-coder"
                 wanted = "haiku" if pinned else "sonnet"
@@ -376,9 +508,9 @@ def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRe
             if wanted:
                 assert fields["model"] == wanted, (slot, agent.name, fields["model"])
         for skill in sorted(path for path in (root / "skills").iterdir() if path.is_dir()):
-            fields = _fields((skill / "SKILL.md").read_text(encoding="utf-8"))
+            fields = frontmatter_fields((skill / "SKILL.md").read_text(encoding="utf-8"))
             assert fields.keys() == {"name", "description"}, (slot, skill.name, fields)
-            assert fields["name"] == skill.name
+            assert fields["name"] == name_prefix + skill.name, (slot, skill.name)
     root = shared_renders.slots["opencode"]
     registry = json.loads((root / "registry.json").read_text(encoding="utf-8"))
     records = {kind: {record["id"]: record for record in registry[kind]} for kind in ("agents", "skills")}
@@ -390,6 +522,25 @@ def test_dispatch_fields_sit_in_frontmatter_or_registry(shared_renders: SharedRe
         assert ("model" in record) == bool(opencode_inherit), record
     for skill in (path for path in (root / "skills").iterdir() if path.is_dir()):
         assert records["skills"][f"{NAME}-{skill.name}"]["description"], skill.name
+
+
+DESCRIPTION_CAP = 500
+
+
+def test_no_skill_description_passes_the_cap(shared_renders: SharedRenders) -> None:
+    for slot, root in shared_renders.slots.items():
+        if slot == "opencode":
+            registry = json.loads((root / "registry.json").read_text(encoding="utf-8"))
+            descriptions = {record["id"]: record["description"] for record in registry["skills"]}
+        else:
+            descriptions = {
+                path.name: frontmatter_fields((path / "SKILL.md").read_text(encoding="utf-8"))["description"]
+                for path in (root / "skills").iterdir()
+                if path.is_dir()
+            }
+        assert descriptions, slot
+        too_long = {name: len(text) for name, text in descriptions.items() if len(text) > DESCRIPTION_CAP}
+        assert not too_long, (slot, too_long)
 
 
 def _words(text: str) -> list[str]:
@@ -419,7 +570,7 @@ def test_no_prompt_repeats_a_passage(shared_renders: SharedRenders) -> None:
 def test_every_banner_names_its_source(shared_renders: SharedRenders) -> None:
     checkout = Path(devpro.__file__).resolve().parent.parent
     definitions = checkout / "devpro" / "definitions"
-    for slot in ("claude", "mage", "opencode"):
+    for slot in ("claude", "mage", "opencode", "a0lite"):
         for path, text in _texts(shared_renders.slots[slot]).items():
             carrier, _ = carrier_and_body(text)
             tokens = _mark_line(carrier, (slot, path)).split()
@@ -434,10 +585,203 @@ def test_every_banner_names_its_source(shared_renders: SharedRenders) -> None:
 
 
 def test_no_rendered_definition_passes_the_line_cap(shared_renders: SharedRenders) -> None:
-    for slot in ("claude", "claude-gemma-4", "mage", "opencode"):
+    for slot in ("claude", "claude-gemma-4", "mage", "opencode", "a0lite"):
         for entry in rendered_files(shared_renders.slots[slot]):
             if entry.supporting:
                 continue
             text = (shared_renders.slots[slot] / entry.path).read_text(encoding="utf-8")
             below = len(_below_banner(text, (slot, entry.path)))
             assert below <= LINE_CAP, (slot, entry.path, below)
+
+
+AGENT_CONTENT_FIXTURE = Path(__file__).with_name("agent_content_baseline.json")
+
+
+def _normalized(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _body_paragraphs(text: str) -> list[str]:
+    """The blank-line-delimited paragraphs of a rendered definition's body, whitespace-normalized."""
+    _, body = carrier_and_body(text)
+    return [_normalized(block) for block in re.split(r"\n\s*\n", body) if block.strip()]
+
+
+def _shared_paragraph_groups(paragraphs_by_agent: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Every normalized paragraph carried by at least two agents, with its sorted agent filenames."""
+    members: dict[str, set[str]] = {}
+    for agent, paragraphs in paragraphs_by_agent.items():
+        for paragraph in set(paragraphs):
+            members.setdefault(paragraph, set()).add(agent)
+    return {paragraph: sorted(agents) for paragraph, agents in members.items() if len(agents) >= 2}
+
+
+def _removed_paragraphs(fixture: dict, agent: str) -> tuple[set[str], set[str]]:
+    """The agent's wholly removed paragraphs and mixed source paragraphs across all units."""
+    whole: set[str] = set()
+    mixed: set[str] = set()
+    for unit in fixture["removed"].values():
+        entry = unit.get(agent)
+        if entry is None:
+            continue
+        whole.update(entry["paragraphs"])
+        mixed.update(mixed_entry["source"] for mixed_entry in entry["mixed"])
+    return whole, mixed
+
+
+def test_agent_content_preserves_shared_and_local_rules(shared_renders: SharedRenders) -> None:
+    fixture = json.loads(AGENT_CONTENT_FIXTURE.read_text(encoding="utf-8"))
+    agents = fixture["agents"]
+    baseline = {agent: fixture["baseline"][agent]["paragraphs"] for agent in agents}
+
+    shared = _shared_paragraph_groups(baseline)
+    assert len(fixture["shared_groups"]) == 59
+    assert {group["paragraph"]: group["agents"] for group in fixture["shared_groups"]} == shared
+
+    current = {
+        agent: _body_paragraphs((shared_renders.slots["a0lite"] / "agents" / agent).read_text(encoding="utf-8"))
+        for agent in agents
+    }
+    current_sets = {agent: set(paragraphs) for agent, paragraphs in current.items()}
+    removed = {agent: _removed_paragraphs(fixture, agent) for agent in agents}
+
+    for agent in agents:
+        whole, mixed = removed[agent]
+        expected_retained = [
+            paragraph for paragraph in baseline[agent] if paragraph not in whole and paragraph not in mixed
+        ]
+        assert fixture["retained"][agent] == expected_retained, agent
+        missing = [paragraph for paragraph in expected_retained if paragraph not in current_sets[agent]]
+        assert not missing, (agent, missing)
+
+    for group in fixture["shared_groups"]:
+        for agent in group["agents"]:
+            assert group["paragraph"] in set(baseline[agent]), (agent, group["paragraph"][:100])
+            if group["paragraph"] in removed[agent][0]:
+                # An intended removal (the two shared section headings): test 2 asserts its absence.
+                continue
+            assert group["paragraph"] in current_sets[agent], (agent, group["paragraph"][:100])
+
+    for unit, by_agent in fixture["protected_fragments"].items():
+        for agent, fragments in by_agent.items():
+            body = _normalized(
+                carrier_and_body((shared_renders.slots["a0lite"] / "agents" / agent).read_text(encoding="utf-8"))[1]
+            )
+            for fragment in fragments:
+                assert fragment in body, (unit, agent, fragment[:100])
+
+
+def test_agent_content_removes_domain_exposition(shared_renders: SharedRenders) -> None:
+    fixture = json.loads(AGENT_CONTENT_FIXTURE.read_text(encoding="utf-8"))
+    current = {
+        agent: _body_paragraphs((shared_renders.slots["a0lite"] / "agents" / agent).read_text(encoding="utf-8"))
+        for agent in fixture["agents"]
+    }
+    current_sets = {agent: set(paragraphs) for agent, paragraphs in current.items()}
+    bodies = {
+        agent: _normalized(
+            carrier_and_body((shared_renders.slots["a0lite"] / "agents" / agent).read_text(encoding="utf-8"))[1]
+        )
+        for agent in fixture["agents"]
+    }
+
+    for unit, by_agent in fixture["removed"].items():
+        for agent, entry in by_agent.items():
+            for paragraph in entry["paragraphs"]:
+                assert paragraph not in current_sets[agent], (unit, agent, paragraph[:100])
+            for mixed in entry["mixed"]:
+                for fragment in mixed["fragments"]:
+                    assert fragment not in bodies[agent], (unit, agent, fragment[:100])
+
+
+def _advance_fence(fence: tuple[str, int] | None, line: str) -> tuple[tuple[str, int] | None, bool]:
+    """The fence state after `line` and whether `line` is a fence line, by CommonMark's rules: a backtick
+    fence opens only when no backtick follows its run, and a fence closes only on a bare run of its
+    character at least as long as the opener."""
+    if fence is None:
+        opener = re.match(r"^\s*(`{3,}(?=[^`]*$)|~{3,})", line)
+        if opener:
+            run = opener.group(1)
+            return (run[0], len(run)), True
+        return None, False
+    closer = re.match(r"^\s*(`+|~+)\s*$", line)
+    if closer and closer.group(1)[0] == fence[0] and len(closer.group(1)) >= fence[1]:
+        return None, True
+    return fence, False
+
+
+def _body_headings(text: str) -> list[tuple[int, str]]:
+    """The `(level, text)` headings outside fenced code blocks in a rendered body."""
+    _, body = carrier_and_body(text)
+    headings: list[tuple[int, str]] = []
+    fence: tuple[str, int] | None = None
+    for line in body.splitlines():
+        fence, is_fence_line = _advance_fence(fence, line)
+        if is_fence_line or fence is not None:
+            continue
+        heading = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
+        if heading:
+            headings.append((len(heading.group(1)), heading.group(2)))
+    return headings
+
+
+def _empty_level_two_sections(text: str) -> list[str]:
+    """The `##` headings outside fenced code whose body has no content before the next level-1/2 heading."""
+    _, body = carrier_and_body(text)
+    lines = body.splitlines()
+    headings: list[tuple[int, int, str]] = []
+    fence: tuple[str, int] | None = None
+    for index, line in enumerate(lines):
+        fence, is_fence_line = _advance_fence(fence, line)
+        if is_fence_line or fence is not None:
+            continue
+        heading = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
+        if heading:
+            headings.append((index, len(heading.group(1)), heading.group(2)))
+
+    empty = []
+    for position, (index, level, title) in enumerate(headings):
+        if level != 2:
+            continue
+        end = next(
+            (later for later, later_level, _ in headings[position + 1 :] if later_level <= 2),
+            len(lines),
+        )
+        if not any(line.strip() for line in lines[index + 1 : end]):
+            empty.append(title)
+    return empty
+
+
+def test_heading_fence_detection_follows_backtick_info_strings() -> None:
+    carrier = "---\nname: x\n---\n"
+    inline = carrier + "## Before\ntext\n```def f():```\nmore\n## After\ntext\n"
+    fenced = carrier + "## Before\ntext\n```python\n```not a close\n## Not a heading\n```\n## After\ntext\n"
+    for text in (inline, fenced):
+        assert _body_headings(text) == [(2, "Before"), (2, "After")]
+        assert _empty_level_two_sections(text) == []
+
+
+def test_agent_content_section_headings_follow_content(shared_renders: SharedRenders) -> None:
+    fixture = json.loads(AGENT_CONTENT_FIXTURE.read_text(encoding="utf-8"))
+    for agent in fixture["agents"]:
+        text = (shared_renders.slots["a0lite"] / "agents" / agent).read_text(encoding="utf-8")
+        headings = _body_headings(text)
+        for heading in fixture["headings_present"][agent]:
+            assert (heading["level"], heading["text"]) in headings, (agent, heading)
+        for heading in fixture["headings_absent"][agent]:
+            assert (heading["level"], heading["text"]) not in headings, (agent, heading)
+        assert not _empty_level_two_sections(text), (agent, _empty_level_two_sections(text))
+
+
+def test_retired_c_clause_definitions_and_comment_are_gone() -> None:
+    clause_source = Path(clauses.__file__).read_text(encoding="utf-8")
+    definition_sources = {
+        name: Path(clauses.__file__).with_name("definitions").joinpath("agents", name).read_text(encoding="utf-8")
+        for name in ("c_coder.py", "cpp_coder.py")
+    }
+    for name in ("data_race_frame", "TSAN_VISIBILITY", "USERSPACE_C_HAZARDS"):
+        assert not hasattr(clauses, name), name
+        assert name not in clause_source, name
+        for source_name, source in definition_sources.items():
+            assert name not in source, (source_name, name)
+    assert "Hazards of C and C++ as the language defines them" not in clause_source

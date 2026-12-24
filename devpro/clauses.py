@@ -33,14 +33,25 @@ PLUGIN_NAME = "@!plg-name!@"
 PROJECT_WRAPPER = "@!plg-project-wrapper!@"
 RECIPE_RULE = "@!hrn-recipe-rule!@"
 KBASE_PROJECT_RULE = "@!hrn-kbase-project-rule!@"
-RELOAD_RULE = "@!hrn-reload-rule!@"
 TOOLS_RELOAD_RULE = "@!hrn-tools-reload-rule!@"
 SIDE_BY_SIDE_RULE = "@!hrn-side-by-side-rule!@"
 AGENTS_PATH = "@!hrn-agents-path!@"
-COLD_READ_RULE = "@!hrn-cold-read-rule!@"
 READ_BEFORE_EDIT_RULE = "@!hrn-read-before-edit-rule!@"
 DISPATCH_FORM_RULE = "@!hrn-dispatch-form-rule!@"
+DISPATCH_LAUNCH_RULE = "@!hrn-dispatch-launch-rule!@"
 STEP_DOWN_MODEL = "@!tun-step-down-model!@"
+STEP_DOWN_MODEL_TERM = "@!tun-step-down-model-term!@"
+STEP_DOWN_APPLICATION_TERM = "@!tun-step-down-application-term!@"
+
+# Claude Code registers a freshly written plugin's components only after a restart or `/reload-plugins`.
+# The sentence names the symptom and the remedy alone: the cause is Claude Code's and may change.
+RELOAD_RULE_CLAUDE = (
+    "If the new agents are not available after using `devpro install`, `/reload-plugins` rescans the agent list."
+)
+RELOAD_RULE_A0LITE = (
+    "a0lite reads this project's `.a0lite` only once the folder is trusted — `/trust` in a session, or "
+    "`a0lite trust` run in the folder — and loads the plugin at its next start or `/reload`."
+)
 
 PLAN_SIZE_LIMIT_DEFAULT = "800 lines"
 PERIODIC_REVIEW_INTERVAL_DEFAULT = "5"
@@ -297,13 +308,6 @@ FULL_WARNING_SET = """Build with the compiler's full warning set on and warnings
 SANITIZER_BUILD_TARGET = """A sanitizer build is a target of its own, not a flag someone remembers. Build outputs stay in a build directory and never scatter into the source tree."""
 
 
-def data_race_frame(*, atomics: str, race_note: str = ".") -> str:
-    """Opens mid-sentence, after the caller's `**Concurrency**:`."""
-    return f"""a data race is undefined behavior{race_note} {atomics} for flags and counters; a mutex for anything compound."""
-
-
-TSAN_VISIBILITY = """ThreadSanitizer is how this class becomes visible."""
-
 SHELL_HOUSE_STYLE = """Bash is the shell language: `#!/usr/bin/env bash` shebang, never a plain `sh` one — test stubs and generated scripts included — unless the project or the file states a need for another shell. 2-space indent. Always brace variables — `${VAR}` not `$VAR`, including inside array indices (`arr[${i}]`) and positional params (`"${1}"`). Use the `function name() {` form, not bare `name() {`. Tests are `[[ ]]` not `[ ]`; string equality is `==` not `=`."""
 
 
@@ -400,15 +404,6 @@ WRAPPER = f"""`DP` below is the installation's wrapper, {_WRAPPER_FROM_SKILL}. {
 # install wrote it, beside the installation's: the clause names the tree's own, one wrapper, and resolves
 # no second candidate.
 WRAPPER_PROFILER = f"""`DP` below is the tree's own wrapper — the project's committed wrapper where `init` rendered the skill, the installation's own where the install rendered it — `{PROJECT_WRAPPER}` filled with its path. {_WRAPPER_RUN}"""
-
-# ─── Critical gotchas ────────────────────────────────────────────────────────
-
-# Hazards of C and C++ as the language defines them, for seats building against a libc — not for
-# kernel work, where kbuild's -fno-strict-aliasing and -fno-strict-overflow make the first two
-# correct idioms. Each compiles clean, reads as correct, passes at -O0 and breaks under optimization.
-USERSPACE_C_HAZARDS = """- Signed overflow is undefined; unsigned wraps. Check before the operation, not after — the check you wrote after it may be optimized away
-- Strict aliasing: reading one type through a pointer to another is undefined; `memcpy` is the portable way and compiles away
-- Composing a wide value from bytes promotes to `int` first: `buf[0] << 24` on an 8-bit operand lands bit 31 in the sign bit, and widening that to a 64-bit type sign-extends it. Cast each operand to the target width before shifting"""
 
 # ─── Parallel execution ──────────────────────────────────────────────────────
 

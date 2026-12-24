@@ -37,8 +37,9 @@ Neither probe passing is a finding, not a failure. The `.index/` sibling is what
 is what makes a directory a viable KB root rather than a section inside one. Each probe tests only that
 `.index/` exists, never what it holds: run each as
 `test -f <dir>/entry-point.md && test -d <dir>/.index`, `<dir>` being `./kb-root` or `.`, since any
-other look into `.index/` can be refused. Do not search the tree for a KB — section directories
-carry their own `entry-point.md`, and a search finds the wrong one.
+other look into `.index/` reads it, which *KB metadata goes through kbase* rules out. Do not search
+the tree for a KB — section directories carry their own `entry-point.md`, and a search finds the
+wrong one.
 
 {clauses.KBASE_PROJECT_RULE}
 
@@ -61,6 +62,10 @@ looking only costs the user time.
 Under the KB root, the statement markers in the documents are metadata. A document's prose is yours
 to read, and reading it passes over these: take no value from them, and never grep or count them. A
 value metadata carries comes from a query, never off the file.
+
+`.index/` holds kbase's own records, and kbase's tooling owns it entirely: never read or write
+anything under it yourself, by any means. Testing that a path there exists, as the probes do, is
+the one look allowed.
 
 ## kbase's own text governs
 

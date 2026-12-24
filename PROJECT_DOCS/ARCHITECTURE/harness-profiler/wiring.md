@@ -1,7 +1,7 @@
 # Wiring
 
 `harnesses/claude.py`'s `_registration_hooks` carries the profiler's eleven hook entries
-beside the guardrail's and the reminder's, each running a subcommand of
+beside the reminder's, each running a subcommand of
 `"${CLAUDE_PLUGIN_ROOT}/tools/devpro.sh" profiler` (`identity.WRAPPER`). Eight run
 `capture claude`, `matcher "*"`, `async: true` and `timeout: 5`: `PostToolUse`,
 `PostToolUseFailure`, `PreCompact`, `PostCompact`, `SessionStart`, `Stop`, `SubagentStart` and
@@ -11,11 +11,10 @@ beside the guardrail's and the reminder's, each running a subcommand of
 the process claude spawns for the hook command, whose parent is the claude process, and reaches the
 bridge through the wrapper as an argument. The eleventh runs `gate claude`, the dispatch gate
 ([the dispatch gate](the-dispatch-gate.md#the-dispatch-gate)),
-a `PreToolUse` matcher group of its own beside the guardrail's, `matcher "Agent"`, synchronous —
+a `PreToolUse` matcher group of its own, `matcher "Agent"`, synchronous —
 no `async` — so every `Agent` call, at every depth, waits on it, and `timeout: 30`, well above the
 gate's run time: the hook reference states that a timed-out `PreToolUse` command hook does not
-block the tool call, and a gate past its timeout is the one call it leaves unjudged. The wiring is data in the harness module, not a new mechanism, and no
-entry is gated on the install-time probe. A capture appends one line to the project's
+block the tool call, and a gate past its timeout is the one call it leaves unjudged. The wiring is data in the harness module, not a new mechanism. A capture appends one line to the project's
 `.devpro-temp/.profiler-claude/<session-id>.jsonl` — one of the per-harness stores under
 `.devpro-temp/`, the project's scratch directory, which a project install of a nested plugin prepares
 and gitignores (a mage or user-level install prepares neither; The scratch directory, Renders and
@@ -36,5 +35,6 @@ recorded, and a model switched to mid-session is not recorded, a switch firing n
 wrapper's `capture` and `report` subcommands
 own the never-block contract: `cli.run` reads the hook payload bounded to `PAYLOAD_LIMIT` bytes,
 points stdout at the null device for the run's duration so no child line reaches the hook's
-stdout, and returns 0 on every path. The `gate` subcommand reads the payload under the same bound,
-writes nothing to stdout, and returns 2 on a refusal or a failure of its own and 0 on a pass.
+stdout, and returns 0 on every path. The `gate claude` subcommand reads the payload under the same
+bound, and `gate a0lite --target <target>` reads its target argument and no payload. Both write
+nothing to stdout and return 2 on a refusal or a failure of their own and 0 on a pass.

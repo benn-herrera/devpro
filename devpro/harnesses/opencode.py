@@ -8,11 +8,12 @@ from collections.abc import Sequence
 
 from devpro import __version__
 from devpro.harness import (
-    COLD_READ_SCRIPT_RULE,
     KBASE_NAME,
     KBASE_OWNER,
     KBASE_SERVER,
+    NESTED_DISPATCH_SENTENCE,
     READ_BEFORE_EDIT_PARAGRAPH,
+    RESUMED_DISPATCH_SENTENCE,
     AgentFields,
     Harness,
     HarnessFile,
@@ -24,11 +25,9 @@ from devpro.vocabulary import Kind, Tool
 _AGENTS_FILE = "AGENTS.md"
 _PROJECT_HARNESS_DIR = ".opencode"
 _USER_HARNESS_DIR = "~/.config/opencode"
-_DISPATCH_FORM_RULE = """- A follow-up message that resumes a dispatch to work under a package, the whole active design or
-  the whole active plan opens with the header line too; any other brief or follow-up message opens
-  with `devpro-dispatch: no-doc-or-ticket`, whether or not an active plan exists. A dispatch an
-  agent makes from inside its own dispatched work takes the target its own brief's header line
-  names."""
+_DISPATCH_FORM_RULE = f"""{RESUMED_DISPATCH_SENTENCE} Any other brief or follow-up message opens with
+  `devpro-dispatch: no-doc-or-ticket`, whether or not an active plan exists.
+  {NESTED_DISPATCH_SENTENCE}"""
 
 
 def _mcp_entry(*, command: str) -> dict[str, str | list[str]]:
@@ -110,10 +109,6 @@ HARNESS = Harness(
     kbase_project_rule="",
     read_before_edit_rule=READ_BEFORE_EDIT_PARAGRAPH,
     dispatch_form_rule=_DISPATCH_FORM_RULE,
-    cold_read_rule=(
-        f"{COLD_READ_SCRIPT_RULE} Under opencode the script is not yet reliable: a provider plugin's models are "
-        "unavailable in its fresh run directory."
-    ),
     side_by_side_rule=(
         "**Installed for Claude Code too.** Where any plugin the devpro project ships is also installed for Claude Code — in a "
         "`.claude/` of this directory or any above it, or in `~/.claude` — opencode also loads that "
@@ -145,6 +140,4 @@ HARNESS = Harness(
     inherit_text="",
     bare_category_spec_is_all=True,
     definition_form=REGISTRY,
-    # The plugin entry runs the guardrail.
-    guardrail=None,
 )

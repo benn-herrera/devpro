@@ -32,7 +32,7 @@ parked work are not followed. A piece of parked work that no roadmap ticket link
 ticket ([the project's files](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-project-s-files.md#the-projects-files)) is not in the active design, gets a **parked
 card**, titled by its parked name ([the project's files](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-project-s-files.md#the-projects-files)). The parked cards
 follow all the cards of tickets, ordered among themselves by parked name, below a separator of
-their own labelled `ROADMAP_DESIGNS`, drawn where there is any parked card; the parked cards and
+their own labeled `ROADMAP_DESIGNS`, drawn where there is any parked card; the parked cards and
 that separator exist only on the board. A piece of parked work whose link ticket
 ([the project's files](../../../../PROJECT_DOCS/SPEC/dicing-and-checks/kanban/the-project-s-files.md#the-projects-files)) is in the active design shows there as a Design card,
 and not in Roadmap.

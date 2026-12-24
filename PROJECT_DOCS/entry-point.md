@@ -80,6 +80,9 @@ change the work; surfaces findings while the session that directed the work stil
 thread; and records decisions at decision time. What post-hoc review remains starts from carried
 context, not reconstructed context.
 
+Devpro will not magically make a 35B model work like a 350B model. All it does is provide consistency 
+of process when working with models capable enough for real development.
+
 Volumes:
 
 - [SPEC](SPEC/entry-point.md): The devpro project renders agent, command and skill definitions to order, for any supported harness and model family, from one source in which shared text is written once; the one plugin it ships, consumed by other projects, is its flagship rendering.
