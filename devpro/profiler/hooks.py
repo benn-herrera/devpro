@@ -57,6 +57,7 @@ USAGE = """Usage:
   devpro profiler init claude
   devpro profiler capture <harness>  (run by the hook, not by hand)
   devpro profiler gate claude  (run by the hook, not by hand)
+  devpro profiler gate a0lite --target <target>  (run by the plugin entry, not by hand)
   devpro profiler report claude --pid <pid>  (run by the hook, not by hand)
   devpro profiler dispatch a0lite start|end ...  (run by the plugin entry, not by hand)"""
 

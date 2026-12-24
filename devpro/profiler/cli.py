@@ -87,6 +87,18 @@ def _parse_dispatch(arguments: list[str]) -> argparse.Namespace:
     return parser.parse_args(arguments)
 
 
+def _parse_gate_a0lite(arguments: list[str]) -> str:
+    """The target of `gate a0lite --target <target>`; a line out of form raises `ValueError` naming the
+    accepted form, which the gate reports as a failure of its own."""
+    parser = _RaisingParser(prog="devpro profiler gate a0lite", add_help=False, allow_abbrev=False)
+    parser.add_argument("--target", required=True, metavar="<target>")
+    try:
+        options = parser.parse_args(arguments)
+    except ValueError as error:
+        raise ValueError(f"{error}; accepted form: `devpro profiler gate a0lite --target <target>`") from None
+    return cast(str, options.target)
+
+
 def _dispatch(arguments: list[str]) -> None:
     """Record the dispatch the subcommand line names in its harness's store."""
     from .capture import dispatch_end_record, dispatch_launch_record, record_dispatch
@@ -169,9 +181,17 @@ def run(args: argparse.Namespace) -> int:
     if command == "gate":
         log.console_to_stderr()
         try:
-            from .gate import dispatch_refusal
+            from .gate import a0lite_refusal, dispatch_refusal
 
-            refusal = dispatch_refusal(read_stdin())
+            if rest[:1] == ["a0lite"]:
+                refusal = a0lite_refusal(project_dir(os.getcwd()), _parse_gate_a0lite(rest[1:]))
+            elif rest == ["claude"]:
+                refusal = dispatch_refusal(read_stdin())
+            else:
+                raise ValueError(
+                    "accepted forms: `devpro profiler gate claude` and"
+                    " `devpro profiler gate a0lite --target <target>`"
+                )
         except Exception as error:
             _logger.error(
                 "refused: the dispatch gate failed, not the brief: %s: %s. A reissued call is refused the"

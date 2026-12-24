@@ -1,5 +1,7 @@
 import json
+import sys
 from collections.abc import Callable
+from io import BytesIO, TextIOWrapper
 from pathlib import Path
 
 import pytest
@@ -7,6 +9,7 @@ import pytest
 from devpro.profiler.address import address_file, post_agent_state
 from devpro.profiler.capture import dispatch_launch_record, session_file
 from devpro.profiler.directives import directive_files, read_stamp
+from devpro.profiler.gate import dispatch_refusal
 from devpro.profiler.hooks import USAGE
 from devpro.profiler.read import dispatch_hues
 from devpro.profiler.values import SCHEMA_VERSION, TRACE_HARNESSES
@@ -37,6 +40,10 @@ def test_non_hook_output_prints_on_stdout(
     assert err == ""
     if subcommand is None:
         assert out == "".join(f"{line}\n" for line in USAGE.splitlines())
+        assert any(
+            line.strip() == "devpro profiler gate a0lite --target <target>  (run by the plugin entry, not by hand)"
+            for line in out.splitlines()
+        )
     else:
         assert out != ""
         lines = out.splitlines()
@@ -74,6 +81,145 @@ def scratch_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
     monkeypatch.chdir(tmp_path)
     return tmp_path
+
+
+def _write_status_plan(root: Path) -> None:
+    (root / "ACTIVE_PLAN.md").write_text(STATUS_PLAN, encoding="utf-8")
+
+
+def test_claude_dispatch_refusal_keeps_target_and_description_contract(scratch_project: Path) -> None:
+    _write_status_plan(scratch_project)
+
+    def refusal(prompt: str, description: str) -> str | None:
+        payload = {"cwd": str(scratch_project), "tool_input": {"prompt": prompt, "description": description}}
+        return dispatch_refusal(json.dumps(payload))
+
+    missing_header = refusal("Fix the parser", "[P1] fix")
+    assert missing_header is not None
+    assert "Fix the parser" in missing_header
+    assert "devpro-dispatch: <target>" in missing_header
+
+    assert refusal("devpro-dispatch: P1", "[P1] fix") is None
+
+    mismatch = refusal("devpro-dispatch: P1", "[P2] fix")
+    assert mismatch is not None
+    assert "`P2`" in mismatch
+    assert "`P1`" in mismatch
+
+    unknown = refusal("devpro-dispatch: P9", "[P9] fix")
+    assert unknown is not None
+    for text in ("P9", "design", "plan", "no-doc-or-ticket", "P1", "P2"):
+        assert text in unknown
+
+
+@pytest.mark.parametrize("target", ["P1", "P2", "design", "plan", "no-doc-or-ticket"])
+def test_a0lite_gate_accepts_package_and_whole_document_targets(
+    target: str,
+    scratch_project: Path,
+    run_verb: Callable[[list[str]], tuple[int, str, str]],
+) -> None:
+    _write_status_plan(scratch_project)
+    status, out, err = run_verb(["profiler", "gate", "a0lite", "--target", target])
+    assert (status, out, err) == (0, "", "")
+
+
+def test_a0lite_gate_refuses_an_unknown_target_naming_the_valid_ones(
+    scratch_project: Path,
+    run_verb: Callable[[list[str]], tuple[int, str, str]],
+    logged: Logged,
+) -> None:
+    _write_status_plan(scratch_project)
+    status, out, err = run_verb(["profiler", "gate", "a0lite", "--target", "P9"])
+    assert status == 2
+    assert out == ""
+    for text in ("P9", "devpro-dispatch: <target>", "design", "plan", "no-doc-or-ticket", "P1", "P2"):
+        assert text in err
+    assert "[P9]" not in err
+    expect_one(logged, "error", "P9", "accepted form:")
+
+
+def test_a0lite_gate_without_a_plan_accepts_whole_documents_and_refuses_a_package(
+    scratch_project: Path,
+    run_verb: Callable[[list[str]], tuple[int, str, str]],
+    logged: Logged,
+) -> None:
+    status, out, err = run_verb(["profiler", "gate", "a0lite", "--target", "design"])
+    assert (status, out, err) == (0, "", "")
+
+    status, out, err = run_verb(["profiler", "gate", "a0lite", "--target", "P1"])
+    assert status == 2
+    assert out == ""
+    for text in (
+        "P1",
+        "devpro-dispatch: <target>",
+        "design",
+        "plan",
+        "no-doc-or-ticket",
+        "no plan is under way",
+        "no target names a row",
+    ):
+        assert text in err
+    expect_one(logged, "error", "no plan is under way", "P1")
+
+
+def test_gate_claude_payload_contract_through_cli(
+    scratch_project: Path,
+    run_verb: Callable[[list[str]], tuple[int, str, str]],
+    monkeypatch: pytest.MonkeyPatch,
+    logged: Logged,
+) -> None:
+    _write_status_plan(scratch_project)
+
+    def run_payload(prompt: str, description: str) -> tuple[int, str, str]:
+        payload = json.dumps(
+            {"cwd": str(scratch_project), "tool_input": {"prompt": prompt, "description": description}}
+        ).encode("utf-8")
+        monkeypatch.setattr(sys, "stdin", TextIOWrapper(BytesIO(payload), encoding="utf-8"))
+        return run_verb(["profiler", "gate", "claude"])
+
+    assert run_payload("devpro-dispatch: P1", "[P1] fix") == (0, "", "")
+
+    status, out, err = run_payload("devpro-dispatch: P1", "[P2] fix")
+    assert status == 2
+    assert out == ""
+    assert "`P2`" in err
+    assert "`P1`" in err
+    expect_one(logged, "error", "description's bracket names `P2`", "header line names `P1`")
+
+
+def test_a0lite_gate_with_an_unreadable_status_table_refuses_a_package(
+    scratch_project: Path,
+    run_verb: Callable[[list[str]], tuple[int, str, str]],
+    logged: Logged,
+) -> None:
+    _write_status_plan(scratch_project)
+    (scratch_project / "ACTIVE_PLAN_STATUS.md").symlink_to(scratch_project / "missing-status.md")
+    status, out, err = run_verb(["profiler", "gate", "a0lite", "--target", "P1"])
+    assert status == 2
+    assert out == ""
+    for text in (
+        "P1",
+        "devpro-dispatch: <target>",
+        "design",
+        "plan",
+        "no-doc-or-ticket",
+        "the plan's status table cannot be read",
+    ):
+        assert text in err
+    expect_one(logged, "error", "the plan's status table cannot be read", "P1")
+
+
+def test_a0lite_gate_malformed_command_line_is_a_gate_failure(
+    scratch_project: Path,
+    run_verb: Callable[[list[str]], tuple[int, str, str]],
+    logged: Logged,
+) -> None:
+    status, out, err = run_verb(["profiler", "gate", "a0lite"])
+    assert status == 2
+    assert out == ""
+    assert "dispatch gate failed" in err
+    assert "--target" in err
+    expect_one(logged, "error", "dispatch gate failed", "--target")
 
 
 DISPATCH_OPTIONS = ["--session", "s1", "--id", "d1", "--agent", "devpro-architect"]
