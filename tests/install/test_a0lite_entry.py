@@ -430,12 +430,16 @@ def test_a_dispatch_out_of_form_is_refused_naming_why(a0lite: A0lite, provider: 
         out, err = parent.communicate(timeout=RUN_TIMEOUT)
 
     assert parent.returncode == 0, err
-    assert "no header here" in _tool_texts(provider.requests[1])[-1]
+    assert _tool_texts(provider.requests[1])[-1] == (
+        "dispatch refused: the brief's first non-blank line is `no header here`, not the header line"
+        " `devpro-dispatch: <target>`"
+    )
     second = _tool_texts(provider.requests[2])[-1]
     assert "devpro-nobody" in second
     assert "`m`" in second
     for named in ("P9", "design", "plan", "no-doc-or-ticket", "P1", "P2", "devpro-dispatch: <target>"):
         assert named in second
+    assert "refused: refused:" not in second
     assert provider.child_requests == []
     assert _stores(a0lite.project) == before
 
@@ -453,8 +457,12 @@ def test_a_dispatch_with_an_unknown_target_is_refused_before_launch(
 
     assert parent.returncode == 0, err
     refusal = _tool_texts(provider.requests[1])[-1]
-    for named in ("P9", "design", "plan", "no-doc-or-ticket", "P1", "P2", "devpro-dispatch: <target>"):
-        assert named in refusal
+    assert refusal == (
+        "dispatch refused: no row of the plan's status table names the target P9. A dispatched agent's own"
+        " dispatches take the target its own brief's header line names. accepted form:"
+        " `devpro-dispatch: <target>` as the brief's first non-blank line, `<target>` one of design, plan,"
+        " no-doc-or-ticket, P1, P2."
+    )
     assert provider.child_requests == []
     assert _stores(a0lite.project) == before
 
@@ -523,6 +531,20 @@ def test_a_dispatch_gate_failures_are_refused_before_launch(
             "timeout": "the gate ran past its bound",
         }[case]
         assert cause in refusal
+        assert "accepted form: `devpro-dispatch: <target>`" in refusal
+        if case == "empty-stderr":
+            assert refusal == (
+                "dispatch refused: dispatch gate failure: the gate returned no refusal text (exit status 7);"
+                " accepted form: `devpro-dispatch: <target>`"
+            )
+        elif case == "timeout":
+            assert refusal == (
+                "dispatch refused: dispatch gate failure: the gate ran past its bound of 10s and was killed;"
+                " accepted form: `devpro-dispatch: <target>`"
+            )
+        else:
+            assert refusal.startswith("dispatch refused: dispatch gate failure: the wrapper did not start:")
+            assert refusal.endswith("accepted form: `devpro-dispatch: <target>`")
         assert provider.child_requests == []
         assert _stores(a0lite.project) == before
     finally:

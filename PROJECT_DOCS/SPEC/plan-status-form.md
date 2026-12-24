@@ -80,8 +80,9 @@ A plan states:
   line, `no-doc-or-ticket` where it attends none of these. At every depth and whether or not a plan
   is under way, a dispatch whose brief does not open with one, or whose target is neither a row of
   the status table nor one of `design`, `plan` and `no-doc-or-ticket`, is refused at the dispatching
-  call: the refusal names the line it found or the target, the accepted form and the valid targets,
-  no child starts, no launch is recorded, and the dispatcher corrects the brief and reissues.
+  call: a missing header line's refusal names the line it found and the accepted form, a target
+  refusal names the target, the accepted form and the valid targets, no child starts, no launch is
+  recorded, and the dispatcher corrects the brief and reissues.
   a0lite judges no description. Where no plan is under way, no target names a row. Wherever a
   dispatched brief carries a header line, a dispatch an agent makes from inside its own dispatched
   work takes the target its own brief's header line names.

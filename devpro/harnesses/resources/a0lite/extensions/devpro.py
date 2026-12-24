@@ -58,6 +58,7 @@ PARAMETERS = {
 }
 END_POLL_S = 0.5  # how often a dispatch that outlasted its call is checked, as `extensions.background.wake` checks
 CAPTURE_TIMEOUT_S = 10  # the bound on one run of the capture; a run past it is killed
+ACCEPTED_FORM = f"accepted form: `{values.HEADER_WORD}: <target>`"
 
 # The bridge's running set: the dispatches this session started whose child still runs, by dispatch id,
 # each as the agent state reports it.
@@ -141,7 +142,7 @@ async def dispatch(agent: str, brief: str, model: str = "", background: bool | s
     if target is not None:
         gate_failure = await asyncio.to_thread(_gate, target)
         if gate_failure is not None:
-            failures.append(gate_failure)
+            failures.append(gate_failure.removeprefix("refused: "))
     if failures:
         return Result("dispatch refused: " + "; ".join(failures), ok=False)
     assert target is not None  # a missing target is one of the failures
@@ -260,19 +261,18 @@ def _gate(target: str) -> str | None:
             timeout=CAPTURE_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:
-        return f"dispatch gate failure: the gate ran past its bound of {CAPTURE_TIMEOUT_S}s and was killed"
+        return f"dispatch gate failure: the gate ran past its bound of {CAPTURE_TIMEOUT_S}s and was killed; {ACCEPTED_FORM}"
     except OSError as error:
-        return f"dispatch gate failure: the wrapper did not start: {error}"
+        return f"dispatch gate failure: the wrapper did not start: {error}; {ACCEPTED_FORM}"
     except (ValueError, UnicodeError) as error:
-        return (
-            f"dispatch gate failure: the target cannot be passed to the gate: {error};"
-            f" accepted form: `{values.HEADER_WORD}: <target>`"
-        )
+        return f"dispatch gate failure: the target cannot be passed to the gate: {error}; {ACCEPTED_FORM}"
     if run.returncode == 0:
         return None
     refusal = run.stderr.strip()
     if not refusal:
-        return f"dispatch gate failure: the gate returned no refusal text (exit status {run.returncode})"
+        return (
+            f"dispatch gate failure: the gate returned no refusal text (exit status {run.returncode}); {ACCEPTED_FORM}"
+        )
     return refusal
 
 
