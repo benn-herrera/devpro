@@ -224,7 +224,7 @@ function draggable(element, info) {
 // A category or a delta: a separator band, a heading below the column's, not a card. The heading
 // stays in the outline and holds a native button for the cards below it: a double click, Enter or
 // Space collapses them and shows them again — the button's own activation, a single click, does not
-// —, and the marker after its text shows which state it is in, a form and not a colour.
+// —, and the marker after its text shows which state it is in, a form and not a color.
 function separatorEl(card, column) {
   const key = bandKey(column, card);
   const isCollapsed = collapsed.has(key);
@@ -416,7 +416,7 @@ const listed = (items) => (items.length < 2 ? items.join("") : `${items.slice(0,
 // ---- drag and drop -----------------------------------------------------------------------------
 
 // The only drops accepted: a roadmap or parked card on Design, a design ticket's card on Roadmap.
-// Elsewhere dragover is left uncancelled, so the browser refuses the drop and the card returns.
+// Elsewhere dragover is left uncanceled, so the browser refuses the drop and the card returns.
 function accepts(info, column) {
   if (column === DESIGN) return info.kind === "roadmap" || info.kind === "parked";
   return column === ROADMAP && info.kind === "design";

@@ -684,7 +684,7 @@ def _write(root: str, changes: list[_Change], read: dict[str, str | None]) -> li
 def _link_ticket(name: str, files: list[str], here: str) -> list[str]:
     """The lines of the link ticket for the parked work named name, whose files are files, in a file
     in directory here, all relative to root: one link line per file. The one writer of the form and
-    the one recogniser of it."""
+    the one recognizer of it."""
     return [f"### {name}", "", *(f"[{f}]({rel(here, f)})" for f in files), "", INSTRUCTION]
 
 

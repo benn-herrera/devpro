@@ -58,7 +58,7 @@ the name is, and the grammar it and the rest of the nav hold, is SPEC's (SPEC.md
 Shipped files).
 
 **The template's own rules.** The template's own rules are the page's alone: the layer clears the body's margin and sets the page's
-colours, and the template pads its `main`.
+colors, and the template pads its `main`.
 
 **The scripts and `globalThis.devproFormat`.** The deco's one script is named by the board page as its own file, and the
 profiler's pages link the same file; the band's legend carries the `Return to list` control on a

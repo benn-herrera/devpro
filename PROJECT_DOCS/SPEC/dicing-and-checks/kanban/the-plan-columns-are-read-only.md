@@ -2,7 +2,7 @@
 
 The cards in the plan columns cannot be dragged, and nothing can be dropped on a plan column. The
 page shows this on sight: the plan columns, their cards and the Design column's entry cards are
-visibly set apart, by form and not by colour alone, from the cards that can be dragged, which are
+visibly set apart, by form and not by color alone, from the cards that can be dragged, which are
 the Roadmap column's cards and the Design column's other cards. Neither an entry card nor a
 separator can be dragged; a separator is drawn as a band, not as a card. A work package's state
 changes only by an edit to the plan's status document, which the board shows

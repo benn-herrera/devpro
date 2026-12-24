@@ -364,7 +364,7 @@ async def _end(*, shell_number: int, session: str, dispatch_id: str, agent: str)
 @after("extensions.chat.end")
 def record_pending_ends(call: Call) -> None:
     """Record the end of every dispatch whose end no run has begun to record, since `extensions.chat.end`
-    cancelled the tasks that would have, then, where there was any, report the running set empty once.
+    canceled the tasks that would have, then, where there was any, report the running set empty once.
     No event loop runs here, so the wrapper runs and the report is posted directly; nothing raises."""
     if not pending:
         return

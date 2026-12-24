@@ -11,12 +11,12 @@ project other than the one the dashboard serves is refused; a session whose proc
 contributes nothing; and a report that does not reach the dashboard is lost, the column showing the
 last report that did. Under claude a session reports as each of its turns ends, a dispatched agent's
 turn included, so the column is as fresh as the session's last turn end: a dispatch shows once a
-turn ends after its launch; a dispatch that stopped or was cancelled leaves at the next turn end; an
+turn ends after its launch; a dispatch that stopped or was canceled leaves at the next turn end; an
 agent between its turns, waiting on background work of its own, is not in its session's account and
 does not show; and after the dashboard starts, the column fills as each session's next turn ends.
 Under opencode a session reports as each of its turns ends — the idle its host marks — a dispatched
 agent's idle included, the account being the background work the host still listed: a dispatch
-shows once the idle after its launch carries it; a dispatch that stopped or was cancelled leaves at
+shows once the idle after its launch carries it; a dispatch that stopped or was canceled leaves at
 the next idle that does not; a parent whose account still lists a child that died keeps the child
 until its own next idle; an idle that carries no background listing reports nothing and the column shows
 the last report that did; and after the dashboard starts, the column fills as each session's next

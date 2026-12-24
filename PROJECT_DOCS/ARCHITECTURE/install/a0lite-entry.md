@@ -170,7 +170,7 @@ in the claude capture's form on its stdin, `session_id` the session's id the bri
 - each tool call: hooks `@before` and `@after("extensions.tools.invoke")`, the first stamping the
   start in `call._extras`, the second reading the tool, its arguments and its result or exception.
   The payload is `PostToolUse`, or `PostToolUseFailure` where the result's `ok` is false or the call
-  raised or was cancelled, `tool_name` the tool's name, `tool_input` its arguments, `tool_response`
+  raised or was canceled, `tool_name` the tool's name, `tool_input` its arguments, `tool_response`
   the result's text, `error` the exception's text and `duration_ms` the span. The `dispatch` tool's
   call is none of these: its launch record is its row;
 - each skill the command loads: `PostToolUse`, `tool_name` `Skill`, `tool_input` `{"skill": <name>}`;
