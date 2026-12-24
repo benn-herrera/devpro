@@ -129,7 +129,7 @@ The repository's `README.md` holds these things:
   the session runs in, and a mage session starts outside any project the install reached;
 - the dashboard: `devpro dashboard`, the project and `--port` its help states, its URL and its two
   views, and the stop in its nav;
-- the activity profiler: what a claude or opencode project install records and the store the
+- the activity profiler: what a claude, opencode or a0lite project install records and the store the
   records land in, and the states where nothing records: any other harness's install, and a web
   session;
 - updating: the brew and pipx update lines, the dry-run preview of an install, and what an

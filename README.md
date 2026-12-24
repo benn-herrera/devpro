@@ -192,7 +192,7 @@ free one the system picks. A `--port` that names a port that cannot be bound is 
 on the board — its root answers a redirect to `/board/` — and the profiler view is the second view,
 at `/profiler/`. Its index lists the session records the activity profiler captured, one row per
 session, each linking to that session's page; the index shows or hides the sessions a session
-dispatched and either harness's records, and sorts on the agent count, record count, last moment or
+dispatched and every harness's records, and sorts on the agent count, record count, last moment or
 span. A session that dispatched agents of its own is marked unreviewed when its records up to its
 first dispatch name no dispatch of the `prompt-engineer` agent: the mark reads the review before
 that dispatch, not the plan's post-plan review. The mark stands on its dispatcher's row and beside
@@ -210,14 +210,17 @@ either view. Only the command line starts it: no served page starts its own serv
 
 ## The activity profiler
 
-A claude or opencode project install ships an activity profiler; no other harness's install does. It records the session's activity
+A claude, opencode or a0lite project install ships an activity profiler; no other harness's install does. It records the session's activity
 to the project's own store under `.devpro-temp/` at the project root: `.profiler-claude/` under
-claude, one line per hook event, and `.profiler-opencode/` under opencode, one per record — a tool
-call, or an idle marker where the session's work settles. `devpro profiler tree` reads the stores
-named exactly `.profiler-claude/` and `.profiler-opencode/`, whichever the project holds; a
-directory under `.devpro-temp/` by any other name is not a store and is not read. The `profiler`
-skill hands a session to you as text or as an HTML page, and `devpro dashboard` serves the records as
-its profiler view (The dashboard, above). What the install copies and registers for it is in
+claude, one line per hook event, `.profiler-opencode/` under opencode, one per record — a tool
+call, or an idle marker where the session's work settles — and `.profiler-a0lite/` under a0lite, one
+line per event: the session's start, each tool call, each skill the `/skill` command loads, each
+compaction and each dispatch, each dispatched agent a session of its own. `devpro profiler tree`
+reads the stores named exactly `.profiler-claude/`, `.profiler-opencode/` and `.profiler-a0lite/`,
+whichever the project holds; a directory under `.devpro-temp/` by any other name is not a store and
+is not read. The `profiler` skill hands a session to you as text or as an HTML page, and
+`devpro dashboard` serves the records as its profiler view (The dashboard, above). What the install
+copies and registers for it is in
 [SPEC Shipped files](PROJECT_DOCS/SPEC/deployed-surfaces/shipped-files.md).
 
 Under any other harness's install, `profiler` ships with no launcher and no capture, so a session
