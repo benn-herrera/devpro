@@ -15,7 +15,7 @@ devpro project root is the whole build configuration.
   reads through `PACKAGE_ROOT` (`HARNESS_RESOURCES_SOURCE` and each `SHIPPED_PACKAGES` source,
   the kb-tools and runner-snippets trees, and the package itself, which the
   devpro tools package copies), the board's assets (Repo Layout) and
-  the profiler's page template (Harness profiler), which `importlib.resources` serves. A glob
+  the profiler's page template and deco script (Harness profiler), which `importlib.resources` serves. A glob
   sweeps in whatever sits
   under its tree, so `just check-wheel` holds the list equal to the tree: the wheel's non-`.py`
   files under `devpro/` must be exactly the non-`.py` files git tracks or would track there
