@@ -12,6 +12,6 @@
 | B2 | landed | expert | shipped | 709bd4d04d0b8190 |  |
 | B3 | landed | expert | shipped | b4aedf9ac9f72674 |  |
 | B4 | landed | expert | shipped | a792099a7c3e87fb1 |  |
-| B5 | dispatchable | mechanical | persistent |  |  |
+| B5 | landed | mechanical | persistent | ada8e08cc554ef3a2 |  |
 | B6 | dispatchable | mechanical | shipped |  |  |
 | B7 | dispatchable | mechanical | persistent |  |  |

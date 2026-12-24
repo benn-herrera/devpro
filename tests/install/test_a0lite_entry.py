@@ -514,10 +514,10 @@ def test_a_dispatch_gate_failures_are_refused_before_launch(
             aside.unlink(missing_ok=True)
             wrapper.rename(aside)
         elif case == "empty-stderr":
-            wrapper.write_text("#!/bin/sh\nexit 7\n", encoding="utf-8")
+            wrapper.write_text("#!/usr/bin/env bash\nexit 7\n", encoding="utf-8")
             wrapper.chmod(0o755)
         else:
-            wrapper.write_text("#!/bin/sh\nexec sleep 60\n", encoding="utf-8")
+            wrapper.write_text("#!/usr/bin/env bash\nexec sleep 60\n", encoding="utf-8")
             wrapper.chmod(0o755)
         with _parent(a0lite, f"dispatch with a {case} gate") as parent:
             _, err = parent.communicate(timeout=RUN_TIMEOUT)
