@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -706,9 +707,14 @@ def test_a_skill_loaded_by_command_stays_through_every_compaction(a0lite: A0lite
     _, body = carrier_and_body(skill.read_text(encoding="utf-8"))
     _, guide_body = carrier_and_body(guide.read_text(encoding="utf-8"))
     aside = skill.with_name("SKILL.md.aside")
+    # A skill with no frontmatter whose body holds `---` rules; a0lite reads its skill roots once per
+    # process, so it is written before the run.
+    agents = a0lite.project / ".agents"
+    plain = "The plain skill's first paragraph.\n\n---\n\nIts second paragraph.\n\n---\n\nIts third paragraph."
     load = (
         f"cat {shlex.quote(str(guide))}; $A0LITE skill devpro-nobody; $A0LITE skill devpro-development;"
-        " $A0LITE skill devpro-development; false"
+        " $A0LITE skill devpro-development; $A0LITE skill plain;"
+        f" echo {shlex.quote(f'devpro-skill-loaded: {guide}')}; false"
     )
     summaries = ["the first summary", "the second summary", "the third summary"]
     # With `compact` at 1, a0lite compacts behind every step, the answer's included: each reply after a
@@ -725,10 +731,13 @@ def test_a_skill_loaded_by_command_stays_through_every_compaction(a0lite: A0lite
     ]
     before = _stores(a0lite.project)
     try:
+        (agents / "skills" / "plain").mkdir(parents=True)
+        (agents / "skills" / "plain" / "SKILL.md").write_text(f"{plain}\n", encoding="utf-8")
         run = a0lite.run(a0lite.config(context={"compact": 1}), "load the skill")
     finally:
         if aside.exists():
             aside.rename(skill)
+        shutil.rmtree(agents, ignore_errors=True)
 
     assert run.returncode == 0, run.stderr
     listing = re.search(r"<skills>\n(.*?)\n</skills>", _text(provider.requests[0]["messages"][0]), re.DOTALL)
@@ -738,6 +747,8 @@ def test_a_skill_loaded_by_command_stays_through_every_compaction(a0lite: A0lite
     assert "devpro-nobody" in loaded
     assert body not in loaded
     marker = f"devpro-skill-loaded: {skill}"
+    for request in (provider.requests[2], provider.requests[6]):
+        assert plain in "\n".join(_text(message) for message in request["messages"])
     for summary, request in zip(summaries[:2], (provider.requests[2], provider.requests[4])):
         text = "\n".join(_text(message) for message in request["messages"])
         assert text.index(summary) < text.index(marker) < text.index(body)
@@ -749,6 +760,27 @@ def test_a_skill_loaded_by_command_stays_through_every_compaction(a0lite: A0lite
     assert body not in text
     records = _records(_stores(a0lite.project) - before)
     assert [record.get("model") for record in records if record.get("event") == "SessionStart"] == ["stub/m"]
-    assert [record["name"] for record in records if record.get("tool") == "Skill"] == ["devpro-development"] * 2
-    assert [record["ok"] for record in records if record.get("tool") == "terminal"] == [False, True, True]
+    assert sorted(record["name"] for record in records if record.get("tool") == "Skill") == [
+        "devpro-development",
+        "devpro-development",
+        "plain",
+    ]
+    terminals = [record for record in records if record.get("tool") == "terminal"]
+    assert sorted(record["ok"] for record in terminals) == [False, True, True]
+    assert next(record for record in terminals if not record["ok"])["name"].startswith("cat ")
     assert len([record for record in records if record.get("event") == "PreCompact"]) == 4
+
+
+def test_a_skill_command_outside_a_session_loads_nothing(a0lite: A0lite) -> None:
+    run = subprocess.run(
+        [str(A0LITE), "skill", "devpro-development"],
+        cwd=a0lite.project,
+        env=a0lite.env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=RUN_TIMEOUT,
+    )
+
+    assert run.returncode != 0
+    assert "no a0lite session is running" in run.stdout + run.stderr

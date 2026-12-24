@@ -24,7 +24,9 @@ and `exited()`; `extensions.chat.start`; `extensions.chat.new` and
 `extensions.chat.identifier`; `extensions.tools.invoke` and a call's `call._extras`;
 `extensions.agent.attach` and `extensions.agent.messages`, and the `user`
 role a0lite gives an attachment and a compaction's summary; `extensions.compact.compact`;
-`extensions.llm.current`; `extensions.skills.skills` and the `skills` system-prompt section;
+`extensions.llm.current`; `extensions.skills.skills` and the `skills` system-prompt section; a skill file's
+frontmatter read only where it starts with `---` (`extensions/skills.py`); `extensions.session.server`,
+None for a command run outside a session (`core.kernel.run` with no `start`);
 `core.commands.command`, and a command run from a session's shell returning its output and exit
 status to that shell (`extensions/session.py`'s `receive` and `capture`); the message `extensions.background` gives when
 a background command ends; `core.config.load`, `core.ui.write`, and `core.extensions.package`'s

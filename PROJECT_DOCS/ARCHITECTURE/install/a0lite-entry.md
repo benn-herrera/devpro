@@ -23,7 +23,7 @@ rendered set spells.
 JSON object for that process alone. Where the key is absent it adds nothing. Where it holds
 `<plugin>-<name>`, the hook reads the one file `<name>.md` below the plugin's `agents/` — searched
 recursively, as the agent kind's output path `agents/<folder>/<name>.md` allows — drops its
-frontmatter, every line through the second `---` line, and sets `call.result["devpro-agent"]` to the
+frontmatter as a0lite reads it, a leading `---` block alone (`extensions/skills.py`'s `frontmatter`), and sets `call.result["devpro-agent"]` to the
 rest, which a0lite wraps as a `<devpro-agent>` section of the system prompt. A value without the
 prefix, or one naming no file or more than one, raises from the hook, naming the value and the
 agents directory: a0lite catches no exception a hook raises, so the child's first request fails
@@ -49,12 +49,14 @@ prompt, whose titles for the plugin's skills are the reference `<plugin>-<name>`
 command reads that skill's `SKILL.md`, drops its frontmatter as the agent section does, and hands
 the model one text part through `agent.attach`: the marker line `devpro-skill-loaded: <path>`,
 `<path>` the file's path as the registry holds it, a blank line, then the text. It then records the
-load (*The session's records*) and writes one line through `core.ui.write`, `devpro: ` and the
+load (*The session's records*) and writes one line through `core.ui.write`, `devpro: loaded skill ` and the
 skill's name, the one line a run from a shell prints (`extensions/session.py`'s `capture` hands a
 socket command's writes back to the shell that sent it); neither the marker line nor the text is
 written, so a load from the model's shell hands the model the skill once, as the attachment. A name no registered skill
 carries, or more than one carries, raises, naming it, before anything is attached or recorded:
-a0lite writes the error, and a run from a shell exits 1 (`extensions/session.py`'s `receive`). The
+a0lite writes the error, and a run from a shell exits 1 (`extensions/session.py`'s `receive`). Where no session serves (`extensions.session.server` is
+None), as for a one-shot `a0lite skill <name>` outside a session, it raises, naming that, and loads
+nothing. The
 model runs the command as `$A0LITE skill <name>`: `A0LITE_SESSION`, set in every shell the session's
 terminal opens, routes it to the running session (`extensions/session.py`'s `launch`), so the
 attachment joins that session's conversation behind the results of the tools running, as
@@ -74,7 +76,7 @@ the compaction and are restated. The restated marker line stands in the summary,
 the conversation that follows, so the next compaction finds it again. The system message, the
 assistant's messages and the tools' results are not read: the system prompt lists every skill's
 path, and a tool result quoting a marker line, a file the model read, is no load. A skill whose file
-cannot be read is named on stderr through `core.ui.write(..., error=True)` and left out; any other
+cannot be read or stripped is named on stderr through `core.ui.write(..., error=True)` and left out alone; any other
 failure of its own is named the same way and returns the summary unchanged, since an exception
 there would fail the compaction.
 

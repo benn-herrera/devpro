@@ -25,6 +25,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+import extensions.session
 from core import commands, config, ui
 from core.extensions import Call, after, before
 from extensions import agent, chat, llm, skills, terminal
@@ -79,9 +80,13 @@ started = False
 
 
 def _without_frontmatter(path: Path) -> str:
-    """The file's text after its frontmatter, every line through the second `---` line."""
-    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-    fences = [index for index, line in enumerate(lines) if line.rstrip("\n") == "---"]
+    """The file's text after a leading frontmatter block, a first line `---` through the next `---`
+    line, the block a0lite reads frontmatter from; a file not opening with one is returned whole."""
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines(keepends=True)
+    fences = [index for index, line in enumerate(lines) if line.rstrip("\r\n") == "---"]
+    if len(fences) < 2 or fences[0] != 0:
+        return text
     return "".join(lines[fences[1] + 1 :])
 
 
@@ -131,14 +136,23 @@ def add_skill_command(call: Call) -> None:
 @commands.command("skill", "Load a skill so it stays in force after a compaction: skill <name>")
 def load_skill(args: str) -> None:
     """Hand the model the skill a0lite lists under the name, behind its marker line, and record the load.
-    A name no listed skill carries, or more than one carries, raises, naming it."""
+    No name, a name no listed skill carries or more than one carries, or no session serving raises,
+    naming it, before anything is attached or recorded."""
     name = args.strip()
+    if not name:
+        raise LookupError("/skill takes a skill name: /skill <name>")
     found = [skill for skill in skills.skills.values() if skill.title == name]
-    if len(found) != 1:
-        raise LookupError(f"'{name}' names no single skill a0lite lists: {len(found)} carry it")
+    if not found:
+        raise LookupError(f"no skill named '{name}' is listed")
+    if len(found) > 1:
+        raise LookupError(f"{len(found)} listed skills are named '{name}'; none was loaded")
+    if extensions.session.server is None:
+        raise RuntimeError(
+            "no a0lite session is running: run /skill inside a session, or $A0LITE skill <name> from its shell"
+        )
     agent.attach({"type": "text", "text": _loaded(found[0].path)})
     _record_later(f"the load of {name}", "PostToolUse", tool_name="Skill", tool_input={"skill": name})
-    ui.write(f"devpro: {name}")
+    ui.write(f"devpro: loaded skill {name}")
 
 
 def _loaded(path: Path) -> str:
@@ -150,8 +164,8 @@ def _loaded(path: Path) -> str:
 def restate_loaded_skills(call: Call) -> None:
     """Below the summary, each listed skill a marker line names in a `user` message of the conversation
     being compacted, once each and behind its marker line again, read afresh. A skill whose file
-    cannot be read is named and left out; any other failure is named and the summary left as it is,
-    since an exception here fails the compaction."""
+    cannot be read or stripped is named and left out alone; any other failure is named and the summary
+    left as it is, since an exception here fails the compaction."""
     if call.exception:
         return
     try:
@@ -168,7 +182,7 @@ def restate_loaded_skills(call: Call) -> None:
         for file in named.values():
             try:
                 restated.append(_loaded(file))
-            except OSError as error:
+            except Exception as error:
                 ui.write(f"devpro: the skill {file} was not restated after the compaction: {error}", error=True)
         if restated:
             call.result += f"\n\n{RESTATED_SKILLS}\n\n" + "\n\n".join(restated)
