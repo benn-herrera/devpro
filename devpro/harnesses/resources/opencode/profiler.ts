@@ -455,10 +455,10 @@ function sessionFile(root: string, session: string): string {
 type Stamp = { plan: string | null; directives: string | null }
 // The project harness directories whose installed files are directives, and the project's agents file.
 // The set is `devpro/profiler/directives.py`'s, but this module cannot import it: it ships into the host
-// and loads no devpro package. All three are walked whatever harness the session runs on, so a project's
-// directives are one digest on either capture. opencode's own is `.opencode/`, beside the `.claude/` it
-// also loads; mage's is `devpro/`; the agents file is the project root's `AGENTS.md`.
-const HARNESS_DIRS = [".claude", ".opencode", "devpro"]
+// and loads no devpro package. All four are walked whatever harness the session runs on, so a project's
+// directives are one digest on any capture. opencode's own is `.opencode/`, beside the `.claude/` it
+// also loads; mage's is `devpro/`; a0lite's is `.a0lite/`; the agents file is the project root's `AGENTS.md`.
+const HARNESS_DIRS = [".claude", ".opencode", "devpro", ".a0lite"]
 const AGENTS_FILE = "AGENTS.md"
 const PLAN_FILE = "ACTIVE_PLAN.md"
 const DICED_PLAN_FILE = join("ACTIVE_PLAN", "entry-point.md")

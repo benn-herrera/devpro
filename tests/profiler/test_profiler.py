@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 from collections.abc import Callable
 from io import BytesIO, TextIOWrapper
@@ -6,9 +7,10 @@ from pathlib import Path
 
 import pytest
 
+from devpro.identity import INSTALLED_MARK
 from devpro.profiler.address import address_file, post_agent_state
 from devpro.profiler.capture import dispatch_end_record, dispatch_launch_record, session_file
-from devpro.profiler.directives import directive_files, read_stamp
+from devpro.profiler.directives import PROJECT_HARNESS_DIRS, directive_files, read_stamp
 from devpro.profiler.gate import dispatch_refusal
 from devpro.profiler.hooks import USAGE
 from devpro.profiler.pages.presentation import format_duration
@@ -287,14 +289,39 @@ def test_a_store_path_for_an_unknown_harness_is_refused(tmp_path: Path) -> None:
         session_file(tmp_path, "s", harness="../outside")
 
 
-def test_directive_files_cover_an_ordinary_agents_file(tmp_path: Path) -> None:
-    """The digest covers the project root's `AGENTS.md`, and its bytes decide the digest."""
-    agents_file = tmp_path / "AGENTS.md"
-    agents_file.write_text("# Project\n\nOrdinary directives.\n", encoding="utf-8")
-    assert agents_file in directive_files(tmp_path)
+@pytest.mark.parametrize(
+    ("relative", "body"),
+    [
+        pytest.param(Path("AGENTS.md"), "# Project\n\nOrdinary directives.\n", id="ordinary-agents-file"),
+        pytest.param(
+            Path(".a0lite", "plugins", "devpro.md"),
+            f"# {INSTALLED_MARK} plugin devpro\n\nOrdinary directives.\n",
+            id="a0lite-harness-directory",
+        ),
+    ],
+)
+def test_directive_files_cover_an_ordinary_agents_file(tmp_path: Path, relative: Path, body: str) -> None:
+    """The digest covers a project's agents file and each harness directory's installed files, and their
+    bytes decide the digest."""
+    path = tmp_path / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body, encoding="utf-8")
+    assert path in directive_files(tmp_path)
     first = read_stamp(tmp_path)[0]["directives"]
-    agents_file.write_text("# Project\n\nOther directives.\n", encoding="utf-8")
+    path.write_text(body.replace("Ordinary", "Other"), encoding="utf-8")
     assert read_stamp(tmp_path)[0]["directives"] != first
+
+
+def test_the_opencode_capture_walks_the_python_capture_s_directories() -> None:
+    """The opencode capture's `HARNESS_DIRS` names the directories `PROJECT_HARNESS_DIRS` does, so the two
+    captures hash one byte string; the TypeScript is a harness resource copied verbatim and imports no
+    constant."""
+    source = (Path(__file__).resolve().parents[2] / "devpro/harnesses/resources/opencode/profiler.ts").read_text(
+        encoding="utf-8"
+    )
+    array = re.search(r"\bHARNESS_DIRS\s*=\s*\[(.*?)\]", source, re.DOTALL)
+    assert array is not None
+    assert set(re.findall(r"[\"']([^\"']*)[\"']", array.group(1))) == set(PROJECT_HARNESS_DIRS)
 
 
 def test_post_agent_state_raises_file_not_found_without_an_address_file(tmp_path: Path) -> None:
