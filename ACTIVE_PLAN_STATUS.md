@@ -1,0 +1,12 @@
+## Status
+
+| Package | State | Rating | Lifetime | Dispatch | Notes |
+| --- | --- | --- | --- | --- | --- |
+| P1 | dispatchable | mechanical | persistent |  |  |
+| P2 | dispatchable | mechanical | shipped |  |  |
+| P3 | dispatchable | mechanical | shipped |  |  |
+| P4 | dispatchable | mechanical | shipped |  |  |
+| P5 | dispatchable | expert | shipped |  |  |
+| P6 | dispatchable | mechanical | shipped |  |  |
+| P7 | dispatchable | expert | persistent |  |  |
+| B1 | dispatchable | expert | persistent |  |  |
