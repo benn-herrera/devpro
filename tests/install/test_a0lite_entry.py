@@ -434,9 +434,104 @@ def test_a_dispatch_out_of_form_is_refused_naming_why(a0lite: A0lite, provider: 
     second = _tool_texts(provider.requests[2])[-1]
     assert "devpro-nobody" in second
     assert "`m`" in second
-    assert "P9" not in second
+    for named in ("P9", "design", "plan", "no-doc-or-ticket", "P1", "P2", "devpro-dispatch: <target>"):
+        assert named in second
     assert provider.child_requests == []
     assert _stores(a0lite.project) == before
+
+
+def test_a_dispatch_with_an_unknown_target_is_refused_before_launch(
+    a0lite: A0lite, provider: Provider, status_plan: Path
+) -> None:
+    agent, _ = _architect(a0lite)
+    brief = "devpro-dispatch: P9\n\nAnswer and stop."
+    provider.script += [("dispatch", {"agent": agent, "brief": brief}), "after the refusal"]
+    before = _stores(a0lite.project)
+
+    with _parent(a0lite, "dispatch an unknown target") as parent:
+        _, err = parent.communicate(timeout=RUN_TIMEOUT)
+
+    assert parent.returncode == 0, err
+    refusal = _tool_texts(provider.requests[1])[-1]
+    for named in ("P9", "design", "plan", "no-doc-or-ticket", "P1", "P2", "devpro-dispatch: <target>"):
+        assert named in refusal
+    assert provider.child_requests == []
+    assert _stores(a0lite.project) == before
+
+
+def test_a_dispatch_with_a_whole_document_target_needs_no_plan(a0lite: A0lite, provider: Provider) -> None:
+    agent, _ = _architect(a0lite)
+    brief = "devpro-dispatch: design\n\nAnswer and stop."
+    provider.script += [("dispatch", {"agent": agent, "brief": brief}), "parent done"]
+    provider.child_script.append("the child's answer")
+    plan = a0lite.project / "ACTIVE_PLAN.md"
+    saved = plan.read_text(encoding="utf-8") if plan.exists() else None
+    plan.unlink(missing_ok=True)
+    try:
+        with _parent(a0lite, "dispatch without a plan") as parent:
+            _, err = parent.communicate(timeout=RUN_TIMEOUT)
+
+        assert parent.returncode == 0, err
+        [request] = provider.child_requests
+        users = [message for message in request["messages"] if message["role"] == "user"]
+        assert _text(users[-1]) == brief
+        assert "the child's answer" in _tool_texts(provider.requests[1])[-1]
+    finally:
+        if saved is None:
+            plan.unlink(missing_ok=True)
+        else:
+            plan.write_text(saved, encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["cannot-start", "empty-stderr", pytest.param("timeout", marks=pytest.mark.slow)],
+)
+def test_a_dispatch_gate_failures_are_refused_before_launch(
+    a0lite: A0lite, provider: Provider, status_plan: Path, case: str
+) -> None:
+    agent, _ = _architect(a0lite)
+    wrapper = a0lite.project / PLUGIN / "tools" / "devpro.sh"
+    aside = wrapper.with_name("devpro.sh.aside")
+    original = wrapper.read_text(encoding="utf-8")
+    mode = wrapper.stat().st_mode
+    provider.script += [
+        ("dispatch", {"agent": agent, "brief": "devpro-dispatch: P1\n\nAnswer and stop."}),
+        "after the gate failure",
+    ]
+    provider.child_script.append("the sentinel child answer")
+    before = _stores(a0lite.project)
+    try:
+        if case == "cannot-start":
+            aside.unlink(missing_ok=True)
+            wrapper.rename(aside)
+        elif case == "empty-stderr":
+            wrapper.write_text("#!/bin/sh\nexit 7\n", encoding="utf-8")
+            wrapper.chmod(0o755)
+        else:
+            wrapper.write_text("#!/bin/sh\nexec sleep 60\n", encoding="utf-8")
+            wrapper.chmod(0o755)
+        with _parent(a0lite, f"dispatch with a {case} gate") as parent:
+            _, err = parent.communicate(timeout=RUN_TIMEOUT)
+
+        assert parent.returncode == 0, err
+        refusal = _tool_texts(provider.requests[1])[-1]
+        assert "gate failure" in refusal
+        cause = {
+            "cannot-start": "the wrapper did not start",
+            "empty-stderr": "the gate returned no refusal text",
+            "timeout": "the gate ran past its bound",
+        }[case]
+        assert cause in refusal
+        assert provider.child_requests == []
+        assert _stores(a0lite.project) == before
+    finally:
+        if case == "cannot-start":
+            if aside.exists():
+                aside.rename(wrapper)
+        else:
+            wrapper.write_text(original, encoding="utf-8")
+            wrapper.chmod(mode)
 
 
 def test_two_dispatches_of_one_reply_run_apart_and_end_with_the_parent(
@@ -464,9 +559,7 @@ def test_two_dispatches_of_one_reply_run_apart_and_end_with_the_parent(
         first_child.release.set()
         second_child.release.set()
         _until(
-            lambda: len(
-                [r for r in _records(_stores(a0lite.project) - before) if r.get("event") == "SubagentStop"]
-            )
+            lambda: len([r for r in _records(_stores(a0lite.project) - before) if r.get("event") == "SubagentStop"])
             >= 2,
             "two end records",
         )

@@ -138,6 +138,10 @@ async def dispatch(agent: str, brief: str, model: str = "", background: bool | s
     provider, _, model_id = model.partition("/")
     if model and not (provider and model_id):
         failures.append(f"the model `{model}` is not `<provider>/<model id>`")
+    if target is not None:
+        gate_failure = await asyncio.to_thread(_gate, target)
+        if gate_failure is not None:
+            failures.append(gate_failure)
     if failures:
         return Result("dispatch refused: " + "; ".join(failures), ok=False)
     assert target is not None  # a missing target is one of the failures
@@ -239,6 +243,32 @@ def _post(body: dict[str, Any]) -> None:
         return  # no dashboard serving is the common case, and the session's screen is the user's
     except OSError as error:
         ui.write(f"devpro: the session's dispatches were not reported: {error}", error=True)
+
+
+def _gate(target: str) -> str | None:
+    """The refusal of the installed target gate for `target`, None where it passes. A nonzero run
+    contributes its stderr refusal; empty stderr, a wrapper that did not start, or a run past
+    `CAPTURE_TIMEOUT_S` is a named gate failure, never a pass."""
+    try:
+        run = subprocess.run(
+            [str(WRAPPER), "profiler", "gate", HARNESS, "--target", target],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            encoding="utf-8",
+            errors="replace",
+            timeout=CAPTURE_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired:
+        return f"dispatch gate failure: the gate ran past its bound of {CAPTURE_TIMEOUT_S}s and was killed"
+    except OSError as error:
+        return f"dispatch gate failure: the wrapper did not start: {error}"
+    if run.returncode == 0:
+        return None
+    refusal = run.stderr.strip()
+    if not refusal:
+        return f"dispatch gate failure: the gate returned no refusal text (exit status {run.returncode})"
+    return refusal
 
 
 def _capture(*arguments: str) -> None:
