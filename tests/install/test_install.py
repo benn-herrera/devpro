@@ -614,18 +614,19 @@ def test_mage_install_keeps_the_agents_file_and_removes_a_stray(
     # Mage's user harness directory is `.`: run from the plugin, it names the plugin itself.
     monkeypatch.chdir(plugin)
 
-    status, _, _ = run_verb(["install", str(skills)])
+    status, _, _ = run_verb(["install", str(skills), "--components=kbase"])
 
     assert status == 0
     assert not (plugin / "stray.md").exists()
-    assert (plugin / "skills" / "development" / "scripts" / "cold-read.sh").is_file()
+    assert not (plugin / "skills" / "development" / "scripts").exists()
+    assert (plugin / "skills" / "kbase" / "kb-tools" / "runner-snippets" / "kb.just").is_file()
     agents = (plugin / "CLAUDE.md").read_bytes()
     assert agents.startswith(operator.encode("utf-8"))
     _assert_one_block(agents.decode("utf-8"))
     for name in ("Makefile", "justfile", ".gitignore", ".devpro-temp"):
         assert not (skills / name).exists()
 
-    status, _, _ = run_verb(["install", str(skills)])
+    status, _, _ = run_verb(["install", str(skills), "--components=kbase"])
 
     assert status == 0
 

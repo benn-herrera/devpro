@@ -12,8 +12,7 @@ replaces: the consumer's git is the record of what an install changed.
 
 Every definition the selection ships is rendered into ROOT's agents/, commands/ and skills/. Each
 skill-owned shipped package whose owning definition rendered is copied to its stated destination: the
-development scripts inside the development skill's directory, and the kb-tools package, with the
-`kbase` MCP entry, inside the kbase skill's. Every install writes the devpro tools package into ROOT's
+kb-tools package, with the `kbase` MCP entry, inside the kbase skill's. Every install writes the devpro
 tools/ — the running package's own copy, the wrapper that runs it and the runner snippets. A project
 install writes the include line of each copied package carrying runner snippets into the consumer's
 runner file. Each file the installing harness ships is copied into ROOT as it stands, and a project
@@ -84,10 +83,6 @@ from .runner_file import (
 _logger = logging.getLogger(__name__)
 
 
-# The development scripts package, inside the development skill's own directory: the cold-read runner.
-DEVELOPMENT_SCRIPTS_PACKAGE = "skills/development/scripts"
-
-
 class ShippedPackage(NamedTuple):
     """A package an install copies: its source directory in this package (`.` for the package itself),
     its destination below ROOT, the definition it ships with — none for the plugin's own, which ships on
@@ -117,7 +112,6 @@ DEVPRO_COPY = f"{TOOLS_DIR}/devpro"
 # `package_copies`, the `!INSTALLED!` stamping and the runner include lines all read this table; the
 # include lines land in its order.
 SHIPPED_PACKAGES: tuple[ShippedPackage, ...] = (
-    ShippedPackage("development-tools", DEVELOPMENT_SCRIPTS_PACKAGE, "development"),
     ShippedPackage(
         "runner-snippets",
         f"{TOOLS_DIR}/runner-snippets",
