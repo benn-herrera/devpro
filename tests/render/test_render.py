@@ -713,21 +713,30 @@ def test_agent_content_removes_domain_exposition(shared_renders: SharedRenders) 
                     assert fragment not in bodies[agent], (unit, agent, fragment[:100])
 
 
+def _advance_fence(fence: tuple[str, int] | None, line: str) -> tuple[tuple[str, int] | None, bool]:
+    """The fence state after `line` and whether `line` is a fence line, by CommonMark's rules: a backtick
+    fence opens only when no backtick follows its run, and a fence closes only on a bare run of its
+    character at least as long as the opener."""
+    if fence is None:
+        opener = re.match(r"^\s*(`{3,}(?=[^`]*$)|~{3,})", line)
+        if opener:
+            run = opener.group(1)
+            return (run[0], len(run)), True
+        return None, False
+    closer = re.match(r"^\s*(`+|~+)\s*$", line)
+    if closer and closer.group(1)[0] == fence[0] and len(closer.group(1)) >= fence[1]:
+        return None, True
+    return fence, False
+
+
 def _body_headings(text: str) -> list[tuple[int, str]]:
     """The `(level, text)` headings outside fenced code blocks in a rendered body."""
     _, body = carrier_and_body(text)
     headings: list[tuple[int, str]] = []
     fence: tuple[str, int] | None = None
     for line in body.splitlines():
-        marker = re.match(r"^\s*(`{3,}|~{3,})", line)
-        if marker:
-            run = marker.group(1)
-            if fence is None:
-                fence = (run[0], len(run))
-            elif run[0] == fence[0] and len(run) >= fence[1]:
-                fence = None
-            continue
-        if fence is not None:
+        fence, is_fence_line = _advance_fence(fence, line)
+        if is_fence_line or fence is not None:
             continue
         heading = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
         if heading:
@@ -742,15 +751,8 @@ def _empty_level_two_sections(text: str) -> list[str]:
     headings: list[tuple[int, int, str]] = []
     fence: tuple[str, int] | None = None
     for index, line in enumerate(lines):
-        marker = re.match(r"^\s*(`{3,}|~{3,})", line)
-        if marker:
-            run = marker.group(1)
-            if fence is None:
-                fence = (run[0], len(run))
-            elif run[0] == fence[0] and len(run) >= fence[1]:
-                fence = None
-            continue
-        if fence is not None:
+        fence, is_fence_line = _advance_fence(fence, line)
+        if is_fence_line or fence is not None:
             continue
         heading = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
         if heading:
@@ -767,6 +769,15 @@ def _empty_level_two_sections(text: str) -> list[str]:
         if not any(line.strip() for line in lines[index + 1 : end]):
             empty.append(title)
     return empty
+
+
+def test_heading_fence_detection_follows_backtick_info_strings() -> None:
+    carrier = "---\nname: x\n---\n"
+    inline = carrier + "## Before\ntext\n```def f():```\nmore\n## After\ntext\n"
+    fenced = carrier + "## Before\ntext\n```python\n```not a close\n## Not a heading\n```\n## After\ntext\n"
+    for text in (inline, fenced):
+        assert _body_headings(text) == [(2, "Before"), (2, "After")]
+        assert _empty_level_two_sections(text) == []
 
 
 def test_agent_content_section_headings_follow_content(shared_renders: SharedRenders) -> None:
