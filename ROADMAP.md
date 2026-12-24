@@ -127,14 +127,6 @@ beside `@opencode/plugin`, would hold it.
 currently vetoed because bun gets updated and if we break under a new bun that is a finding.
 mind may change about this later.
 
-### The cold-read script is unreliable under opencode
-
-`devpro/development-tools/cold-read.sh` runs each read in a fresh directory, and in a directory
-where opencode's background service has never run a session, models a provider plugin discovers
-(`opencode-models-discovery`) are reported "Model unavailable", even after `opencode models` runs
-there; the run fails or falls back to opencode's free models. Whether the composed agent file's
-`"*": deny` blocks every tool is therefore unconfirmed by a live run.
-
 ## Testing
 
 ### The opencode capture's host-shape read is verified by live dispatch alone
