@@ -2,7 +2,7 @@
 
 | Package | State | Rating | Lifetime | Dispatch | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P1 | dispatchable | mechanical | persistent |  |  |
+| P1 | landed | mechanical | persistent | adacceaaf06b4f8f3 |  |
 | P2 | dispatchable | mechanical | shipped |  |  |
 | P3 | dispatchable | mechanical | shipped |  |  |
 | P4 | dispatchable | mechanical | shipped |  |  |

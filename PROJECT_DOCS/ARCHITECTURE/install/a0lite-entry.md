@@ -4,8 +4,8 @@
 Deployed Surfaces, Shipped files): a harness resource, copied to `<install-dir>/extensions/devpro.py`
 as it stands and never rendered, carrying its `!INSTALLED! … devpro` banner as a comment in its
 first ten lines. a0lite imports it once per process, at start or `/reload`, once the project folder
-is trusted. It keeps a0lite's rules for an extension file: it registers its hooks and its tool at
-import and does nothing else there, and writes to the user through `core.ui.write` alone, each
+is trusted. It keeps a0lite's rules for an extension file: it registers its hooks, its tool and its command
+at import and does nothing else there, and writes to the user through `core.ui.write` alone, each
 message opening `devpro: `. It
 imports a0lite (`core`, `extensions`), the standard library, and two modules of the devpro copy the
 install ships in the plugin's `tools/devpro/`, `profiler/address.py` and `profiler/values.py`, both
@@ -30,15 +30,53 @@ agents directory: a0lite catches no exception a hook raises, so the child's firs
 before the model is asked anything. a0lite builds the system prompt again on a compaction, so the
 section outlives one.
 
-**The skill reload.** A hook `@after("extensions.compact.summary")` runs while the conversation
-being compacted is still `extensions.agent.messages`. Where any message but the system message
-(`role` `system`), read as its JSON text, names `skills/development/SKILL.md`, it appends that
-file's text below the plugin folder, frontmatter dropped, to the summary, after one sentence saying
-the `development` skill was in force before the compaction and is restated below. The system
-message is not read: its skill listing names every skill's path, so it would match every
-compaction. It catches every failure of its own — an unreadable file, a
-message of an unexpected shape — names it on stderr through `core.ui.write(..., error=True)` and
-returns the summary unchanged, since an exception there would fail the compaction.
+**The child's id.** A hook `@before("extensions.chat.new")`, the function a0lite opens a
+session's first chat with, reads `devpro.dispatch` through the one function the agent section reads
+`devpro.agent` with, which raises, naming it, where the `devpro` setting is not an object, so a
+malformed setting fails the child at its first chat. Where the key
+holds a value and the call names no id, the hook names that value as the chat's id. A session
+serves under its chat's id (`extensions/session.py`'s `serve`), so a dispatched child's
+`A0LITE_SESSION`, its store and its page are its dispatch's id. A value that is not a nonempty
+string of letters and digits, the form a0lite holds a chat id to, raises, naming the value, and the
+child fails before its model is asked anything. Where the key is absent the hook does nothing.
+a0lite's `--chat=<id>` cannot serve here: it opens a chat saved under that id and fails the launch
+where none is (`extensions/chat.py`'s `load`).
+
+**The skill command.** `core.commands.command` registers `skill`, so a session takes
+`/skill <name>`. `<name>` is the `title` of a skill in `extensions.skills.skills`, a registry keyed by
+folder name, so the lookup searches titles: the registry a0lite fills at boot and lists in the system
+prompt, whose titles for the plugin's skills are the reference `<plugin>-<name>`. The
+command reads that skill's `SKILL.md`, drops its frontmatter as the agent section does, and hands
+the model one text part through `agent.attach`: the marker line `devpro-skill-loaded: <path>`,
+`<path>` the file's path as the registry holds it, a blank line, then the text. It then records the
+load (*The session's records*) and writes one line through `core.ui.write`, `devpro: ` and the
+skill's name, the one line a run from a shell prints (`extensions/session.py`'s `capture` hands a
+socket command's writes back to the shell that sent it); neither the marker line nor the text is
+written, so a load from the model's shell hands the model the skill once, as the attachment. A name no registered skill
+carries, or more than one carries, raises, naming it, before anything is attached or recorded:
+a0lite writes the error, and a run from a shell exits 1 (`extensions/session.py`'s `receive`). The
+model runs the command as `$A0LITE skill <name>`: `A0LITE_SESSION`, set in every shell the session's
+terminal opens, routes it to the running session (`extensions/session.py`'s `launch`), so the
+attachment joins that session's conversation behind the results of the tools running, as
+`/image`'s does. A hook `@after("extensions.agent.sections")` appends to the `skills` section one
+sentence telling the model to load a skill by running `$A0LITE skill <name>` from its shell rather
+than reading its file, a skill loaded so staying in force after a compaction; where a0lite lists no
+skill there is no `skills` section, and it adds none.
+
+**The skill restatement.** A hook `@after("extensions.compact.summary")` runs while the
+conversation being compacted is still `extensions.agent.messages`. It reads each message whose
+`role` is `user`, the role a0lite gives an attachment and the summary that replaces a compacted
+conversation, each text line of its content, and takes each line that is exactly a marker line
+naming the `SKILL.md` path of a skill in the registry. For each distinct path, in the order its
+first marker line stands, it appends to the summary that marker line, a blank line and the file's
+text read afresh, frontmatter dropped, after one sentence saying the skills below were loaded before
+the compaction and are restated. The restated marker line stands in the summary, a `user` message of
+the conversation that follows, so the next compaction finds it again. The system message, the
+assistant's messages and the tools' results are not read: the system prompt lists every skill's
+path, and a tool result quoting a marker line, a file the model read, is no load. A skill whose file
+cannot be read is named on stderr through `core.ui.write(..., error=True)` and left out; any other
+failure of its own is named the same way and returns the summary unchanged, since an exception
+there would fail the compaction.
 
 **The dispatch tool.** `extensions.tools.tool` registers `dispatch`, its parameters `agent` and
 `brief`, both required strings, `model`, a string, and `background`, a boolean; its description
@@ -57,7 +95,7 @@ cannot start, runs past the bound or returns a failure is a refusal too, naming 
 A call that fails any of these returns `Result(<refusal>, ok=False)`, naming each failure and the
 accepted form, and starts, records and reports nothing.
 
-Otherwise the tool generates the dispatch's id, a hex token unique to the dispatch, then records
+Otherwise the tool generates the dispatch's id, a fresh a0lite chat id (`extensions.chat.identifier`), then records
 the launch (*The capture*) and reports the running set (*The bridge*). Then it takes the lowest
 terminal session number above every number `extensions.terminal.shells` holds and calls
 `extensions.terminal.terminal(command=..., session=<number>, background=<background>)` with it,
@@ -70,7 +108,8 @@ child as to any command the model runs, and a dispatch in the background gets th
 message `extensions.background` gives. A foreground dispatch that outlasts the call gets none: the
 terminal call sets a shell's background flag from its own `background` alone. The command is
 `$A0LITE --session= --config=<settings> message --wait <brief>`, where `<settings>` is the JSON
-object `{"devpro":{"agent":<agent>}}`, holding `"provider"` and `"model"` beside `"devpro"`, split at
+object `{"devpro":{"agent":<agent>,"dispatch":<id>}}`, `<id>` the dispatch's id (*The child's id*),
+holding `"provider"` and `"model"` beside `"devpro"`, split at
 the model's first `/`, where a model is given; the settings and the brief are each shell-quoted
 (`shlex.quote`), so no scratch file is written and nothing in the brief runs as shell. The tool
 returns the terminal call's result, its text opening with the terminal session's number, so a
@@ -114,9 +153,32 @@ the child runs, and awaits the end's run before it reports the end. A run that o
 killed and named the same way. A failed run leaves the dispatch running and never fails the tool
 call.
 
-**What it does not do.** It registers no command and no hook on `tools.invoke`, and records nothing
-of a session but its dispatches. It holds no copy of a definition's text; the bodies it reads are
-the rendered files beside it.
+**The session's records.** Every other record runs the installed wrapper as
+`<plugin>/tools/devpro.sh profiler capture a0lite` through the same function, with one hook payload
+in the claude capture's form on its stdin, `session_id` the session's id the bridge reports and
+`cwd` the working directory
+([the a0lite capture](../harness-profiler/the-a0lite-capture.md#the-a0lite-capture)):
+
+- the session's start: `SessionStart`, its `model` `<provider>/<model id>` as `extensions.llm.current`
+  names them, and no model where none is set, from a hook `@before("extensions.agent.turn")` at the
+  process's first turn;
+- each tool call: hooks `@before` and `@after("extensions.tools.invoke")`, the first stamping the
+  start in `call._extras`, the second reading the tool, its arguments and its result or exception.
+  The payload is `PostToolUse`, or `PostToolUseFailure` where the result's `ok` is false or the call
+  raised or was cancelled, `tool_name` the tool's name, `tool_input` its arguments, `tool_response`
+  the result's text, `error` the exception's text and `duration_ms` the span. The `dispatch` tool's
+  call is none of these: its launch record is its row;
+- each skill the command loads: `PostToolUse`, `tool_name` `Skill`, `tool_input` `{"skill": <name>}`;
+- each compaction: `PreCompact`, from a hook `@before("extensions.compact.compact")`.
+
+The session's start is awaited in a worker thread, so it stands first in the store. A tool call's,
+a skill's and a compaction's run is started through `extensions.chat.start` in a worker thread and
+not awaited, so no tool's result waits on its record, as claude's capture hooks run asynchronously;
+`asyncio.run` waits out a worker thread already running before the process ends.
+
+**What it does not do.** It records no turn's end, which no reader reads, and no model switched to
+mid-session. It holds no copy of a definition's text; the bodies it reads are the rendered files
+beside it and the skill files a0lite's registry names.
 
 **The host as tested.** The entry is tested against the pinned real a0lite the `dev` group carries
 (Recipes), never against a stand-in for `core.extensions`; the only stand-in its tests use is the

@@ -127,10 +127,17 @@ that child the plugin entry adds the named agent's body — its rendered file wi
 the frontmatter dropped (SPEC.md, Bodies usable without frontmatter) — to the system prompt. A name
 the plugin holds no agent for fails the child before its model is asked anything, naming the agent,
 so a mistyped name never runs as a plain session; a session started without the `devpro` setting
-gets no agent text. A dispatch takes no follow-up message: further work is a new dispatch. Where
-a0lite compacts a conversation in which the session
-read the `development` skill's entry file, that file's text joins what takes the conversation's
-place, so the skill stays in force after the compaction. a0lite's tools are its terminal and the
+gets no agent text. A dispatch takes no follow-up message: further work is a new dispatch. The plugin entry also gives every a0lite session a `/skill <name>` command, `<name>` a skill's
+name as a0lite's skill listing shows it, such as `devpro-development`: the command hands the model
+the skill's entry file, its frontmatter dropped, behind the line `devpro-skill-loaded: <path>`,
+`<path>` that file's path as the listing names it, and the system prompt's skill section tells the
+model to load a skill by running `$A0LITE skill <name>` from its shell. A name no listed skill
+carries, or more than one carries, is refused, naming it, and nothing is loaded. Where a0lite
+compacts a conversation, every listed skill such a line names, on a line of its own in any message
+but the system prompt, the model's replies and the tools' results, joins what takes the
+conversation's place, once each and behind its line again,
+so it stays in force after that compaction and every later one. A skill the model reads without
+the command is not restated, and such a line pasted by hand restates the skill it names. a0lite's tools are its terminal and the
 plugin's `dispatch` tool, both given every agent it runs, so under a0lite an agent's tool list is
 not enforced: an agent the other harnesses restrict to reading can write there.
 
@@ -214,10 +221,13 @@ plugin entry and no profiler launcher, and
 registers no hook entries; each recorded call appends one line to the project's
 `.devpro-temp/.profiler-opencode/<session-id>.jsonl`, a capture that fails raises nothing out of the
 hook, and an install under any other harness ships none of them. Under a0lite the plugin entry
-records each dispatch its `dispatch` tool starts — its launch and its end, one line each — to the
-project's `.devpro-temp/.profiler-a0lite/<session-id>.jsonl`, the dispatching session's id, and
-nothing else of the session; a record that cannot be written is named to the user and the dispatch
-goes on, and the `profiler` skill says an a0lite session records its dispatches alone. A page
+records the session to the project's `.devpro-temp/.profiler-a0lite/<session-id>.jsonl`, one line
+per event: the session's start, at its first turn; each tool call the model makes but a `dispatch`
+call, whose launch stands for it; each skill the `/skill` command loads; each compaction; and each dispatch its `dispatch` tool starts, its launch
+and its end. A dispatched agent runs as a session of its own whose id is its dispatch's, so its
+store is its own and its page stands under its dispatch row. A skill the model reads without the
+command is recorded as the tool call that read it. A record that cannot be written is named to the
+user and the session goes on. A page
 attributes a child session to the session that
 dispatched it: the capture extracts the child's session id into the parent call's record, the render
 groups a dispatch's child one level deep under the session that dispatched it — deeper chains read
@@ -227,10 +237,9 @@ dispatch of the post-plan review's seat (`devpro-prompt-engineer`) at or before 
 each Agent row to the
 child's page and heads a child page with its dispatcher, and the stores stay flat — the child never
 knows its parent at write time, the hierarchy being metadata the parent side builds, and claude
-holding no child session records at all. Every claude and opencode session's store carries its operational context,
+holding no child session records at all. Every session's store carries its operational context,
 taken when the session starts: the plan it worked under and a digest of the directives in force;
-where the store holds several, the session's is the first it holds. An a0lite session's store, which
-records its dispatches alone, carries none. The index
+where the store holds several, the session's is the first it holds. The index
 names both for every session, `null` where the session's first stamped record holds none, and no association is
 inferred for a session the records stamp nothing onto. The color a dispatched page's own context wears is stated
 by the accent's rule, below. The pages are a post-hoc view of the records: no page marks a dispatch
@@ -239,7 +248,10 @@ recorded tool call.
 A session's records name its models where its harness states them. Under opencode each call names
 the model that made it. Under claude the session's start names the model the session started on,
 where claude states one, and a claude call names none; two models go unrecorded — a dispatched
-claude agent's, since it has no start of its own, and one switched to mid-session. The index names
+claude agent's, since it has no start of its own, and one switched to mid-session. Under a0lite
+the session's start names the model its first turn runs on, a dispatched agent's included, since
+it runs as a session of its own, and an a0lite call names none; a model switched to mid-session
+goes unrecorded. The index names
 the models a session's records name, and a session's page names them for the session, for each
 context and for each call, showing none where no record names one.
 The index's rows alternate their tone — a zebra the eye reads across the
