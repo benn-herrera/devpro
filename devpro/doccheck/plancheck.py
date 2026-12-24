@@ -5,13 +5,11 @@ text found there and the form accepted in its place, so that the fix can be made
 
 import logging
 import os
-import posixpath
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol, TypeVar
 
-from ..dicing.linkrewrite import rebase_links
 from ..dicing.textfile import read_text
 from .planform import (
     ACTIVE_DESIGN,
@@ -70,9 +68,8 @@ _PROBLEMS = {
     BreachKind.NO_CATEGORY: "roadmap has no category",
 }
 
-# Matching reads each run of whitespace on either side as one space and each relative link as the
-# file it names (_matchable), every other character exact, or, failing that, a passage as written
-# within the target as written.
+# Passages and targets match as written: each run of whitespace on either side is read as one
+# space, every other character, a link's included, exact.
 _WHITESPACE = re.compile(r"\s+")
 
 # The states a pair's target text gives it, as SPEC check-design, *The delta claims*, names them.
@@ -210,59 +207,38 @@ def _normalized(text: str) -> str:
     return _WHITESPACE.sub(" ", text)
 
 
-def _matchable(text: str, beside: str) -> str:
-    """Text in the form passages and targets are matched in: each relative link target read as the
-    absolute path it names from the directory of the file beside, then each run of whitespace read
-    as one space. The directory is made absolute so that it never equals rebase_links' "" and every
-    link, a `./` one included, takes the one form."""
-    directory = posixpath.dirname(os.path.abspath(beside))
-    return _normalized("\n".join(rebase_links(text.split("\n"), directory, "")))
-
-
 def _first_line(text: str) -> str:
     """The first line of text."""
     return text.split("\n", 1)[0]
 
 
-@dataclass(frozen=True)
-class _Target:
-    """A target's text in the two forms a passage is matched in: resolved, as _matchable gives it,
-    and as written, each run of whitespace read as one space."""
-
-    resolved: str
-    written: str
-
-
-def _target(path: str, cache: dict[str, _Target | None]) -> _Target | None:
-    """The target's text in both forms, read once per path; None where it cannot be read."""
+def _target(path: str, cache: dict[str, str | None]) -> str | None:
+    """The target's text as written, each run of whitespace read as one space, read once per path;
+    None where it cannot be read."""
     if path not in cache:
         try:
-            text = read_text(path)
+            cache[path] = _normalized(read_text(path))
         except OSError:
             cache[path] = None
-        else:
-            cache[path] = _Target(_matchable(text, path), _normalized(text))
     return cache[path]
 
 
-def _occurs(passage: str, beside: str, target: _Target) -> bool:
-    """Whether passage, quoted in the file beside, matches target: resolved within the resolved
-    target, or as written within the target as written. The second form matches a passage quoted
-    from inside a fenced block, whose links rebase_links leaves unresolved in the target."""
-    return _matchable(passage, beside) in target.resolved or _normalized(passage) in target.written
+def _occurs(passage: str, target: str) -> bool:
+    """Whether passage matches target as written, each run of whitespace read as one space."""
+    return _normalized(passage) in target
 
 
-def _pair_state(pair: Pair, target: _Target | None) -> str:
+def _pair_state(pair: Pair, target: str | None) -> str:
     """The pair's state against its target's text: pending, landed, drifted or conflicting; unreadable
     where the target cannot be read. A becomes text that contains its from text is an addition: its
     becomes' presence is the applied state, and its absence leaves the from pending while the from
     survives."""
     if target is None:
         return UNREADABLE
-    source = _matchable(pair.source, pair.path)
-    becomes = _matchable(pair.becomes, pair.path)
-    applied = _occurs(pair.becomes, pair.path, target)
-    survives = bool(source) and _occurs(pair.source, pair.path, target)
+    source = _normalized(pair.source)
+    becomes = _normalized(pair.becomes)
+    applied = _occurs(pair.becomes, target)
+    survives = bool(source) and _occurs(pair.source, target)
     if source and source in becomes:
         if applied:
             return LANDED
@@ -313,14 +289,14 @@ def _design_report(path: str, *, deltas_applied: bool) -> _Report:
     design = read_design(path)
     order = document_order(design.files)
     pairs = [pair for part in design.parts if part.kind == ENTRY for pair in part.pairs]
-    targets: dict[str, _Target | None] = {}
+    targets: dict[str, str | None] = {}
     if not deltas_applied:
         breaches = list(design.breaches)
         for pair in pairs:
             target = _target(pair.target, targets)
             if target is None:
                 breaches.append(_target_breach(pair))
-            elif not any(_occurs(passage, pair.path, target) for passage in (pair.source, pair.becomes)):
+            elif not any(_occurs(passage, target) for passage in (pair.source, pair.becomes)):
                 breaches.append(_from_breach(pair))
         breaches.sort(key=order)
         return _Report(

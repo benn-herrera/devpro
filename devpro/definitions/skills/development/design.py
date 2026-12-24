@@ -21,7 +21,8 @@ DESIGN_BODY = f"""The opening and entries a design's final form holds (SKILL.md,
   - The body, in that document's voice, is exactly one of: one or more pairs of a passage of the
     target and its replacement; the whole text of a new leaf or section; a statement that the leaf
     or section is removed. Each passage, each replacement and each whole text is a fenced block, a
-    pair's passage marked `**As it stands:**` and its replacement `**Becomes:**`.
+    pair's passage marked `**As it stands:**` and its replacement `**Becomes:**`. A passage spells each
+    link as its target does, unlike the entry's heading.
 
   *Purpose:* an entry is applied to its target as written, with nothing left to interpret, and the
   headings and tables it carries are never read as the design's or the plan's own.

@@ -160,10 +160,8 @@ bindable term that has no default and is unbound, ask the user for it then, thro
   a sentence of the design can still change them.
 - The plan written from a design cites each entry by a link to it — its leaf in a diced design,
   else its heading's `#anchor` — instead of carrying it, and the package that implements an entry
-  under `{SPEC_DELTA_TERM}` or `{ARCHITECTURE_DELTA_TERM}` applies it to its target verbatim except
-  its relative links: those are written relative to the file the entry is in, and each move rebases
-  them where the destination is in another directory. The project's link check, where it has one,
-  confirms them. The design's delta application is verified by the dicing verb
+  under `{SPEC_DELTA_TERM}` or `{ARCHITECTURE_DELTA_TERM}` applies it to its target verbatim, its
+  links included. The project's link check, where it has one, confirms them. The design's delta application is verified by the dicing verb
   `check-design --deltas-applied`, and is done when that run reports every pair landed.
   *Purpose:* the text the user accepted reaches the contract documents as accepted, its links still
   resolving.
