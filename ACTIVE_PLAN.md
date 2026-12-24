@@ -5,7 +5,7 @@ This plan implements the accepted [ACTIVE_DESIGN.md](ACTIVE_DESIGN.md). It has t
 ## Execution frame
 
 - **Planning state.** The plan's one whole-document `devpro-prompt-engineer` usability review and one `devpro-architect` revision are complete. The dispatching session assessed Dispatchability and set all seven packages `dispatchable` through `edit-plan-ticket` when offering the plan; `ACTIVE_PLAN_STATUS.md` holds their live states.
-- **Sequence.** Run `P1 -> P2 -> P3 -> P4 -> P5 -> P6 -> B1`, with no concurrent package dispatches. Every package shares this build tree; P2/P3 also share `tests/render/test_render.py`, P2 must capture the pre-change baseline before P3 edits a definition, and P5 needs P4's installed `profiler gate a0lite --target <target>` command.
+- **Sequence.** Run `P1 -> P2 -> P3 -> P4 -> P5 -> P6 -> B1 -> B2 -> B3 -> B4 -> B5 -> B6 -> B7`, with no concurrent package dispatches. Every package shares this build tree; P2/P3 also share `tests/render/test_render.py`, P2 must capture the pre-change baseline before P3 edits a definition, and P5 needs P4's installed `profiler gate a0lite --target <target>` command.
 - **One commit per package.** Stage only the package's paths. A package's closing commit is the commit carrying its work; a missing status row is corrected in the immediately following commit, not by a second closing commit.
 - **Checkpoint gate.** The bound gate in [The gates](PROJECT_DOCS/CONVENTIONS/planning-and-execution/the-gates.md) is `just test`, then `just lint`, then `just sweep-python`. Run it once before a checkpoint commit, never between edits, read the sweep's candidates, and state which pairs are one idea. It is additional to, never a substitute for, the package done-lines below. The final landing gate runs over the last landing commit. A formatting failure is fixed with `just format-python`, then the gate restarts at `just test`.
 - **Runner targets.** No needed runner target is missing. `grep -nE '^(render|test|test-slow|lint|sweep-python|dev-check-plan|dev-check-design-deltas-applied|check-links)( |:|\\*)' justfile` lists `render` at 136, `check-links` at 179, `test` at 209, `test-slow` at 216, `lint` at 243, `sweep-python` at 315, `dev-check-plan` at 386, and `dev-check-design-deltas-applied` at 394. `just test` forwards pytest arguments; `just test-slow` exists for owner-requested slow tests; `just render` exists for the one-time pre-change baseline render. `just test-slow` is not a package done-line or checkpoint-gate member. No browser test is added.
@@ -22,7 +22,13 @@ This plan implements the accepted [ACTIVE_DESIGN.md](ACTIVE_DESIGN.md). It has t
 | P4 | expert | shipped | Add the shared target judgment and a0lite target-only profiler gate while preserving Claude's gate. |
 | P5 | expert | shipped | Enforce the target gate in a0lite's dispatch tool before id, record, report or child launch. |
 | P6 | expert | persistent | Run the post-plan review and synthesize `ACTIVE_PLAN_REVIEW.md`. |
-| B1 | expert | persistent | Draft post-plan burndown items from the landed review; the drafting ticket below holds the required pre-review body. |
+| B1 | expert | persistent | Draft post-plan burndown items B2-B7 from the landed review. |
+| B2 | expert | shipped | Restore the excised local rules and reclassify their fixture entries (H1, H2, M1, M2). |
+| B3 | expert | shipped | Refuse a gate target the OS cannot put on the command line (M3). |
+| B4 | expert | shipped | Bring a0lite refusal text to the documented contract (M4). |
+| B5 | mechanical | persistent | Use the repository shell in the gate-failure stubs (L1). |
+| B6 | mechanical | shipped | Remove the empty Critical gotchas banner (L2). |
+| B7 | mechanical | persistent | Make the heading test's fence detector follow backtick info-string rules (L3). |
 
 ## Packages
 
@@ -206,6 +212,213 @@ No README or human-facing guide changed, so no tech-writer seat is required. Eac
 
 ## Post-plan burndown
 
+Drafted from `ACTIVE_PLAN_REVIEW.md`, P6's synthesized review of the landed range `2536b61c^..6cdbaf94`. Its relationships section groups the findings by root cause: the excision boundary (H1, H2, M1 and the dangling references M2), the malformed-target gate exception (M3), the refusal-text contract (M4), and three independent small fixes (L1, L2, L3). The items below are one package per root-cause group, in the serial order `B2 -> B3 -> B4 -> B5 -> B6 -> B7`.
+
 ### B1 Post-plan burndown
 
-Drafted from `ACTIVE_PLAN_REVIEW.md` once the post-plan review lands.
+### B2 Restore excised local rules and reclassify their fixture entries
+
+**Rating:** expert. **Lifetime:** shipped. **Depends on:** B1 and P3's landed definitions and fixture.
+
+**Findings.** H1 and H2 (High), M1 and M2 (Medium): this is the excision-boundary root cause shared by H1, H2 and M1, and it resolves M2's three dangling references. H1: `SH-3`, `TS-3`, `C-6`, `CPP-6` and `LUA-10` removed local testing rules and the fixture now requires their absence. H2: `PY-2` and `PY-5` removed Python's floor/target and venv/packaging rules. M1: `IO-2`, `LUA-1`, `LX-1`, `KE-1`, `WE-1` and `AN-1` removed normative seat rules while comparable rules stayed protected. M2: `python_coder.py:18`, `typescript_coder.py:54-55` and `lua_coder.py:76` still point at referents those units removed.
+
+**Scope.** One commit touching only the 15 modules in `devpro/definitions/agents/` named by the fixture's `agents` list, `tests/render/agent_content_baseline.json`, and `ACTIVE_PLAN_STATUS.md` (this package's row, written by the dispatching session through `edit-plan-ticket`). Restore the local rule verbatim from `2536b61c^`; do not restore neighboring exposition, rewrite a shared clause, modify a retained baseline paragraph, edit `tests/render/test_render.py`, or touch `rendered/`. At minimum:
+
+- H1: restore shell's `the framework the project already uses, or bats where it has none.` after `*Unit tests*:` at `shell_dsl_coder.py:79`; typescript's runner/awaited-assertion/fake-timer/`expectTypeOf` paragraph before the shared clauses at `typescript_coder.py:127`; C's test-runner/plain-table paragraph and `*Unit tests*:` label before `c_coder.py:66`; C++'s GoogleTest/Catch2/parametrization paragraph and label before `cpp_coder.py:70`; Lua's busted/luaunit/assertion/table/target-interpreter/Neovim paragraph and label before `lua_coder.py:78`.
+- H2: restore `**Python floor**` (the floor, `requires-python`, type-checker/linter target rules) into `## Core Expertise` and `**Virtual environments and packaging**` (venv, `pyproject.toml`, no global installs, the requirements/pyproject split) into `## Build and Dependencies`; keep `VENV_PROBE_RULE` for probe imports. The `**Type hints**` and future-import paragraphs stay removed.
+- M1: restore ios's `Never force-unwrap in production unless invariant is provably maintained` as a `## Critical Gotchas` bullet; Lua's `**Failure is a return or a raise, chosen by who can act**` paragraph before `**Stdlib and host first**`; linux's ``Desktop integration ships its `.desktop` file, icons and MIME type XML.`` and `A service ships with its complete unit file.` as bullets under a restored `## Core Expertise`; the kernel's `A change lands with the Kbuild and Kconfig entries that build it.` as a `## Core Expertise` bullet; web's `a real device the tests did not run on is unverified` as a `## Core Expertise` bullet; Android's ``Avoid `!!` except where the invariant is provably maintained — add a comment.`` as a `## Core Expertise` bullet. Restore the android and linux `## Core Expertise` headings and move them from `headings_absent` to `headings_present`.
+- M2: the restored `**Python floor**`, typescript `*Unit tests*:` label and Lua failure rule resolve all three pointers. Do not repoint a pointer whose referent is restored.
+
+The review quotes each removed paragraph in full; where a bullet above abbreviates one, `git show 2536b61c^:<file>` is the authoritative text to restore.
+
+Then re-review every entry of the fixture's `removed` map against `PROJECT_DOCS/ARCHITECTURE/agent-definitions-carry-identity-and-local-rules.md`. Restore any further normative local rule the same way and list each additional restoration in the commit body; a merely descriptive API/tutorial paragraph stays removed.
+
+**Fixture reclassification.** Keep the tests' oracle in the fixture, not in post-change output. `retained` entries stay in baseline order: insert each restored paragraph at its baseline position, or regenerate `retained[agent]` as the baseline paragraphs minus the wholly removed and mixed sources. For `SH-3`, `TS-3`, `C-6`, `CPP-6`, `LUA-10`, `PY-5` and `LUA-1`, delete the unit key from `removed`, add each restored baseline paragraph to `retained`, and drop `SH-3` from `protected_fragments`. For `PY-2`, remove only the `**Python floor**` paragraph from `removed["PY-2"]["python-coder.md"]["paragraphs"]` and add it to `retained`; the other two paragraphs stay removed. For `IO-2`, keep the existing `mixed` entry and remove only the force-unwrap rule from its `fragments`. For each other partially restored source paragraph (`LX-1`'s Desktop/systemd rules, `KE-1`'s Kbuild rule, `WE-1`'s Mobile rule, `AN-1`'s Kotlin rule), move the source from `paragraphs` to a `mixed` entry whose `source` is the full pre-change paragraph and whose `fragments` are the removed clauses. Add each restored rule to `protected_fragments`, and never list the whole source as absent. Where the re-review finds a whole removed paragraph normative, keep it whole: remove it from `removed` and add it to `retained`, as for `LUA-1`. For restored `## Core Expertise` headings, remove the heading string from `removed` and add it to `retained` as well as moving its `headings_present`/`headings_absent` entry. Apply the same pattern to anything the re-review adds.
+
+**Checkable facts.**
+
+- `git show 2536b61c^:devpro/definitions/agents/shell_dsl_coder.py | sed -n '108p'` prints the `*Unit tests*: the framework the project already uses, or bats where it has none.` line; the same `git show ... | sed -n '<range>p'` form gives typescript `230-233`, C `141-142`, C++ `160-161`, Lua `226-231`, python `46-51` and `128-131`, ios `75`, Lua `30-35`, linux `44-51`, kernel `79-84`, web `77-79`, and Android `29-31` quoted above.
+- `python -c 'import json; d=json.load(open("tests/render/agent_content_baseline.json")); print({u: u in d["removed"] for u in ("SH-3","TS-3","C-6","CPP-6","LUA-10","PY-2","PY-5","IO-2","LUA-1","LX-1","KE-1","WE-1","AN-1")})'` prints every value `True`: those entries currently enforce the over-removal.
+- `grep -n 'Python floor' devpro/definitions/agents/python_coder.py` returns only line 18's `(*Python floor*)` pointer; `grep -n 'Unit tests' devpro/definitions/agents/typescript_coder.py` only line 55's `(*Unit tests*)`; `grep -n 'failure rule' devpro/definitions/agents/lua_coder.py` only line 76's pointer. After the edit the first two greps must also find their restored referents. Keep `grep -n 'failure rule'` for the Lua pointer and check its restored referent with `grep -n 'Failure is a return or a raise' devpro/definitions/agents/lua_coder.py` (or another phrase from the restored paragraph): the paragraph never contains `failure rule`.
+- `grep -n '^def test_agent_content_preserves_shared_and_local_rules\|^def test_agent_content_removes_domain_exposition\|^def test_agent_content_section_headings_follow_content' tests/render/test_render.py` finds the existing tests at 651, 693 and 772; they are the fixture's only readers and are not edited.
+- No type, public signature or test double changes. The restored text adds no symbol reference; the only source references involved are the three prose pointers above.
+
+**Tests.** Satisfy the three existing tests over the revised fixture: `test_agent_content_preserves_shared_and_local_rules`, `test_agent_content_removes_domain_exposition` and `test_agent_content_section_headings_follow_content`. `ACTIVE_DESIGN.md`'s `Agent definitions carry identity and local rules` entry supplies the test logic, but this package's explicit reclassifications supersede the design's original fixture-state descriptions: SH-3 is restored to `retained` and dropped from `protected_fragments`, `protected_fragments` gains LX-1/KE-1/AN-1 and loses SH-3, and the android/linux `## Core Expertise` headings move to `headings_present`. The existing tests stay unchanged and none is deleted; their oracle is the pre-change baseline plus the revised retained/removed/protected partition. A wrong implementation that leaves a restored rule absent, deletes a protected island, restores the whole tutorial paragraph, or leaves a restored heading absent fails them.
+
+**Required pre-completion failure.** After the fixture reclassification but before restoring the definitions, run `just test tests/render/test_render.py -k 'agent_content_preserves_shared_and_local_rules or agent_content_removes_domain_exposition or agent_content_section_headings_follow_content'`. The preservation test must fail naming the missing restored paragraphs/fragments, and the heading test must fail for the restored android/linux `## Core Expertise` headings. The removal test is a control and must pass: the narrowed `removed` entries no longer require the restored rules' absence. A collection error or missing fixture is not the required failure. Then restore the definitions.
+
+**Done-line.** `just test tests/render/test_render.py`, then `just lint`, each once at package end. Both must pass.
+
+### B3 Refuse a gate target the OS cannot put on the command line
+
+**Rating:** expert. **Lifetime:** shipped. **Depends on:** B1 and P5's landed `_gate`.
+
+**Finding.** M3, High: `_gate` catches only `subprocess.TimeoutExpired` and `OSError`, but a NUL-bearing target raises `ValueError: embedded null byte` and a lone-surrogate target raises `UnicodeEncodeError`. Both pass `values.header_line_target`, so the exception escapes `dispatch` through `asyncio.to_thread(_gate, target)` and a0lite's tool runner returns the generic `Error: ...` instead of the contracted gate-failure refusal. No child starts, but the dispatcher gets no target/accepted-form refusal.
+
+**Scope.** One commit touching only:
+
+- `devpro/harnesses/resources/a0lite/extensions/devpro.py`: in `_gate`, catch `(ValueError, UnicodeError)` around `subprocess.run` and return the following, keeping the `TimeoutExpired`/`OSError` arms, the fail-closed behavior and the imports unchanged:
+  ```python
+  f"dispatch gate failure: the target cannot be passed to the gate: {error}; accepted form: `{values.HEADER_WORD}: <target>`"
+  ```
+- `tests/install/test_a0lite_entry.py`: add the test below.
+- `ACTIVE_PLAN_STATUS.md`: this package's row, written by the dispatching session through `edit-plan-ticket`.
+
+Do not change `values.header_line_target`, the gate CLI, `_capture`, or Claude's gate.
+
+**Checkable facts.**
+
+- `sed -n '252,270p' devpro/harnesses/resources/a0lite/extensions/devpro.py` shows only the `TimeoutExpired` and `OSError` handlers around the gate subprocess.
+- This command prints `nul ValueError embedded null byte` and `surrogate UnicodeEncodeError 'utf-8' codec can't encode character '\ud800' in position 2: surrogates not allowed`:
+  ```sh
+  python - <<'PY'
+  import subprocess
+  for label, target in (("nul", "P1\x00x"), ("surrogate", "P1\ud800x")):
+      try:
+          subprocess.run(["/bin/echo", target], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.PIPE, encoding="utf-8", errors="replace", timeout=30)
+      except Exception as error:
+          print(label, type(error).__name__, error)
+  PY
+  ```
+- `grep -n 'DISPATCH_HEADER = ' -A1 devpro/profiler/values.py` gives `DISPATCH_HEADER = re.compile(r"^devpro-dispatch:\s*(\S+)$")`, which accepts both targets.
+- `sed -n '128,134p' .venv/lib/python3.15/site-packages/a0lite/extensions/tools.py` shows the runner catching any exception into `Result(f"Error: {e}", False)`.
+- `grep -n '^def test_a_dispatch_gate_failures_are_refused_before_launch' tests/install/test_a0lite_entry.py` finds line 490; its `cannot-start`, `empty-stderr` and `timeout` parameters do not cover an argument the OS refuses.
+- No type, signature or test double changes; the new test reuses the real `a0lite`, `provider` and `status_plan` fixtures and the `_parent`, `_tool_texts` and `_stores` helpers.
+
+**Tests.** Add `test_a_dispatch_with_a_nul_target_is_refused_before_launch` to `tests/install/test_a0lite_entry.py`: a valid architect dispatch whose brief is `devpro-dispatch: P1\x00junk` (the header pattern accepts it), a parent follow-up reply, a sentinel child answer, and `before = _stores(a0lite.project)`. Assert the tool result names `dispatch gate failure`, `embedded null byte` and `devpro-dispatch: <target>`; `provider.child_requests == []`; and `_stores(a0lite.project) == before`. Its oracle is M3's fail-closed requirement and `PROJECT_DOCS/ARCHITECTURE/install/a0lite-entry.md`'s statement that a failed call names each failure and the accepted form. A wrong implementation that lets the exception escape, returns the generic tool-runner error, or launches/records fails it. No existing test changes or is deleted.
+
+**Required pre-completion failure.** After adding the test but before the `_gate` edit, run `just test tests/install/test_a0lite_entry.py -k 'nul_target'`. It must fail on the refusal-text assertions because the tool returns `Error: embedded null byte`; the no-child and unchanged-store assertions are controls and pass. A collection error is not the required failure. Then add the catch.
+
+**Done-line.** `just test tests/install/test_a0lite_entry.py`, then `just lint`, each once at package end. Both must pass; the slow `timeout` parameter remains excluded.
+
+### B4 Bring a0lite refusal text to the documented contract
+
+**Rating:** expert. **Lifetime:** shipped. **Depends on:** B3, so its new operational failure string is covered too.
+
+**Finding.** M4, Medium: SPEC says a refusal names the line or target, the accepted form and the valid targets, but a0lite's missing-header refusal names only the line and header form because no target exists to run the gate with. ARCHITECTURE's a0lite entry requires each failure and the accepted form, but the operational gate-failure strings name only the gate failure. A target refusal is also joined as `dispatch refused: refused: ...`. Fail-closed behavior is sound; the text and documents disagree.
+
+**Scope.** One commit touching only:
+
+- `PROJECT_DOCS/SPEC/plan-status-form.md`: narrow the valid-targets clause to the target-refusal branch, matching `PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-dispatch-gate.md`'s existing missing-header statement. Replace `the refusal names the line it found or the target, the accepted form and the valid targets, no child starts` with `a missing header line's refusal names the line it found and the accepted form, a target refusal names the target, the accepted form and the valid targets, no child starts`. Claude's behavior is unchanged and already satisfies the target branch; its missing-header refusal may keep naming the valid targets.
+- `devpro/harnesses/resources/a0lite/extensions/devpro.py`: add one constant and use it in the timeout, wrapper-start, empty-stderr and B3 argument-failure strings:
+  ```python
+  ACCEPTED_FORM = f"accepted form: `{values.HEADER_WORD}: <target>`"
+  ```
+  In `dispatch`, append `gate_failure.removeprefix("refused: ")` so a target refusal keeps one lead. Do not change `_gate`'s pass/fail logic, `a0lite_refusal`, the CLI, or Claude's `dispatch_refusal`.
+- `tests/install/test_a0lite_entry.py`: make the exact-text assertions below.
+- `ACTIVE_PLAN_STATUS.md`: this package's row, written by the dispatching session through `edit-plan-ticket`.
+
+**Checkable facts.**
+
+- `sed -n '80,84p' PROJECT_DOCS/SPEC/plan-status-form.md` holds the sentence quoted above; `grep -n 'naming the line it found and' -A2 PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-dispatch-gate.md` shows ARCHITECTURE already limits the missing-header text to the line and accepted form.
+- `sed -n '132,146p' devpro/harnesses/resources/a0lite/extensions/devpro.py` shows the missing-header failure and the `dispatch refused: ` prefix; `sed -n '262,270p'` shows the three operational strings without an accepted form.
+- `grep -n 'return f"refused: ' devpro/profiler/gate.py` shows both `a0lite_refusal` and `dispatch_refusal` carrying the lead that doubles only in a0lite's tool result.
+- `sed -n '419,460p' tests/install/test_a0lite_entry.py` shows the current substring assertions; `sed -n '93,110p' tests/profiler/test_profiler.py` shows Claude's contract test, which must pass unchanged.
+- `grep -n 'WHOLE_DOCUMENTS = ' devpro/profiler/values.py` gives `("design", "plan", "no-doc-or-ticket")`, the order in the exact expected text below.
+- No type, signature or test double changes. `a0lite_refusal(root, target)`, `dispatch_refusal(text)` and `_gate(target)` keep their signatures; the only callers are the CLI, the extension and the tests named here.
+
+**Tests.** In `tests/install/test_a0lite_entry.py`, keep every existing case and strengthen it:
+
+- `test_a_dispatch_with_an_unknown_target_is_refused_before_launch`: replace the substring loop with the exact one-lead text:
+  ```python
+  assert refusal == (
+      "dispatch refused: no row of the plan's status table names the target P9. A dispatched agent's own"
+      " dispatches take the target its own brief's header line names. accepted form:"
+      " `devpro-dispatch: <target>` as the brief's first non-blank line, `<target>` one of design, plan,"
+      " no-doc-or-ticket, P1, P2."
+  )
+  ```
+- `test_a_dispatch_out_of_form_is_refused_naming_why`: assert the first result exactly, keep the second call's agent/model/target assertions and add the one-lead assertion:
+  ```python
+  assert _tool_texts(provider.requests[1])[-1] == (
+      "dispatch refused: the brief's first non-blank line is `no header here`, not the header line"
+      " `devpro-dispatch: <target>`"
+  )
+  assert "refused: refused:" not in second
+  ```
+- `test_a_dispatch_gate_failures_are_refused_before_launch`: for every case assert the accepted form; in the matching `case` branch, assert the exact `empty-stderr` and `timeout` text, and for `cannot-start` assert the prefix and accepted-form suffix, since the `OSError` text carries a scratch path:
+  ```python
+  assert "accepted form: `devpro-dispatch: <target>`" in refusal
+  # empty-stderr
+  assert refusal == (
+      "dispatch refused: dispatch gate failure: the gate returned no refusal text (exit status 7);"
+      " accepted form: `devpro-dispatch: <target>`"
+  )
+  # timeout
+  assert refusal == (
+      "dispatch refused: dispatch gate failure: the gate ran past its bound of 10s and was killed;"
+      " accepted form: `devpro-dispatch: <target>`"
+  )
+  # cannot-start
+  assert refusal.startswith("dispatch refused: dispatch gate failure: the wrapper did not start:")
+  assert refusal.endswith("accepted form: `devpro-dispatch: <target>`")
+  ```
+
+The oracles are the narrowed SPEC sentence, ARCHITECTURE's a0lite-entry accepted-form requirement, and M4's one-lead requirement. `tests/profiler/test_profiler.py`'s Claude tests are controls and stay unchanged. No test is deleted.
+
+**Required pre-completion failure.** After the test and SPEC edits but before the extension edit, run `just test tests/install/test_a0lite_entry.py -k 'unknown_target or out_of_form or dispatch_gate_failures'`. The unknown-target exact assertion must fail on the doubled `refused:` lead, and the gate-failure accepted-form assertions must fail on the current strings. The missing-header exact assertion is a control and passes on current code. A collection error is not the required failure. Then edit the extension.
+
+**Done-line.** `just test tests/profiler/test_profiler.py tests/install/test_a0lite_entry.py`, then `just lint`, then `just check-links`, each once at package end. All must pass; the slow timeout parameter is excluded from the ordinary run.
+
+### B5 Use the repository shell in the gate-failure stubs
+
+**Rating:** mechanical. **Lifetime:** persistent. **Depends on:** B1, P5's landed stubs, and B4.
+
+**Finding.** L1, Low: the `empty-stderr` and `timeout` stubs in `test_a_dispatch_gate_failures_are_refused_before_launch` (`tests/install/test_a0lite_entry.py`) write `#!/bin/sh`, contrary to `PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/shell-in-this-repository-is-bash.md`, which requires `#!/usr/bin/env bash` or a stated reason; `clauses.SHELL_HOUSE_STYLE` explicitly covers test stubs.
+
+**Scope.** One commit touching only `tests/install/test_a0lite_entry.py` (the two stub shebangs in `test_a_dispatch_gate_failures_are_refused_before_launch`) and `ACTIVE_PLAN_STATUS.md` (this package's row, written by the dispatching session through `edit-plan-ticket`). Replace both `#!/bin/sh` with `#!/usr/bin/env bash`; change no test logic and add no test.
+
+**Checkable facts.**
+
+- Within `test_a_dispatch_gate_failures_are_refused_before_launch` in `tests/install/test_a0lite_entry.py`, the two stub writes are exactly `wrapper.write_text("#!/bin/sh\nexit 7\n", encoding="utf-8")` and `wrapper.write_text("#!/bin/sh\nexec sleep 60\n", encoding="utf-8")`. Locate them by the test name and that exact text, not by line number: B4 edits this test first. Bash runs both unchanged.
+- `sed -n '1,8p' PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/shell-in-this-repository-is-bash.md` states the `#!/usr/bin/env bash` rule; `sed -n '310,314p' devpro/clauses.py` shows `SHELL_HOUSE_STYLE` applying it to test stubs and generated scripts.
+- No type, signature or test double changes; the stubs are test-local executables, and no other file references their shebang.
+
+**Tests.** No test is added, changed in intent or deleted. `test_a_dispatch_gate_failures_are_refused_before_launch` exercises both stubs and must stay green; no design test entry applies to this convention-only edit.
+
+**Required pre-completion failure.** None: this package adds no new-behavior check.
+
+**Done-line.** `just test tests/install/test_a0lite_entry.py -k 'gate_failures'`, then `just lint`, each once at package end. Both must pass.
+
+### B6 Remove the empty Critical gotchas banner
+
+**Rating:** mechanical. **Lifetime:** shipped. **Depends on:** B1 and P3's CL-2 removal.
+
+**Finding.** L2, Low: `devpro/clauses.py:409-411` has the `# ─── Critical gotchas ─...` banner immediately followed by the `# ─── Parallel execution ─...` banner. CL-2 removed the section's last content but not its banner, contrary to `PROJECT_DOCS/CONVENTIONS/code-definitions-and-install/obviated-code-is-deleted-not-parked.md`.
+
+**Scope.** One commit touching only `devpro/clauses.py` (delete the empty `Critical gotchas` banner line and its now-doubled blank separation, leaving `Parallel execution` intact) and `ACTIVE_PLAN_STATUS.md` (this package's row, written by the dispatching session through `edit-plan-ticket`). Do not remove any clause or touch another banner.
+
+**Checkable facts.**
+
+- `sed -n '405,414p' devpro/clauses.py` shows the empty `Critical gotchas` banner followed directly by the `Parallel execution` banner.
+- `grep -n 'Critical gotchas' devpro/clauses.py` returns only that banner; no clause or reference names the section.
+- `grep -n 'USERSPACE_C_HAZARDS' devpro/clauses.py devpro/definitions/agents/c_coder.py devpro/definitions/agents/cpp_coder.py` returns nothing, confirming the section's last content is gone; `grep -n 'USERSPACE_C_HAZARDS' tests/render/test_render.py` finds only the absence assertion at line 790.
+- No type, signature or test double changes; this is a comment-only deletion.
+
+**Tests.** No test is added, changed or deleted. `tests/render/test_render.py` renders the definitions and must stay green; no design test entry applies.
+
+**Required pre-completion failure.** None: this package adds no new-behavior check.
+
+**Done-line.** `just test tests/render/test_render.py`, then `just lint`, each once at package end. Both must pass.
+
+### B7 Make the heading test's fence detector follow backtick info-string rules
+
+**Rating:** mechanical. **Lifetime:** persistent. **Depends on:** B1 and P3's landed heading tests.
+
+**Finding.** L3, Low: `_body_headings` (`tests/render/test_render.py:721-729`) and `_empty_level_two_sections` (`:744-752`) open a fence on any line beginning with three backticks or tildes. A backtick fence's info string cannot contain a backtick, so a wrapped line beginning ` ```def get_subtyped... ` is not a fence; and a closing fence is only the run plus whitespace. The pre-change Python definition had that wrapped shape, so a future definition can make both helpers drop every later heading and fail `headings_present` spuriously.
+
+**Scope.** One commit touching only `tests/render/test_render.py` and `ACTIVE_PLAN_STATUS.md` (this package's row, written by the dispatching session through `edit-plan-ticket`). In both helpers, open a backtick fence only when the text after the run contains no backtick; open a tilde fence as before; close a fence only on a line holding the same character run at least as long as the opener plus whitespace. Leave the heading regex, section-empty logic and all other tests unchanged.
+
+**Checkable facts.**
+
+- `sed -n '716,760p' tests/render/test_render.py` shows both helpers opening on ``^\s*(`{3,}|~{3,})`` and closing on any same-character run of sufficient length, with no info-string check.
+- `git show 2536b61c^:devpro/definitions/agents/python_coder.py | sed -n '37,38p'` shows the inline ` ```def get_subtyped(...)``` ` example whose second source line begins with a backtick run; the review verified the pre-change render wrapped it to a line start and the nine baseline Python headings correctly excluded it.
+- `python -c 'import re; print(re.match(r"^\s*(`{3,}|~{3,})", "```def f():```").group(1))'` prints `` ``` ``, the run the current helper wrongly treats as a fence.
+- No type, public signature or test double changes; both helpers are private to this test module, and `grep -n '_body_headings\|_empty_level_two_sections' tests/render/test_render.py` finds only their definitions and `test_agent_content_section_headings_follow_content`.
+
+**Tests.** Add `test_heading_fence_detection_follows_backtick_info_strings` to `tests/render/test_render.py`. It calls `_body_headings` and `_empty_level_two_sections` on two synthetic carrier-plus-body strings. In the inline case, a line beginning ` ```def f():``` ` (the second backtick run is required, so the line is not a fence) sits between `## Before` and a later `## After` heading. In the fenced case, a ` ```python ` fence holds a ` ```not a close ` line, a `## Not a heading` line and the real closing run before `## After`. Every real `##` section in both strings, including `## After`, has a non-empty body line. Assert `_body_headings` returns `[(2, "Before"), (2, "After")]` for both and `_empty_level_two_sections` returns `[]`; the `## Not a heading` line must stay inside the fence. Its oracle is CommonMark's backtick info-string and closing-fence rules, not the implementation's output. A wrong implementation that opens on inline triple-backtick text or closes on an info-bearing line drops `## After` or reports the code-block line as an empty section and fails it. No existing test changes or is deleted.
+
+**Required pre-completion failure.** After adding the test but before the helper edits, run `just test tests/render/test_render.py -k 'heading_fence_detection'`. It must fail because both synthetic bodies lose `## After`; a collection error is not the required failure. Then fix both helpers.
+
+**Done-line.** `just test tests/render/test_render.py`, then `just lint`, each once at package end. Both must pass.
