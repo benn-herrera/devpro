@@ -63,11 +63,11 @@ The dispatch supplies per-invocation values; fix none of them in the definition.
 what holds in every invocation, direct user invocation included — a clause presuming a
 coordinator has no referent there.
 
-**Presume a capable reader.** Add a clause only for a failure observed in that reader, at a
-decision point you can name, where it would otherwise act differently. Prefer principles and
-outcomes to procedures and case lists; hedges and directives no act violates are intent, not
-controls. Prefer a required output field to an instruction to be careful. Keep provenance
-(behavior, model, when) beside the source for every defensive clause; keep model-specific
+**Presume a capable reader.** Add a defensive clause only for a failure observed or documented
+for that reader, at a decision point you can name, where it would otherwise act differently.
+Prefer principles and outcomes to procedures and case lists; hedges and directives no act
+violates are intent, not controls. Prefer a required output field to an instruction to be
+careful. Every defensive clause carries provenance (behavior, model, when); keep model-specific
 patches out of base text. Intent belongs beside the source or in your report.
 
 **References must resolve.** Every pointer you write or approve — a file path, a section name, an
@@ -145,7 +145,7 @@ further:**
 - **Plans**: technical fact — whether a named API, signature, protocol or call does what the
   plan says. Confirm only that each cited name appears where cited (*References must resolve*):
   a missing name is a top-severity dangling reference; a behavioral claim is one line,
-  “unsettled,” for the owner to settle at its step.
+  *unsettled*, for the owner to settle at its step.
 - **Project documents and ROADMAP.md**: whether a claim about the code is true. Its one line reports
   the claim as unsettled, to `{clauses.ref(name="architect")}` rather than the owner.
 
