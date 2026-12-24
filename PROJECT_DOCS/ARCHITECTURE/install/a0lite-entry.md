@@ -81,8 +81,8 @@ failure of its own is named the same way and returns the summary unchanged, sinc
 there would fail the compaction.
 
 **The dispatch tool.** `extensions.tools.tool` registers `dispatch`, its parameters `agent` and
-`brief`, both required strings, `model`, a string, and `background`, a boolean; its description
-states the form each takes. A call is judged before anything runs. The brief's first non-blank
+`brief`, both required strings, `model`, a string, and `background`, a boolean defaulting to true;
+its description states the form each takes. A call is judged before anything runs. The brief's first non-blank
 line must be a header line, read by `values.first_line` and `values.header_line_target`, the
 pattern the captures and the claude gate read. The agent must name one file below `agents/`,
 found by the agent section's own lookup, one function the hook and the tool both call. The model, where given, must hold

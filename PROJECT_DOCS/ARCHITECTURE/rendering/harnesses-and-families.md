@@ -19,10 +19,7 @@ paragraph of that reference), `agents_path` (supplied under claude and a0lite: t
 `development` skill's body carries naming the plugin's agents directory, `.claude/skills/devpro/agents/`
 under a project install and `~/.claude/skills/devpro/agents/` for a user-level one, and under a0lite
 `.a0lite/plugins/devpro/devpro/agents/`, which no a0lite surface lists),
-`cold_read_rule` (the `development` skill's bullet on how a cold reader is run, supplied under every
-harness, a0lite's stating that no cold read runs there and the section's reads are skipped: claude's is `harness.COLD_READ_SCRIPT_RULE`, the bullet for a harness whose install runs
-`cold-read.sh`, opencode's that constant with a sentence of its own appended, and mage's its own
-value in `devpro/harnesses/mage.py`), `read_before_edit_rule` (the *Parallel Execution* paragraph
+`read_before_edit_rule` (the *Parallel Execution* paragraph
 before the section's list, supplied under every harness but claude as
 `harness.READ_BEFORE_EDIT_PARAGRAPH`; claude, whose edit tools refuse to edit a file the session has
 not read, supplies none), `dispatch_form_rule` (the `development` skill's bullet on the form a

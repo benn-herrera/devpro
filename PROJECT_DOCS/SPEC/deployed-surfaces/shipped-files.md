@@ -4,49 +4,16 @@ A **shipped package** is plain code, never rendered and so never carrying a gene
 installed at its **package destination**, a fixed directory under the install directory. Its
 installed copy is stamped where Installed tree says: the installed banner, not the generated
 banner. A package ships with the definition it belongs to, and only where that definition ships
-(Plugins). Every project install delivers the **development scripts package**,
-`skills/development/scripts/`, inside the `development` skill's own directory (below), and every
-install delivers the **devpro tools package**, `tools/`
-(below), under every harness alike. An install with the kbase component also delivers
-the kb-tools package (below). A user-level install delivers only what SPEC.md, Deployed Surfaces, Install destination lists.
-
-The development scripts package holds one file, `cold-read.sh`, a `bash` script, executable,
-carrying the installed banner below its shebang. A **cold read** is one agent reading one brief
-with no tools and none of the project's instruction files in context. The script is run as
-`scripts/cold-read.sh <agent> <brief-file> [<output-file>]` from the skill's directory:
-- The reply is written to the output file, by default beside the brief, named
-  `<brief name without .md>-<agent, ":" as "-">.md`, and the script prints that path. Exit status 2
-  is a usage error; 1 is a refusal or a failed harness run, which leaves no output file.
-- The reader runs with no tools and loads none of the project's instruction files, while the
-  operator's global agents file, under claude `~/.claude/CLAUDE.md`, still loads. It works in a
-  fresh directory that is empty under claude and, under opencode, holds only the named agent's
-  file with every tool denied, composed from that agent's record in the plugin's registry and its
-  body file; the session is not added to the operator's history.
-- That directory is a mode 0700 child of the directory the environment variable
-  `DEVPRO_COLD_READ_DIR` names, and is removed when the script exits, on failure and on
-  interruption included. The script refuses, naming the cause and creating nothing, where the
-  variable is not set, does not name an existing directory, names a directory inside the project
-  root, or names one with an instruction file (`CLAUDE.md`, `AGENTS.md` or another the harnesses
-  load) at or above it, other than in the operator's own `~/.claude/`; it names that file.
-- An agent the installed set does not hold fails the run with no output; under claude the script
-  says the agent did not load and passes on the available agents claude named.
-- Where the environment variable `DEVPRO_COLD_READ_MODEL` is set and not empty, the reader runs on
-  that model (under claude a model name or alias, under opencode `provider/model`); otherwise on the
-  model the harness gives the agent — under the unpinned defaults, the model the session runs.
-  A model the harness rejects fails the run with no output.
-- Under opencode a brief whose first character is `-` is refused.
-- It refuses where the calling session is the other harness's, naming both and saying to run the
-  calling harness's own copy of the skill, and where it sits under no harness directory named
-  `.claude` or `.opencode`, so under every other harness and in this repository's source tree. It runs under claude
-  and opencode only.
+(Plugins). Every install delivers the **devpro tools package**, `tools/` (below), under every
+harness alike. An install with the kbase component also delivers the kb-tools package (below). A
+user-level install delivers only what SPEC.md, Deployed Surfaces, Install destination lists.
 
 The kb-tools package is a shipped package installed at its own stated destination:
 `skills/kbase/kb-tools/`, inside the `kbase` skill's own directory, holding only the runner
 snippets, and not an importable package either, read by the consuming project through the runner
 include line. The snippets run `kbase` from `PATH`. Every target the snippets define is named
 `kb-<name>`. No package is a definition: a package under a
-skill's directory is neither its skill entry file nor one of its supporting files, the development
-scripts package included.
+skill's directory is neither its skill entry file nor one of its supporting files.
 
 The devpro tools package is a shipped package installed at its own stated destination: `tools/`,
 directly under the install directory, inside no skill's directory. It holds:
@@ -114,15 +81,17 @@ a0lite loads the plugin folder once the user trusts the project folder, at a0lit
 a0lite and the installed tree. The plugin's agents are not a0lite skills and are not listed. The
 plugin entry gives every a0lite session that loads it a `dispatch` tool, the one way a session
 dispatches an agent. The tool takes the agent's reference, `<plugin>-<name>`; the brief; a model,
-`<provider>/<model id>`, where the user named the child's model; and whether the dispatch runs in the background. It
+`<provider>/<model id>`, where the user named the child's model; and whether the dispatch runs in
+the background, true unless the call sets it false. It
 refuses, telling the model why, a brief whose first line holding a non-whitespace character is not
 a header line or names a target that is neither a row of the status table nor one of `design`,
 `plan` and `no-doc-or-ticket` (Plan Status Form), an agent the plugin holds no single agent file for,
 and a model not of that form, and then no child starts. Otherwise it starts the agent as a child a0lite process
-in a terminal session of its own, nothing in the brief running as shell. The tool's result is the
-child's answer; a dispatch in the background is answered by a message when it ends, as any command
-a0lite's terminal runs in the background is; and the result names the terminal session, through
-which the session waits on a child still running, reads it or ends it. In
+in a terminal session of its own, nothing in the brief running as shell. A foreground dispatch
+that finishes within the call returns the child's answer; a dispatch in the background is answered
+by a message when it ends, as any command a0lite's terminal runs in the background is; and the
+result names the terminal session, through which the session waits on a child still running, reads
+it or ends it. In
 that child the plugin entry adds the named agent's body — its rendered file with
 the frontmatter dropped (SPEC.md, Bodies usable without frontmatter) — to the system prompt. A name
 the plugin holds no agent for fails the child before its model is asked anything, naming the agent,

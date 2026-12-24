@@ -39,9 +39,8 @@ A component naming a definition that does not exist refuses every render, `dev-r
 destination); a component changes what it holds, never where it is.
 
 A supporting artifact is delivered with the definition that uses it, and only where that definition
-ships. The development scripts package goes to its destination inside the `development` skill's, and
-ships with every project install, a user-level install's alone excepted (Install destination). The
-devpro tools package — the installation's own copy of devpro, its wrapper and the runner snippets —
+ships. The devpro tools package — the installation's own copy of devpro, its wrapper and the runner
+snippets —
 is the plugin's own, inside no definition's directory, and ships with every install (Shipped files).
 The dicing and check verbs — `check-plan` and plan dicing
 included — are verbs of the `devpro` command (Package and Command, Dicing and Checks); the runner

@@ -19,7 +19,6 @@ package is the plugin's own, and its rows name no owner. Each package is a row o
 
 | source in `devpro/` | destination below the install directory | owner |
 |---|---|---|
-| `development-tools` | `skills/development/scripts` | `development` |
 | `kb-tools` | `skills/kbase/kb-tools` | `kbase` |
 | `runner-snippets` | `tools/runner-snippets` | none |
 | the package itself, `PACKAGE_ROOT` | `tools/devpro` | none |

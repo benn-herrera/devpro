@@ -60,9 +60,7 @@ the registry `registry.json`), replaces the install directory wholesale as any i
 (SPEC.md, Write Safety), and writes nothing else but the agents-file block in the global agents file
 and its rolling backup (SPEC.md, Agents File), the devpro tools package (Shipped files) and,
 under opencode, the plugin entry, rewritten on every user-level run, never deleted. No hook
-registration (Shipped files), no other shipped package
-(neither `kb-tools/` nor the development scripts package), no runner include line and no runner
-file; and the capture `profiler.ts` is not copied, the activity capture staying a project install's. A user-level install with the kbase
+registration (Shipped files), no `kb-tools/` package, no runner include line and no runner file; and the capture `profiler.ts` is not copied, the activity capture staying a project install's. A user-level install with the kbase
 component under opencode registers the `kbase` MCP server through the registry ([Plugins](plugins.md)).
 
 A claude or opencode project install is refused with nothing written where a user-level install of

@@ -16,8 +16,6 @@ beneath that directory and nowhere else.
 A project install places each skill-owned shipped package in the directory of the skill it belongs
 to, where that skill ships, and the devpro tools package at the install directory's `tools/`
 (Shipped files):
-- the development scripts package — a script that runs one agent on a brief with no tools — in the
-  `development` skill's;
 - the kb-tools package in the `kbase` skill's.
 
 None is a supporting file of its skill; what each is and where it sits is in SPEC.md, Deployed

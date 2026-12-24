@@ -37,20 +37,6 @@ is in `STAMPED_NAMES`; `stamped` places the banner below a shebang. Any other fi
 `.gitignore`
 among them — is copied byte-verbatim.
 
-The development scripts package, `devpro/development-tools/`, takes the same package copy and adds
-no code path: one row, `("development-tools", DEVELOPMENT_SCRIPTS_PACKAGE, "development")`, in
-`SHIPPED_PACKAGES`. Its one file, `cold-read.sh`, is stamped by suffix and keeps its execute bits under the umask's
-mode, and the package is replaced whole. It is one script for both harnesses, never rendered. It
-finds its harness by name, from the nearest ancestor of its own resolved path called `.claude` or
-`.opencode`. Under claude its run directory stays empty and the plugin loads by `--plugin-dir`, from
-the nearest ancestor holding `.claude-plugin/`; under opencode it finds the nearest ancestor holding
-`registry.json`, reads the named agent's record there with `python3 -I`'s `json` module, never by
-matching the JSON text, and composes the run directory's agent file, `.opencode/agents/<plugin>-<name>.md`:
-frontmatter holding the record's description, its model where present, the mode and
-`permission: "*": deny`, then the body file with its banner lines stripped. It restates the two
-directory names and the instruction names. Wherever else the devpro plugin installs, it ships the
-file too, since `development` ships there, and there it refuses.
-
 **The scratch directory.** A project install of a nested plugin prepares
 the project's scratch directory for the work the hooks and the agents write into it: it creates
 `.devpro-temp/` under the project root when it is missing, and writes `.devpro-temp/.gitignore`

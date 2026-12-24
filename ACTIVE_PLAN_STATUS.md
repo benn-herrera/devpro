@@ -1,0 +1,11 @@
+## Status
+
+| Package | State | Rating | Lifetime | Dispatch | Notes |
+|---|---|---|---|---|---|
+| P1 | landed | mechanical | persistent | 8d1jpvzpio |  |
+| P2 | dispatchable | mechanical | shipped |  |  |
+| P3 | dispatchable | mechanical | shipped |  |  |
+| P4 | dispatchable | mechanical | persistent |  |  |
+| P5 | dispatchable | expert | persistent |  |  |
+| B1 | dispatchable | expert | persistent |  |  |
+| P4b | dispatchable | mechanical | shipped |  |  |

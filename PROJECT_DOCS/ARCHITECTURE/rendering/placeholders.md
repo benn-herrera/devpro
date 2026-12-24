@@ -26,9 +26,7 @@ tools are not offered, in its own paragraph of the `kbase` skill entry file and 
 reference), `side_by_side_rule` (what to do where a claude install of any plugin the devpro project
 ships also reaches an opencode session, in its own paragraph of that reference), `agents_path` (where
 the plugin's agents files sit, under a project install and for the user, in the `development` skill's
-`Dispatch` section), `cold_read_rule` (how a cold
-reader is run, a whole bullet of the `development` skill's project-documents reference, naming
-the `development` skill's script), `read_before_edit_rule` (that a file is read before it is
+`Dispatch` section), `read_before_edit_rule` (that a file is read before it is
 edited, a paragraph of its own before the list of the coder and platform-expert groups' and
 `tech-writer`'s *Parallel Execution* section), `dispatch_form_rule` (the dispatch form a
 dispatched brief and a follow-up take, a whole bullet of its own after the `development` skill's

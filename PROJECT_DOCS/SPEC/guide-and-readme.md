@@ -49,7 +49,6 @@ The skill carries two reference pages, which the session reads when its starting
     `profiler` skill's recording of a claude, opencode or a0lite project install, which needs no more
     than what delivers it (Shipped files, the activity profiler), and records nothing under any other
     harness;
-  - under claude and opencode, what the operator sets up for a cold read: `DEVPRO_COLD_READ_DIR`;
   - rendering for another model family: it names the flag and leaves its grammar to `devpro install
     --help`;
   - what a rendering pins by default: a claude install pins its family's members; an opencode or

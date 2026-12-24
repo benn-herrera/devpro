@@ -106,9 +106,7 @@ here is a constant or function in `devpro/clauses.py`, and an anchor is spelled 
   (Rendering, Structural rules)): one `SKILL.md` and the
   supporting files under `references/` that its *Route* table names, carried as `SkillFile`s,
   delivered under every
-  harness, mage included. Beside them in the skill's directory sits the development scripts
-  package, `scripts/cold-read.sh`, owned by `development`: a shipped package, not one of the
-  `SkillFile`s (Install, Renders and copies). The skill states one development process for the main
+  harness, mage included. The skill states one development process for the main
   session; the agents file's *Task management* points the session at it. `development/skill.py` writes
   the roadmap's tickets, plan, review document, design and set-aside locations and the forms stated
   in SPEC.md, Plan Status Form, at five sites: the *Terms* section's fixed table (the locations),
