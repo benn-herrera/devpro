@@ -406,8 +406,6 @@ WRAPPER = f"""`DP` below is the installation's wrapper, {_WRAPPER_FROM_SKILL}. {
 # no second candidate.
 WRAPPER_PROFILER = f"""`DP` below is the tree's own wrapper — the project's committed wrapper where `init` rendered the skill, the installation's own where the install rendered it — `{PROJECT_WRAPPER}` filled with its path. {_WRAPPER_RUN}"""
 
-# ─── Critical gotchas ────────────────────────────────────────────────────────
-
 # ─── Parallel execution ──────────────────────────────────────────────────────
 
 PE_PREAMBLE = """You may be dispatched as one of several agents working on the same codebase simultaneously."""
