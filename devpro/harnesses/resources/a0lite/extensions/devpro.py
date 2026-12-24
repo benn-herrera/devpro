@@ -3,38 +3,45 @@
 plugin's.
 
 A process whose config holds `devpro.agent`, `<plugin>-<name>`, runs as that agent: the body of
-`agents/**/<name>.md` is the `<devpro-agent>` section of its system prompt. A compaction of a
-conversation that read the plugin's `skills/development/SKILL.md` restates that skill below the
-summary. The `dispatch` tool starts an agent as a child a0lite in a terminal session of its own,
-records the dispatch's launch and end through the plugin's `tools/devpro.sh`, and reports the
-session's running dispatches to the dashboard the project's address file names. A hook on
-`extensions.chat.end`, which runs at exit and before `/reload`, records the end of every dispatch
-whose end no run has begun to record."""
+`agents/**/<name>.md` is the `<devpro-agent>` section of its system prompt; one whose config holds
+`devpro.dispatch` opens its chat under that id, its dispatch's. The `skill` command hands the model a
+skill a0lite lists, behind a marker line naming its file, and a compaction restates below the summary
+every listed skill such a line names in the conversation. The `dispatch` tool starts an agent as a
+child a0lite in a terminal session of its own, records the dispatch's launch and end through the
+plugin's `tools/devpro.sh`, and reports the session's running dispatches to the dashboard the
+project's address file names. A hook on `extensions.chat.end`, which runs at exit and before
+`/reload`, records the end of every dispatch whose end no run has begun to record. The session's
+start, each tool call but a dispatch, each skill the command loads and each compaction are recorded
+through the same wrapper."""
 
 import asyncio
 import json
 import os
-import secrets
 import shlex
 import subprocess
+import time
 from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
 from typing import Any
 
-from core import config, ui
-from core.extensions import Call, after
-from extensions import agent, chat, terminal
+from core import commands, config, ui
+from core.extensions import Call, after, before
+from extensions import agent, chat, llm, skills, terminal
 from extensions.tools import Result, tool
 
 from ..tools.devpro.profiler import address, values
 
 PLUGIN = Path(__file__).parent.parent
 AGENTS = PLUGIN / "agents"
-DEVELOPMENT_SKILL = PLUGIN / "skills" / "development" / "SKILL.md"
 WRAPPER = PLUGIN / "tools" / "devpro.sh"
-RESTATED = "The `development` skill was in force before this compaction and is restated below."
 HARNESS = "a0lite"
+LOADED = "devpro-skill-loaded: "
+SKILL_COMMAND = (
+    "Load a skill by running `$A0LITE skill <name>` from your shell, `<name>` the name this list gives it,"
+    " rather than reading its file: a skill loaded so stays in force after a compaction."
+)
+RESTATED_SKILLS = "The skills below were loaded before this compaction and are restated."
 DESCRIPTION = (
     "Start a devpro agent as a child a0lite process. `agent`: the agent's reference, the `name` in its"
     " agent file, such as `devpro-architect`. `brief`: the whole brief, its first non-blank line the"
@@ -66,6 +73,8 @@ running: dict[str, dict[str, str]] = {}
 # The dispatches whose end no run has begun to record, by dispatch id, each its session's id and its
 # agent's reference: a0lite drops `A0LITE_SESSION` from the environment before `extensions.chat.end` runs.
 pending: dict[str, tuple[str, str]] = {}
+# Whether this process's first turn has begun: its session's start is recorded there, once.
+started = False
 
 
 def _without_frontmatter(path: Path) -> str:
@@ -80,16 +89,155 @@ def add_agent_section(call: Call) -> None:
     """The named agent's body as the `devpro-agent` section. A name the plugin holds no single agent
     file for raises: a0lite catches nothing a hook raises, so the process fails before its model is
     asked anything."""
-    settings = config.load().get("devpro", {})
-    if not isinstance(settings, dict):
-        raise LookupError(f"devpro.agent: the `devpro` setting is {settings!r}, not an object")
-    value = settings.get("agent")
+    value = _devpro_setting("agent")
     if value is None:
         return
     found = _agent_file(value)
     if found is None:
         raise LookupError(f"devpro.agent {_no_agent_file(value)}")
     call.result["devpro-agent"] = _without_frontmatter(found)
+
+
+def _devpro_setting(key: str) -> object:
+    """`devpro.<key>` of the process's merged settings, None where it is absent. A `devpro` setting that
+    is not an object raises, naming it."""
+    settings = config.load().get("devpro", {})
+    if not isinstance(settings, dict):
+        raise LookupError(f"devpro.agent, devpro.dispatch: the `devpro` setting is {settings!r}, not an object")
+    return settings.get(key)
+
+
+@before("extensions.chat.new")
+def name_dispatched_chat(call: Call) -> None:
+    """A dispatched child's first chat takes its dispatch's id, `devpro.dispatch`, so its session, its
+    store and its page are its dispatch's. A value not of a chat id's form raises, naming it."""
+    value = _devpro_setting("dispatch")
+    if value is None:
+        return
+    if not isinstance(value, str) or not value.isalnum():
+        raise ValueError(f"devpro.dispatch {value!r} is not a chat id, a nonempty string of letters and digits")
+    if not call.args and not call.kwargs.get("id"):
+        call.kwargs["id"] = value
+
+
+@after("extensions.agent.sections")
+def add_skill_command(call: Call) -> None:
+    """The `skill` command's sentence, behind the skills a0lite lists; no listing, no sentence."""
+    if "skills" in call.result:
+        call.result["skills"] += f"\n\n{SKILL_COMMAND}"
+
+
+@commands.command("skill", "Load a skill so it stays in force after a compaction: skill <name>")
+def load_skill(args: str) -> None:
+    """Hand the model the skill a0lite lists under the name, behind its marker line, and record the load.
+    A name no listed skill carries, or more than one carries, raises, naming it."""
+    name = args.strip()
+    found = [skill for skill in skills.skills.values() if skill.title == name]
+    if len(found) != 1:
+        raise LookupError(f"'{name}' names no single skill a0lite lists: {len(found)} carry it")
+    agent.attach({"type": "text", "text": _loaded(found[0].path)})
+    _record_later(f"the load of {name}", "PostToolUse", tool_name="Skill", tool_input={"skill": name})
+    ui.write(f"devpro: {name}")
+
+
+def _loaded(path: Path) -> str:
+    """The skill file as the model is handed it: its marker line, a blank line, its text unfronted."""
+    return f"{LOADED}{path}\n\n{_without_frontmatter(path)}"
+
+
+@after("extensions.compact.summary")
+def restate_loaded_skills(call: Call) -> None:
+    """Below the summary, each listed skill a marker line names in a `user` message of the conversation
+    being compacted, once each and behind its marker line again, read afresh. A skill whose file
+    cannot be read is named and left out; any other failure is named and the summary left as it is,
+    since an exception here fails the compaction."""
+    if call.exception:
+        return
+    try:
+        listed = {str(skill.path): skill.path for skill in skills.skills.values()}
+        named: dict[str, Path] = {}
+        for message in agent.messages:
+            if message.get("role") != "user":
+                continue
+            for line in _content_text(message.get("content")).splitlines():
+                path = line.removeprefix(LOADED) if line.startswith(LOADED) else None
+                if path in listed:
+                    named.setdefault(path, listed[path])
+        restated = []
+        for file in named.values():
+            try:
+                restated.append(_loaded(file))
+            except OSError as error:
+                ui.write(f"devpro: the skill {file} was not restated after the compaction: {error}", error=True)
+        if restated:
+            call.result += f"\n\n{RESTATED_SKILLS}\n\n" + "\n\n".join(restated)
+    except Exception as error:
+        ui.write(f"devpro: the loaded skills were not restated after the compaction: {error}", error=True)
+
+
+def _content_text(content: object) -> str:
+    """A message's text: its content, or its text parts' texts, one per line."""
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list):
+        return ""
+    return "\n".join(part["text"] for part in content if isinstance(part, dict) and isinstance(part.get("text"), str))
+
+
+@before("extensions.agent.turn")
+async def record_session_start(call: Call) -> None:
+    """The session's start, at the process's first turn, naming the model that turn runs on; awaited, so
+    it stands first in the session's store."""
+    global started
+    if started:
+        return
+    started = True
+    payload = _payload("SessionStart")
+    try:
+        provider, model = llm.current()
+        payload["model"] = f"{provider.name}/{model}"
+    except RuntimeError:
+        pass  # no model is set: the start names none
+    await asyncio.to_thread(_capture, "the session's start", "capture", payload=payload)
+
+
+@before("extensions.tools.invoke")
+def stamp_tool_start(call: Call) -> None:
+    call._extras["devpro.began"] = time.monotonic()
+
+
+@after("extensions.tools.invoke")
+def record_tool_call(call: Call) -> None:
+    """Each tool call but a `dispatch`, whose launch record stands for it."""
+    called, arguments = call.args
+    if called.name == "dispatch":
+        return
+    result = call.result
+    failed = call.exception is not None or (isinstance(result, Result) and result.ok is False)
+    fields: dict[str, Any] = {
+        "tool_name": called.name,
+        "tool_input": arguments,
+        "tool_response": result.text if isinstance(result, Result) else result if isinstance(result, str) else "",
+        "duration_ms": round((time.monotonic() - call._extras["devpro.began"]) * 1000),
+    }
+    if call.exception is not None:
+        fields["error"] = str(call.exception) or type(call.exception).__name__
+    _record_later(f"the `{called.name}` call", "PostToolUseFailure" if failed else "PostToolUse", **fields)
+
+
+@before("extensions.compact.compact")
+def record_compaction(call: Call) -> None:
+    _record_later("the compaction", "PreCompact")
+
+
+def _payload(event: str, **fields: Any) -> dict[str, Any]:
+    """A hook payload in the claude capture's form, for this session."""
+    return {"hook_event_name": event, "session_id": os.environ.get("A0LITE_SESSION", ""), "cwd": os.getcwd(), **fields}
+
+
+def _record_later(what: str, event: str, **fields: Any) -> None:
+    """Record the event in a worker thread of a task nothing awaits, so no tool waits on its record."""
+    chat.start(asyncio.to_thread(_capture, what, "capture", payload=_payload(event, **fields)))
 
 
 def _agent_file(reference: object) -> Path | None:
@@ -104,23 +252,6 @@ def _agent_file(reference: object) -> Path | None:
 
 def _no_agent_file(reference: object) -> str:
     return f"'{reference}' names no single agent file below {AGENTS}: it is {PLUGIN.name}-<name>"
-
-
-@after("extensions.compact.summary")
-def restate_development_skill(call: Call) -> None:
-    """The `development` skill's text below the summary, where a message of the conversation being
-    compacted names its file. The system prompt is not read: its skill listing names every skill's
-    file, read or not."""
-    if call.exception:
-        return
-    reference = DEVELOPMENT_SKILL.relative_to(PLUGIN).as_posix()
-    try:
-        conversation = [message for message in agent.messages if message.get("role") != "system"]
-        if any(reference in json.dumps(message, default=str) for message in conversation):
-            call.result += f"\n\n{RESTATED}\n\n{_without_frontmatter(DEVELOPMENT_SKILL)}"
-    # Any failure is named and passed over: an exception from this hook fails the compaction.
-    except Exception as error:
-        ui.write(f"devpro: the development skill was not restated after the compaction: {error}", error=True)
 
 
 @tool("dispatch", DESCRIPTION, PARAMETERS)
@@ -148,17 +279,19 @@ async def dispatch(agent: str, brief: str, model: str = "", background: bool | s
     assert target is not None  # a missing target is one of the failures
     background = str(background).lower() == "true"
     session = os.environ["A0LITE_SESSION"]
-    dispatch_id = secrets.token_hex(8)
+    dispatch_id = chat.identifier()
     launch = ["--session", session, "--id", dispatch_id, "--agent", agent, "--target", target]
     card = {"id": dispatch_id, "name": agent.removeprefix(f"{PLUGIN.name}-"), "target": target}
-    settings: dict[str, Any] = {"devpro": {"agent": agent}}
+    settings: dict[str, Any] = {"devpro": {"agent": agent, "dispatch": dispatch_id}}
     if model:
         settings |= {"provider": provider, "model": model_id}
     command = f"$A0LITE --session= --config={shlex.quote(json.dumps(settings))} message --wait {shlex.quote(brief)}"
     ending = None
     pending[dispatch_id] = (session, agent)
     try:
-        await asyncio.to_thread(_capture, "start", *launch, *(["--background"] if background else []))
+        await asyncio.to_thread(
+            _capture, "the dispatch's launch", "dispatch", "start", *launch, *(["--background"] if background else [])
+        )
         running[dispatch_id] = card | ({"model": model} if model else {})
         _report(session)
         number = max((0, *terminal.shells)) + 1
@@ -202,7 +335,9 @@ async def _end(*, shell_number: int, session: str, dispatch_id: str, agent: str)
     while not _ended(shell):
         await asyncio.sleep(END_POLL_S)
     pending.pop(dispatch_id, None)
-    await asyncio.to_thread(_capture, "end", "--session", session, "--id", dispatch_id, "--agent", agent)
+    await asyncio.to_thread(
+        _capture, "the dispatch's end", "dispatch", "end", "--session", session, "--id", dispatch_id, "--agent", agent
+    )
     running.pop(dispatch_id, None)
     _report(session)
 
@@ -216,7 +351,7 @@ def record_pending_ends(call: Call) -> None:
         return
     while pending:
         dispatch_id, (session, agent) = pending.popitem()
-        _capture("end", "--session", session, "--id", dispatch_id, "--agent", agent)
+        _capture("the dispatch's end", "dispatch", "end", "--session", session, "--id", dispatch_id, "--agent", agent)
     running.clear()
     _post(_agent_state(session))
 
@@ -276,14 +411,14 @@ def _gate(target: str) -> str | None:
     return refusal
 
 
-def _capture(*arguments: str) -> None:
-    """One run of the a0lite capture, `<plugin>/tools/devpro.sh profiler dispatch a0lite <arguments>`,
-    killed past `CAPTURE_TIMEOUT_S`. Its stdout is discarded and its stderr named; a run that fails,
-    cannot start or runs past the bound fails nothing else."""
+def _capture(what: str, subcommand: str, *arguments: str, payload: dict[str, Any] | None = None) -> None:
+    """One run of `<plugin>/tools/devpro.sh profiler <subcommand> a0lite <arguments>`, `payload` as JSON
+    on its stdin, killed past `CAPTURE_TIMEOUT_S`. Its stdout is discarded and its stderr named; a run
+    that fails, cannot start or runs past the bound names `what` as not recorded and fails nothing else."""
     try:
         run = subprocess.run(
-            [str(WRAPPER), "profiler", "dispatch", HARNESS, *arguments],
-            stdin=subprocess.DEVNULL,
+            [str(WRAPPER), "profiler", subcommand, HARNESS, *arguments],
+            input="" if payload is None else json.dumps(payload),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             encoding="utf-8",
@@ -291,13 +426,10 @@ def _capture(*arguments: str) -> None:
             timeout=CAPTURE_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:
-        ui.write(
-            f"devpro: the dispatch was not recorded: {WRAPPER} ran past {CAPTURE_TIMEOUT_S}s and was killed",
-            error=True,
-        )
+        ui.write(f"devpro: {what} was not recorded: {WRAPPER} ran past {CAPTURE_TIMEOUT_S}s and was killed", error=True)
         return
     except OSError as error:
-        ui.write(f"devpro: the dispatch was not recorded: {WRAPPER} did not start: {error}", error=True)
+        ui.write(f"devpro: {what} was not recorded: {WRAPPER} did not start: {error}", error=True)
         return
     for line in run.stderr.splitlines():
         ui.write(f"devpro: {line}", error=True)

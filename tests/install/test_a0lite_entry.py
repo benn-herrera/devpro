@@ -309,6 +309,13 @@ def _records(files: set[Path]) -> list[dict[str, Any]]:
     return [json.loads(line) for file in sorted(files) for line in file.read_text(encoding="utf-8").splitlines()]
 
 
+def _dispatch_records(files: set[Path]) -> list[dict[str, Any]]:
+    """The dispatch launch and end records the files hold."""
+    return [
+        record for record in _records(files) if record.get("tool") == "Agent" or record.get("event") == "SubagentStop"
+    ]
+
+
 def _dispatch_cell(plan: Path, package: str) -> str:
     """The `Dispatch` cell of package's row in the status table."""
     for line in plan.read_text(encoding="utf-8").splitlines():
@@ -377,10 +384,16 @@ def test_a_dispatch_runs_its_child_shows_on_the_board_and_is_recorded(
     launches = [record["child_agent_id"] for record in records if record.get("tool") == "Agent"]
     ends = [record["agent_id"] for record in records if record.get("event") == "SubagentStop"]
     assert launches == ends == [card["id"]]
-    traces = _get(urljoin(dashboard, "api/traces"))
-    assert {"id": card["session"], "harness": "a0lite"}.items() <= next(
-        entry for entry in traces if entry.get("id") == card["session"]
-    ).items()
+    entries = {entry.get("id"): entry for entry in _get(urljoin(dashboard, "api/traces"))}
+    parent_entry = entries[card["session"]]
+    assert (parent_entry["harness"], parent_entry["agents"], parent_entry["models"]) == ("a0lite", 1, ["stub/m"])
+    assert entries.get(card["id"], {}).get("dispatcher", {}).get("session") == card["session"]
+    assert entries[card["id"]]["models"] == ["stub/m2"]
+    assert records[0].get("event") == "SessionStart"
+    assert records[0].get("directives") is not None
+    commands = [(record["name"], record["ok"]) for record in records if record.get("tool") == "terminal"]
+    assert commands == [("true", True)]
+    assert [record for record in records if record.get("tool") == "dispatch"] == []
     assert _dispatch_cell(status_plan, "P1") == ""
 
 
@@ -441,7 +454,7 @@ def test_a_dispatch_out_of_form_is_refused_naming_why(a0lite: A0lite, provider: 
         assert named in second
     assert "refused: refused:" not in second
     assert provider.child_requests == []
-    assert _stores(a0lite.project) == before
+    assert _dispatch_records(_stores(a0lite.project) - before) == []
 
 
 def test_a_dispatch_with_an_unknown_target_is_refused_before_launch(
@@ -464,7 +477,7 @@ def test_a_dispatch_with_an_unknown_target_is_refused_before_launch(
         " no-doc-or-ticket, P1, P2."
     )
     assert provider.child_requests == []
-    assert _stores(a0lite.project) == before
+    assert _dispatch_records(_stores(a0lite.project) - before) == []
 
 
 def test_a_dispatch_with_a_whole_document_target_needs_no_plan(a0lite: A0lite, provider: Provider) -> None:
@@ -545,8 +558,9 @@ def test_a_dispatch_gate_failures_are_refused_before_launch(
         else:
             assert refusal.startswith("dispatch refused: dispatch gate failure: the wrapper did not start:")
             assert refusal.endswith("accepted form: `devpro-dispatch: <target>`")
+            assert "the session's start was not recorded" in err
         assert provider.child_requests == []
-        assert _stores(a0lite.project) == before
+        assert _dispatch_records(_stores(a0lite.project) - before) == []
     finally:
         if case == "cannot-start":
             if aside.exists():
@@ -573,7 +587,7 @@ def test_a_dispatch_with_a_nul_target_is_refused_before_launch(
     for named in ("dispatch gate failure", "embedded null byte", "devpro-dispatch: <target>"):
         assert named in refusal
     assert provider.child_requests == []
-    assert _stores(a0lite.project) == before
+    assert _dispatch_records(_stores(a0lite.project) - before) == []
 
 
 def test_two_dispatches_of_one_reply_run_apart_and_end_with_the_parent(
@@ -650,7 +664,12 @@ def test_a_foreground_dispatch_that_outlasts_its_call_still_ends(
 
 @pytest.mark.parametrize(
     ("devpro", "named"),
-    [({"agent": "devpro-nobody"}, "devpro-nobody"), ("x", "devpro.agent"), (None, "devpro.agent")],
+    [
+        ({"agent": "devpro-nobody"}, "devpro-nobody"),
+        ("x", "devpro.agent"),
+        (None, "devpro.agent"),
+        ({"agent": "devpro-architect", "dispatch": "not/an-id"}, "not/an-id"),
+    ],
 )
 def test_an_unknown_agent_fails_the_child_naming_it(
     a0lite: A0lite, provider: Provider, devpro: object, named: str
@@ -664,28 +683,55 @@ def test_an_unknown_agent_fails_the_child_naming_it(
     assert provider.requests == []
 
 
-@pytest.mark.parametrize("case", ["cat", "echo", "cat-moved-aside"])
-def test_compaction_restates_the_development_skill_it_held(a0lite: A0lite, provider: Provider, case: str) -> None:
-    skill = a0lite.project / PLUGIN / "skills" / "development" / "SKILL.md"
+def test_a_skill_loaded_by_command_stays_through_every_compaction(a0lite: A0lite, provider: Provider) -> None:
+    skills = a0lite.project / PLUGIN / "skills"
+    skill, guide = skills / "development" / "SKILL.md", skills / "guide" / "SKILL.md"
     _, body = carrier_and_body(skill.read_text(encoding="utf-8"))
-    command = "echo hi" if case == "echo" else f"cat {shlex.quote(str(skill))}"
-    # With `compact` at 1, a0lite compacts behind the answer too: the fourth reply is that summary.
-    provider.script += [("terminal", {"command": command}), "the summary of it all", "the answer", "a later summary"]
+    _, guide_body = carrier_and_body(guide.read_text(encoding="utf-8"))
     aside = skill.with_name("SKILL.md.aside")
-    if case == "cat-moved-aside":
-        skill.rename(aside)
+    load = (
+        f"cat {shlex.quote(str(guide))}; $A0LITE skill devpro-nobody; $A0LITE skill devpro-development;"
+        " $A0LITE skill devpro-development; false"
+    )
+    summaries = ["the first summary", "the second summary", "the third summary"]
+    # With `compact` at 1, a0lite compacts behind every step, the answer's included: each reply after a
+    # step's is that compaction's summary.
+    provider.script += [
+        ("terminal", {"command": load}),
+        summaries[0],
+        ("terminal", {"command": "true"}),
+        summaries[1],
+        ("terminal", {"command": f"mv {shlex.quote(str(skill))} {shlex.quote(str(aside))}"}),
+        summaries[2],
+        "the answer",
+        "a later summary",
+    ]
+    before = _stores(a0lite.project)
     try:
-        run = a0lite.run(a0lite.config(context={"compact": 1}), "run the command")
+        run = a0lite.run(a0lite.config(context={"compact": 1}), "load the skill")
     finally:
-        if case == "cat-moved-aside":
+        if aside.exists():
             aside.rename(skill)
 
     assert run.returncode == 0, run.stderr
-    last = "\n".join(_text(message) for message in provider.requests[2]["messages"])
-    assert "the summary of it all" in last
-    if case == "cat":
-        assert last.index(body) > last.index("the summary of it all")
-    else:
-        assert body not in last
-    if case == "cat-moved-aside":
-        assert str(skill) in run.stderr
+    listing = re.search(r"<skills>\n(.*?)\n</skills>", _text(provider.requests[0]["messages"][0]), re.DOTALL)
+    assert listing
+    assert "$A0LITE skill" in listing.group(1)
+    loaded = _tool_texts(provider.requests[1])[0]
+    assert "devpro-nobody" in loaded
+    assert body not in loaded
+    marker = f"devpro-skill-loaded: {skill}"
+    for summary, request in zip(summaries[:2], (provider.requests[2], provider.requests[4])):
+        text = "\n".join(_text(message) for message in request["messages"])
+        assert text.index(summary) < text.index(marker) < text.index(body)
+        assert text.count(body) == 1
+        assert guide_body not in text
+    assert str(skill) in run.stderr
+    text = "\n".join(_text(message) for message in provider.requests[6]["messages"])
+    assert summaries[2] in text
+    assert body not in text
+    records = _records(_stores(a0lite.project) - before)
+    assert [record.get("model") for record in records if record.get("event") == "SessionStart"] == ["stub/m"]
+    assert [record["name"] for record in records if record.get("tool") == "Skill"] == ["devpro-development"] * 2
+    assert [record["ok"] for record in records if record.get("tool") == "terminal"] == [False, True, True]
+    assert len([record for record in records if record.get("event") == "PreCompact"]) == 4
