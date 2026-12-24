@@ -375,6 +375,10 @@ tap-update: tap-repo
 tap-local: tap-repo
   @just --justfile "{{HOSTED_TAP_DIR}}/scripts/justfile" TAP_FORMULA={{TAP_FORMULA}} tap-local
 
+[doc("DESTRUCTIVE; re-establishes global benn-herrera brew tap and then re-installs devpro from it")]
+tap-public: tap-repo
+  @just --justfile "{{HOSTED_TAP_DIR}}/scripts/justfile" TAP_FORMULA={{TAP_FORMULA}} tap-public
+
 # aliases for recipes from runner-snippets import at end of file
 check-design: devpro-check-design
 check-plan: devpro-check-plan
