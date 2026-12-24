@@ -5,19 +5,6 @@ A finished item leaves nothing. Do not mark it as done and let it persist. Just 
 
 ## Bugs
 
-### `check-design` resolves links inside quoted passages
-
-Fenced text is verbatim: dicing neither rewrites nor checks a link inside it
-(`PROJECT_DOCS/SPEC/dicing-and-checks/link-rewriting/index.md`). `check-design` breaks this. It
-resolves each relative link in an entry's `**As it stands:**` or `**Becomes:**` passage from the
-directory of the design file holding the entry, so dicing a design moves an entry and changes what
-its quoted text matches. The fix: a passage is matched as written against the target as written.
-The resolving path in `devpro/doccheck/plancheck.py` and the tests pinning it are deleted. The
-*delta claims* paragraph of `PROJECT_DOCS/SPEC/dicing-and-checks/check-design.md` and the
-development skill's *Design* sentence that relative links are written relative to the entry's
-file and rebased on each move (`devpro/definitions/skills/development/skill.py`) are rewritten to
-say quoted text carries the target's links as the target spells them.
-
 ## Features
 
 ### Antigravity TUI harness support
@@ -32,17 +19,6 @@ with a fixed model per agent. An agent cannot be denied editing or web search, s
 are unenforced; whether reviewers stay read-only is to be tried first. `AGENTS.md` has no `@`
 imports and a 32 KiB cap; agents, skills, hooks and MCP live in separate places, MCP in a shared
 `config.toml`; agent bodies are TOML strings; one provider per session, Responses API only.
-
-### Full session capture under a0lite
-
-An a0lite session's activity capture records its dispatches alone, so its profile page has no
-tool-call rows, turn ends, compactions or session model, and a dispatched child's page is not joined
-under its dispatch row. The claude and opencode captures record all of these. a0lite's extensible
-functions cover them: `extensions.tools.finish` and `invoke` per tool call, `extensions.agent.turn`,
-`extensions.compact.compact`, and `extensions.llm.current` for the provider and model. a0lite has no
-skill tool, so a skill row is a terminal command reading a `SKILL.md`. Joining a child's page needs
-the dispatch id to be the child's chat id, which means launching the child with a0lite's
-`--chat=<id>`; whether `--chat` creates a chat it does not find is unverified.
 
 ### Active designs are drafted and reviewed in place
 
