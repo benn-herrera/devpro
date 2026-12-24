@@ -611,3 +611,80 @@ def test_no_rendered_definition_passes_the_line_cap(shared_renders: SharedRender
             text = (shared_renders.slots[slot] / entry.path).read_text(encoding="utf-8")
             below = len(_below_banner(text, (slot, entry.path)))
             assert below <= LINE_CAP, (slot, entry.path, below)
+
+
+AGENT_CONTENT_FIXTURE = Path(__file__).with_name("agent_content_baseline.json")
+
+
+def _normalized(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _body_paragraphs(text: str) -> list[str]:
+    """The blank-line-delimited paragraphs of a rendered definition's body, whitespace-normalized."""
+    _, body = carrier_and_body(text)
+    return [_normalized(block) for block in re.split(r"\n\s*\n", body) if block.strip()]
+
+
+def _shared_paragraph_groups(paragraphs_by_agent: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Every normalized paragraph carried by at least two agents, with its sorted agent filenames."""
+    members: dict[str, set[str]] = {}
+    for agent, paragraphs in paragraphs_by_agent.items():
+        for paragraph in set(paragraphs):
+            members.setdefault(paragraph, set()).add(agent)
+    return {paragraph: sorted(agents) for paragraph, agents in members.items() if len(agents) >= 2}
+
+
+def _removed_paragraphs(fixture: dict, agent: str) -> tuple[set[str], set[str]]:
+    """The agent's wholly removed paragraphs and mixed source paragraphs across all units."""
+    whole: set[str] = set()
+    mixed: set[str] = set()
+    for unit in fixture["removed"].values():
+        entry = unit.get(agent)
+        if entry is None:
+            continue
+        whole.update(entry["paragraphs"])
+        mixed.update(mixed_entry["source"] for mixed_entry in entry["mixed"])
+    return whole, mixed
+
+
+def test_agent_content_preserves_shared_and_local_rules(shared_renders: SharedRenders) -> None:
+    fixture = json.loads(AGENT_CONTENT_FIXTURE.read_text(encoding="utf-8"))
+    agents = fixture["agents"]
+    baseline = {agent: fixture["baseline"][agent]["paragraphs"] for agent in agents}
+
+    shared = _shared_paragraph_groups(baseline)
+    assert len(fixture["shared_groups"]) == 59
+    assert {group["paragraph"]: group["agents"] for group in fixture["shared_groups"]} == shared
+
+    current = {
+        agent: _body_paragraphs((shared_renders.slots["a0lite"] / "agents" / agent).read_text(encoding="utf-8"))
+        for agent in agents
+    }
+    current_sets = {agent: set(paragraphs) for agent, paragraphs in current.items()}
+    removed = {agent: _removed_paragraphs(fixture, agent) for agent in agents}
+
+    for agent in agents:
+        whole, mixed = removed[agent]
+        expected_retained = [
+            paragraph for paragraph in baseline[agent] if paragraph not in whole and paragraph not in mixed
+        ]
+        assert fixture["retained"][agent] == expected_retained, agent
+        missing = [paragraph for paragraph in expected_retained if paragraph not in current_sets[agent]]
+        assert not missing, (agent, missing)
+
+    for group in fixture["shared_groups"]:
+        for agent in group["agents"]:
+            assert group["paragraph"] in set(baseline[agent]), (agent, group["paragraph"][:100])
+            if group["paragraph"] in removed[agent][0]:
+                # An intended removal (the two shared section headings): test 2 asserts its absence.
+                continue
+            assert group["paragraph"] in current_sets[agent], (agent, group["paragraph"][:100])
+
+    for unit, by_agent in fixture["protected_fragments"].items():
+        for agent, fragments in by_agent.items():
+            body = _normalized(
+                carrier_and_body((shared_renders.slots["a0lite"] / "agents" / agent).read_text(encoding="utf-8"))[1]
+            )
+            for fragment in fragments:
+                assert fragment in body, (unit, agent, fragment[:100])
