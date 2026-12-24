@@ -75,36 +75,60 @@ definitions, and rewriting them here would rewrite their text too.
 
 **TEST:** Extend `tests/render/agent_content_baseline.json` to `prompt-engineer.md`; add no new
 test function. The fixture is the suite's existing guard that agent-content edits keep local rules
-and shared paragraphs, and `prompt-engineer.md` is currently absent from it.
+and shared paragraphs, and `prompt-engineer.md` is currently absent from it. Every fixture string
+below is extracted mechanically from rendered text, never typed or copied from the `.py` source; no
+fixture generator exists, so the extraction is the implementer's.
 
-- Add `prompt-engineer.md` to `agents`. Record `baseline[prompt-engineer.md].paragraphs` from the
-  pre-change rendered a0lite agent, and derive `retained[prompt-engineer.md]` as that baseline
-  minus the intentional removals and mixed sources below.
+- Add `prompt-engineer.md` to `agents`. Record `baseline[prompt-engineer.md].paragraphs` as
+  `_body_paragraphs` of `prompt-engineer.md` rendered at HEAD before the CODE edit — captured
+  before editing, or from a worktree at HEAD — in the configuration of the suite's `a0lite` slot
+  (`tests/render/conftest.py`, `SLOTS["a0lite"]`): `dev-render --harness=a0lite`, no
+  `--components`, no `--family`, and `--config-file` holding the suite's `SETTINGS_TEXT`. Derive
+  `retained[prompt-engineer.md]` as that baseline minus the `PE-1` removals and mixed sources below.
 - Add a `removed` unit `PE-1` for `prompt-engineer.md`. Its `paragraphs` are the whole baseline
   paragraphs the CODE edits replace; its `mixed` entries name each partially replaced paragraph as
   `source` and its deleted text as `fragments`, including the *Output* sentence `The writer's reflex
-  to fix it now, and to count a deletion as delivered, is the specific hazard this fences.`
-- Recompute `shared_groups` from the expanded baseline. The count stays 59 and no group gains
-  `prompt-engineer.md`: its shared clauses render inside differently grouped paragraphs, so it
-  shares no whole paragraph with the fixture's coding and platform agents.
-- Add a `protected_fragments` unit `PE-1` for `prompt-engineer.md` holding the load-bearing local
-  rules the condensation must keep: `**Persona without invention.**`, `**Write it testable.**`,
-  `**References must resolve.**`, `**Owner intent traces to the owner.**`, `**Structure in
-  line-oriented form; one authoritative view.**`, the `## Dissent` body, the `## Output` field
-  names, and the review severity order with items 5 and 6 citing `*Presume a capable reader*`.
-- Add `headings_present[prompt-engineer.md]` with every current `##` heading, and
-  `headings_absent[prompt-engineer.md]` as an empty list. The edits remove no heading and leave no
-  empty level-2 section.
+  to fix it now, and to count a deletion as delivered, is the specific hazard this fences.` The
+  mixed sources are the *Off this seat's question* list, the *Definitions, commands and skills*
+  severity list and *Output*'s first paragraph.
+- In `test_agent_content_preserves_shared_and_local_rules`, after `whole, mixed = removed[agent]`,
+  add `assert whole | mixed <= set(baseline[agent]), agent`, so a removal or mixed source the
+  baseline does not hold fails rather than passing vacuously.
+- Recompute `shared_groups` from the expanded baseline. The count is predicted to stay 59 with no
+  group gaining `prompt-engineer.md`: its shared clauses render inside differently grouped
+  paragraphs, so it shares no whole paragraph with the fixture's coding and platform agents. If the
+  recomputation gives another count, the literal `59` in the test takes the recomputed count.
+- Add a `protected_fragments` unit `PE-1` for `prompt-engineer.md` holding the surviving text that
+  `retained` does not pin — text inside the mixed sources, and local rules carried verbatim into
+  replacement paragraphs — each as rendered after the CODE edit:
+  - `clauses.REVIEW_LEAVES_WORK_UNCHANGED`'s rendered text, and the output-mapping sentence
+    beginning `In review Changed and Removed become findings —`, from *Output*'s first paragraph.
+  - The surviving *Off this seat's question* bullets: **Designs**, and **Project documents and
+    ROADMAP.md**.
+  - Severity items 1–4 as one contiguous fragment, and items 7–8 as another, so their order is
+    pinned; item 5's and item 6's lead each with its `(*Presume a capable reader*)` citation; and the
+    lead `**Presume a capable reader.**`.
+  - `Two findings under *Definitions, commands and skills* apply to every document this seat
+    reviews,` through the end of that sentence, and `Prefer a required output field to an
+    instruction to be careful.`
+- Add `headings_present[prompt-engineer.md]` and `headings_absent[prompt-engineer.md]`, each an
+  empty list: every `##` heading is its own paragraph and `retained` already pins it, and the test
+  indexes both keys. The empty-level-2-section check still runs over the agent.
 
 The done-line `just test` runs `test_agent_content_preserves_shared_and_local_rules`,
 `test_agent_content_removes_domain_exposition` and
 `test_agent_content_section_headings_follow_content` over the expanded fixture, beside
 `test_no_prompt_repeats_a_passage`, `test_no_rendered_definition_passes_the_line_cap` and
 `test_every_banner_names_its_source`. A wrong implementation that drops an unchanged local rule,
-rewrites a shared paragraph, or removes a heading fails them.
+drops or reorders surviving text in a partially replaced paragraph, rewrites a shared paragraph, or
+removes a heading fails them.
 
 The acceptance evidence also includes a manual integration probe: run the current and condensed
 prompt-engineer definitions through the same three fixed tasks — add a clause, review a definition
 with a dangling reference, and review a plan with an unsettled API claim — with the same model and
-harness, and compare the findings. The oracle is the current definition's findings on those tasks;
-a condensation that drops a load-bearing rule fails it. This probe is not a committed test.
+harness, and compare the findings. The three task texts, a note naming the model and harness, and
+both runs' captured outputs are committed under `tests/probes/prompt-engineer-condense/`, so the
+comparison can be re-examined. The task texts are durable model-facing artifacts: they get
+`devpro:prompt-engineer` review before the first run. The oracle is the current definition's
+findings on those tasks; a condensation that drops a load-bearing rule fails it. This probe is not a
+committed test.
