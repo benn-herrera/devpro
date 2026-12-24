@@ -77,12 +77,14 @@ A plan states:
   with a header line — `no-doc-or-ticket` where it attends none of these — the dispatch's
   description opens with the same target in brackets and a space, `[P2] fix the parser`, and a
   follow-up message carries no header line. Under a0lite every dispatched brief opens with a header
-  line, `no-doc-or-ticket` where it attends none of these, and a dispatch whose brief does not is
-  refused at the dispatching call, at every depth and whether or not a plan is under way: the
-  refusal names the line it found and the accepted form, and the dispatcher corrects the brief and
-  reissues; the target is not judged against the status table. Wherever a dispatched brief carries a
-  header line, a dispatch an agent makes from inside its own dispatched work takes the target its
-  own brief's header line names.
+  line, `no-doc-or-ticket` where it attends none of these. At every depth and whether or not a plan
+  is under way, a dispatch whose brief does not open with one, or whose target is neither a row of
+  the status table nor one of `design`, `plan` and `no-doc-or-ticket`, is refused at the dispatching
+  call: the refusal names the line it found or the target, the accepted form and the valid targets,
+  no child starts, no launch is recorded, and the dispatcher corrects the brief and reissues.
+  a0lite judges no description. Where no plan is under way, no target names a row. Wherever a
+  dispatched brief carries a header line, a dispatch an agent makes from inside its own dispatched
+  work takes the target its own brief's header line names.
 - A dispatch note is written once the capture holds the dispatch's record, by the activity
   capture, into the row of the package the dispatched brief's header line names, once per
   dispatch, at its launch, for a dispatch launched in the background alone — a call that waited

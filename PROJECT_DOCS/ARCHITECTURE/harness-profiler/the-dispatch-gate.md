@@ -53,8 +53,14 @@ Under a0lite the gate is the plugin entry's `dispatch` tool's own check
 not the plan under way exists. It refuses a brief whose first non-blank line is no header line,
 read by `values.header_line_target`, the pattern the claude gate reads, naming the line it found and
 the accepted form; it also refuses an agent the plugin holds no single file for and a model not of
-the `<provider>/<model id>` form. A refusal is the tool's failed result, which a0lite hands the
-model as text, and no child starts. It reads no status table: a target naming no row passes, and
-the note write's refusal names it ([the dispatch note write](the-dispatch-note-write.md#the-dispatch-note-write)).
+the `<provider>/<model id>` form. Where the line yields a target, the tool runs the installed
+wrapper as `profiler gate a0lite --target <target>` before it generates the dispatch id, records or
+reports the launch, or starts a child. That target-only gate reads the active plan's status table
+through the claude gate's own package-target logic: a row's package ID or one of `design`, `plan`
+and `no-doc-or-ticket` passes, and any other target is refused, naming the target, the accepted form
+and the valid targets. It judges no description. A target refusal is joined to the call's other
+failures. A gate that cannot start, runs past the bound or fails refuses the call the same way,
+naming the gate's failure. A refusal is the tool's failed result, which a0lite hands the model as
+text; no child starts, no launch is recorded and no running set is reported.
 The tool is the only dispatch path the a0lite rendering teaches; a child a0lite process started
 from the terminal by hand passes no gate.

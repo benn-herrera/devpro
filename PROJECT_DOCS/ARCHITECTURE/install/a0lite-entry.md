@@ -46,8 +46,16 @@ states the form each takes. A call is judged before anything runs. The brief's f
 line must be a header line, read by `values.first_line` and `values.header_line_target`, the
 pattern the captures and the claude gate read. The agent must name one file below `agents/`,
 found by the agent section's own lookup, one function the hook and the tool both call. The model, where given, must hold
-a `/` with text on either side. A call that fails any of these returns `Result(<refusal>, ok=False)`,
-naming each failure and the accepted form, and starts, records and reports nothing.
+a `/` with text on either side. Where the header line yields a target, the tool runs the installed
+wrapper as `profiler gate a0lite --target <target>` in a worker thread, before it generates the
+dispatch's id or records or reports anything. The gate applies the claude gate's package-target rule
+to the active plan's status table: a package ID or one of `design`, `plan` and `no-doc-or-ticket`
+passes, and any other target is refused, naming the target, the accepted form and the valid
+targets. It judges no description. The entry imports no devpro module for this check: the wrapper
+runs it in its own process. A target refusal joins every other failure of the call. A gate that
+cannot start, runs past the bound or returns a failure is a refusal too, naming the gate's failure.
+A call that fails any of these returns `Result(<refusal>, ok=False)`, naming each failure and the
+accepted form, and starts, records and reports nothing.
 
 Otherwise the tool generates the dispatch's id, a hex token unique to the dispatch, then records
 the launch (*The capture*) and reports the running set (*The bridge*). Then it takes the lowest

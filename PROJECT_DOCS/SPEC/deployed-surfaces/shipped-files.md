@@ -116,8 +116,9 @@ plugin entry gives every a0lite session that loads it a `dispatch` tool, the one
 dispatches an agent. The tool takes the agent's reference, `<plugin>-<name>`; the brief; a model,
 `<provider>/<model id>`, where the user named the child's model; and whether the dispatch runs in the background. It
 refuses, telling the model why, a brief whose first line holding a non-whitespace character is not
-a header line (Plan Status Form), an agent the plugin holds no single agent file for, and a model
-not of that form, and then no child starts. Otherwise it starts the agent as a child a0lite process
+a header line or names a target that is neither a row of the status table nor one of `design`,
+`plan` and `no-doc-or-ticket` (Plan Status Form), an agent the plugin holds no single agent file for,
+and a model not of that form, and then no child starts. Otherwise it starts the agent as a child a0lite process
 in a terminal session of its own, nothing in the brief running as shell. The tool's result is the
 child's answer; a dispatch in the background is answered by a message when it ends, as any command
 a0lite's terminal runs in the background is; and the result names the terminal session, through

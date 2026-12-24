@@ -49,4 +49,5 @@ Contents:
 - [Why There Is No Verification Verb](why-there-is-no-verification-verb.md)
 - [Recipes](recipes.md)
 - [Agents File](agents-file.md)
+- [Agent definitions carry identity and local rules](agent-definitions-carry-identity-and-local-rules.md)
 - [Subsystem Map](subsystem-map.md)

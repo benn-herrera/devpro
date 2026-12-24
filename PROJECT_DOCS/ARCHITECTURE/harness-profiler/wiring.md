@@ -35,5 +35,6 @@ recorded, and a model switched to mid-session is not recorded, a switch firing n
 wrapper's `capture` and `report` subcommands
 own the never-block contract: `cli.run` reads the hook payload bounded to `PAYLOAD_LIMIT` bytes,
 points stdout at the null device for the run's duration so no child line reaches the hook's
-stdout, and returns 0 on every path. The `gate` subcommand reads the payload under the same bound,
-writes nothing to stdout, and returns 2 on a refusal or a failure of its own and 0 on a pass.
+stdout, and returns 0 on every path. The `gate claude` subcommand reads the payload under the same
+bound, and `gate a0lite --target <target>` reads its target argument and no payload. Both write
+nothing to stdout and return 2 on a refusal or a failure of their own and 0 on a pass.
