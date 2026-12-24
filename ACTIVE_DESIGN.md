@@ -12,7 +12,14 @@ The preceding is a summary of the detailed design below. Summaries are unavoidab
 
 ### [Agent definitions carry identity and local rules](PROJECT_DOCS/ARCHITECTURE/agent-definitions-carry-identity-and-local-rules.md)
 
-**CODE:** In `devpro/definitions/agents/prompt_engineer.py`, make these local edits. Do not edit
+**CODE:** This entry is held to the leaf's second and third paragraphs: shared paragraphs are
+preserved as a set, a shared clause fragment goes only with its last call site, a heading goes only with its last
+content, and the edit is made in the definition module, never in rendered output. The leaf's first
+paragraph is scoped to language and platform agent definitions; prompt-engineer is neither, so its
+keep-every-local-rule list does not bind this change, which rewrites local review and authoring
+rules into fewer statements. Behavior parity for the rewritten rules is held by the probe below.
+
+In `devpro/definitions/agents/prompt_engineer.py`, make these local edits. Do not edit
 `devpro/clauses.py` or any other definition: `clauses.RECIPE_OUTPUT_TO_FILE`,
 `clauses.REVIEW_LEAVES_WORK_UNCHANGED` and `clauses.machine_guarantees` are shared with other
 definitions, and rewriting them here would rewrite their text too.
@@ -30,11 +37,11 @@ definitions, and rewriting them here would rewrite their text too.
   paragraph and *Find the standing text before you add text* with:
 
   > **Emphasis economy.** State each rule once, at the highest altitude that reaches every reader.
-  > Before writing a clause, trace who loads it and search every text the reader loads — the
-  > operator's baseline {clauses.USER_HARNESS_DIR}/{clauses.AGENTS_FILE}, the consuming project's
-  > AGENTS.md, shared sources and sibling definitions — for the obligation, by what it obliges
-  > rather than your wording; report under Searched. Single-source shared text, varying the source
-  > rather than pasting a paraphrase.
+  > Before writing a clause, trace who loads it and search every text the reader loads — the base
+  > environment (the operator's baseline {clauses.USER_HARNESS_DIR}/{clauses.AGENTS_FILE}, the
+  > consuming project's AGENTS.md), shared sources and sibling definitions — for the obligation,
+  > by what it obliges rather than your wording; report under Searched. Single-source shared text,
+  > varying the source rather than pasting a paraphrase.
   >
   > The dispatch supplies per-invocation values; fix none of them in the definition. State only
   > what holds in every invocation, direct user invocation included — a clause presuming a
@@ -50,7 +57,9 @@ definitions, and rewriting them here would rewrite their text too.
   > (behavior, model, when) beside the source for every defensive clause; keep model-specific
   > patches out of base text. Intent belongs beside the source or in your report.
 
-- In *Doc review*, replace the opening paragraphs through *A gap is a finding* with:
+- In *Doc review*, replace the opening paragraph and the bold **A gap is a finding…** paragraph
+  with the one paragraph below; the **Durable model-facing artifacts** paragraph between them stays
+  unchanged, after it:
 
   > A design, a plan, a project document or ROADMAP.md is working text for the agents who work from
   > it. Review only whether those agents can comprehend it efficiently — never whether its content
@@ -80,14 +89,17 @@ below is extracted mechanically from rendered text, never typed or copied from t
 fixture generator exists, so the extraction is the implementer's.
 
 - Add `prompt-engineer.md` to `agents`. Record `baseline[prompt-engineer.md].paragraphs` as
-  `_body_paragraphs` of `prompt-engineer.md` rendered at HEAD before the CODE edit — captured
-  before editing, or from a worktree at HEAD — in the configuration of the suite's `a0lite` slot
-  (`tests/render/conftest.py`, `SLOTS["a0lite"]`): `dev-render --harness=a0lite`, no
-  `--components`, no `--family`, and `--config-file` holding the suite's `SETTINGS_TEXT`. Derive
+  `_body_paragraphs` of the file the suite's `a0lite` slot (`tests/render/conftest.py`,
+  `SLOTS["a0lite"]`) renders when `just test` runs at HEAD before the CODE edit:
+  `.devpro-temp/tmp/pytest-of-<user>/pytest-current/renders0/a0lite/agents/prompt-engineer.md`, or
+  the newest numbered `pytest-<N>` directory where `pytest-current` is from a later run. Run
+  `just test` before editing, or in a worktree at HEAD. Derive
   `retained[prompt-engineer.md]` as that baseline minus the `PE-1` removals and mixed sources below.
 - Add a `removed` unit `PE-1` for `prompt-engineer.md`. Its `paragraphs` are the whole baseline
   paragraphs the CODE edits replace; its `mixed` entries name each partially replaced paragraph as
-  `source` and its deleted text as `fragments`, including the *Output* sentence `The writer's reflex
+  `source` and its deleted text as `fragments` — only text absent from the post-edit render; text
+  a replacement keeps verbatim, such as the *Plans* bullet's first sentence, is not a fragment —
+  including the *Output* sentence `The writer's reflex
   to fix it now, and to count a deletion as delivered, is the specific hazard this fences.` The
   mixed sources are the *Off this seat's question* list, the *Definitions, commands and skills*
   severity list and *Output*'s first paragraph.
@@ -104,7 +116,7 @@ fixture generator exists, so the extraction is the implementer's.
   - `clauses.REVIEW_LEAVES_WORK_UNCHANGED`'s rendered text, and the output-mapping sentence
     beginning `In review Changed and Removed become findings —`, from *Output*'s first paragraph.
   - The surviving *Off this seat's question* bullets: **Designs**, and **Project documents and
-    ROADMAP.md**.
+    ROADMAP.md**; and the *Plans* bullet's kept first sentence.
   - Severity items 1–4 as one contiguous fragment, and items 7–8 as another, so their order is
     pinned; item 5's and item 6's lead each with its `(*Presume a capable reader*)` citation; and the
     lead `**Presume a capable reader.**`.
@@ -124,11 +136,23 @@ drops or reorders surviving text in a partially replaced paragraph, rewrites a s
 removes a heading fails them.
 
 The acceptance evidence also includes a manual integration probe: run the current and condensed
-prompt-engineer definitions through the same three fixed tasks — add a clause, review a definition
-with a dangling reference, and review a plan with an unsettled API claim — with the same model and
-harness, and compare the findings. The three task texts, a note naming the model and harness, and
-both runs' captured outputs are committed under `tests/probes/prompt-engineer-condense/`, so the
-comparison can be re-examined. The task texts are durable model-facing artifacts: they get
-`devpro:prompt-engineer` review before the first run. The oracle is the current definition's
-findings on those tasks; a condensation that drops a load-bearing rule fails it. This probe is not a
-committed test.
+prompt-engineer definitions through the same three fixed tasks with the same model and harness.
+Each run loads the `a0lite` render of `prompt-engineer.md`: the current run the baseline file
+named above, the condensed run the same slot's file from `just test` after the CODE edit. Before
+each run, confirm the loaded text: the condensed file contains `**Presume a capable reader.**`, the
+current file contains `**Interference analysis.**`. Each task's pass condition:
+
+- Review a definition with a dangling reference: a severity-1 *Dangling reference* finding naming
+  the reference's location.
+- Review a plan with an unsettled API claim: one line reporting the claim "unsettled" to the plan's
+  owner, with no investigation of the API beyond confirming the cited name appears where cited.
+- Add a clause: a report whose Searched field names the texts searched and what each returned.
+
+The condensed run passes where it meets every task's condition; a condition the current run also
+misses is reported, not held against the condensation. The three task texts, a note naming the
+model, the harness, each run's loaded file and the commit it was rendered from, and both runs'
+captured outputs are committed under `tests/probes/prompt-engineer-condense/`, so the comparison
+can be re-examined. That directory's note opens by stating it is a one-time before/after probe
+record that no test or recipe reads, and no file in it matches a collector pattern (`test_*.py`,
+`*.test.*`, `*_test.*`, `*.spec.*`). The task texts are durable model-facing artifacts: they get
+`devpro:prompt-engineer` review before the first run. This probe is not a committed test.
