@@ -688,3 +688,108 @@ def test_agent_content_preserves_shared_and_local_rules(shared_renders: SharedRe
             )
             for fragment in fragments:
                 assert fragment in body, (unit, agent, fragment[:100])
+
+
+def test_agent_content_removes_domain_exposition(shared_renders: SharedRenders) -> None:
+    fixture = json.loads(AGENT_CONTENT_FIXTURE.read_text(encoding="utf-8"))
+    current = {
+        agent: _body_paragraphs((shared_renders.slots["a0lite"] / "agents" / agent).read_text(encoding="utf-8"))
+        for agent in fixture["agents"]
+    }
+    current_sets = {agent: set(paragraphs) for agent, paragraphs in current.items()}
+    bodies = {
+        agent: _normalized(
+            carrier_and_body((shared_renders.slots["a0lite"] / "agents" / agent).read_text(encoding="utf-8"))[1]
+        )
+        for agent in fixture["agents"]
+    }
+
+    for unit, by_agent in fixture["removed"].items():
+        for agent, entry in by_agent.items():
+            for paragraph in entry["paragraphs"]:
+                assert paragraph not in current_sets[agent], (unit, agent, paragraph[:100])
+            for mixed in entry["mixed"]:
+                for fragment in mixed["fragments"]:
+                    assert fragment not in bodies[agent], (unit, agent, fragment[:100])
+
+
+def _body_headings(text: str) -> list[tuple[int, str]]:
+    """The `(level, text)` headings outside fenced code blocks in a rendered body."""
+    _, body = carrier_and_body(text)
+    headings: list[tuple[int, str]] = []
+    fence: tuple[str, int] | None = None
+    for line in body.splitlines():
+        marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if marker:
+            run = marker.group(1)
+            if fence is None:
+                fence = (run[0], len(run))
+            elif run[0] == fence[0] and len(run) >= fence[1]:
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        heading = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
+        if heading:
+            headings.append((len(heading.group(1)), heading.group(2)))
+    return headings
+
+
+def _empty_level_two_sections(text: str) -> list[str]:
+    """The `##` headings outside fenced code whose body has no content before the next level-1/2 heading."""
+    _, body = carrier_and_body(text)
+    lines = body.splitlines()
+    headings: list[tuple[int, int, str]] = []
+    fence: tuple[str, int] | None = None
+    for index, line in enumerate(lines):
+        marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if marker:
+            run = marker.group(1)
+            if fence is None:
+                fence = (run[0], len(run))
+            elif run[0] == fence[0] and len(run) >= fence[1]:
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        heading = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
+        if heading:
+            headings.append((index, len(heading.group(1)), heading.group(2)))
+
+    empty = []
+    for position, (index, level, title) in enumerate(headings):
+        if level != 2:
+            continue
+        end = next(
+            (later for later, later_level, _ in headings[position + 1 :] if later_level <= 2),
+            len(lines),
+        )
+        if not any(line.strip() for line in lines[index + 1 : end]):
+            empty.append(title)
+    return empty
+
+
+def test_agent_content_section_headings_follow_content(shared_renders: SharedRenders) -> None:
+    fixture = json.loads(AGENT_CONTENT_FIXTURE.read_text(encoding="utf-8"))
+    for agent in fixture["agents"]:
+        text = (shared_renders.slots["a0lite"] / "agents" / agent).read_text(encoding="utf-8")
+        headings = _body_headings(text)
+        for heading in fixture["headings_present"][agent]:
+            assert (heading["level"], heading["text"]) in headings, (agent, heading)
+        for heading in fixture["headings_absent"][agent]:
+            assert (heading["level"], heading["text"]) not in headings, (agent, heading)
+        assert not _empty_level_two_sections(text), (agent, _empty_level_two_sections(text))
+
+
+def test_retired_c_clause_definitions_and_comment_are_gone() -> None:
+    clause_source = Path(clauses.__file__).read_text(encoding="utf-8")
+    definition_sources = {
+        name: Path(clauses.__file__).with_name("definitions").joinpath("agents", name).read_text(encoding="utf-8")
+        for name in ("c_coder.py", "cpp_coder.py")
+    }
+    for name in ("data_race_frame", "TSAN_VISIBILITY", "USERSPACE_C_HAZARDS"):
+        assert not hasattr(clauses, name), name
+        assert name not in clause_source, name
+        for source_name, source in definition_sources.items():
+            assert name not in source, (source_name, name)
+    assert "Hazards of C and C++ as the language defines them" not in clause_source

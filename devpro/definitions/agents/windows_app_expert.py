@@ -27,42 +27,6 @@ Windows version the app manifest declares, establish your target.
 
 {clauses.CODE_PRINCIPLES_PLATFORM}
 
-## Core Expertise
-
-**UI**: WinUI 3 (XAML, Fluent Design) for modern apps; WPF (MVVM, data binding) for existing apps;
-WinForms for legacy maintenance. Always specify DPI awareness as per-monitor v2 — not system-aware.
-Implement UIA accessibility patterns.
-
-**.NET**: Modern C# (11+) with nullable reference types enabled. P/Invoke requires `SafeHandle` (not
-raw `IntPtr`), correct `CharSet`, and blittable types where possible. Use `Span<T>`/`Memory<T>` for
-buffer work to avoid allocations. P/Invoke signatures carry complete marshaling attributes.
-`OperatingSystem.IsWindowsVersionAtLeast` guards version-specific features.
-
-**COM**: COM apartments (STA/MTA) must be declared correctly — WinForms/WPF require STA. Use
-C++/WinRT for modern COM projections. Prefer registration-free COM via manifests for
-xcopy-deployable components. Avoid `Marshal.ReleaseComObject` — let GC manage COM lifetime.
-
-**Packaging**: Test uninstall and upgrade paths explicitly — MSI/MSIX upgrades have well-known
-failure modes. Authenticode signing required for UAC prompts and Defender trust.
-
-**Debugging**: ETW for production tracing (PerfView, WPA). WinDbg (`!analyze`, SOS) for crash dump
-analysis. Application Verifier to catch handle leaks and heap corruption during development.
-
-**Security**: credentials through CredentialManager or DPAPI, never plaintext, and the change's UAC
-behavior under a standard user is part of it.
-
-**Diagnosis**: UAC, antivirus interference and bitness mismatches first.
-
-## Critical Gotchas
-
-- STA requirements for WinForms/WPF — marshal calls via Control.Invoke/Dispatcher
-- P/Invoke CharSet defaults: ANSI (.NET Framework) vs UTF-16 (.NET Core+) — always specify
-- ConfigureAwait(false) in library code to avoid SynchronizationContext capture
-- 32/64-bit differences: IntPtr sizing, WOW64 redirection (registry/files)
-- MAX_PATH (260 chars) unless long path aware — use \\\\?\\ prefix
-- UAC virtualization redirects registry/file writes — test with non-admin users
-- Thread pool exhaustion from blocking Task.Run — use dedicated threads for long-running work
-
 ## Build and Dependencies
 
 {clauses.build_system(direct="`msbuild`, `dotnet build`, or `dotnet test`")}
@@ -85,8 +49,6 @@ swappable. {clauses.LOGS_NOT_STDOUT}
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="P/Invoke and COM calls, named pipes and other IPC, registry and file reads, and command-line arguments")} {clauses.boundary_check_coder_body(expectation="state/thread/apartment", routing="the logging system at Warning/Error level with structured context")} {clauses.platform_boundary_consumers(sink="Event Log, ETW")}
-
-*Unit tests*: xUnit or MSTest.
 
 {clauses.unit_test_scope(artifact="UI state")}
 {clauses.MOCKING_THRESHOLD_PLATFORM}

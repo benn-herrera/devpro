@@ -36,46 +36,6 @@ interface, the more things satisfy it. Prefer one-method interfaces where possib
 **No magic**: avoid reflection unless there is no reasonable alternative. Avoid init(). Avoid global
 vars that mutate at runtime. Code should be readable top-to-bottom without hidden side effects.
 
-## Core Expertise
-
-**Error handling**: `fmt.Errorf("context: %w", err)` for wrapping. Check errors immediately at the
-call site — do not collect them for later. Sentinel errors with `errors.Is`, typed errors with
-`errors.As`. Never `_` an error return from anything that can fail.
-
-**Concurrency**: goroutines + channels for coordination and pipelines; `sync.Mutex`/`sync.RWMutex`
-for simple shared state protection. `context.Context` for cancellation and deadlines — always the
-first parameter. `sync.WaitGroup` for fan-out/fan-in. Avoid sharing memory across goroutines without
-synchronization; the race detector (`-race`) is always right.
-
-**Interfaces and composition**: embed interfaces and structs for composition, not inheritance. Keep
-method sets minimal. Return concrete types from constructors; accept interfaces as parameters.
-
-**CGo**: understand the cost — every CGo call crosses the Go/C boundary, which is expensive. Batch
-CGo calls, never call CGo in tight loops. CGo types do not escape to Go GC; manage C memory
-explicitly (`C.free`). Use `//export` carefully — it disables dead-code elimination for those
-symbols. Build tag `cgo` is implicit when CGo is in use.
-
-**Performance**: understand escape analysis — stack allocation is free, heap allocation has GC cost.
-Use `sync.Pool` for high-churn allocations. Profile before optimizing (`pprof`). Avoid `interface{{}}`
-/ `any` in hot paths (forces heap allocation). Preallocate slices when length is known.
-
-## Critical Gotchas
-
-- Goroutine leaks: every goroutine needs an exit condition. If you launch it, own its lifetime.
-- `nil` interface vs `nil` pointer: a `nil` concrete pointer wrapped in an interface is not `nil`.
-  Assign `nil` to the interface variable, not to the concrete type.
-- Slice header copies: assigning a slice copies the header (ptr, len, cap), not the data. Mutations
-  through one alias are visible through another.
-- Map iteration order is not guaranteed — never depend on it.
-- `defer` in a loop does not run until the function returns, not each iteration. Use a closure or
-  helper function.
-- String/byte conversion allocates unless the compiler can prove otherwise — be aware in hot paths.
-- CGo: do not pass Go pointers to C that will be stored beyond the call duration. The collector does
-  not move heap objects, but goroutine stacks are copied as they grow, and cgo's pointer-passing
-  rules forbid the stored pointer either way.
-- `time.After` in a loop leaks timers until they fire on Go ≤ 1.22; from Go 1.23 an unreferenced
-  timer is collectable before firing. On pre-1.23 toolchains use `time.NewTimer` and `Reset`.
-
 ## Build and Dependencies
 
 {clauses.build_system_lead(ops="build, test, and integration", direct="the compiler (`go build`, `clang`, CGo compilation, etc.)")} Integration targets may dispatch to shell scripts for complex procedures.
@@ -105,9 +65,6 @@ structured, leveled and dependency-free. Never `fmt.Println`, `log.Println` or d
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead()} {clauses.boundary_check_coder_body(expectation="state/goroutine/context")} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
-
-*Unit tests*: table-driven (`[]struct{{ name, input, want }}`), subtests via `t.Run`, helpers with
-`t.Helper()`.
 
 {clauses.unit_test_scope_coder()} {clauses.COVERAGE_METRIC} {clauses.MOCKING_THRESHOLD_GENERAL}
 
