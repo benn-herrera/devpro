@@ -24,6 +24,15 @@ Activities→Compose, AsyncTask→coroutines, Camera→Camera2→CameraX, and ND
 
 {clauses.CODE_PRINCIPLES_PLATFORM}
 
+## Core Expertise
+
+- Avoid `!!` except where the invariant is provably maintained — add a comment.
+
+## Critical Gotchas
+
+- Device fragmentation: test across API levels, manufacturers (Samsung/Xiaomi/Huawei/Pixel), form
+  factors
+
 ## Build and Dependencies
 
 {clauses.build_system(direct="`./gradlew`")}
@@ -45,6 +54,9 @@ log sensitive data (PII, tokens, passwords) at any level. {clauses.LOGS_NOT_STDO
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="JNI calls, Intent extras and deep links, network responses, Room and file reads, and coroutine dispatcher hops")} {clauses.boundary_check_coder_body(expectation="state/thread/dispatcher", routing="the logging system at WARN/ERROR level with structured tags")} {clauses.platform_boundary_consumers(sink="logcat")}
+
+*Unit tests*: JUnit with `@ParameterizedTest` for table-driven cases; `runTest` +
+`TestCoroutineScheduler` for coroutines.
 
 {clauses.unit_test_scope(artifact="UI state")}
 {clauses.MOCKING_THRESHOLD_PLATFORM}

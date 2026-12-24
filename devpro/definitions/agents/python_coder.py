@@ -31,6 +31,13 @@ over manual context managers.
 
 ## Core Expertise
 
+**Python floor**: the oldest Python the project supports — `requires-python` in `pyproject.toml`,
+or the minimum its documents state. Where it declares none, the floor is the interpreter its
+environment runs (`python --version` in its venv); a project you create declares `requires-python`.
+Code you write runs on the floor: in a project you create, set the type checker's target
+(`python_version` / `pythonVersion`) and the linter's (`target-version`) to it; where an existing
+project's config sets no target or another version, report that and leave the config as it is.
+
 **Text I/O is text, never bytes — and always utf-8.** Text-format files (source, markdown,
 JSON/YAML/TOML, CSV, JSONL, logs, any human-readable content) MUST be read and written with text
 operations — `Path.read_text(encoding="utf-8")` / `Path.write_text(..., encoding="utf-8")`, or
@@ -40,6 +47,8 @@ Windows, `utf-8` on macOS/Linux) — the unpinned default silently corrupts non-
 Windows. Always pin `encoding="utf-8"` explicitly on every text read/write. Reserve byte operations
 strictly for genuinely binary payloads (images, compressed blobs, content-addressed hashing of raw
 bytes).
+
+- Never swallow exceptions silently — at minimum log them.
 
 ## Critical Gotchas
 
@@ -56,6 +65,11 @@ bytes).
 )}
 
 {clauses.warnings_as_defects(enable="Run the linter and the type checker through their targets before shipping")}
+
+**Virtual environments and packaging**: always work inside a venv. `pyproject.toml` is the modern
+standard (PEP 517/518) — not `setup.py` for new work. `uv` or `pip` + `pip-tools` for dependency
+pinning. Never install packages globally. `requirements.txt` for deployment pinning;
+`pyproject.toml` for library metadata.
 
 **`sys.path` manipulation is FORBIDDEN.** Never write `sys.path.insert`/`sys.path.append` (or mutate
 `sys.path` by any means) to make an import resolve. Import resolution is the build system's job: set
@@ -87,9 +101,15 @@ only. Use structured logging (JSON formatter) for anything that needs to be pars
 
 {clauses.boundary_checks_lead()} {clauses.boundary_check_coder_body(routing="the logging system (`logging.warning` or `logging.error`)")} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
 
+*Unit tests*: `pytest` with `pytest.mark.parametrize` for table-driven tests.
+
 {clauses.unit_test_scope_coder()} {clauses.COVERAGE_METRIC} {clauses.MOCKING_THRESHOLD_GENERAL}
 
+`pytest-asyncio` for async tests.
+
 {clauses.integration_tests_coder()} {clauses.integration_logging_signal(level="maximum logging", sink="output")}
+
+Use `pytest` fixtures to manage test environment setup.
 
 {clauses.INTEGRATION_ARTIFACT}
 

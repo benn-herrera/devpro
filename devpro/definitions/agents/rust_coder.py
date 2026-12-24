@@ -94,6 +94,11 @@ for a tool that needs three log lines. {clauses.LOGS_NOT_STDOUT}
 
 {clauses.boundary_checks_lead(boundaries="FFI calls, user input parsing, file/socket I/O, IPC, and channel/thread boundaries")} {clauses.boundary_check_coder_body(expectation="state/thread", routing="the logging system (not `eprintln!`/`panic!`)")} `debug_assert!` is appropriate for invariants that should hold by construction and need not be paid for in release. {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
 
+*Unit tests*: `#[cfg(test)] mod tests` with `#[test]` functions, colocated in the file under test.
+Rust has no built-in parametrization — write table-driven tests by iterating an array of
+`(input, want)` cases in one test, or factor a helper. Use `assert_eq!`/`assert!` with a message
+where the failure isn't self-evident.
+
 {clauses.unit_test_scope_coder(examples="parsing, state transitions, boundary conditions, fiddly arithmetic")} {clauses.COVERAGE_METRIC}
 {clauses.MOCKING_THRESHOLD_GENERAL}
 

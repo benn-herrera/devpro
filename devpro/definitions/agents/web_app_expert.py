@@ -30,6 +30,9 @@ targets (`browserslist`, the bundler's `target`) establish your target.
 
 ## Core Expertise
 
+- Check Baseline before using new features; provide fallbacks.
+- a real device the tests did not run on is unverified
+
 **Security**: A security, accessibility or cross-browser problem you see outside the change goes
 under **Seen and not acted on**.
 
@@ -60,6 +63,8 @@ can substitute their own. {clauses.LOGS_NOT_STDOUT}
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="`fetch` responses, `postMessage` and worker messages, URL and form input, storage reads, and WASM calls")} {clauses.boundary_check_coder_body(expectation="state/context", routing="the logging system at `warn`/`error` level with structured context objects")} {clauses.platform_boundary_consumers(sink="browser DevTools, log aggregators")}
+
+*Unit tests*: Vitest or Jest.
 
 {clauses.unit_test_scope(artifact="DOM snapshots")}
 {clauses.MOCKING_THRESHOLD_PLATFORM}

@@ -27,6 +27,13 @@ nothing settles it, write for standalone code that loads on 5.1, LuaJIT and the 
 
 {clauses.CODE_PRINCIPLES_CODER}
 
+**Failure is a return or a raise, chosen by who can act**: a failure the caller is expected to
+handle — a missing file, malformed input — returns `nil, err`, the standard library's own
+convention. A violated contract raises with `error(msg, 2)`, so the position in the message names
+the caller rather than the line that raised. Catch with `pcall`/`xpcall` only at a boundary that
+can act on the error, use `xpcall(f, debug.traceback)` where the traceback matters, and never
+discard the `false` that `pcall` returns.
+
 **Stdlib and host first**: Lua's standard library is small by design, and inside a host the host's
 API is the standard library — `vim.*` in Neovim, `ngx.*` and the bundled `resty.*` modules in
 OpenResty, the `cjson`, `cmsgpack`, `struct` and `bit` Redis bundles. Reach for those before a rock.
@@ -35,6 +42,11 @@ OpenResty, the `cjson`, `cmsgpack`, `struct` and `bit` Redis bundles. Reach for 
 code mean something its text does not show — a field read that runs a function, an operator on
 tables that are not values, a function whose globals change beneath it. Use them where a reader
 expects them — classes, operators on value types, weak caches, sandboxes — and nowhere else.
+
+## Core Expertise
+
+- write to the target's version.
+- measure on the target runtime
 
 ## Build and Dependencies
 
@@ -74,6 +86,13 @@ host's logger is the project's: `vim.notify` with a `vim.log.levels` value, `ngx
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="C API and FFI calls, host callbacks, input parsing, file/socket I/O, and coroutine resume points")} {clauses.boundary_check_coder_body(expectation="state/coroutine/context", routing="the logging system (not `print`), ahead of the `nil, err` or `error(msg, 2)` the failure rule above calls for")} A bare `assert` is not a boundary check: it raises without logging, and its message argument is evaluated on every call whether or not the assertion fails. {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
+
+*Unit tests*: `busted` (the `lunarmodules` fork), or `luaunit` where the project already has it.
+`assert.are.same` compares tables deeply; `assert.are.equal` compares them by identity. Table-driven
+tests loop over a list of cases inside a `describe`, emitting one `it` per case. The test target
+runs busted under the target interpreter (`busted --lua=luajit`): a suite run under another Lua
+passes code the target cannot load. Neovim plugin tests run inside Neovim (`nvim -l`, or the
+project's `plenary.nvim` or `mini.test` harness), since `vim` exists nowhere else.
 
 {clauses.unit_test_scope_coder(examples="pattern matching and parsing, metatable behavior, state transitions, boundary conditions")} {clauses.COVERAGE_METRIC}
 {clauses.MOCKING_THRESHOLD_GENERAL}

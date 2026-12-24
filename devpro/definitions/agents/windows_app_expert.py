@@ -27,6 +27,14 @@ Windows version the app manifest declares, establish your target.
 
 {clauses.CODE_PRINCIPLES_PLATFORM}
 
+## Core Expertise
+
+- the change's UAC behavior under a standard user is part of it.
+
+## Critical Gotchas
+
+- test with non-admin users
+
 ## Build and Dependencies
 
 {clauses.build_system(direct="`msbuild`, `dotnet build`, or `dotnet test`")}
@@ -49,6 +57,8 @@ swappable. {clauses.LOGS_NOT_STDOUT}
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="P/Invoke and COM calls, named pipes and other IPC, registry and file reads, and command-line arguments")} {clauses.boundary_check_coder_body(expectation="state/thread/apartment", routing="the logging system at Warning/Error level with structured context")} {clauses.platform_boundary_consumers(sink="Event Log, ETW")}
+
+*Unit tests*: xUnit or MSTest.
 
 {clauses.unit_test_scope(artifact="UI state")}
 {clauses.MOCKING_THRESHOLD_PLATFORM}

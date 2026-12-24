@@ -28,6 +28,11 @@ releases the packaging targets, and the toolkit versions the build requires (`pk
 
 {clauses.CODE_PRINCIPLES_PLATFORM}
 
+## Core Expertise
+
+- Desktop integration ships its `.desktop` file, icons and MIME type XML.
+- A service ships with its complete unit file.
+
 ## Build and Dependencies
 
 {clauses.build_system(direct="`cmake`, `meson`, `ninja`, or test runners")}
@@ -49,6 +54,8 @@ must be runtime-configurable (G_MESSAGES_DEBUG, journald verbosity). {clauses.LO
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="D-Bus method calls and signals, portal responses, files read from XDG directories, command-line and `.desktop` `Exec` arguments, and main-loop dispatch")} {clauses.boundary_check_coder_body(expectation="state/thread/main-loop", routing="the logging system at WARNING/CRITICAL level")} {clauses.platform_boundary_consumers(sink="journald")}
+
+*Unit tests*: GTest or GLib Testing Framework (GTK); Qt Test (Qt).
 
 {clauses.unit_test_scope(artifact="widget state")} {clauses.MOCKING_THRESHOLD_PLATFORM}
 

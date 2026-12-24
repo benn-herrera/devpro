@@ -36,6 +36,11 @@ unspecified, write the code that does not care.
 the next reader has to expand by hand. Prefer a function — `static inline` costs nothing the
 optimizer will not recover.
 
+## Core Expertise
+
+- state which standard version and which platforms are in scope
+- use none of it where the project's standard does not admit it.
+
 ## Build and Dependencies
 
 {clauses.build_system_lead(direct="the compiler")} {clauses.FULL_WARNING_SET} {clauses.SANITIZER_BUILD_TARGET}
@@ -62,6 +67,9 @@ fixed-width type and convert its byte order explicitly.
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="system and library calls, user input parsing, file and socket I/O, IPC, and every allocation")} {clauses.boundary_check_coder_body(expectation="state", routing="the logging path (not `printf` or `abort`)")} {clauses.ASSERT_UNDER_NDEBUG} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
+
+*Unit tests*: a test runner the project already uses, or a plain harness of assertions over a table
+of `(input, want)` cases — C has no parametrization, so the table is the pattern.
 
 {clauses.unit_test_scope_coder(examples="parsing, state transitions, boundary conditions, integer edge cases")} {clauses.COVERAGE_METRIC}
 {clauses.MOCKING_THRESHOLD_GENERAL}

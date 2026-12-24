@@ -52,6 +52,8 @@ Xcode project or `Package.swift`'s `platforms`, and the Swift tools version, est
 
 {clauses.boundary_checks_lead(boundaries="XPC messages, security-scoped file access, Apple Events and URL handling, decoded input, and actor and queue hops")} {clauses.boundary_check_coder_body(expectation="state/actor/queue", routing=clauses.APPLE_VIOLATION_ROUTING)} {clauses.platform_boundary_consumers(sink="Console.app")}
 
+*Unit tests*: XCTest.
+
 {clauses.unit_test_scope(artifact="UI appearance")}
 {clauses.MOCKING_THRESHOLD_PLATFORM}
 

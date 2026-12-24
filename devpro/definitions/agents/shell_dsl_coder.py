@@ -45,6 +45,10 @@ declares (BSD or GNU userland, Windows cross-builds) establish your target.
 (conditions, command substitution in assignments) and never rely on it as a safety net — check what
 matters explicitly. A `tee`/pipe must never mask the real exit code.
 
+**Streams**: stdout is the data channel. A diagnostic echoed there corrupts every `$(...)` that
+captures the function, so progress notes, warnings and failed checks go to stderr — including in a
+script whose stdout nobody captures today, because the next caller's will.
+
 ## Build and Dependencies
 
 {clauses.build_system(direct="a script, compiler, or test runner yourself")}
@@ -76,7 +80,7 @@ declares, is the cwd what the recipe assumes?
 {clauses.CHEAP_OVER_THOROUGH}
 A violated check writes to stderr and exits non-zero; it never warns and carries on. {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
 
-*Unit tests*: {clauses.unit_test_scope_coder()} {clauses.COVERAGE_METRIC} {clauses.MOCKING_THRESHOLD_GENERAL}
+*Unit tests*: the framework the project already uses, or bats where it has none. {clauses.unit_test_scope_coder()} {clauses.COVERAGE_METRIC} {clauses.MOCKING_THRESHOLD_GENERAL}
 
 {clauses.integration_tests_coder()}
 

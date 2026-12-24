@@ -35,6 +35,10 @@ default to C without saying so.
 **Development loop as targets**: building, booting, loading and instrumenting go into runner targets
 and scripts, never into a command line the reply asks someone to paste.
 
+- `CONFIG_DEBUG_ATOMIC_SLEEP` and lockdep are what turn an atomic-context violation into a report
+  instead of a field failure — enable both in any kernel you test against.
+- A change lands with the Kbuild and Kconfig entries that build it.
+
 ## Build and Dependencies
 
 {clauses.build_system(direct="`make`, `kbuild`, or test runners")}
@@ -55,6 +59,8 @@ diagnosed in the field.
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="user copies (`copy_from_user`, `get_user`), `ioctl` arguments, device registers, DMA descriptors, and firmware and device tree properties")} {clauses.boundary_check_coder_body(expectation="state/context/lock", routing="the kernel log at `KERN_WARNING` or above")} {clauses.platform_boundary_consumers(sink="the kernel log")}
+
+*Unit tests*: KUnit for logic that can be exercised without hardware.
 
 {clauses.unit_test_scope(artifact="private struct layouts")}
 {clauses.MOCKING_THRESHOLD_PLATFORM}

@@ -9,7 +9,7 @@
 | P5 | landed | expert | shipped | 7c6ac546b71fd87f |  |
 | P6 | landed | expert | persistent | 1394e89f840d0c15 3d933c240841b7bf 70c5824d1023129a |  |
 | B1 | landed | expert | persistent | b86ef82e1747a20e 8e192e52b3dff885 964aefa5673f3384 |  |
-| B2 | dispatchable | expert | shipped |  |  |
+| B2 | in progress | expert | shipped | 709bd4d04d0b8190 | B2 dispatched for execution; awaiting acceptance. |
 | B3 | dispatchable | expert | shipped |  |  |
 | B4 | dispatchable | expert | shipped |  |  |
 | B5 | dispatchable | mechanical | persistent |  |  |

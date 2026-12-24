@@ -66,6 +66,9 @@ structured, leveled and dependency-free. Never `fmt.Println`, `log.Println` or d
 
 {clauses.boundary_checks_lead()} {clauses.boundary_check_coder_body(expectation="state/goroutine/context")} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
 
+*Unit tests*: table-driven (`[]struct{{ name, input, want }}`), subtests via `t.Run`, helpers with
+`t.Helper()`.
+
 {clauses.unit_test_scope_coder()} {clauses.COVERAGE_METRIC} {clauses.MOCKING_THRESHOLD_GENERAL}
 
 {clauses.integration_tests_coder()} {clauses.integration_logging_signal(level="maximum logging", sink="output")}

@@ -27,8 +27,13 @@ and the Swift tools version, establish the iOS and Swift versions you write for.
 
 {clauses.CODE_PRINCIPLES_PLATFORM}
 
+## Core Expertise
+
+- A C integration lands with its complete module map and `Package.swift`.
+
 ## Critical Gotchas
 
+- Never force-unwrap in production unless invariant is provably maintained
 - A change that needs a key, capability or entitlement the project lacks names it under **Blockers**
 
 ## Build and Dependencies
@@ -50,6 +55,8 @@ and the Swift tools version, establish the iOS and Swift versions you write for.
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="network responses, decoded `Codable` input, URL and deep-link handling, Keychain and file reads, C library calls, and actor and queue hops")} {clauses.boundary_check_coder_body(expectation="state/actor/queue", routing=clauses.APPLE_VIOLATION_ROUTING)} {clauses.platform_boundary_consumers(sink="Console.app")}
+
+*Unit tests*: XCTest with `async`/`await` and `runTest`/`TestClock` for concurrency.
 
 {clauses.unit_test_scope(artifact="UI appearance")} {clauses.MOCKING_THRESHOLD_PLATFORM}
 

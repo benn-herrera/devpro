@@ -62,6 +62,10 @@ template-literal parsers — make code mean something its text does not show. Us
 project or its framework already does; elsewhere a plain function, a union and an explicit parameter
 do the job.
 
+## Core Expertise
+
+- Write to the flags the project sets.
+
 ## Build and Dependencies
 
 {clauses.build_system_lead(direct="the package manager, `tsc`, `vitest`, `eslint` or `prettier`")} Where the project has no Makefile or justfile, its `package.json` `scripts` are the targets: run them
@@ -123,6 +127,11 @@ by default — give it `pino.destination(2)` when stdout carries data.
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="`JSON.parse` output, HTTP request and response bodies, environment variables, CLI arguments, file/socket I/O, and child-process and worker messages")} {clauses.boundary_check_coder_body(expectation="state/request/context", routing="the logging system (not `console.log`), ahead of the throw or rejection the failure rule above calls for")} `console.assert` is not a boundary check: in Node it logs and does not throw, and `node:assert` throws without logging. At a boundary the contract check is the parse: data enters as `unknown` and is parsed once into a typed value that code past the boundary trusts — with the project's schema library (zod, valibot, ArkType, TypeBox), the static type derived from the schema, or a hand-written guard where it has none. `process.env` is parsed once, at startup, into a config object. {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
+
+*Unit tests*: the runner the project already uses (`node:test`, `bun test`); where it has none,
+vitest, or `deno test` on Deno. An assertion on a promise is awaited. Time-dependent code
+runs under fake timers (`vi.useFakeTimers()`, `mock.timers` in `node:test`), never real sleeps. A
+library whose public types carry logic tests them with `expectTypeOf`.
 
 {clauses.unit_test_scope_coder(examples="parsing and validation, type guards, state transitions, boundary conditions, date and number arithmetic")} {clauses.COVERAGE_METRIC}
 {clauses.MOCKING_THRESHOLD_GENERAL}

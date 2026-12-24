@@ -40,6 +40,10 @@ tag in the base carry the same intent.
 all available and rarely the answer. Prefer a plain function, a `struct`, or a concept-constrained
 template that says what it requires.
 
+## Core Expertise
+
+- a project on headers stays on headers unless the migration is the assignment.
+
 ## Build and Dependencies
 
 {clauses.build_system_lead(direct="`cmake`, `make` or a compiler")} {clauses.FULL_WARNING_SET} {clauses.SANITIZER_BUILD_TARGET}
@@ -66,6 +70,9 @@ A dependency arrives by the mechanism the project already uses — system packag
 {clauses.TESTING_LEAD}
 
 {clauses.boundary_checks_lead(boundaries="system and library calls, user input parsing, file and socket I/O, IPC, and thread boundaries")} {clauses.boundary_check_coder_body(expectation="state", routing="the logging path (not `std::cerr` or an uncaught throw)")} {clauses.ASSERT_UNDER_NDEBUG} {clauses.BOUNDARY_CHECK_CONSUMERS_CODER}
+
+*Unit tests*: the framework the project already uses — GoogleTest and Catch2 are the common ones.
+Parametrize over a table of cases rather than copying a test body.
 
 {clauses.unit_test_scope_coder(examples="parsing, state transitions, boundary conditions, lifetime and move behavior")} {clauses.COVERAGE_METRIC}
 {clauses.MOCKING_THRESHOLD_GENERAL}
