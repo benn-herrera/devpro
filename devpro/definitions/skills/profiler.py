@@ -31,8 +31,7 @@ claude, `.devpro-temp/.profiler-opencode/` under opencode, `.devpro-temp/.profil
 `PROFILER` is `{clauses.PROJECT_WRAPPER}` at the repository root: the project's committed wrapper where
 `init` rendered this skill beside it, and the installation's own where the install rendered it. Where
 that file does not stand — always, under mage, whose install ships no profiler — the profiler is not
-installed here: say so and stop. Under a0lite only the session's dispatches are recorded, each one's launch and end: say so, then serve the
-trace as below.
+installed here: say so and stop.
 
 Under claude, where the hook is not installed and the session cannot install it, `bash PROFILER init claude`
 writes it into this repository's `.claude/`, also registers the dispatch gate in the committed
@@ -82,6 +81,6 @@ loading no plugin's hooks picks up, and the dispatch gate above in the committed
 `.claude/settings.json`; it renames a store an older name left behind, and writes those committed
 settings and the skill copy the repository carries — the git-visible writes `init`
 reports. Under opencode the hook is the plugin's and already runs, so a store under the older name
-is what stands in the way, and the next install renames it. Under a0lite the plugin entry records the session itself from its first turn, so a missing trace means its records could not be written, which the entry named to the user at the time; nothing needs initializing: say so and stop.""",
+is what stands in the way, and the next install renames it. Under a0lite the plugin entry records the session itself from its start, so a missing trace means its records could not be written, which the entry named to the user at the time; nothing needs initializing: say so and stop.""",
     ),
 )

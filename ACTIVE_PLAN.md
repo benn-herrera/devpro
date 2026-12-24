@@ -364,8 +364,7 @@ and how a loaded skill stays in force.
   name as a0lite's skill listing shows it, or by the model running `$A0LITE skill <name>` from its
   shell; a skill loaded either way stays in force across compactions, and one the model reads without
   the command does not." (line 101) becomes "A skill loads with
-  `/skill <name>`, `<name>` the skill's name as a0lite's skill listing shows it, such as
-  `devpro-development`, or by the model running `$A0LITE skill <name>` from its shell. A skill loaded
+  `/skill <name>`, `<name>` the skill's name as a0lite's skill listing shows it, or by the model running `$A0LITE skill <name>` from its shell. A skill loaded
   either way is restated after each compaction, so it stays in force; one the model reads from its
   file falls out of force at the next compaction." Both are wrapped to their neighbors' width.
 
