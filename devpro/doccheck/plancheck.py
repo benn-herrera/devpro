@@ -237,8 +237,8 @@ def _pair_state(pair: Pair, target: str | None) -> str:
         return UNREADABLE
     source = _normalized(pair.source)
     becomes = _normalized(pair.becomes)
-    applied = _occurs(pair.becomes, target)
-    survives = bool(source) and _occurs(pair.source, target)
+    applied = becomes in target
+    survives = bool(source) and source in target
     if source and source in becomes:
         if applied:
             return LANDED
