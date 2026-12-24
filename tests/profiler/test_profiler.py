@@ -300,7 +300,7 @@ def test_a_store_path_for_an_unknown_harness_is_refused(tmp_path: Path) -> None:
         ),
     ],
 )
-def test_directive_files_cover_an_ordinary_agents_file(tmp_path: Path, relative: Path, body: str) -> None:
+def test_directive_files_cover_each_directive_source(tmp_path: Path, relative: Path, body: str) -> None:
     """The digest covers a project's agents file and each harness directory's installed files, and their
     bytes decide the digest."""
     path = tmp_path / relative

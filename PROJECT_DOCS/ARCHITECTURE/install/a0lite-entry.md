@@ -146,8 +146,11 @@ synchronously.
 function that runs it with `subprocess.run` under a time bound, which the tool and its end task call
 in a worker thread (`asyncio.to_thread`) and the end hook calls directly: its `--session` the session's id the bridge reports, so the store
 and the card's session page are one, its `--agent` the call's `agent`, and its `--target` the
-header line's target. Its stdout is discarded, and its stderr, where it writes any, goes
-to `core.ui.write(..., error=True)`; a wrapper that cannot be started is named the same way. The
+header line's target. Its stdout is discarded. A run that exits nonzero is named through
+`core.ui.write(..., error=True)` with what was not recorded and the exit status, followed by its
+first stderr line where it writes one; a run that exits 0 writes its stderr's lines there; a wrapper
+that cannot be started is named the same way. Every line naming a record not written ends `; the
+session is unaffected`. The
 tool awaits the launch's run before it starts the child, so the record and the note stand before
 the child runs, and awaits the end's run before it reports the end. A run that outlasts the bound is
 killed and named the same way. A failed run leaves the dispatch running and never fails the tool
@@ -160,8 +163,8 @@ in the claude capture's form on its stdin, `session_id` the session's id the bri
 ([the a0lite capture](../harness-profiler/the-a0lite-capture.md#the-a0lite-capture)):
 
 - the session's start: `SessionStart`, its `model` `<provider>/<model id>` as `extensions.llm.current`
-  names them, and no model where none is set, from a hook `@before("extensions.agent.turn")` at the
-  process's first turn;
+  names them, and no model where none is set, from a hook `@after("extensions.session.serve")`, once
+  per process, where the session begins serving, before its first input or turn;
 - each tool call: hooks `@before` and `@after("extensions.tools.invoke")`, the first stamping the
   start in `call._extras`, the second reading the tool, its arguments and its result or exception.
   The payload is `PostToolUse`, or `PostToolUseFailure` where the result's `ok` is false or the call
@@ -171,13 +174,15 @@ in the claude capture's form on its stdin, `session_id` the session's id the bri
 - each skill the command loads: `PostToolUse`, `tool_name` `Skill`, `tool_input` `{"skill": <name>}`;
 - each compaction: `PreCompact`, from a hook `@before("extensions.compact.compact")`.
 
-The session's start is awaited in a worker thread, so it stands first in the store. A tool call's,
+The session's start is awaited in a worker thread, so it stands first in the store. A `/reload`
+re-executes a0lite, which re-imports the entry, so the session's store gains a second start, naming
+the model then set. A tool call's,
 a skill's and a compaction's run is started through `extensions.chat.start` in a worker thread and
 not awaited, so no tool's result waits on its record, as claude's capture hooks run asynchronously;
 `asyncio.run` waits out a worker thread already running before the process ends.
 
 **What it does not do.** It records no turn's end, which no reader reads, and no model switched to
-mid-session. It holds no copy of a definition's text; the bodies it reads are the rendered files
+mid-session, unless a `/reload` follows the switch. It holds no copy of a definition's text; the bodies it reads are the rendered files
 beside it and the skill files a0lite's registry names.
 
 **The host as tested.** The entry is tested against the pinned real a0lite the `dev` group carries

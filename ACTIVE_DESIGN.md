@@ -81,7 +81,7 @@ goes on, and the `profiler` skill says an a0lite session records its dispatches 
 ```markdown
 Under a0lite the plugin entry
 records the session to the project's `.devpro-temp/.profiler-a0lite/<session-id>.jsonl`, one line
-per event: the session's start, at its first turn; each tool call the model makes but a `dispatch`
+per event: the session's start, before its first input or turn; each tool call the model makes but a `dispatch`
 call, whose launch stands for it; each skill the `/skill` command loads; each compaction; and each dispatch its `dispatch` tool starts, its launch
 and its end. A dispatched agent runs as a session of its own whose id is its dispatch's, so its
 store is its own and its page stands under its dispatch row. A skill the model reads without the
@@ -118,9 +118,9 @@ claude agent's, since it has no start of its own, and one switched to mid-sessio
 ```markdown
 where claude states one, and a claude call names none; two models go unrecorded — a dispatched
 claude agent's, since it has no start of its own, and one switched to mid-session. Under a0lite
-the session's start names the model its first turn runs on, a dispatched agent's included, since
+the session's start names the model set as the session starts, a dispatched agent's included, since
 it runs as a session of its own, and an a0lite call names none; a model switched to mid-session
-goes unrecorded.
+goes unrecorded unless a `/reload` follows it, which records a second start.
 ```
 
 ### [Guide and README](PROJECT_DOCS/SPEC/guide-and-readme.md#guide-and-readme)
@@ -285,8 +285,8 @@ in the claude capture's form on its stdin, `session_id` the session's id the bri
 ([the a0lite capture](../harness-profiler/the-a0lite-capture.md#the-a0lite-capture)):
 
 - the session's start: `SessionStart`, its `model` `<provider>/<model id>` as `extensions.llm.current`
-  names them, and no model where none is set, from a hook `@before("extensions.agent.turn")` at the
-  process's first turn;
+  names them, and no model where none is set, from a hook `@after("extensions.session.serve")`, once
+  per process, where the session begins serving, before its first input or turn;
 - each tool call: hooks `@before` and `@after("extensions.tools.invoke")`, the first stamping the
   start in `call._extras`, the second reading the tool, its arguments and its result or exception.
   The payload is `PostToolUse`, or `PostToolUseFailure` where the result's `ok` is false or the call
@@ -296,7 +296,9 @@ in the claude capture's form on its stdin, `session_id` the session's id the bri
 - each skill the command loads: `PostToolUse`, `tool_name` `Skill`, `tool_input` `{"skill": <name>}`;
 - each compaction: `PreCompact`, from a hook `@before("extensions.compact.compact")`.
 
-The session's start is awaited in a worker thread, so it stands first in the store. A tool call's,
+The session's start is awaited in a worker thread, so it stands first in the store. A `/reload`
+re-executes a0lite, which re-imports the entry, so the session's store gains a second start, naming
+the model then set. A tool call's,
 a skill's and a compaction's run is started through `extensions.chat.start` in a worker thread and
 not awaited, so no tool's result waits on its record, as claude's capture hooks run asynchronously;
 `asyncio.run` waits out a worker thread already running before the process ends.
@@ -314,7 +316,7 @@ the rendered files beside it.
 
 ```markdown
 **What it does not do.** It records no turn's end, which no reader reads, and no model switched to
-mid-session. It holds no copy of a definition's text; the bodies it reads are the rendered files
+mid-session, unless a `/reload` follows the switch. It holds no copy of a definition's text; the bodies it reads are the rendered files
 beside it and the skill files a0lite's registry names.
 ```
 
@@ -388,7 +390,7 @@ Under a0lite the wrapper stands and the plugin entry records a session's dispatc
 **Becomes:**
 
 ```markdown
-Under a0lite the wrapper stands and the plugin entry records the session itself from its first turn
+Under a0lite the wrapper stands and the plugin entry records the session itself from its start
 ```
 
 ### [The operational-context stamp](PROJECT_DOCS/ARCHITECTURE/harness-profiler/the-operational-context-stamp.md#the-operational-context-stamp)

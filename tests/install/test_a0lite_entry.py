@@ -344,12 +344,13 @@ def test_a_dispatch_runs_its_child_shows_on_the_board_and_is_recorded(
     brief = "devpro-dispatch: P1\n\nRead $(touch pwned) and `touch pwned` as text, and say it's done."
     child, parent_done = Held("the child's answer"), Held("parent done")
     provider.script += [
-        ("terminal", {"command": "true"}),
+        ("terminal", {"command": "sleep 0.2"}),
         ("dispatch", {"agent": agent, "model": "stub/m2", "brief": brief}),
         parent_done,
     ]
     provider.child_script.append(child)
 
+    began = time.monotonic()
     with _parent(a0lite, "dispatch the architect") as parent:
         [card] = _until(lambda: len(agents := _agents(dashboard)) == 1 and agents, "card in agents")
         with urllib.request.urlopen(urljoin(dashboard, f"page/{quote(card['session'])}"), timeout=5) as page:
@@ -359,6 +360,7 @@ def test_a_dispatch_runs_its_child_shows_on_the_board_and_is_recorded(
         assert parent.poll() is None
         parent_done.release.set()
         out, err = parent.communicate(timeout=RUN_TIMEOUT)
+    wall_ms = (time.monotonic() - began) * 1000
 
     assert (card["name"], card["model"], card["plan_target"]) == ("architect", "stub/m2", "P1")
     assert page_status == 200
@@ -391,8 +393,11 @@ def test_a_dispatch_runs_its_child_shows_on_the_board_and_is_recorded(
     assert entries[card["id"]]["models"] == ["stub/m2"]
     assert records[0].get("event") == "SessionStart"
     assert records[0].get("directives") is not None
-    commands = [(record["name"], record["ok"]) for record in records if record.get("tool") == "terminal"]
-    assert commands == [("true", True)]
+    terminals = [record for record in records if record.get("tool") == "terminal"]
+    assert [(record["name"], record["ok"]) for record in terminals] == [("sleep 0.2", True)]
+    duration = terminals[0]["duration_ms"]
+    assert isinstance(duration, int)
+    assert 200 <= duration <= wall_ms
     assert [record for record in records if record.get("tool") == "dispatch"] == []
     assert _dispatch_cell(status_plan, "P1") == ""
 
@@ -550,6 +555,7 @@ def test_a_dispatch_gate_failures_are_refused_before_launch(
                 "dispatch refused: dispatch gate failure: the gate returned no refusal text (exit status 7);"
                 " accepted form: `devpro-dispatch: <target>`"
             )
+            assert "devpro: the session's start was not recorded:" in err and "exited 7" in err
         elif case == "timeout":
             assert refusal == (
                 "dispatch refused: dispatch gate failure: the gate ran past its bound of 10s and was killed;"
@@ -671,7 +677,7 @@ def test_a_foreground_dispatch_that_outlasts_its_call_still_ends(
         ({"agent": "devpro-architect", "dispatch": "not/an-id"}, "not/an-id"),
     ],
 )
-def test_an_unknown_agent_fails_the_child_naming_it(
+def test_a_malformed_devpro_setting_fails_the_child_naming_it(
     a0lite: A0lite, provider: Provider, devpro: object, named: str
 ) -> None:
     provider.script.append("never asked")
@@ -681,6 +687,17 @@ def test_an_unknown_agent_fails_the_child_naming_it(
     assert run.returncode != 0
     assert named in run.stdout + run.stderr
     assert provider.requests == []
+
+
+def test_a_session_whose_message_is_refused_still_records_its_start(a0lite: A0lite, provider: Provider) -> None:
+    before = _stores(a0lite.project)
+
+    run = a0lite.run(a0lite.config(context={"limit": 1}), "anything")
+
+    assert run.returncode != 0
+    assert provider.requests == []
+    records = _records(_stores(a0lite.project) - before)
+    assert [record.get("model") for record in records if record.get("event") == "SessionStart"] == ["stub/m"]
 
 
 def test_a_skill_loaded_by_command_stays_through_every_compaction(a0lite: A0lite, provider: Provider) -> None:

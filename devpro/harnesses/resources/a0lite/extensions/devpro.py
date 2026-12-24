@@ -73,7 +73,8 @@ running: dict[str, dict[str, str]] = {}
 # The dispatches whose end no run has begun to record, by dispatch id, each its session's id and its
 # agent's reference: a0lite drops `A0LITE_SESSION` from the environment before `extensions.chat.end` runs.
 pending: dict[str, tuple[str, str]] = {}
-# Whether this process's first turn has begun: its session's start is recorded there, once.
+# Whether this process's session has begun serving: its start is recorded there, once, since
+# `extensions.session.serve` runs again, returning early, where the session already serves.
 started = False
 
 
@@ -184,10 +185,10 @@ def _content_text(content: object) -> str:
     return "\n".join(part["text"] for part in content if isinstance(part, dict) and isinstance(part.get("text"), str))
 
 
-@before("extensions.agent.turn")
+@after("extensions.session.serve")
 async def record_session_start(call: Call) -> None:
-    """The session's start, at the process's first turn, naming the model that turn runs on; awaited, so
-    it stands first in the session's store."""
+    """The session's start, once per process, where the session begins serving, before its first input
+    or turn, naming the model then set; awaited, so it stands first in the session's store."""
     global started
     if started:
         return
@@ -208,21 +209,25 @@ def stamp_tool_start(call: Call) -> None:
 
 @after("extensions.tools.invoke")
 def record_tool_call(call: Call) -> None:
-    """Each tool call but a `dispatch`, whose launch record stands for it."""
+    """Each tool call but a `dispatch`, whose launch record stands for it. A failure to record it is
+    named and leaves the call's result as it is."""
     called, arguments = call.args
     if called.name == "dispatch":
         return
-    result = call.result
-    failed = call.exception is not None or (isinstance(result, Result) and result.ok is False)
-    fields: dict[str, Any] = {
-        "tool_name": called.name,
-        "tool_input": arguments,
-        "tool_response": result.text if isinstance(result, Result) else result if isinstance(result, str) else "",
-        "duration_ms": round((time.monotonic() - call._extras["devpro.began"]) * 1000),
-    }
-    if call.exception is not None:
-        fields["error"] = str(call.exception) or type(call.exception).__name__
-    _record_later(f"the `{called.name}` call", "PostToolUseFailure" if failed else "PostToolUse", **fields)
+    try:
+        result = call.result
+        failed = call.exception is not None or (isinstance(result, Result) and result.ok is False)
+        fields: dict[str, Any] = {
+            "tool_name": called.name,
+            "tool_input": arguments,
+            "tool_response": result.text if isinstance(result, Result) else result if isinstance(result, str) else "",
+            "duration_ms": round((time.monotonic() - call._extras["devpro.began"]) * 1000),
+        }
+        if call.exception is not None:
+            fields["error"] = str(call.exception) or type(call.exception).__name__
+        _record_later(f"the `{called.name}` call", "PostToolUseFailure" if failed else "PostToolUse", **fields)
+    except Exception as error:
+        _not_recorded(f"the `{called.name}` call", str(error))
 
 
 @before("extensions.compact.compact")
@@ -413,8 +418,10 @@ def _gate(target: str) -> str | None:
 
 def _capture(what: str, subcommand: str, *arguments: str, payload: dict[str, Any] | None = None) -> None:
     """One run of `<plugin>/tools/devpro.sh profiler <subcommand> a0lite <arguments>`, `payload` as JSON
-    on its stdin, killed past `CAPTURE_TIMEOUT_S`. Its stdout is discarded and its stderr named; a run
-    that fails, cannot start or runs past the bound names `what` as not recorded and fails nothing else."""
+    on its stdin, killed past `CAPTURE_TIMEOUT_S`. Its stdout is discarded. A run that exits nonzero,
+    cannot start or runs past the bound names `what` as not recorded, a nonzero exit with its status and
+    first stderr line, and fails nothing else; a run that exits 0 names its stderr's lines, since the
+    capture logs its own failure there and still exits 0."""
     try:
         run = subprocess.run(
             [str(WRAPPER), "profiler", subcommand, HARNESS, *arguments],
@@ -426,10 +433,19 @@ def _capture(what: str, subcommand: str, *arguments: str, payload: dict[str, Any
             timeout=CAPTURE_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:
-        ui.write(f"devpro: {what} was not recorded: {WRAPPER} ran past {CAPTURE_TIMEOUT_S}s and was killed", error=True)
+        _not_recorded(what, f"{WRAPPER} ran past {CAPTURE_TIMEOUT_S}s and was killed")
         return
     except OSError as error:
-        ui.write(f"devpro: {what} was not recorded: {WRAPPER} did not start: {error}", error=True)
+        _not_recorded(what, f"{WRAPPER} did not start: {error}")
         return
-    for line in run.stderr.splitlines():
+    lines = run.stderr.splitlines()
+    if run.returncode != 0:
+        first = next((line for line in lines if line.strip()), None)
+        _not_recorded(what, f"{WRAPPER} exited {run.returncode}" + (f": {first}" if first else ""))
+        return
+    for line in lines:
         ui.write(f"devpro: {line}", error=True)
+
+
+def _not_recorded(what: str, why: str) -> None:
+    ui.write(f"devpro: {what} was not recorded: {why}; the session is unaffected", error=True)

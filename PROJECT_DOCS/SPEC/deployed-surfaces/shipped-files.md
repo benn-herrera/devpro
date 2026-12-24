@@ -222,7 +222,7 @@ registers no hook entries; each recorded call appends one line to the project's
 `.devpro-temp/.profiler-opencode/<session-id>.jsonl`, a capture that fails raises nothing out of the
 hook, and an install under any other harness ships none of them. Under a0lite the plugin entry
 records the session to the project's `.devpro-temp/.profiler-a0lite/<session-id>.jsonl`, one line
-per event: the session's start, at its first turn; each tool call the model makes but a `dispatch`
+per event: the session's start, before its first input or turn; each tool call the model makes but a `dispatch`
 call, whose launch stands for it; each skill the `/skill` command loads; each compaction; and each dispatch its `dispatch` tool starts, its launch
 and its end. A dispatched agent runs as a session of its own whose id is its dispatch's, so its
 store is its own and its page stands under its dispatch row. A skill the model reads without the
@@ -249,9 +249,9 @@ A session's records name its models where its harness states them. Under opencod
 the model that made it. Under claude the session's start names the model the session started on,
 where claude states one, and a claude call names none; two models go unrecorded — a dispatched
 claude agent's, since it has no start of its own, and one switched to mid-session. Under a0lite
-the session's start names the model its first turn runs on, a dispatched agent's included, since
+the session's start names the model set as the session starts, a dispatched agent's included, since
 it runs as a session of its own, and an a0lite call names none; a model switched to mid-session
-goes unrecorded. The index names
+goes unrecorded unless a `/reload` follows it, which records a second start. The index names
 the models a session's records name, and a session's page names them for the session, for each
 context and for each call, showing none where no record names one.
 The index's rows alternate their tone — a zebra the eye reads across the
