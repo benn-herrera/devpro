@@ -8,4 +8,4 @@
 | P4 | landed | mechanical | persistent | fkm3xzw7ss |  |
 | P5 | dispatchable | expert | persistent |  |  |
 | B1 | dispatchable | expert | persistent |  |  |
-| P4b | dispatchable | mechanical | shipped |  |  |
+| P4b | landed | mechanical | shipped | bziv2dzzmc |  |

@@ -346,7 +346,7 @@ def test_a_dispatch_runs_its_child_shows_on_the_board_and_is_recorded(
     child, parent_done = Held("the child's answer"), Held("parent done")
     provider.script += [
         ("terminal", {"command": "sleep 0.2"}),
-        ("dispatch", {"agent": agent, "model": "stub/m2", "brief": brief}),
+        ("dispatch", {"agent": agent, "model": "stub/m2", "brief": brief, "background": False}),
         parent_done,
     ]
     provider.child_script.append(child)
@@ -373,6 +373,10 @@ def test_a_dispatch_runs_its_child_shows_on_the_board_and_is_recorded(
     first = provider.requests[0]
     assert "<devpro-agent>" not in _text(first["messages"][0])
     [tool_name] = {tool["function"]["name"] for tool in first["tools"]} - {"terminal"}
+    [dispatch_tool] = [tool for tool in first["tools"] if tool["function"]["name"] == "dispatch"]
+    description = dispatch_tool["function"]["description"]
+    assert "defaults to true" in description
+    assert "`background: false` selects a foreground dispatch" in description
     skill = (a0lite.project / PLUGIN / "skills" / "development" / "SKILL.md").read_text(encoding="utf-8")
     dispatch_section = re.search(r"^## Dispatch\n(.*?)(?=^## |\Z)", skill, re.DOTALL | re.MULTILINE)
     assert dispatch_section
@@ -403,13 +407,13 @@ def test_a_dispatch_runs_its_child_shows_on_the_board_and_is_recorded(
     assert _dispatch_cell(status_plan, "P1") == ""
 
 
-def test_a_background_dispatch_notes_its_package_and_records_its_end_later(
+def test_a_dispatch_defaults_to_background_and_notes_its_package(
     a0lite: A0lite, provider: Provider, dashboard: str, status_plan: Path
 ) -> None:
     agent, _ = _architect(a0lite)
     child, parent_done = Held("the child's answer"), Held("parent done")
     provider.script += [
-        ("dispatch", {"agent": agent, "brief": "devpro-dispatch: P2\n\nAnswer and stop.", "background": True}),
+        ("dispatch", {"agent": agent, "brief": "devpro-dispatch: P2\n\nAnswer and stop."}),
         parent_done,
         "seen",
     ]
@@ -489,7 +493,7 @@ def test_a_dispatch_with_an_unknown_target_is_refused_before_launch(
 def test_a_dispatch_with_a_whole_document_target_needs_no_plan(a0lite: A0lite, provider: Provider) -> None:
     agent, _ = _architect(a0lite)
     brief = "devpro-dispatch: design\n\nAnswer and stop."
-    provider.script += [("dispatch", {"agent": agent, "brief": brief}), "parent done"]
+    provider.script += [("dispatch", {"agent": agent, "brief": brief, "background": False}), "parent done"]
     provider.child_script.append("the child's answer")
     plan = a0lite.project / "ACTIVE_PLAN.md"
     saved = plan.read_text(encoding="utf-8") if plan.exists() else None
@@ -645,7 +649,7 @@ def test_a_foreground_dispatch_that_outlasts_its_call_still_ends(
     agent, _ = _architect(a0lite)
     child, parent_done = Held("the child's answer"), Held("parent done")
     provider.script += [
-        ("dispatch", {"agent": agent, "brief": "devpro-dispatch: P1\n\nAnswer and stop."}),
+        ("dispatch", {"agent": agent, "brief": "devpro-dispatch: P1\n\nAnswer and stop.", "background": False}),
         parent_done,
     ]
     provider.child_script.append(child)
