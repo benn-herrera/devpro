@@ -534,6 +534,26 @@ def test_a_dispatch_gate_failures_are_refused_before_launch(
             wrapper.chmod(mode)
 
 
+def test_a_dispatch_with_a_nul_target_is_refused_before_launch(
+    a0lite: A0lite, provider: Provider, status_plan: Path
+) -> None:
+    agent, _ = _architect(a0lite)
+    brief = "devpro-dispatch: P1\x00junk\n\nAnswer and stop."
+    provider.script += [("dispatch", {"agent": agent, "brief": brief}), "after the refusal"]
+    provider.child_script.append("the sentinel child answer")
+    before = _stores(a0lite.project)
+
+    with _parent(a0lite, "dispatch a NUL-bearing target") as parent:
+        _, err = parent.communicate(timeout=RUN_TIMEOUT)
+
+    assert parent.returncode == 0, err
+    refusal = _tool_texts(provider.requests[1])[-1]
+    for named in ("dispatch gate failure", "embedded null byte", "devpro-dispatch: <target>"):
+        assert named in refusal
+    assert provider.child_requests == []
+    assert _stores(a0lite.project) == before
+
+
 def test_two_dispatches_of_one_reply_run_apart_and_end_with_the_parent(
     a0lite: A0lite, provider: Provider, status_plan: Path
 ) -> None:

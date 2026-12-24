@@ -263,6 +263,11 @@ def _gate(target: str) -> str | None:
         return f"dispatch gate failure: the gate ran past its bound of {CAPTURE_TIMEOUT_S}s and was killed"
     except OSError as error:
         return f"dispatch gate failure: the wrapper did not start: {error}"
+    except (ValueError, UnicodeError) as error:
+        return (
+            f"dispatch gate failure: the target cannot be passed to the gate: {error};"
+            f" accepted form: `{values.HEADER_WORD}: <target>`"
+        )
     if run.returncode == 0:
         return None
     refusal = run.stderr.strip()
