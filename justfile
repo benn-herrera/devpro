@@ -375,14 +375,20 @@ tap-update: tap-repo
 tap-local: tap-repo
   @just --justfile "{{HOSTED_TAP_DIR}}/scripts/justfile" TAP_FORMULA={{TAP_FORMULA}} tap-local
 
+# aliases for recipes from runner-snippets import at end of file
+check-design: devpro-check-design
+check-plan: devpro-check-plan
+check-roadmap: devpro-check-roadmap
+dashboard: devpro-dashboard
+
 dev-devpro *args:
   @PYTHONPATH="{{PROJECT_ROOT}}" python3 -m devpro "${@}"
 
-[doc("serve the dashboard — the board and the session records — from the checkout's devpro")]
+[doc("use in-dev local code to serve the dashboard — the board and the session records")]
 dev-dashboard:
   @just dev-devpro dashboard
 
-[doc("run ACTIVE_PLAN format compliance check")]
+[doc("use in-dev local code to run ACTIVE_PLAN format compliance check")]
 dev-check-plan:
   @just dev-devpro check-plan
 
@@ -390,7 +396,7 @@ dev-check-plan:
 dev-check-design:
   @just dev-devpro check-design
 
-[doc("run check that ACTIVE_DESIGN deltas have been applied to project docs")]
+[doc("use in-dev local code to run check that ACTIVE_DESIGN deltas have been applied to project docs")]
 dev-check-design-deltas-applied:
   @just dev-devpro check-design --deltas-applied
 
@@ -398,7 +404,7 @@ dev-check-design-deltas-applied:
 dev-check-roadmap:
   @just dev-devpro check-roadmap
 
-[doc("check doc links and the PROJECT_DOCS tree")]
+[doc("use in-dev local code check doc links and the PROJECT_DOCS tree")]
 dev-check-links:
   @just dev-devpro check-links PROJECT_DOCS *.md
   @just dev-devpro check-tree PROJECT_DOCS
