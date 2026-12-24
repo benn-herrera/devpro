@@ -112,24 +112,6 @@ workflow is already in place.
 
 ## Maintenance
 
-### The coding agents restate their languages and platforms
-
-An agent definition does two jobs: it focuses the model's attention on a body of knowledge the
-model already has, and it establishes common operating patterns. It does not make an expert out of
-rules standing in for training. The language coders and platform experts carry text describing what
-their language or platform is and how to use its APIs; models already know it, so that text spends
-tokens and attention on what the model brings anyway and draws it away from the task.
-
-Keep a separate agent per language and platform for its identity — the line naming the domain,
-which does the focusing, and the description the harness routes by. Give them one shared body:
-the engineering ethos and operating patterns they already share. Beside it, each agent carries only
-a short list of house rules where the project's preference departs from what a model writes
-unprompted, such as errors propagated with `?` rather than `.unwrap()` in Rust. The few lines that
-state a principle rather than knowledge — the platform experts' lower mocking threshold, the
-platform's own logger as the logging default, a seat's scope line — become general statements in
-the shared body. Research and analysis seats such as `ml-engineer` and `applied-mathematician` are
-out of scope.
-
 ### Durable text carries history, and stop-and-report triggers are scattered
 
 Two consolidations from [Principle candidates](ROADMAP_DESIGNS/PROCESS_NOPES_TO_PRINCIPLES.md)
