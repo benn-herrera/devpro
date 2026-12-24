@@ -27,6 +27,8 @@ NEW_STORE_PREFIX = ".profiler-"
 # reads them all — a dot name, so the stores group at the top of the scratch tree. A directory of any
 # other shape there is no store, so a copy of one is not read beside it.
 TRACE_HARNESSES = ("claude", "opencode", "a0lite")
+# The tools that run a shell command: claude's and a0lite's. Their records name the command and carry it as args.
+COMMAND_TOOLS = ("Bash", "terminal")
 TRACE_DIR = Path(".devpro-temp") / f"{NEW_STORE_PREFIX}claude"
 TRACE_STORES = tuple(f"{NEW_STORE_PREFIX}{harness}" for harness in TRACE_HARNESSES)
 TOOL_EVENTS = ("PostToolUse", "PostToolUseFailure")

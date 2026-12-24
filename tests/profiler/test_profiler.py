@@ -7,10 +7,11 @@ from pathlib import Path
 import pytest
 
 from devpro.profiler.address import address_file, post_agent_state
-from devpro.profiler.capture import dispatch_launch_record, session_file
+from devpro.profiler.capture import dispatch_end_record, dispatch_launch_record, session_file
 from devpro.profiler.directives import directive_files, read_stamp
 from devpro.profiler.gate import dispatch_refusal
 from devpro.profiler.hooks import USAGE
+from devpro.profiler.pages.presentation import format_duration
 from devpro.profiler.read import dispatch_hues
 from devpro.profiler.values import SCHEMA_VERSION, TRACE_HARNESSES
 from tests.conftest import STATUS_PLAN
@@ -320,3 +321,39 @@ def test_an_a0lite_launch_record_is_a_dispatch() -> None:
     }
     sessions = [{"records": [launch]}, {"records": [claude_call]}]
     assert dispatch_hues(sessions) == {"claude-child": 1, "a0lite-child": 2}
+
+
+def test_an_a0lite_dispatch_row_ends_at_its_end_record_beside_its_child_s_store(
+    scratch_project: Path,
+    run_verb: Callable[[list[str]], tuple[int, str, str]],
+) -> None:
+    """An a0lite dispatch row ends at its dispatching store's `SubagentStop`; the child's store, read
+    beside it, moves neither its start nor its end."""
+    parent, child = "parent-session", "child-session"
+    launch = dispatch_launch_record(
+        harness="a0lite", session=parent, dispatch_id=child, agent="devpro-architect", target="P1"
+    )
+    end = dispatch_end_record(harness="a0lite", session=parent, dispatch_id=child, agent="devpro-architect")
+    launch["at"] = "2026-01-01T00:00:00.000Z"
+    end["at"] = "2026-01-01T00:00:10.000Z"
+    child_call = {
+        "v": SCHEMA_VERSION,
+        "harness": "a0lite",
+        "at": "2026-01-01T00:00:04.000Z",
+        "session": child,
+        "tool": "terminal",
+        "name": "ls",
+        "ok": True,
+        "duration_ms": 1000,
+    }
+    for session, records in ((parent, [launch, end]), (child, [child_call])):
+        store = session_file(scratch_project, session, harness="a0lite")
+        store.parent.mkdir(parents=True, exist_ok=True)
+        store.write_text("".join(json.dumps(record) + "\n" for record in records), encoding="utf-8")
+
+    status, out, _ = run_verb(["profiler", "tree", parent])
+
+    assert status == 0
+    (agent_line,) = [line for line in out.splitlines() if "(agent)" in line]
+    assert format_duration(10000) in agent_line
+    assert format_duration(14000) not in agent_line

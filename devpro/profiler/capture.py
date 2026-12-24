@@ -2,7 +2,8 @@
 
 The claude hook runs this through the installation's wrapper (`<wrapper> profiler capture claude`); the
 opencode plugin writes the same records itself, and the a0lite plugin entry runs `<wrapper> profiler
-dispatch a0lite start|end` for its dispatches' records alone. Neither a failed capture nor a missing toolchain may
+dispatch a0lite start|end` for its dispatches' records and `<wrapper> profiler capture a0lite` for its
+session's other records. Neither a failed capture nor a missing toolchain may
 block the call that fired it, so `cli`'s capture path reads a bounded payload, silences the child's
 stdout and exits 0 on every path.
 """
@@ -20,6 +21,7 @@ from .directives import read_stamp, write_manifest
 from .values import (
     ARGS_LIMIT,
     CAPTURED_EVENTS,
+    COMMAND_TOOLS,
     DEFAULT_AGENT,
     HANDBACK,
     HEADER_WORD,
@@ -61,7 +63,7 @@ def name_of(payload: Json) -> str | None:
         return tool_input.get("skill")
     if tool_name == "Agent":
         return tool_input.get("subagent_type") or DEFAULT_AGENT
-    if tool_name == "Bash":
+    if tool_name in COMMAND_TOOLS:
         return re.sub(r'^cd\s+("[^"]*"|\'[^\']*\'|\S+)\s*&&\s*', "", first_line(tool_input.get("command") or ""))
     return tool_name.split("__")[-1] if tool_name.startswith("mcp__") else None
 
@@ -74,7 +76,7 @@ def args_of(payload: Json) -> object:
         return tool_input.get("args")
     if tool_name == "Agent":
         return ": ".join(filter(None, (tool_input.get("description"), first_line(tool_input.get("prompt") or ""))))
-    if tool_name == "Bash":
+    if tool_name in COMMAND_TOOLS:
         return tool_input.get("command")
     if tool_name == HANDBACK:
         return None
