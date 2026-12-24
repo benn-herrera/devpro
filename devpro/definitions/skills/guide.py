@@ -73,7 +73,7 @@ installs with.
   the same 1.33.0 floor. No install checks the version.
 - For the `{clauses.ref(name="profiler")}` skill's recording, a claude, opencode or a0lite project
   install, and nothing beyond what that install delivers; an a0lite install has nothing to
-  initialize, and records a session's dispatches alone, each one's launch and end. Under any other
+  initialize. Under any other
   harness nothing records a session; the skill and the installation's wrapper still ship.
 
 Installing or upgrading kbase itself, the program the `kbase` MCP server runs, is the
@@ -98,7 +98,7 @@ An a0lite install is refused, with nothing written, where its target is the home
 harness directory is `~/.a0lite` or inside it, and where it turns the kbase component on: a0lite has
 no MCP client. A session
 dispatches an agent with the plugin's `dispatch` tool, which starts it as a child a0lite process, as the `{clauses.ref(name="development")}` skill's
-*Dispatch* gives it.
+*Dispatch* gives it. A skill loads with `/skill <name>`, `<name>` the skill's name as a0lite's skill listing shows it, or by the model running `$A0LITE skill <name>` from its shell; a skill loaded either way stays in force across compactions, and one the model reads without the command does not.
 
 ## Updating
 
